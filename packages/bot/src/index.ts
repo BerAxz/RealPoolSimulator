@@ -1,1 +1,226 @@
-export {};
+import {
+  PhysicsWorld,
+  pockets,
+  type Strike,
+  type Snapshot,
+  type Ball,
+  type Event,
+} from "@rps/physics";
+import { adjudicate, type Call, type Match, validCall } from "@rps/rules";
+import {
+  escapes,
+  routes,
+  command,
+  layouts,
+  pose,
+  type Route,
+  type Level,
+} from "./routes.js";
+export { pose, routes, type Level };
+export const levels = {
+  easy: { limit: 3, angle: 0.029, power: 0.23, position: 0 },
+  medium: { limit: 7, angle: 0.008, power: 0.1, position: 20 },
+  hard: { limit: 15, angle: 0.0015, power: 0.03, position: 50 },
+};
+export type Plan = {
+  cmd: Strike;
+  call: Call;
+  kind: Route["kind"];
+  placement: [number, number] | null;
+};
+export type Request = {
+  state: Snapshot;
+  match: Match;
+  level: Level;
+  seed: number;
+};
+export type Budget = { limit?: number; stop?: () => boolean };
+export type Result = {
+  plan: Plan | null;
+  tested: number;
+  interrupted: boolean;
+  score: number;
+  opportunity: number;
+};
+type Option = { balls: Ball[]; route: Route; cmd: Strike };
+function candidates(match: Match, balls: Ball[], level: Level) {
+  const pool: { balls: Ball[]; route: Route }[] = [];
+  for (const layout of layouts(match, balls)) {
+    for (const route of routes(match, layout)) {
+      pool.push({ balls: layout, route });
+    }
+  }
+  pool.sort((a, b) => b.route.quality - a.route.quality);
+  const shots: Option[] = [],
+    guards: Option[] = [],
+    banks: Option[] = [];
+  for (const { route, balls } of pool) {
+    const list =
+      route.kind === "defense" ? guards : route.kind === "kick" ? banks : shots;
+    if (list.length >= 16) continue;
+    const cmd = command(route, 0);
+    if (!pose(balls, cmd)) continue;
+    list.push({ route, balls, cmd });
+  }
+  if (match.phase === "break") return shots;
+  const mix: Option[] = [];
+  function variant(base: Option | undefined, n: number) {
+    if (!base) return;
+    const cmd = command(base.route, n);
+    if (pose(base.balls, cmd)) mix.push({ ...base, cmd });
+  }
+  const best = shots[0];
+  mix.push(...shots.slice(0, 2), ...guards.slice(0, 1));
+  if (level !== "easy") {
+    variant(best, 1);
+    variant(best, 2);
+  }
+  if (level === "hard") {
+    for (const n of [3, 4, 5]) variant(best, n);
+    mix.push(...banks.slice(0, 1));
+  }
+  mix.push(
+    ...shots.slice(2, 5),
+    ...guards.slice(1, 4),
+    ...banks.slice(0, 5),
+    ...shots.slice(5),
+    ...guards.slice(4),
+    ...banks.slice(5),
+  );
+  return [...new Set(mix)];
+}
+function random(seed: number) {
+  let x = seed >>> 0;
+  return () => {
+    x = (Math.imul(x, 1664525) + 1013904223) >>> 0;
+    return x / 2147483648 - 1;
+  };
+}
+export function selectShot(
+  { state, match, level, seed }: Request,
+  budget: Budget = {},
+): Result {
+  const settings = levels[level];
+  const limit = Math.min(
+    settings.limit,
+    Math.max(0, Math.floor(budget.limit ?? settings.limit)),
+  );
+  const result: Result = {
+    plan: null,
+    tested: 0,
+    interrupted: false,
+    score: -1e6,
+    opportunity: 0,
+  };
+  if (
+    !Number.isFinite(limit) ||
+    !limit ||
+    !Number.isSafeInteger(seed) ||
+    !["break", "play"].includes(match.phase) ||
+    !PhysicsWorld.restore(state).isAtRest()
+  )
+    return result;
+  const stop = () => {
+    if (budget.stop?.()) result.interrupted = true;
+    return result.interrupted;
+  };
+  if (stop()) return result;
+  let best: Option | undefined;
+  const queue = candidates(match, state.balls, level);
+  const regular = Math.min(queue.length, limit);
+  queue.length = regular;
+  for (let i = 0; i <= queue.length; i++) {
+    if (stop()) break;
+    if (
+      i === regular &&
+      !best &&
+      match.phase === "play" &&
+      budget.limit === undefined
+    ) {
+      const layout = queue[0]?.balls ?? layouts(match, state.balls)[0];
+      if (layout) queue.push(...escapes(match, layout));
+    }
+    const option = queue[i];
+    if (!option) break;
+    const { route, balls, cmd } = option;
+    if (!validCall(match, balls, route.call)) continue;
+    const world = new PhysicsWorld(balls, state.profile);
+    world.applyCueStrike(cmd);
+    result.tested++;
+    const events: Event[] = [];
+    for (
+      let t = 0;
+      t < state.profile.hz * 24 && !world.isAtRest() && !stop();
+      t += 32
+    ) {
+      world.step(32);
+      events.push(...world.drainEvents());
+      if (events.length > 2048) break;
+    }
+    if (!world.isAtRest() || events.length > 2048 || result.interrupted)
+      continue;
+    const next = adjudicate(match, balls, events, route.call);
+    const miss = events.some((e) => e.type === "pocket" && e.id === 0);
+    if (
+      next.hand ||
+      miss ||
+      (next.winner && next.winner !== match.turn) ||
+      (next.phase === "choice" && next.turn !== match.turn)
+    )
+      continue;
+    const stays = next.turn === match.turn;
+    const after = world.snapshot().balls;
+    const continuation =
+      settings.position && next.phase === "play"
+        ? routes(next, after, false).find(
+            (r) => r.kind === "pot" && pose(after, command(r, 0)),
+          )
+        : undefined;
+    const opportunity = continuation?.quality ?? 0;
+    const cue = after.find((b) => !b.id);
+    const central = cue ? 1 - Math.hypot(cue.p[0], cue.p[1]) : 0;
+    const trapped =
+      cue &&
+      (pockets.some(
+        (h) =>
+          Math.hypot(cue.p[0] - h.center[0], cue.p[1] - h.center[1]) < 0.125,
+      ) ||
+        after.some(
+          (b) =>
+            b.id &&
+            b.state === "REST" &&
+            Math.hypot(cue.p[0] - b.p[0], cue.p[1] - b.p[1]) < 0.1,
+        ));
+    const score =
+      (trapped ? -70 : 0) +
+      (next.winner ? 1000 : stays ? 100 : route.call === "safety" ? 10 : 0) +
+      route.quality * 7 +
+      settings.position * (stays ? opportunity + 0.14 * central : -opportunity);
+    if (score > result.score) {
+      result.score = score;
+      result.opportunity = opportunity;
+      best = option;
+    }
+    if (next.winner || match.phase === "break" || i >= regular) break;
+  }
+  if (best) {
+    const { cmd, route, balls } = best;
+    const rnd = random(seed);
+    const noisy = {
+      ...cmd,
+      azimuthRad:
+        cmd.azimuthRad +
+        rnd() * settings.angle * (match.phase === "break" ? 0.45 : 1),
+      cueSpeedMps: Math.min(8, cmd.cueSpeedMps * (1 + rnd() * settings.power)),
+    };
+    const white = balls.find((b) => !b.id);
+    if (white)
+      result.plan = {
+        cmd: pose(balls, noisy) ? noisy : cmd,
+        kind: route.kind,
+        call: route.call,
+        placement: match.hand ? [white.p[0], white.p[1]] : null,
+      };
+  }
+  return result;
+}
