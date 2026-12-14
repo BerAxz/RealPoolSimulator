@@ -13,3 +13,13 @@ En la entrega 03 la cenital y la prolongación empiezan desactivadas. V crea una
 Para futuras ayudas automáticas se propone OFF de inicio. En práctica aplicar G o ajustes solo en reposo sin gesto, preservando historial. Contra bot congelar al inicio sin variar dificultad. En sala invalidar confirmaciones al cambiar revisión y renegociar únicamente antes de otro rack.
 
 GUI usa worker, copia inmutable, mismo motor y velocidad de referencia explícita. Etiquetar aproximación, ocultarla durante gesto, turno rival y movimiento. Descartar revisiones obsoletas y no modificar RNG, audio, reglas ni impulso. ALI permite orientar el taco incluso con GUI apagada. Sin collider activo sobre bolas, snap, bola fantasma o rebotes calculados. Respetar obstáculos y retirar la línea al salir. T-19–21 y T-25 verifican consenso, precisión inicial de 5 mm en casos no ambiguos, proyección y cancelación. Efectos avanzados solo tras validación P1.
+
+## Entrega 04 · comportamiento local
+
+G recorre OFF, BASIC y EXTENDED en práctica al estar en reposo sin preparación. En partida local se fija la política al iniciar el rack. El eje activable con L y el permiso de cenital siguen separados. Sin captura, fuera de puntería, al mirar libremente, en cenital, sin canto válido, durante el gesto, en movimiento y en las decisiones de turno se ocultan las guías.
+
+La referencia es 2 m/s en partida. En práctica se admite de 0,1 a 8 m/s. La velocidad real se conoce al cruzar la superficie. La fricción, el giro y la transición a rodadura pueden cambiar antes de un choque si cambia esa velocidad. Las líneas aproximadas no prometen una embocada. Ninguna modifica el comando.
+
+predict restaura un snapshot de reposo e integra a la frecuencia completa. Muestrea cada seis ticks y añade las coordenadas de contacto CCD, incluso si caen entre muestras. Horizonte inicial de dos segundos o hasta la primera interacción, captura o reposo. EXTENDED prolonga únicamente tras contacto bola-bola, hasta 420 ms redondeados al tick superior para cada participante o hasta su interacción siguiente. El blanco representa la blanca y el ámbar la primera objetivo. La escena local usa 480 Hz.
+
+El límite de despacho es una consulta cada 60 ms si hay cambios y el worker está libre. No se recalcula una pose fija. Una respuesta obsoleta termina sin dibujarse. Ver tests/unit/guides.test.ts, tests/e2e/game.spec.ts y benchmarks/guides.mjs. Permanecen pendientes contraste configurable, generalización a oponentes remotos y GUI-09.

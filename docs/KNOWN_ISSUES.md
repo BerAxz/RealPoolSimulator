@@ -38,3 +38,11 @@ Playwright advirtió que el sistema local carece de soporte oficial y usó la co
 - Evidencia de escritorio con Chromium automatizado. Falta evaluación humana de comodidad, latencia, sensibilidad, movimientos agrupados por el sistema, dispositivos, otros navegadores y posibles oclusiones en posturas extremas. La captura requiere permiso del navegador. No se ofrece remapeo general todavía.
 - La envolvente conservadora puede impedir un tiro junto a banda incluso con inclinación máxima. No hay puente mecánico, salto, massé, miscue ni modelado de manos. La aproximación con apoyo necesita comparación experimental.
 - Los permisos, la deduplicación y el alcance son locales. Pendientes autoridad de red, turnos, repetición CAM-07 y bola en mano. Tras embocar la blanca se requiere reiniciar. Cambiar de entorno reinicia la mesa.
+
+## Entrega 04 · juego local
+
+La edición WPA, la mano y los turnos locales resuelven las incidencias anteriores en este ámbito. Ver [excepciones deportivas](WPA_RULES_MATRIX.md). El motor admite hechos de salida en las reglas, aunque la física P0 no produce salidas. La restricción conservadora del taco puede dejar sin tiro una posición pegada a banda o congestionada. No se corrige la posición automáticamente. Se puede acordar estancamiento o empezar otra práctica.
+
+El almacenamiento tiene tres espacios de disposición por origen y depende del permiso del navegador. Los cambios de ejercicio reinician el historial. La repetición usa el reloj desde cero. Las confirmaciones locales de dos jugadores confían en el uso compartido del equipo. Sin autoridad de red, bot, rival remoto, consenso en línea ni reconexión.
+
+La previsión se oculta mientras cambia la pose si el worker no alcanza a responder. El coste de WebGL por software limita el tiempo de respuesta observado, especialmente con sombras altas. No se ha validado RNF-15 en equipo de referencia. El audio es sintético, limitado a diez eventos por lote y una aproximación de rodadura por velocidad. Falta evaluación humana de sonido, ergonomía y legibilidad en ventanas pequeñas.

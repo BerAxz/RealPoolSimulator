@@ -25,3 +25,10 @@ El adaptador solicita [Pointer Lock con movimiento sin ajustar](https://develope
 Desde s = −0,045 m integrar s' = clamp(s − k Δy, −0,35, 0) con signo invertible. Agrupar deltas con igual tiempo, ignorar tiempos anteriores y reiniciar la ventana al retroceder o tras una pausa superior a 60 ms. Para avance Δs que alcanza la esfera, interpolar t* = t₀ + Δt (−s₀/Δs). En los últimos 40 ms del avance calcular la mediana de las pendientes hasta t*, interpolando el extremo inicial. Exigir recorrido superior o igual a la zona muerta y velocidad mínima de 0,05 m/s. Saturar a 8 m/s. El impacto requiere blanca en reposo, alcance y barrido libre. Tras un contacto demasiado lento hay que volver atrás.
 
 El cuerpo de radio 0,19 m se desplaza a 1,55 m/s con subpasos de hasta 2 cm y deslizamiento por ejes. La mesa usa un contorno rectangular conservador. La postura admite distancia longitudinal de 0,32 a 1,46 m y lateral de hasta 0,37 m. Inclinar la cabeza desplaza la vista hasta 0,49 m sin trasladar los pies. La interpolación exponencial usa el tiempo del fotograma con límite de 100 ms para evitar saltos tras pausas. Los ensayos y limitaciones están en [el informe](TEST_REPORT.md) y [las incidencias](KNOWN_ISSUES.md).
+
+## Entrega 04 · controles de mesa
+
+- Menú abre la selección entre práctica, tutorial y bola 8 local. Ajustes contiene preferencias del jugador, permisos de prolongación y cenital, gráficos y volumen.
+- G cambia la guía en práctica en reposo. Q y la rueda cambian el contacto previsto y el real. El ratón mantiene el control del tiro. Durante la preparación se oculta la previsión.
+- Esc cancela la preparación y abre la pausa al liberar la captura. Continuar recupera el control. En juego local los ticks pendientes se reanudan sin saltos. Al finalizar un turno se libera el ratón para elegir canto, mano o decisión.
+- Para colocar, marca con un clic en el paño o escribe X e Y y confirma. En la vista general, cabecera corresponde a X negativo, pie a X positivo, norte a Y positivo y sur a Y negativo. El mapa de troneras usa esas referencias incluso si caminas al otro lado.

@@ -11,3 +11,15 @@
 | 4.4–6 | Mesa abierta, luego grupo | Canto explícito incluso para tiros obvios. Seguridad cede turno. Si un grupo ya está vacío se permite reclamarlo temporalmente al cantar la 8 |
 | 4.7–10 | Ocho fuera, anticipada, con falta o en otra boca | Pierde salvo saque. Ocho legal gana. Otras faltas dan mano libre |
 | 1.13 y 4.11 | Estancamiento aceptado por ambos | Rearmar con sacador original |
+
+## Aplicación y límites
+
+- §1.5 y 1.6. La reposición busca el punto de pie y las tangencias del eje largo hacia el pie primero, después hacia la cabecera. Separa la blanca 0,1 mm. Con mano detrás y todas las legales en esa zona se ofrece reponer la más próxima a la línea, a elección en empate. La colocación exige confirmación y rechaza solapes, la línea misma en saque, bocas y exteriores.
+- §2.7 y 3.1–3.3. Cuenta numeradas distintas a banda o mandíbula. Se presume que ninguna está declarada pegada a banda. El solver aporta el orden por tick y segundos dentro del tick. En igualdad se admite el contacto legal y la banda simultánea. La salida se admite como hecho reglamentario off. El perfil físico actual la impide. Se prueban esos casos mediante eventos sintéticos.
+- §3.11. Para la mano restringida, se comprueba la posición previa de la primera objetivo y si la blanca alcanzó la línea en un contacto anterior o en ese instante. El perfil P0 solo admite apoyo y trayectoria plana entre contactos. Revisar la detección al añadir curvas o salto.
+- §4.3. Si coinciden saque insuficiente y otra falta, se reúnen las opciones aplicables. Se omite aceptar posición cuando la blanca ya no existe en el paño. La 8 caída se repone provisionalmente antes de elegir. Rearmar reemplaza esa disposición. Al faltar contacto se informa también del fallo.
+- §4.4. Cantar la 8 con mesa abierta y un grupo agotado representa la reclamación temporal de ese grupo. Sin tal canto se juega la mesa abierta normal. Se evalúa la habilitación antes del tiro, incluso si se emboca la última propia junto a la 8.
+- §1.13, 4.9–11. Sin árbitro presencial se admite la vía de acuerdo inmediato de ambos para estancamiento. No se arbitran falta de progreso tras advertencia, conducta, tiempo de juego, pie, ropa, tiza ni plantilla. El sistema excluye tocar bolas durante el tiro, empujar o aplicar un segundo impulso. No modela contacto prolongado de la suela ni faltas arbitrales por dobles contactos muy próximos.
+- El jugador que gana el lag se determina fuera del juego. Los dos asientos comparten teclado y ratón. La revancha local pide dos confirmaciones y alterna saque por defecto. Se confía en los usuarios del equipo.
+
+La tabla es una interpretación implementada con pruebas en tests/unit/rules.test.ts y tests/integration/game.test.ts. No constituye certificación de la WPA.

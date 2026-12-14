@@ -191,3 +191,14 @@ El selector dispara pruebas predefinidas. No sustituye el gesto físico de la fu
 | RF-02–05/13, CAM-01–06 | T-14/22, player.test.ts, perímetro, obstáculos, postura, mirada, FOV, cenital y comando invariable | Ergonomía y revisión visual exhaustiva, puente y CAM-07 |
 | RF-06–09/15–20, FIS-01 | T-08/09, player.test.ts y player.spec.ts, calibración, traza temporal, captura, cancelación y secuencia. strike.test.ts cubre tangencia, obstrucción, impulso y límites | Dispositivos físicos, servidor y validación experimental |
 | ALI-01–06 | T-21 en player.test.ts, eje manual en cuatro orientaciones, permiso, ausencia de impulso e invariancia del mundo | Remapeo, rival y políticas de sala |
+
+## Entrega 04 · práctica y bola 8 en un dispositivo
+
+| Requisitos | Evidencia | Pendiente |
+|---|---|---|
+| REG-01–06, RF-10/11, FIS-12 | T-10, tests/unit/rules.test.ts, tests/integration/game.test.ts, tests/e2e/game.spec.ts y matriz WPA. Partida completa por comandos, opciones y validación de mano en Chromium | Salidas físicas P1, arbitraje humano, autoridad y reconexión |
+| MOD-01/02, RF-01/08/14, UX-01/02, CU-03/07 | game.spec.ts ejercita editor, recuperación, tutorial, repetición y deshacer. Menú, HUD e indicadores en game.ts | Evaluación de usabilidad, idiomas adicionales, bot y amigo en red |
+| RF-12, GUI-01/03, ALI-06, CAM-04 | T-19 local con guía fija durante rack, G y configuración de práctica. Eje y cenital independientes | GUI-02, bot, revisiones, consenso y revancha por red |
+| GUI-04–08, RNF-11/15 | T-20 en game.test.ts, T-25 en guides.test.ts y game.spec.ts. Contactos, obstáculos, cola acotada, resultados fuera de fecha, gesto y OFF | Contraste ajustable, latencia en equipos de referencia, GUI-09 y turno remoto |
+| VIS-07, FIS-13, RNF-14/16 | T-23 local en game.test.ts y benchmarks/guides.mjs, misma física con tres niveles y cuatro perfiles | Matriz de hardware, bot y servidor |
+| AUD-01, UX-02 | sound.ts y control de volumen, ejecución web | Revisión auditiva de timbre, mezcla y simultaneidad. Audio espacial P1 |

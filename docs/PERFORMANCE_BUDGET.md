@@ -18,3 +18,7 @@ Desde etapa 1 medir tiempo de tick y convergencia. En T-17/23/24 comparar hashes
 ## Evidencia parcial de etapa 02
 
 [Medición corta en Chromium](TEST_REPORT.md) con viewport de 1280 × 720 y render por software. La caché de color y profundidad elevó los envíos medios en Bajo de 2.81 a 37.70 por segundo en las pasadas observadas. P95 de 54.7 ms. El objetivo de estabilidad sigue abierto. JS comprimido localmente 162 275 bytes. Faltan 1080p, equipos de referencia, 1% low, perfil de 30 minutos y mediciones de carga y memoria. Al comparar perfiles anotar tanto la ventana como la resolución interna.
+
+## Entrega 04
+
+Tras npm run build, ejecutar `node benchmarks/guides.mjs` sin otros navegadores de prueba en el puerto 4187. El script prueba cuatro calidades con las tres políticas, mueve la vista, toma el comando de la frontera del worker y compara SHA-256 de comando, tick de reposo, cuerpos y eventos. El temporizador de ida y vuelta incluye espera del hilo web al recibir mensajes. La segunda serie mide predict de forma aislada en Node. Ni la duración de Node ni el límite de 60 ms entre envíos acreditan latencia visual en el equipo del jugador. Ver [informe](TEST_REPORT.md).

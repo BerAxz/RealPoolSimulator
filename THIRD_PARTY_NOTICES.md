@@ -21,3 +21,7 @@ Pooltool Billiards 0.4.4 (Apache-2.0 según PyPI) y NumPy se ejecutaron en un en
 ## Entorno 3D
 
 Three.js 0.187.0 y su addon RoundedBoxGeometry usan MIT. El aviso completo se conserva en [apps/web/public/three-LICENSE.txt](apps/web/public/three-LICENSE.txt) y se copia a dist. @types/three 0.187.0 usa MIT y solo se utiliza en desarrollo. Sus dependencias de tipos incluyen @dimforge/rapier3d-compat y @tweenjs/tween.js. El motor y el renderer no importan esos paquetes. No hay motor genérico ni librería de animación en la simulación. El [inventario visual](docs/RENDERING.md) detalla los recursos generados.
+
+## Entrega 04
+
+Sin paquetes externos nuevos. Las señales son generadas por el programa mediante Web Audio. El fixture de partida es propio. La [matriz deportiva](docs/WPA_RULES_MATRIX.md) identifica el documento de la World Pool-Billiard Association consultado. El PDF, su texto íntegro y sus ilustraciones quedan fuera del repositorio.

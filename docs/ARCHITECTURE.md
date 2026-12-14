@@ -1,15 +1,15 @@
 # Arquitectura modular
 
-Vite compila el laboratorio Three.js y el worker de simulación. Fastify expone salud. physics expone un módulo ESM puro. Los cinco paquetes restantes solo delimitan proyectos TS. Esta es la dirección de dependencias propuesta, con el enlace web → physics ya instalado.
+Vite compila el laboratorio Three.js y el worker de simulación. Fastify expone salud. physics expone un módulo ESM puro. Web consume physics, rules y prediction. Bot, protocol y shared conservan sus reservas. La tabla incluye dependencias futuras.
 
 | Módulo | Consume | Responsabilidad |
 |---|---|---|
 | shared | Ninguno | Tipos mínimos, unidades y PRNG versionado |
 | physics | Ninguno actualmente | Estado, integración, contactos, snapshots y eventos |
-| rules | shared | Adjudicación pura con eventos de dominio |
+| rules | physics | Adjudicación pura con eventos de dominio |
 | protocol | shared | Esquemas de transporte, versión y validación |
 | bot | physics, rules, shared | Evaluar copias con semilla y plazo inyectado |
-| prediction | physics, shared | Previsión aislada por revisión y presupuesto |
+| prediction | physics | Previsión aislada por revisión y presupuesto |
 | web | Los anteriores | Adaptadores de entrada, interfaz, workers, escena, audio y cliente WS |
 | server | protocol, physics, rules, shared y bot si procede | Autorización por asiento, sala y simulación oficial |
 
@@ -55,3 +55,9 @@ El paquete de física se construye antes de dev, test y typecheck. apps/web decl
 ## Entrada y primera persona
 
 apps/web/src/player/input.ts convierte eventos y preferencias en acciones de control.ts. stroke.ts estima el cruce sin DOM ni render. geometry.ts resuelve alcance, obstáculos, pose y proyección. La escena recibe PlayerView en SI y el motor solo recibe Strike. playback.ts reserva el escenario −1 para juego manual. El primer comando tiene secuencia 1 y cada reinicio cambia la revisión. El cliente mantiene una solicitud en vuelo por revisión. El laboratorio conserva sus propios fixtures. Ver [ADR 0004](adr/0004-player-controls.md) y [controles](CAMERA_CONTROLS.md).
+
+## Entrega 04 · juego local
+
+[ADR 0005](adr/0005-local-gameplay.md) fija el ciclo de tiro. El estado de la partida se compone de la fase deportiva de Match, el tiro activo y la colocación pendiente. El menú configura el rack. start y layout establecen saque y formación. La confirmación de mano habilita el tiro sin borrar la restricción de cabecera del turno. begin congela el canto y la disposición. finish solo recibe reposo, adjudica y abre opciones, turno o fin. El menú de pausa y la cámara son estados de interacción separados. Los comandos de red y la suspensión remota siguen pendientes.
+
+Los datos opcionales x, y, otherX, otherY en los eventos son centros físicos en metros. withinTick mide segundos desde el inicio del tick del solver. Se conserva la dinámica de rps-physics-1. El audio usa osciladores locales para impactos, caídas y rodadura según el último frame activo. El worker de guías no se conecta a sonido, reglas ni simulación activa. Los escenarios guardados en cada uno de los tres espacios de localStorage se validan al recuperar. Se almacenan id, X, Y y orientación de las bolas presentes, sin datos de usuario ni trazas del ratón.

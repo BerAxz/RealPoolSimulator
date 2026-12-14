@@ -24,3 +24,10 @@
 - Primera persona, postura, inspección y alineación manual con permisos locales.
 - Gesto calibrable por Pointer Lock, contacto de punta esférica e inclinación con apoyo.
 - Separación del laboratorio y el juego manual. Pruebas de entrada, cámara y secuencias.
+
+## Sin publicar · entrega 04 · 2026-12-14
+
+- Bola 8 local con dos asientos, canto, seguridad, faltas, opciones de saque, mano, fin de rack y revancha.
+- Práctica con ejercicios, colocación, tres espacios locales, métricas, deshacer y repetición de comandos.
+- Guías OFF, BASIC y EXTENDED sobre el mismo solver en worker independiente. Eventos con posición y tiempo de contacto.
+- Menú, HUD, tutorial interactivo y audio procedural. Pruebas de adjudicación, partida completa e invariancia.

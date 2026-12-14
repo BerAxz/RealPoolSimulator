@@ -1,6 +1,6 @@
 # Real Pool Simulator
 
-Proyecto de simulación de pool 3D para escritorio. El laboratorio 3D de la etapa 02 permite reproducir e inspeccionar tiros del motor físico en WebGL 2. Funciona localmente sin servidor de partida. La etapa 03 añade tiro manual y recorrido en primera persona. Las reglas de partida siguen pendientes.
+Proyecto de simulación de pool 3D para escritorio. El laboratorio 3D de la etapa 02 permite reproducir e inspeccionar tiros del motor físico en WebGL 2. Funciona localmente sin servidor de partida. La etapa 03 añade tiro manual y recorrido en primera persona. La entrega 04 añade práctica, tutorial y bola 8 para dos jugadores en el mismo equipo.
 
 ## Instalación
 
@@ -20,6 +20,22 @@ En Linux compatible sin bibliotecas del navegador usar `npx playwright install -
 - `npm run dev:server` compila y arranca el servicio. En otra terminal probar `curl http://127.0.0.1:3000/health/live`. HOST y PORT se pueden configurar en un archivo local .env según .env.example.
 - `npm run build` genera apps/web/dist y salidas ESM en dist por workspace de Node. Tras compilar, `node apps/server/dist/index.js` inicia el servidor.
 - `npm run check` encadena lint, format:check, typecheck, test, build y test:e2e. Para corregir estilo usar `npm run format`. Playwright sirve el último build, volver a compilar tras cambios.
+
+## Jugar en local
+
+Al abrir la mesa puedes entrar directamente a practicar o abrir **Menú → Elegir modalidad**. En **Tutorial** confirma la posición inicial y sigue las indicaciones. En **Ajustes** configura el ratón, volumen, calidad, cenital y prolongación del taco.
+
+### Práctica libre
+
+Selecciona un ejercicio o coloca bolas marcando el paño, eligiendo un número y confirmando. Retirar elimina una numerada. Si cae la blanca, vuelve a colocarla. Hay tres espacios locales para guardar disposiciones. Cambiar de ejercicio o recuperar una disposición inicia un historial nuevo. Deshacer vuelve al instante anterior al golpe. Repetir ejecuta el mismo comando desde ese estado. El botón circular reinicia el ejercicio.
+
+Pulsa G en reposo para alternar entre sin guía, primer contacto y salida de las dos bolas. En el menú puedes cambiar la velocidad de referencia. La ayuda estima el recorrido. El golpe real depende del gesto. Tras el tiro se muestran las velocidades del taco y de la blanca al impacto y el impulso transmitido.
+
+### Bola 8 local
+
+Configura las ayudas antes de iniciar, elige quién saca y pulsa **Bola 8 · Dos jugadores locales**. Confirma la blanca detrás de la línea, con X menor que −0,635 m. En caso de saque irregular el menú muestra las decisiones disponibles. Al terminar cada tiro, lee el turno y el grupo, entrega el ratón si corresponde y canta bola y tronera o elige seguridad. Cabecera y pie son los extremos iniciales de blanca y triángulo, respectivamente. Norte es el lado lejano de la vista general. Para cambiar el canto antes del gesto, pulsa Esc.
+
+En una falta ordinaria el rival coloca la blanca en cualquier posición válida. Completa el grupo y canta la 8 en un tiro posterior. Una 8 anticipada, en otra tronera o con falta pierde el rack salvo las excepciones del saque. Para el detalle consulta la [matriz WPA](docs/WPA_RULES_MATRIX.md). La revancha y el estancamiento requieren dos confirmaciones locales.
 
 ## Tiro manual
 
@@ -49,7 +65,7 @@ Para observar una caída elegir Tronera lateral, vista Tronera y reproducción a
 | Ruta | Contenido |
 |---|---|
 | apps/web, apps/server | Cliente Vite y proceso Fastify |
-| packages/physics, rules, protocol, bot, prediction, shared | Motor físico y cinco módulos reservados |
+| packages/physics, rules, protocol, bot, prediction, shared | Física, reglas y predicción. Protocol, bot y shared reservados |
 | assets, fixtures, benchmarks | Reservas de recursos, escenarios reproducibles y mediciones |
 | tests | Unitarias, integración HTTP y E2E |
 | docs, .github/workflows | Especificación, decisiones, evidencias y CI |
