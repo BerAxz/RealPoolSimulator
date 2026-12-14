@@ -1,5 +1,23 @@
 # Estado al 14 de diciembre de 2026
 
+**Entrega 05 · rival local de bola 8.** Rama feature/bot-ai creada desde develop en ee78aeb. Corresponde a la fila 4 del SRS §12. Integración local por avance rápido después de las verificaciones. main conserva la base estable. Sin publicación.
+
+## Trabajo realizado y decisiones
+
+- d787b15 mueve la postura y geometría de golpe a packages/shared para compartir las comprobaciones del jugador. Actualiza workspaces, TypeScript y lockfile.
+- 3ac5b4e crea packages/bot/src/routes.ts e implementa selectShot en index.ts. 9db708d añade variaciones angulares y de efecto para escapes. Búsqueda local y reproducible con perfiles físicos intactos.
+- 203b22c conecta apps/web/src/bot.worker.ts, opponent.ts y avatar.ts con el menú, game.ts, index.ts y scene.ts. 1cb4175 ajusta las articulaciones, el puente y la semilla.
+- 9020343 incorpora tests/unit/bot.test.ts, tests/e2e/bot.spec.ts, benchmarks/bot.mjs y bot-cuts.mjs, el script benchmark:bot y su ejecución en CI.
+- f3864d7 actualiza README, avisos, arquitectura, matriz, ayudas, reglas, riesgos, plan y changelog. Añade [modelo de IA](BOT_AI.md) y [ADR 0006](adr/0006-bot.md). El commit de cierre conserva este estado y el [informe](TEST_REPORT.md).
+
+## Verificación y riesgos
+
+Pasaron la instalación limpia, npm run check con 60 pruebas Vitest y 9 Playwright, T-13 con tres partidas de regresión terminadas por 8 legal, 24 cortes comunes por dificultad, laboratorio, 1000 saques y mediciones. El p95 de selección en las partidas de Node fue inferior a 2 segundos. El rendimiento completo en navegador y hardware de referencia queda abierto.
+
+Las partidas de regresión emplean semillas seleccionadas. El bot puede agotar el presupuesto ante un bloqueo o una blanca sobre la repisa. Se ofrece reintento o estancamiento por acuerdo. Ver [limitaciones](KNOWN_ISSUES.md). Faltan evaluación humana y validación estadística en más configuraciones. La siguiente área prevista es autoridad del servidor y salas privadas. No se ha iniciado.
+
+## Archivo de entrega 04
+
 **Entrega 04 · partida y práctica locales.** Rama feature/gameplay-and-practice desde develop en b562643. Corresponde al alcance local de la fila 3 de §12. Integración por avance rápido tras verificación. Sin cambios en main ni publicación.
 
 ## Trabajo y decisiones

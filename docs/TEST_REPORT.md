@@ -132,3 +132,45 @@ T-23 compara SHA-256 de comando de impacto, eventos ordenados, tick de reposo y 
 La serie de cierre pasó npm run check. La instalación añadió 111 paquetes, con 0 vulnerabilidades notificadas por npm. Lint sobre 86 archivos, formato sobre 85, TypeScript estricto y build correctos. Vitest 55/55 en 10 archivos. Playwright 8/8 en Chromium con dos workers en 56,6 s, incluido el tutorial desde colocación hasta efecto y golpe. node benchmarks/web.mjs en SwiftShader, Bajo, ventana 1280 × 720 y búfer 960 × 540, registró 301 envíos en 9566 ms, 31,47 envíos/s de media y p95 de 36,9 ms hasta el tick 4553. No acredita 30 FPS estables ni equipos físicos de referencia.
 
 En el archivo limpio de f703a46 se volvió a ejecutar node benchmarks/guides.mjs después del resto de verificaciones, sin otros ensayos concurrentes. Las 12 combinaciones reprodujeron el mismo SHA-256 anterior y tick 1506 con choque. El p95 de ida y vuelta en el navegador fue 1180,9 ms para ocho respuestas. En Node las 100 muestras por carga dieron 6,99 ms con dos bolas y 9,79 ms con dieciséis. La invariancia local supera la prueba. Queda pendiente optimizar y perfilar la presentación en hardware de referencia sin alterar física, input ni adjudicación. No se ejecutó CI alojada, multijugador, bot ni T-24 de 30 minutos.
+
+## Entrega 05 · T-13 y regresión
+
+14 de diciembre de 2026. Código de 9020343 en un directorio vacío generado mediante git archive, Linux x64, i5-11400H, Node 22.22.2, npm 10.9.7. Instalación npm ci --engine-strict con 111 paquetes añadidos y cero vulnerabilidades notificadas. npx playwright install chromium --only-shell usó la compilación de compatibilidad Ubuntu 24.04. npm run check pasó lint en 94 archivos, formato en 93, comprobación estricta, Vitest 60/60 en 11 archivos, compilación y 9/9 Playwright en 53,7 s. Sin ejecución alojada de CI. La copia y el original del SRS conservan SHA-256 50fcdcedde705d3d8fc14df5d1f08514964455aa4f67a632027957f5770e5fa2.
+
+### Comparación en condiciones comunes
+
+npm run benchmark:bot ejecutó benchmarks/bot-cuts.mjs y benchmarks/bot.mjs por nivel. En los cortes la blanca parte de (−0,68, 0) m, la 1 alterna lados y distancia y la 8 queda en el lado opuesto. Los tres niveles reciben los mismos 24 estados y semillas. Se mide tiempo de selectShot en Node con presupuesto de intentos, separado de la ejecución oficial de la jugada. El éxito requiere conservar el turno mediante canto cumplido.
+
+| Nivel | Aciertos | Faltas | Intentos simulados | p95 de búsqueda |
+|---|---:|---:|---:|---:|
+| Fácil | 1/24 | 1 | 72 | 48,78 ms |
+| Medio | 8/24 | 0 | 168 | 86,85 ms |
+| Difícil | 24/24 | 0 | 245 | 172,13 ms |
+
+Se observó una mejora estricta en este conjunto limitado de cortes. Las cifras no estiman una probabilidad general de victoria. La diferencia entre niveles es pronunciada y sigue pendiente ajustar la dificultad con jugadores.
+
+### Partidas completas
+
+Los dos asientos usaron el mismo nivel en cada partida. Se comparó la serialización del mundo y del snapshot tras cada búsqueda, se validaron mano, postura y canto, se aplicó el comando en una sola instancia oficial y se exigió exactamente un evento strike y reposo. El adjudicador usó los eventos reales. Todos los racks predeterminados terminaron con 8 legal.
+
+| Nivel | Semilla de rack | Tiros oficiales | Intentos de búsqueda | Ganador | p95 de búsqueda |
+|---|---:|---:|---:|---|---:|
+| Fácil | 42 | 44 | 106 | J2 | 192,15 ms |
+| Medio | 30 | 36 | 181 | J1 | 365,28 ms |
+| Difícil | 6 | 26 | 203 | J2 | 618,50 ms |
+
+Se observaron faltas deportivas tras la dispersión, incluyendo un scratch de saque en Medio. En Difícil cayó la 8 en el saque y se repuso. Las tres semillas se eligieron entre ensayos que alcanzaron el final del rack y se usan como regresión de flujos. No representan la proporción de partidas que termina sin intervención. El p95 observado está por debajo de 2 s en estas ejecuciones en Node. Falta medir el p95 de cálculo del navegador con carga representativa, la memoria y el coste de arranque del worker.
+
+### Pruebas dirigidas e incidencias
+
+- bot.test.ts comprueba determinismo, ausencia de mutación, oportunidad posterior, efecto y validación de colocación. Una bola contraria obstruye la trayectoria recta en el caso defensivo. La blanca toca banda antes de la primera numerada y cede el turno sin falta. La prueba de presupuesto comprueba cero intentos, uno, interrupción durante una simulación y fase no habilitada.
+- El worker simulado comprueba cancelación, descarte de respuesta antigua, contacto idéntico a cuePose y consumo único. En bot.spec.ts Chromium ejecutó el saque de J2 con nivel Difícil, EXTENDED bloqueado, guías ocultas y un solo envío de tiro al worker oficial. Las partidas de principio a fin se probaron en Node. La prueba del navegador cubrió el inicio, sin interacción humana real.
+- En desarrollo hubo bloqueos en tiros sin línea directa. Se amplió el abanico de escapes y se penalizó dejar la blanca congestionada o en la boca. Al volver a probar tres disposiciones de desarrollo reconstruidas con los centros visibles en reposo, la de Medio 42 encontró un escape por banda. La de Fácil 38, con la blanca en la repisa, no produjo un candidato. La de Difícil 42 agotó 8 intentos y 11 en la segunda búsqueda sin confirmar salida. Se mantienen como limitación explícita. Ninguno de estos fallos autoriza desplazar bolas ni inventar una falta.
+
+### Regresiones de física y render
+
+node tools/lab.mjs fixtures/cut.json reprodujo 240 ticks a 480 Hz con un contacto. node benchmarks/physics.mjs midió a esa frecuencia p95 de 47,04 µs, p99 de 120,60 µs y pico de 2,12 ms. node benchmarks/stress.mjs procesó 1000 saques, 3 817 933 ticks, 114 355 contactos y 239 embocadas con solape máximo de 1,00 × 10⁻⁹ m redondeado y ganancia máxima de 4,44 × 10⁻¹⁶ J.
+
+node benchmarks/web.mjs en Chromium 160.0.8195.19 y SwiftShader con ventana 1280 × 720, calidad Bajo y búfer 960 × 540 registró 291 envíos en 9552,7 ms, media de 30,46 envíos/s, p95 de 39,9 ms y tick final 4553. Es un saque de laboratorio, ajeno al tiempo de selección del bot. La media no acredita 30 FPS estables.
+
+T-23 local reprodujo los 1506 ticks y la huella e61fa92781dc51cf9637f0ab283ad6b211dc16b3bebfb6acc1069285f949a6c7 en las 12 combinaciones de calidad y ayudas. El p95 de guías en Chromium con render por software fue de 1186,6 ms (8 muestras), superior al objetivo de 100 ms de RNF-15. Sigue pendiente esta limitación previa de las guías. En Node, con 100 muestras por caso, el p95 fue de 5,19 ms con dos bolas y 7,37 ms con dieciséis.
