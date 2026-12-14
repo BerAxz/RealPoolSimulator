@@ -21,14 +21,17 @@
     "build": "npm run build:ts && vite build apps/web",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "check": "npm run lint && npm run format:check && npm run typecheck && npm test && npm run build && npm run test:e2e"
+    "check": "npm run lint && npm run format:check && npm run typecheck && npm test && npm run build && npm run test:e2e",
+    "lab": "npm run build:ts && node tools/lab.mjs",
+    "stress": "npm run build:ts && node benchmarks/stress.mjs",
+    "benchmark": "npm run build:ts && node benchmarks/physics.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
-    "typescript": "7.0.2",
+    "@playwright/test": "1.66.0",
     "@types/node": "22.20.8",
-    "vitest": "5.1.2",
+    "typescript": "7.0.2",
     "vite": "8.4.2",
-    "@playwright/test": "1.66.0"
+    "vitest": "5.1.2"
   }
 }

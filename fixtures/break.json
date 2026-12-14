@@ -1,0 +1,4 @@
+{
+  "seed": 42,
+  "strike": { "azimuthRad": 0.007, "cueSpeedMps": 7, "tipOffsetXMeter": 0.003 }
+}

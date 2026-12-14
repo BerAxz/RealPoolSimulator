@@ -17,3 +17,5 @@ jobs:
       - run: npm ci --engine-strict
       - run: npx playwright install --with-deps chromium --only-shell
       - run: npm run check
+      - run: node tools/lab.mjs fixtures/cut.json
+      - run: node benchmarks/stress.mjs

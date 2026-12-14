@@ -133,3 +133,22 @@ test("FIS-06 falling snapshot resumes gravity at the same tick", () => {
   expect(w.serialize()).toEqual(resumed.serialize());
   expect(w.snapshot().balls[0]?.state).toBe("POCKETED");
 });
+test("FIS-12 real profile draw, event ordering and one impulse per strike", () => {
+  const w = new PhysicsWorld([ball(0, -0.15, 0), ball(1, 0, 0)]);
+  w.applyCueStrike({
+    azimuthRad: 0,
+    cueSpeedMps: 2.5,
+    tipOffsetZMeter: -0.012,
+  });
+  w.step(40);
+  const events = w.drainEvents();
+  expect(events.map((e) => e.type)).toEqual(["strike", "ball"]);
+  expect(events[0]?.tick).toBe(0);
+  const contact = events[1];
+  if (!contact) throw Error("Contact missing");
+  expect([contact.id, contact.other].sort()).toEqual([0, 1]);
+  expect(contact.tick).toBeGreaterThan(0);
+  expect(contact.impulseNs).toBeGreaterThan(0);
+  expect(contact.speedMps).toBeGreaterThan(0);
+  expect(w.snapshot().balls[0]?.v[0]).toBeLessThan(0);
+});
