@@ -1,6 +1,6 @@
 # Trazabilidad de SRS 1.1
 
-Cada enlace apunta al requisito y su aceptación en el original. Las etapas indican implementación prevista y revisiones. Todo queda **pendiente** salvo evidencia parcial de RNF-09 en [el informe](TEST_REPORT.md). P0 rige la primera versión jugable, P1 completa la simulación. BOT hereda P0 del modo de §1.2. RNF es transversal. Las pruebas T se definen íntegramente en §11.
+Cada enlace apunta al requisito y su aceptación en el original. Las etapas indican implementación prevista y revisiones. Estado por defecto **pendiente**. Ver evidencias de etapas 0 y 01 en [el informe](TEST_REPORT.md) y el detalle al final. P0 rige la primera versión jugable, P1 completa la simulación. BOT hereda P0 del modo de §1.2. RNF es transversal. Las pruebas T se definen íntegramente en §11.
 
 | ID y fuente | Prioridad | Etapa | Verificación prevista |
 |---|---|---|---|
@@ -145,3 +145,26 @@ Cada enlace apunta al requisito y su aceptación en el original. Las etapas indi
 - L. Probar capacidades, fallback y pérdida de puntero en navegadores de §9.
 - M. Inspeccionar almacenamiento, tráfico, consentimiento y caducidad sin trazas crudas.
 - CI. Reinstalar, compilar por paquete, verificar tipos, formato, lint, tests, documentación e independencia del reloj.
+
+## Evidencia de etapa 01
+
+Resultados reproducibles en [unitarias](../tests/unit/physics.test.ts), [integración](../tests/integration/physics.test.ts), [E2E](../tests/e2e/physics.spec.ts), [estrés](../benchmarks/stress.mjs) e [informe cuantitativo](TEST_REPORT.md).
+
+| ID | Resultado local | Pendiente |
+|---|---|---|
+| FIS-01 | Paso fijo y CCD. JSON igual a 30, 60 y 144 FPS | T-08 con input real |
+| FIS-02 | T-01/02 y división simultánea simétrica, T-07 | Calibrar grupos de contacto |
+| FIS-03 | T-03 analítica y Pooltool | Medir paño real |
+| FIS-04 | T-04 y retroceso con perfil nominal | Validación experimental |
+| FIS-05 | T-05 por software, rebote y spin P0 | P1, ángulos y velocidades medidos |
+| FIS-06 | T-06 seis entradas, repisa, rechazo, caída y restauración | Bisel y captura calibrados |
+| FIS-07 | T-07, geometría y mil saques | Comparación experimental |
+| FIS-08 | Abierto | T-18, squirt, swerve y throw detallado |
+| FIS-09 | Restricciones P0 probadas | T-18, saltos, massé y fuera de mesa |
+| FIS-10 | Reposo entre ticks 119 y 120 sin deriva posterior | Ajuste con datos |
+| FIS-11 | T-02/07, estados inválidos, energía y convergencia | Explorar contactos rasantes |
+| FIS-12 | Eventos ordenados, IDs, magnitudes y drenaje | Salida de mesa P1 |
+| FIS-13 | Mismo ESM probado en Node y Chromium, snapshots independientes | Consumidores reales y T-23 |
+| FIS-14 | Abierto | T-16 con datasets medidos |
+
+RF-18 cubierto en impacto central y excéntrico P0. RF-19 parcial por límites de entrada. RNF-03/09/11/14/16 tienen evidencia parcial de repetibilidad, compilación, robustez y tiempos. Sin declarar superadas T-08 a T-25.
