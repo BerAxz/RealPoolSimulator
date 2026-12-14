@@ -1,0 +1,147 @@
+# Trazabilidad de SRS 1.1
+
+Cada enlace apunta al requisito y su aceptación en el original. Las etapas indican implementación prevista y revisiones. Todo queda **pendiente** salvo evidencia parcial de RNF-09 en [el informe](TEST_REPORT.md). P0 rige la primera versión jugable, P1 completa la simulación. BOT hereda P0 del modo de §1.2. RNF es transversal. Las pruebas T se definen íntegramente en §11.
+
+| ID y fuente | Prioridad | Etapa | Verificación prevista |
+|---|---|---|---|
+| [RF-01](SRS.md#L34) | P0 | 3 | A |
+| [RF-02](SRS.md#L35) | P0 | 2 | T-14 |
+| [RF-03](SRS.md#L36) | P0 | 2 | T-14 |
+| [RF-04](SRS.md#L37) | P0 | 2 | T-14 |
+| [RF-05](SRS.md#L38) | P0 | 2 | T-14 |
+| [RF-06](SRS.md#L39) | P0 | 2 | T-09 |
+| [RF-07](SRS.md#L40) | P0 | 2 | T-09 |
+| [RF-08](SRS.md#L41) | P0 | 2 | T-04 |
+| [RF-09](SRS.md#L42) | P0 | 2 | T-09 |
+| [RF-10](SRS.md#L43) | P0 | 3 | T-10 |
+| [RF-11](SRS.md#L44) | P0 | 3 | B |
+| [RF-12](SRS.md#L45) | P0 | 3 | T-19 |
+| [RF-13](SRS.md#L46) | P0/P1 | 2/6 | T-22 |
+| [RF-14](SRS.md#L47) | P0 | 3 | C |
+| [RF-15](SRS.md#L74) | P0 | 2 | T-08 |
+| [RF-16](SRS.md#L76) | P0 | 2 | T-08 |
+| [RF-17](SRS.md#L78) | P0 | 2 | T-09 |
+| [RF-18](SRS.md#L80) | P0 | 1 | T-01 |
+| [RF-19](SRS.md#L82) | P0/P1 | 1/2/6 | D |
+| [RF-20](SRS.md#L84) | P0 | 2 | T-08 |
+| [GUI-01](SRS.md#L90) | P0 | 3/4/5 | T-19 |
+| [GUI-02](SRS.md#L91) | P0 | 5 | T-19 |
+| [GUI-03](SRS.md#L92) | P0 | 3 | T-19 |
+| [GUI-04](SRS.md#L93) | P0 | 3 | T-20 |
+| [GUI-05](SRS.md#L94) | P0 | 3 | T-20 |
+| [GUI-06](SRS.md#L95) | P0 | 3 | T-20 |
+| [GUI-07](SRS.md#L96) | P0 | 3 | T-20, T-25 |
+| [GUI-08](SRS.md#L97) | P0 | 3 | T-20, T-25 |
+| [GUI-09](SRS.md#L98) | P1 | 6 | T-20 |
+| [ALI-01](SRS.md#L108) | P0 | 2 | T-21 |
+| [ALI-02](SRS.md#L109) | P0 | 2 | T-21 |
+| [ALI-03](SRS.md#L110) | P0 | 2 | T-21 |
+| [ALI-04](SRS.md#L111) | P0 | 2 | T-21 |
+| [ALI-05](SRS.md#L112) | P0 | 2 | T-21 |
+| [ALI-06](SRS.md#L113) | P0 | 2 | T-21 |
+| [CAM-01](SRS.md#L121) | P0 | 2 | T-22 |
+| [CAM-02](SRS.md#L122) | P0 | 2 | T-22 |
+| [CAM-03](SRS.md#L123) | P0 | 2 | T-22 |
+| [CAM-04](SRS.md#L124) | P0 | 2/5 | T-22 |
+| [CAM-05](SRS.md#L125) | P0 | 2 | T-22 |
+| [CAM-06](SRS.md#L126) | P0 | 2 | T-22 |
+| [CAM-07](SRS.md#L127) | P1 | 6 | T-22, E |
+| [FIS-01](SRS.md#L169) | P0 | 1 | T-07, T-08 |
+| [FIS-02](SRS.md#L170) | P0 | 1 | T-01, T-02 |
+| [FIS-03](SRS.md#L171) | P0 | 1 | T-03 |
+| [FIS-04](SRS.md#L172) | P0 | 1 | T-04 |
+| [FIS-05](SRS.md#L173) | P0/P1 | 1/6 | T-05 |
+| [FIS-06](SRS.md#L174) | P0 | 1 | T-06 |
+| [FIS-07](SRS.md#L175) | P0 | 1 | T-07 |
+| [FIS-08](SRS.md#L176) | P1 | 6 | T-05, T-18 |
+| [FIS-09](SRS.md#L177) | P1 | 1/6 | T-18 |
+| [FIS-10](SRS.md#L178) | P0 | 1 | F |
+| [FIS-11](SRS.md#L179) | P0 | 1 | T-02, T-07 |
+| [FIS-12](SRS.md#L180) | P0 | 1 | G |
+| [FIS-13](SRS.md#L181) | P0 | 1/6 | T-23 |
+| [FIS-14](SRS.md#L182) | P1 | 6 | T-16 |
+| [REG-01](SRS.md#L196) | P0 | 3 | T-10 |
+| [REG-02](SRS.md#L198) | P0 | 3 | T-10 |
+| [REG-03](SRS.md#L200) | P0 | 3 | T-10 |
+| [REG-04](SRS.md#L202) | P0 | 3/6 | T-10 |
+| [REG-05](SRS.md#L204) | P0 | 3/5 | T-10, T-11 |
+| [REG-06](SRS.md#L206) | P0 | 3/5 | T-10, T-19 |
+| [MOD-01](SRS.md#L212) | P0 | 3 | H |
+| [MOD-02](SRS.md#L213) | P0 | 3 | H, T-19 |
+| [MOD-03](SRS.md#L214) | P0 | 4 | T-13 |
+| [MOD-04](SRS.md#L215) | P0 | 5 | T-11 |
+| [MOD-05](SRS.md#L216) | P0 | 5 | T-11, T-19 |
+| [MOD-06](SRS.md#L217) | P1 | 6 | E |
+| [BOT-01](SRS.md#L220) | P0 | 4 | T-13 |
+| [BOT-02](SRS.md#L220) | P0 | 4 | T-13 |
+| [BOT-03](SRS.md#L220) | P0 | 4 | T-13 |
+| [BOT-04](SRS.md#L220) | P0 | 4 | T-13 |
+| [BOT-05](SRS.md#L220) | P0 | 4 | T-13 |
+| [BOT-06](SRS.md#L220) | P0 | 4 | T-13 |
+| [NET-01](SRS.md#L269) | P0 | 5 | T-11, T-15 |
+| [NET-02](SRS.md#L270) | P0 | 5 | T-15 |
+| [NET-03](SRS.md#L271) | P0 | 5 | T-11, T-15 |
+| [NET-04](SRS.md#L272) | P0 | 5 | T-11, T-12 |
+| [NET-05](SRS.md#L273) | P0 | 5 | T-11, T-12 |
+| [NET-06](SRS.md#L274) | P0 | 5 | T-12 |
+| [NET-07](SRS.md#L275) | P0 | 5 | T-11, T-19 |
+| [NET-08](SRS.md#L276) | P1 | 6 | T-15, I |
+| [VIS-01](SRS.md#L282) | P0 | 2 | J |
+| [VIS-02](SRS.md#L283) | P0 | 2 | J |
+| [VIS-03](SRS.md#L284) | P0 | 2 | T-22 |
+| [VIS-04](SRS.md#L285) | P1 | 6 | J |
+| [VIS-05](SRS.md#L295) | P0 | 2 | J |
+| [VIS-06](SRS.md#L296) | P0 | 2 | J |
+| [VIS-07](SRS.md#L297) | P0 | 2 | T-23, T-24 |
+| [VIS-08](SRS.md#L298) | P0 | 2 | T-17 |
+| [VIS-09](SRS.md#L299) | P1 | 6 | J |
+| [AUD-01](SRS.md#L286) | P0 | 3 | K |
+| [AUD-02](SRS.md#L287) | P1 | 6 | K |
+| [UX-01](SRS.md#L288) | P0 | 3 | B |
+| [UX-02](SRS.md#L289) | P0 | 3 | B |
+| [RNF-01](SRS.md#L351) | RNF | 2/6 | T-17 |
+| [RNF-02](SRS.md#L352) | RNF | 2/6 | T-17 |
+| [RNF-03](SRS.md#L353) | RNF | 1 | T-07, T-23 |
+| [RNF-04](SRS.md#L354) | RNF | 2/6 | L |
+| [RNF-05](SRS.md#L355) | RNF | 5 | T-15 |
+| [RNF-06](SRS.md#L356) | RNF | 2/5 | M |
+| [RNF-07](SRS.md#L357) | RNF | 2/6 | B |
+| [RNF-08](SRS.md#L358) | RNF | 1/5 | I |
+| [RNF-09](SRS.md#L359) | RNF | 0–6 | CI |
+| [RNF-10](SRS.md#L360) | RNF | 5/6 | T-17 |
+| [RNF-11](SRS.md#L361) | RNF | 1–6 | T-07, T-15, T-25 |
+| [RNF-12](SRS.md#L362) | RNF | 2/6 | T-24 |
+| [RNF-13](SRS.md#L363) | RNF | 2/6 | T-24 |
+| [RNF-14](SRS.md#L364) | RNF | 1/6 | T-23, T-24 |
+| [RNF-15](SRS.md#L365) | RNF | 3/6 | T-24, T-25 |
+| [RNF-16](SRS.md#L366) | RNF | 1–6 | T-23 |
+
+## Casos de uso y alternativas
+
+| Caso | Recorrido y resultado | Pruebas |
+|---|---|---|
+| CU-01 | Crear y aceptar revisión, rechazar expiración, aforo o versión incompatible | T-11/15/19 |
+| CU-02 | Inspeccionar, cantar, golpear una vez o cancelar, adjudicar solo tras reposo | T-08/09/10/11/15 |
+| CU-03 | Practicar sin servidor y recuperar disposición | H, T-20 |
+| CU-04 | Completar rack contra bot por nivel sin LLM | T-13/19 |
+| CU-05 | Recuperar asiento y tiro o abandonar al vencer plazo | T-11/12 |
+| CU-06 | Alinear, salir y caminar sin alterar tiro | T-21 |
+| CU-07 | Cambiar ayudas solo en reposo sin alterar historial | T-19/25 |
+| CU-08 | Recuperar postura alcanzable y aplicar permisos | T-22 |
+
+## Pruebas adicionales propuestas
+
+- A. Abrir los cuatro flujos sin recarga.
+- B. Revisar HUD en línea de tiro, teclado, contraste, grupos sin color, ajustes y español.
+- C. Completar tutorial de principio a fin sin ayuda externa.
+- D. Barrer obstáculos y offsets, bloquear penetraciones y golpes sin modelo.
+- E. Reproducir con versión original y comparar eventos al cambiar cámara y velocidad.
+- F. Probar ambos lados de los umbrales durante 249 y 250 ms.
+- G. Comparar orden, tick, IDs y magnitudes de eventos con fixtures conocidos.
+- H. Colocar, quitar, rechazar solapamientos, deshacer y repetir cada ejercicio sin red.
+- I. Verificar contadores, colas, rechazo por frecuencia y ausencia de credenciales en logs.
+- J. Superponer colisionadores y malla, revisar materiales, oclusión y rotación por quaternion en cada preset.
+- K. Comparar impulsos y muestras de sonido, caída, espacialidad y mezcla por canal.
+- L. Probar capacidades, fallback y pérdida de puntero en navegadores de §9.
+- M. Inspeccionar almacenamiento, tráfico, consentimiento y caducidad sin trazas crudas.
+- CI. Reinstalar, compilar por paquete, verificar tipos, formato, lint, tests, documentación e independencia del reloj.
