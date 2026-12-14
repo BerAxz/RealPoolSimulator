@@ -11,12 +11,12 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "vite apps/web",
+    "dev": "tsc -b packages/physics && vite apps/web",
     "dev:server": "npm run build:ts && node --env-file-if-exists=.env apps/server/dist/index.js",
     "lint": "biome lint .",
     "format": "biome format --write .",
     "format:check": "biome format .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc -b packages/physics && tsc --noEmit",
     "build:ts": "tsc -b tsconfig.build.json",
     "build": "npm run build:ts && vite build apps/web",
     "test": "vitest run",

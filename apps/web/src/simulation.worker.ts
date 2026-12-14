@@ -1,0 +1,10 @@
+import { type Request, simulation } from "./playback.js";
+let revision = -1;
+let run: ReturnType<typeof simulation>;
+self.onmessage = ({ data }: MessageEvent<Request>) => {
+  if (data.revision !== revision) {
+    revision = data.revision;
+    run = simulation(data.scenario);
+  }
+  self.postMessage(run(data));
+};
