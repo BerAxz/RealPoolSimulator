@@ -1,5 +1,37 @@
 # Estado al 14 de diciembre de 2026
 
+**Etapa 02 · entorno 3D verificado localmente.** Entrega integrada en develop. main conserva la base inicial. Sin publicación ni remotos. La autorización de esta etapa excluye las mecánicas definitivas de movimiento y golpeo. La puerta completa del SRS §12 permanece abierta.
+
+## Trabajo y archivos
+
+- apps/web/index.html y src/index.ts, style.css y diagnostics.ts ofrecen cinco escenarios, cuatro vistas de inspección, pausa, avance por tick, controles gráficos, pantalla completa e instrumental.
+- scene.ts, room.ts, shapes.ts, table.ts y materials.ts generan mesa y sala con recursos procedurales, PBR, sombras, reflejos, bolas y taco. backdrop.ts reutiliza color y profundidad de la escena estática en Bajo y durante el tiro en Auto.
+- simulation.worker.ts, playback.ts y transform.ts integran el paquete físico sin cambiarlo. El worker entrega snapshots consecutivos a 480 Hz de simulación. Se interpolan posiciones y orientaciones a la cadencia del navegador.
+- Se actualizaron manifiestos npm, lockfile, TypeScript, apps/web/vite.config.ts y el aviso de Three.js. Se añadieron benchmarks/web.mjs y tests/unit/scene.test.ts y se adaptó tests/e2e/start.spec.ts.
+- README, changelog, avisos, arquitectura, ADR 0003, RENDERING, presupuesto, roadmap, matriz, informe y limitaciones actualizados.
+
+## Evidencia y riesgos
+
+Instalación limpia desde d36df66, npm run check con 36 pruebas Vitest y 4 Playwright, laboratorio de corte y los 1000 saques de estrés. Los resultados del saque no cambian entre cadencias simuladas de 30, 60 y 144 FPS. Comparación corta en Chromium SwiftShader con 37.70 envíos/s en Bajo y 16.18 en Auto. [Informe completo](TEST_REPORT.md). El p95 no acredita 30 FPS estables. Pendientes GPU física, validación prolongada y otros navegadores. Ver [limitaciones](KNOWN_ISSUES.md).
+
+## Commits de feature/3d-environment
+
+- 8716230 · dependencias y worker
+- fa1e3dd · recursos y modelos
+- 10a939a · vistas, interpolación y controles
+- c860029 · perfiles de compilación y benchmark
+- bfd15fe · caché de profundidad
+- d36df66 · pruebas unitarias y E2E
+- 744a29e · arquitectura, uso y procedencia
+- fd9bd71 · resultados y matriz
+- Cierre con «docs: cerrar el alcance gráfico de etapa 02». Consultar git log para el identificador.
+
+## Trabajo posterior
+
+Sin iniciar. Retomar el tramo de controles de etapa 02 cuando se autorice. Mantener T-08, T-09, T-14, T-21 y T-22 abiertas para el gesto, el movimiento y la cámara de jugador. No hay partida con reglas, bot ni multijugador.
+
+## Archivo de etapa 01
+
 **Etapa 01 verificada localmente.** Motor de laboratorio disponible en develop. Sin interfaz de juego, render 3D, reglas, bot o sesiones. El cliente web sigue siendo el diagnóstico de etapa 0. main conserva la base inicial y no existen remotos.
 
 ## Trabajo y decisiones de etapa 01
