@@ -60,16 +60,19 @@ export function simulation(index: number) {
     const goal = Math.min(Math.ceil(target), world.tick + 240);
     if (started) {
       if (goal > world.tick + 1) {
-        world.step(goal - world.tick - 1);
+        // Stop on the exact settling tick regardless of the request cadence.
+        while (world.tick < goal - 1 && !world.isAtRest()) world.step();
         to = world.snapshot().balls;
       }
-      if (goal > world.tick) {
+      if (goal > world.tick && !world.isAtRest()) {
         from = to;
         world.step();
         to = world.snapshot().balls;
       }
     }
-    const alpha = Math.min(1, Math.max(0, target - world.tick + 1));
+    const alpha = world.isAtRest()
+      ? 1
+      : Math.min(1, Math.max(0, target - world.tick + 1));
     return {
       revision,
       from,

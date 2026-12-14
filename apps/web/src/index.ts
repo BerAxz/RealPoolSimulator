@@ -1,3 +1,270 @@
-const status = document.querySelector("#status");
-if (status)
-  status.textContent = "Entorno inicializado. El juego aún no está disponible.";
+import { environment, angles, type Quality } from "./scene.js";
+import { hz, scenarios, type Frame, type Request } from "./playback.js";
+import { norm } from "@rps/physics";
+
+function find<T extends HTMLElement = HTMLElement>(selector: string) {
+  const node = document.querySelector<T>(selector);
+  if (!node) throw Error(selector);
+  return node;
+}
+const select = (id: string) => find<HTMLSelectElement>(id);
+const canvas = find<HTMLCanvasElement>("#view");
+const notice = find("#notice");
+function error(text: string) {
+  notice.textContent = text;
+  notice.hidden = false;
+  find<HTMLButtonElement>("#play").disabled = true;
+}
+const context = canvas.getContext("webgl2", { antialias: true, alpha: false });
+if (context) mount(context);
+else
+  error(
+    "Se necesita WebGL 2. Activa la aceleración gráfica o utiliza un navegador compatible.",
+  );
+
+function mount(context: WebGL2RenderingContext) {
+  const renderer = environment(canvas, context);
+  const worker = new Worker(
+    new URL("./simulation.worker.ts", import.meta.url),
+    { type: "module" },
+  );
+  const scenario = select("#scenario"),
+    camera = select("#camera"),
+    subject = select("#subject");
+  const play = find<HTMLButtonElement>("#play"),
+    debug = find("#debug"),
+    settings = find("#settings");
+  const metrics = find("#metrics"),
+    options = find("#options");
+  let frame: Frame | undefined;
+  let revision = 0,
+    busy = false,
+    running = false,
+    started = false,
+    dirty = true;
+  let target = 0,
+    previous = 0,
+    rate = 1,
+    lastStat = 0,
+    count = 0,
+    fps = 0,
+    id = 0;
+  let history: string[] = [];
+  let lost = false;
+  for (const [name] of scenarios) scenario.add(new Option(name));
+  for (const [i, name] of angles.entries())
+    camera.add(new Option(i ? name : "Vista general"));
+  function buttons() {
+    find("#play span").textContent = running
+      ? "Pausar"
+      : frame?.rest
+        ? "Repetir tiro"
+        : started
+          ? "Continuar"
+          : "Ejecutar tiro";
+    find("#symbol").setAttribute(
+      "d",
+      running ? "M5 4h5v16H5zM14 4h5v16h-5z" : "M6 3v18l15-9Z",
+    );
+    find<HTMLButtonElement>("#step").disabled =
+      running || busy || !!frame?.rest;
+  }
+  function request() {
+    if (busy) return;
+    busy = true;
+    worker.postMessage({
+      revision,
+      scenario: scenario.selectedIndex,
+      target,
+      start: started,
+    } satisfies Request);
+  }
+  function reset(launch = false) {
+    revision++;
+    target = 0;
+    frame = undefined;
+    running = started = launch;
+    previous = 0;
+    busy = false;
+    history = [];
+    play.disabled = true;
+    subject.replaceChildren();
+    buttons();
+    request();
+  }
+  function toggle() {
+    if (frame?.rest) {
+      reset(true);
+      return;
+    }
+    started = true;
+    running = !running;
+    previous = 0;
+    buttons();
+    request();
+  }
+  worker.onmessage = ({ data }: MessageEvent<Frame>) => {
+    if (lost || data.revision !== revision) return;
+    busy = false;
+    if (!frame)
+      for (const b of data.to)
+        subject.add(new Option(b.id ? String(b.id) : "Blanca", String(b.id)));
+    frame = data;
+    dirty = true;
+    notice.hidden = true;
+    play.disabled = false;
+    if (frame.rest) running = false;
+    for (const event of frame.events) {
+      const types = {
+        ball: "Choque",
+        strike: "Taco",
+        rail: "Banda",
+        jaw: "Mandíbula",
+        liner: "Fondo",
+        fall: "Caída",
+        lip: "Borde",
+        pocket: "Embocada",
+        rest: "Reposo",
+      };
+      if (event.type === "rest" && event.id !== frame.to[0]?.id) continue;
+      history.unshift(
+        `${event.tick} · ${types[event.type]} · ${event.id}${event.other === null ? "" : ` / ${event.other}`}`,
+      );
+    }
+    history = history.slice(0, 5);
+    buttons();
+  };
+  worker.onerror = () => {
+    running = false;
+    error("Error de simulación. Reinicia el escenario.");
+  };
+  function info(data: Frame) {
+    const b = data.to.find((b) => String(b.id) === subject.value);
+    if (!b) return;
+    find("#stats").textContent = `${fps} FPS · ${hz} Hz · Tick ${data.tick}`;
+    const xyz = (v: number[]) => v.map((n) => n.toFixed(3)).join(" ");
+    find("#data").textContent =
+      `${b.state} · ${norm(b.v).toFixed(3)} m/s\np (m)     ${xyz(b.p)}\nv (m/s)   ${xyz(b.v)}\nω (rad/s) ${xyz(b.w)}\nq ${xyz(b.q)}`;
+    find("#events").textContent = history.join("\n") || "Sin eventos";
+  }
+  function render(now: number) {
+    if (running && !document.hidden) {
+      if (previous) target += ((now - previous) * hz * rate) / 1000;
+      previous = now;
+      request();
+    }
+    if (!lost && frame && (dirty || !metrics.hidden)) {
+      const visible = renderer.draw(frame, !metrics.hidden);
+      canvas.dataset.tick = String(frame.tick);
+      canvas.dataset.balls = String(visible);
+      dirty = false;
+      count++;
+      if (now - lastStat > 600) {
+        fps = Math.round((count * 1000) / (now - lastStat));
+        count = 0;
+        lastStat = now;
+      }
+      if (!metrics.hidden) info(frame);
+    }
+    id = requestAnimationFrame(render);
+  }
+  play.onclick = toggle;
+  find("#step").onclick = () => {
+    started = true;
+    target = (frame?.tick ?? 0) + 1;
+    request();
+    buttons();
+  };
+  find("#reset").onclick = () => reset();
+  scenario.onchange = () => {
+    find("#name").textContent = scenario.value;
+    reset();
+  };
+  camera.onchange = () => {
+    renderer.view(camera.selectedIndex);
+    find("#angle").textContent = camera.value;
+    dirty = true;
+  };
+  function panels(show: HTMLElement) {
+    const open = show.hidden;
+    metrics.hidden = !(open && show === metrics);
+    options.hidden = !(open && show === options);
+    debug.setAttribute("aria-pressed", String(!metrics.hidden));
+    settings.setAttribute("aria-expanded", String(!options.hidden));
+    dirty = true;
+  }
+  debug.onclick = () => panels(metrics);
+  settings.onclick = () => panels(options);
+  select("#quality").onchange = () => {
+    renderer.graphics(select("#quality").value as Quality);
+    dirty = true;
+  };
+  select("#rate").onchange = () => {
+    rate = Number(select("#rate").value);
+  };
+  find("#full").onclick = () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen();
+  };
+  canvas.onpointerdown = (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    if (!options.hidden) panels(options);
+  };
+  canvas.onpointermove = (e) => {
+    if (!canvas.hasPointerCapture(e.pointerId)) return;
+    renderer.orbit(e.movementX, e.movementY);
+    camera.selectedIndex = -1;
+    find("#angle").textContent = "Vista libre";
+    dirty = true;
+  };
+  canvas.onwheel = (e) => {
+    e.preventDefault();
+    renderer.magnify(e.deltaY);
+    dirty = true;
+  };
+  window.onkeydown = (e) => {
+    if (
+      e.target instanceof HTMLSelectElement ||
+      e.repeat ||
+      e.metaKey ||
+      e.ctrlKey ||
+      e.altKey
+    )
+      return;
+    if (e.code === "KeyD") panels(metrics);
+    if (e.code === "KeyR") reset();
+    if (e.code === "Escape" && (!metrics.hidden || !options.hidden))
+      panels(metrics.hidden ? options : metrics);
+    if (
+      e.code === "Space" &&
+      !(e.target instanceof HTMLButtonElement) &&
+      !play.disabled
+    ) {
+      e.preventDefault();
+      toggle();
+    }
+  };
+  window.onresize = () => {
+    renderer.resize();
+    dirty = true;
+  };
+  document.onvisibilitychange = () => {
+    previous = 0;
+    dirty = true;
+  };
+  canvas.addEventListener("webglcontextlost", (e) => {
+    e.preventDefault();
+    running = false;
+    lost = true;
+    error("Se perdió el contexto WebGL. Recarga la página.");
+  });
+  window.onpagehide = (e) => {
+    if (!e.persisted) {
+      cancelAnimationFrame(id);
+      worker.terminate();
+      renderer.dispose();
+    }
+  };
+  reset();
+  id = requestAnimationFrame(render);
+}
