@@ -18,33 +18,58 @@ export type Strike = {
   tipOffsetXMeter?: number;
   tipOffsetZMeter?: number;
   elevationRad?: number;
+  contactModel?: "supported";
 };
 function impulse(b: Ball, j: Vec, r: Vec, p: Profile) {
   b.v = add(b.v, scale(j, 1 / p.mass));
   b.w = add(b.w, scale(cross(r, j), 1 / inertia(p)));
 }
-export function strike(b: Ball, cmd: Strike, p: Profile) {
+export const tipRadius = 0.006;
+export const maxOffset = 0.45 * R;
+export const maxElevation = Math.PI / 15;
+export type Aim = Omit<Strike, "cueSpeedMps">;
+
+// Local horizontal right, local up and incoming unit axis. Offsets describe
+// the surface contact, not the centre of the spherical tip.
+export function cueContact(cmd: Aim) {
   const {
     azimuthRad: a,
-    cueSpeedMps: s,
     tipOffsetXMeter: x = 0,
     tipOffsetZMeter: z = 0,
     elevationRad: e = 0,
   } = cmd;
   const offset = x * x + z * z;
   if (
-    ![a, s, x, z, e].every(Number.isFinite) ||
-    e !== 0 ||
-    s < 0.05 ||
-    s > 8 ||
-    offset > (0.45 * R) ** 2
+    ![a, x, z, e].every(Number.isFinite) ||
+    e < 0 ||
+    e > maxElevation ||
+    (e !== 0 && cmd.contactModel !== "supported") ||
+    offset > maxOffset ** 2 + 1e-18
   )
-    throw RangeError("Unsupported strike");
-  const d: Vec = [Math.cos(a), Math.sin(a), 0];
-  const r = add(scale(d, -Math.sqrt(R * R - offset)), [x * d[1], -x * d[0], z]);
+    throw RangeError("Unsupported cue geometry");
+  const ca = Math.cos(a),
+    sa = Math.sin(a),
+    ce = Math.cos(e),
+    se = Math.sin(e);
+  const d: Vec = [ca * ce, sa * ce, -se];
+  const r = add(scale(d, -Math.sqrt(R * R - offset)), [
+    x * sa + z * se * ca,
+    -x * ca + z * se * sa,
+    z * ce,
+  ]);
+  return { d, r, offset, tip: scale(r, (R + tipRadius) / R) };
+}
+export function strike(b: Ball, cmd: Strike, p: Profile) {
+  const { d, r, offset } = cueContact(cmd);
+  const s = cmd.cueSpeedMps;
+  if (!Number.isFinite(s) || s < 0.05 || s > 8)
+    throw RangeError("Unsupported speed");
   const j =
     ((1 + p.cueE) * s) / (1 / p.cueMass + 1 / p.mass + offset / inertia(p));
   impulse(b, scale(d, j), r, p);
+  // Perfectly inelastic support in Z. The bed absorbs the downward
+  // momentum without adding an angular impulse or generating a jump.
+  b.v[2] = 0;
   b.state = classify(b);
   return j;
 }

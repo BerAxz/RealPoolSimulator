@@ -233,3 +233,11 @@ export class PhysicsWorld {
     }
   }
 }
+
+export {
+  cueContact,
+  tipRadius,
+  maxOffset,
+  maxElevation,
+  type Aim,
+} from "./impact.js";
