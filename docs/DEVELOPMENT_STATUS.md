@@ -23,7 +23,7 @@ Instalación limpia npm ci --engine-strict, instalación de Chromium, npm run ch
 - dbf5d8e · equivalencia Chromium y Node
 - 08599c5 · documentación técnica
 - dd90f1c · resultados y trazabilidad
-- Cierre identificado por «docs: cerrar etapa 01 del laboratorio físico» en git log.
+- 783dd42 · cierre del laboratorio. Revisión final de formato registrada en git log.
 
 ## Límites y próxima etapa
 
@@ -58,4 +58,3 @@ Instalación limpia con npm ci --engine-strict, npm run check completo, cuatro p
 - 1121a3b · contratos y análisis de riesgos
 - d91ef34 · informe y changelog
 - Cierre de esta etapa con el commit «docs: cerrar estado de inicialización». Consultar git log --oneline para su identificador.
-
