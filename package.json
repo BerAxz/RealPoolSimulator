@@ -24,7 +24,9 @@
     "check": "npm run lint && npm run format:check && npm run typecheck && npm test && npm run build && npm run test:e2e",
     "lab": "npm run build:ts && node tools/lab.mjs",
     "stress": "npm run build:ts && node benchmarks/stress.mjs",
-    "benchmark": "npm run build:ts && node benchmarks/physics.mjs"
+    "benchmark": "npm run build:ts && node benchmarks/physics.mjs",
+    "benchmark:web": "npm run build && node benchmarks/web.mjs",
+    "pretest": "tsc -b packages/physics"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

@@ -153,7 +153,7 @@ function mount(context: WebGL2RenderingContext) {
       previous = now;
       request();
     }
-    if (!lost && frame && (dirty || !metrics.hidden)) {
+    if (!lost && frame && dirty) {
       const visible = renderer.draw(frame, !metrics.hidden);
       canvas.dataset.tick = String(frame.tick);
       canvas.dataset.balls = String(visible);
@@ -165,9 +165,17 @@ function mount(context: WebGL2RenderingContext) {
         lastStat = now;
       }
       if (!metrics.hidden) info(frame);
+    } else if (frame && !running && !metrics.hidden && now - lastStat > 600) {
+      fps = 0;
+      count = 0;
+      lastStat = now;
+      info(frame);
     }
     id = requestAnimationFrame(render);
   }
+  subject.onchange = () => {
+    if (frame) info(frame);
+  };
   play.onclick = toggle;
   find("#step").onclick = () => {
     started = true;

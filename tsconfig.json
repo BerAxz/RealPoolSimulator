@@ -4,5 +4,11 @@
     "types": ["node", "vite/client"],
     "lib": ["ES2023", "DOM"]
   },
-  "include": ["apps/*/src", "packages/*/src", "tests", "*.config.ts"]
+  "include": [
+    "apps/*/src",
+    "apps/*/*.config.ts",
+    "packages/*/src",
+    "tests",
+    "*.config.ts"
+  ]
 }

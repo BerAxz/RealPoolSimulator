@@ -1,0 +1,68 @@
+// Short local render probe. This is not the 30-minute hardware acceptance run.
+import { chromium } from "playwright";
+import { preview } from "vite";
+import { cpus } from "node:os";
+
+const server = await preview({
+  root: "apps/web",
+  preview: { host: "127.0.0.1", port: 4186, strictPort: true },
+});
+const browser = await chromium.launch();
+try {
+  const viewport = { width: 1280, height: 720 };
+  const page = await browser.newPage({ viewport });
+  await page.goto("http://127.0.0.1:4186");
+  await page.waitForSelector('#view[data-balls="16"]');
+  const result = await page.evaluate(async () => {
+    const canvas = document.querySelector("#view");
+    const gl = canvas.getContext("webgl2");
+    const diag = gl.getExtension("WEBGL_debug_renderer_info");
+    const gpu = diag
+      ? gl.getParameter(diag.UNMASKED_RENDERER_WEBGL)
+      : gl.getParameter(gl.RENDERER);
+    const quality = document.querySelector("#quality");
+    quality.value = "Bajo";
+    quality.dispatchEvent(new Event("change"));
+    await new Promise((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve)),
+    );
+    const times = [],
+      start = performance.now();
+    const observer = new MutationObserver(() => {
+      if (Number(canvas.dataset.tick) > 0) times.push(performance.now());
+    });
+    observer.observe(canvas, { attributeFilter: ["data-tick"] });
+    document.querySelector("#play").click();
+    while (Number(canvas.dataset.tick) < 4553) {
+      if (performance.now() - start > 90000)
+        throw Error("Break did not finish in 90 s");
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    }
+    observer.disconnect();
+    const duration = performance.now() - start;
+    const intervals = times
+      .slice(1)
+      .map((t, i) => t - times[i])
+      .sort((a, b) => a - b);
+    return {
+      gpu,
+      quality: quality.value,
+      buffer: [canvas.width, canvas.height],
+      frames: times.length,
+      ms: duration,
+      submittedFPS: (times.length * 1000) / duration,
+      p95ms: intervals[Math.ceil(intervals.length * 0.95) - 1],
+      tick: Number(canvas.dataset.tick),
+    };
+  });
+  console.log(
+    JSON.stringify(
+      { cpu: cpus()[0].model, browser: browser.version(), viewport, ...result },
+      null,
+      2,
+    ),
+  );
+} finally {
+  await browser.close();
+  await server.close();
+}
