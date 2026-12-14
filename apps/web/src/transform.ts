@@ -1,5 +1,5 @@
 import { Quaternion, Vector3, type Object3D } from "three";
-import { type Ball, type Vec, type Quat } from "@rps/physics";
+import type { Ball, Vec, Quat } from "@rps/physics";
 export function position([x, y, z]: Vec, out = new Vector3()) {
   return out.set(x, z, -y);
 }
