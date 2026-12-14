@@ -12,3 +12,9 @@
 - Motor rps-physics-1 con paso fijo, paño, impulsos, giro, rack, CCD, bandas, troneras, eventos y snapshots.
 - Laboratorio reproducible con exportación SVG, CSV y JSON, datos de Pooltool y benchmarks de coste, convergencia y estrés.
 - Verificaciones locales T-01–07 en alcance P0 y comparación del motor entre Node y Chromium. Validación física experimental pendiente.
+
+## Sin publicar · etapa 02, entorno 3D · 2026-12-14
+
+- Escena Three.js WebGL 2 con mesa, sala, 16 bolas, taco, materiales procedurales y cuatro vistas.
+- Worker del motor existente, snapshots interpolados, cinco escenarios, pausa, avance por tick y diagnóstico visual.
+- Presets gráficos, caché con profundidad, benchmark de navegador y pruebas de geometría y sincronización. Controles definitivos pendientes.

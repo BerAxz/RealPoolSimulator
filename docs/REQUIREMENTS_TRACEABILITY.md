@@ -1,6 +1,6 @@
 # Trazabilidad de SRS 1.1
 
-Cada enlace apunta al requisito y su aceptación en el original. Las etapas indican implementación prevista y revisiones. Estado por defecto **pendiente**. Ver evidencias de etapas 0 y 01 en [el informe](TEST_REPORT.md) y el detalle al final. P0 rige la primera versión jugable, P1 completa la simulación. BOT hereda P0 del modo de §1.2. RNF es transversal. Las pruebas T se definen íntegramente en §11.
+Cada enlace apunta al requisito y su aceptación en el original. Las etapas indican implementación prevista y revisiones. Estado por defecto **pendiente**. Ver evidencias de etapas 0, 01 y 02 en [el informe](TEST_REPORT.md) y el detalle al final. P0 rige la primera versión jugable, P1 completa la simulación. BOT hereda P0 del modo de §1.2. RNF es transversal. Las pruebas T se definen íntegramente en §11.
 
 | ID y fuente | Prioridad | Etapa | Verificación prevista |
 |---|---|---|---|
@@ -168,3 +168,18 @@ Resultados reproducibles en [unitarias](../tests/unit/physics.test.ts), [integra
 | FIS-14 | Abierto | T-16 con datasets medidos |
 
 RF-18 cubierto en impacto central y excéntrico P0. RF-19 parcial por límites de entrada. RNF-03/09/11/14/16 tienen evidencia parcial de repetibilidad, compilación, robustez y tiempos. Sin declarar superadas T-08 a T-25.
+
+## Evidencia de etapa 02 · entorno solicitado
+
+[Pruebas de escena](../tests/unit/scene.test.ts), [navegador](../tests/e2e/start.spec.ts), [recursos](RENDERING.md) e [informe](TEST_REPORT.md). Se mantienen todas las prioridades del SRS.
+
+| Requisitos | Evidencia local | Pendiente |
+|---|---|---|
+| VIS-01, VIS-05 | Escala, segmentos, seis aberturas verificadas con rayos, madera, goma, metal, paño, resina, tiza y taco | Geometría experimental del equipo |
+| VIS-02, VIS-06 | Sala, sombras, luces, orientación por quaternion y capturas de cuatro vistas | Recorrido del jugador y evaluación visual en hardware objetivo |
+| VIS-07 | Cinco perfiles iniciales de resolución, sombras y detalle de malla. Cambio de calidad con tick detenido | Auto adaptativo con histéresis, opciones avanzadas y T-23/24 completas |
+| VIS-08, FIS-01, FIS-06, FIS-12, FIS-13 | Interpolación sin mutación, eventos, caída, worker y saque idéntico a tres cadencias simuladas | Gesto, otras modalidades, red y T-08 completa |
+| RNF-01/03/04/09/11/12/13/14/16 | WebGL 2 y aviso de ausencia, pruebas automáticas, precisión independiente del dibujo, JS y tiempo de envío medidos | Hardware de referencia, otros navegadores, estabilidad prolongada y perfiles completos |
+| VIS-03/04/09, RF-02–09, RF-13, RF-15–20, CAM, ALI | Solo vistas de laboratorio y taco de referencia en espera | Controles definitivos, postura, manos, alineación y T-08/09/14/21/22 |
+
+El selector dispara pruebas predefinidas. No sustituye el gesto físico de la futura partida. Los controles de reproducción no modifican la velocidad inicial del comando.

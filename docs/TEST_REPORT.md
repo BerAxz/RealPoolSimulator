@@ -61,3 +61,33 @@ uv pip install --python "$ref/env/bin/python" --overrides "$ref/override" poolto
 ```
 
 Comparar los números con fixtures/pooltool.json tras parsear JSON. Las dependencias auxiliares de Python no son parte del lockfile npm. Las pruebas normales usan los datos versionados.
+
+# Etapa 02 · entorno 3D · 14 de diciembre de 2026
+
+Se comprobó el árbol de código d36df66 exportado con git archive a un directorio vacío. Node 22.22.2, npm 10.9.7, Linux x64, Chromium Headless Shell 160.0.8195.19 con SwiftShader. Sin ejecución alojada de GitHub Actions.
+
+| Verificación | Resultado |
+|---|---|
+| npm ci --engine-strict | 111 paquetes instalados, 120 auditados, cero vulnerabilidades reportadas |
+| npm run check | Lint y formato limpios, tipos y compilación correctos. 36/36 Vitest y 4/4 Playwright |
+| Geometría a escala | Los extremos de segmentos coinciden con el contorno. Rayos a 1 mm a ambos lados de la línea de apoyo verifican paño y hueco en cada una de las seis troneras |
+| Transformación e interpolación | Base ortonormal diestra, rotación con eje oblicuo, posición y slerp en t=0.5, snapshots originales conservados |
+| Impacto y sincronización | Cambio de velocidad de la blanca al primer contacto del rack, centros visuales sobre el snapshot y separación sin solapamiento apreciable |
+| Independencia del dibujo | Saque completo presentado a cadencias sintéticas de 30/60/144 FPS. Mismo JSON final de tick, cuerpos, quaternions y eventos |
+| Caída | La malla sigue visible por debajo del paño al caer y se oculta al capturar. E2E lateral comprueba eventos, cero bolas visibles al reposo en tick 282 y una al reiniciar |
+| Navegador | WebGL 2, 16 bolas iniciales, worker, avance de un tick, diagnóstico, perfil Bajo, cambio de cámara, reinicio y aviso por falta de WebGL 2. Se conserva la comparación del motor con Node |
+| Regresión física | Corte a 240 ticks. 1000 saques de estrés hasta reposo, 3 817 933 ticks, 114 355 contactos y 239 capturas. Solapamiento máximo 9.998×10⁻¹⁰ m, sin NaN o túneles detectados |
+
+La revisión de capturas reveló una relación de aspecto incorrecta en la cámara y solapamiento visual entre revestimiento y banda. Se actualiza aspect al redimensionar y se aplica offset de profundidad al material de goma. También se corrigieron avisos de accesibilidad, lint y tamaño de bloque. Se revisaron las vistas general, cenital, de saque y de tronera. Las pruebas de mallas cubren geometría y transformaciones, sin afirmar validación fotométrica o comparación automática de píxeles.
+
+## Medición corta de un saque
+
+Ejecutar npm run benchmark:web y npm run benchmark:web -- Auto. Intel Core i5-11400H, Chromium 160 sobre ANGLE Vulkan SwiftShader por CPU. Ventana 1280 × 720. Valores de una pasada, observando envíos de dibujo con tick positivo en el canvas hasta tick 4553. Incluyen el arranque del tiro. P95 se calcula sobre intervalos consecutivos de envío. No mide presentación física del monitor.
+
+| Configuración | Búfer | Envíos | Tiempo ms | Envíos/s | p95 ms |
+|---|---|---|---|---|---|
+| Bajo previo a caché | 960 × 540 | 28 | 9958.5 | 2.81 | 451.1 |
+| Bajo con caché | 960 × 540 | 360 | 9550.3 | 37.70 | 54.7 |
+| Auto con caché durante el tiro | 1280 × 720 | 155 | 9576.9 | 16.18 | 54.6 |
+
+El JS compilado, incluido el worker, suma 162 275 bytes al comprimir cada archivo con gzip localmente. Sin descargas externas de modelos o texturas. No se midió carga fría de producción, memoria sostenida, GPU física o red. Los intervalos p95 superan 33.3 ms. No declarar 30 FPS estables ni T-24 superada. La verificación del alcance gráfico no cierra la puerta de controles del SRS.

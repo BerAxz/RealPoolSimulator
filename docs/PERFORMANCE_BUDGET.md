@@ -14,3 +14,7 @@ Registrar build, semilla, fixture, perfil, CPU, GPU, SO, navegador, resolución,
 | Media tras 30 minutos | Pestaña ≤500 MB cuando se pueda medir |
 
 Desde etapa 1 medir tiempo de tick y convergencia. En T-17/23/24 comparar hashes en calidades y ayudas distintas, repetir con caché fría y caliente, saque, cámara, guía y bot. Separar red, decodificación y render. A 30 Mbps, 17 MB decimales tardan al menos 4.53 s de transferencia ideal. Diferir la mesa para que el menú pueda cumplir su meta. Reducir efectos, después frecuencia y horizonte de guías, ocultar datos obsoletos. Si persiste retraso informar al jugador y conservar cada paso físico.
+
+## Evidencia parcial de etapa 02
+
+[Medición corta en Chromium](TEST_REPORT.md) con viewport de 1280 × 720 y render por software. La caché de color y profundidad elevó los envíos medios en Bajo de 2.81 a 37.70 por segundo en las pasadas observadas. P95 de 54.7 ms. El objetivo de estabilidad sigue abierto. JS comprimido localmente 162 275 bytes. Faltan 1080p, equipos de referencia, 1% low, perfil de 30 minutos y mediciones de carga y memoria. Al comparar perfiles anotar tanto la ventana como la resolución interna.

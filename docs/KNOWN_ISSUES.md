@@ -25,3 +25,10 @@ Playwright advirtió que el sistema local carece de soporte oficial y usó la co
 - El perfil P0 restringe a taco horizontal y centros apoyados salvo caída. No hay saltos, salidas, massé, squirt, swerve, miscue ni throw avanzado validado. No se emite fuera de mesa. Faltan alcance y colisiones del cuerpo del taco en etapa 2.
 - Un tick alcanzó 4.56 ms en el benchmark de 480 Hz. Investigar asignaciones y latencia de cola al integrar workers. Mantener el paso exacto. El máximo no permite afirmar cumplimiento continuo de RNF-14.
 - Los snapshots corresponden a datos internos confiables. Versionar y validar esquemas externos antes de conexión en red. Drenar eventos durante sesiones largas. El oráculo de software y Chromium no sustituyen la matriz de navegadores o capturas reales.
+
+## Etapa 02 · entorno
+
+- Render por software con p95 superior al objetivo. El perfil Bajo reduce el búfer a 0.75 de la escala CSS a DPR 1. Auto elige un perfil base por ancho y usa caché durante el tiro. No hay todavía ajuste dinámico por tiempo de GPU. Falta probar equipos reales y Firefox, Edge y Safari.
+- La simulación mantiene deuda de ticks ante retraso. Un navegador saturado puede omitir visualmente instantes de contacto entre dibujos. Para inspeccionar usar velocidad reducida o avanzar un tick. Los eventos de la interfaz se limitan a los cinco últimos.
+- El panorama de reflejos es sintético. Las sombras de contacto proyectadas aproximan la oclusión de las bolas. No hay reflejos dinámicos de objetos entre sí. Las costuras y el revestimiento no representan geometría medida.
+- Si se pierde el contexto se solicita recargar. La escena actual es de laboratorio. La postura, locomoción, puntería, gesto y alineación siguen pendientes por alcance. La vista cenital solo pertenece a este entorno de pruebas.
