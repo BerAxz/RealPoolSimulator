@@ -2,7 +2,7 @@ import * as T from "three";
 import { segments, pockets, diameter, radius, type Ball } from "@rps/physics";
 import { position } from "./transform.js";
 
-export function diagnostics(scene: T.Scene) {
+export function diagnostics(scene: T.Group) {
   const layer = new T.Group();
   scene.add(layer);
   const points: T.Vector3[] = [];

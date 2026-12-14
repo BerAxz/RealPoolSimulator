@@ -13,7 +13,7 @@ try {
   const page = await browser.newPage({ viewport });
   await page.goto("http://127.0.0.1:4186");
   await page.waitForSelector('#view[data-balls="16"]');
-  const result = await page.evaluate(async () => {
+  const result = await page.evaluate(async (preset) => {
     const canvas = document.querySelector("#view");
     const gl = canvas.getContext("webgl2");
     const diag = gl.getExtension("WEBGL_debug_renderer_info");
@@ -21,7 +21,7 @@ try {
       ? gl.getParameter(diag.UNMASKED_RENDERER_WEBGL)
       : gl.getParameter(gl.RENDERER);
     const quality = document.querySelector("#quality");
-    quality.value = "Bajo";
+    quality.value = preset;
     quality.dispatchEvent(new Event("change"));
     await new Promise((resolve) =>
       requestAnimationFrame(() => requestAnimationFrame(resolve)),
@@ -54,7 +54,7 @@ try {
       p95ms: intervals[Math.ceil(intervals.length * 0.95) - 1],
       tick: Number(canvas.dataset.tick),
     };
-  });
+  }, process.argv[2] ?? "Bajo");
   console.log(
     JSON.stringify(
       { cpu: cpus()[0].model, browser: browser.version(), viewport, ...result },

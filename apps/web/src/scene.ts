@@ -1,3 +1,4 @@
+import { backdrop } from "./backdrop.js";
 import * as T from "three";
 import { radius, halfLength } from "@rps/physics";
 import { palette, ballSkin, reflections } from "./materials.js";
@@ -37,12 +38,18 @@ export function environment(
   const root = new T.Group();
   root.rotation.x = -Math.PI / 2;
   scene.add(root);
+  const moving = new T.Group();
+  const shadowRoot = new T.Group();
+  shadowRoot.rotation.x = -Math.PI / 2;
+  moving.add(shadowRoot);
+  scene.add(moving);
+  const cache = backdrop(gpu);
   const m = palette(),
     s = new Shapes(root, m);
   const lamps = room(s);
   table(s);
   const displayCue = cue(s);
-  const debug = diagnostics(scene);
+  const debug = diagnostics(moving);
   const geometry = new Map<number, T.SphereGeometry>();
   const sphere = (steps: number) => {
     let g = geometry.get(steps);
@@ -56,7 +63,7 @@ export function environment(
     const mesh = new T.Mesh(sphere(32), ballSkin(i));
     mesh.name = `ball-${i}`;
     mesh.castShadow = true;
-    scene.add(mesh);
+    moving.add(mesh);
     return mesh;
   });
   const contact = new T.MeshBasicMaterial({
@@ -68,6 +75,7 @@ export function environment(
   const shadows = balls.map(() =>
     s.plane(contact, 0, 0, 0.00012, 0.112, 0.112),
   );
+  shadowRoot.add(...shadows);
   const hemi = new T.HemisphereLight(0xffe6ce, 0x9592a9, 0.5);
   scene.add(hemi);
   const sun = new T.SpotLight(0xfff4df, 10, 3.4, 0.96, 0.82, 2);
@@ -88,6 +96,7 @@ export function environment(
     zoom = 1,
     quality: Quality = "Auto";
   function cameraPose() {
+    cache.invalidate();
     const overhead = angle === 1;
     camera.up.set(0, overhead ? 0 : 1, overhead ? -1 : 0);
     camera.fov =
@@ -137,6 +146,7 @@ export function environment(
     cameraPose();
   }
   resize();
+  let lastCue: Frame["strike"];
   function draw(frame: Frame, inspect: boolean) {
     for (const mesh of balls) mesh.visible = false;
     for (const shadow of shadows) shadow.visible = false;
@@ -152,7 +162,19 @@ export function environment(
     }
     displayCue(frame.to[0], frame.strike);
     debug(inspect, frame.to, balls);
-    gpu.render(scene, camera);
+    // Auto retains live shadows when inspecting the idle table and reuses
+    // the stationary shadow map during playback.
+    const buffered =
+      quality === "Bajo" ||
+      (quality === "Auto" && frame.tick > 0 && !frame.rest);
+    if (buffered) {
+      if (frame.strike || lastCue) cache.invalidate();
+      cache.draw(scene, camera, root, moving);
+    } else {
+      cache.invalidate();
+      gpu.render(scene, camera);
+    }
+    lastCue = frame.strike;
     return balls.reduce((total, mesh) => total + Number(mesh.visible), 0);
   }
   function dispose() {
@@ -172,6 +194,7 @@ export function environment(
     for (const obj of resources) obj.dispose();
     scene.environment?.dispose();
     sun.shadow.dispose();
+    cache.dispose();
     gpu.dispose();
   }
   return {

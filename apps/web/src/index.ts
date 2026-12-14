@@ -114,6 +114,7 @@ function mount(context: WebGL2RenderingContext) {
     notice.hidden = true;
     play.disabled = false;
     if (frame.rest) running = false;
+    if (!running) target = frame.tick;
     for (const event of frame.events) {
       const types = {
         ball: "Choque",
