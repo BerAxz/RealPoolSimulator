@@ -1,7 +1,27 @@
-# Cámara y gesto · propuesta pendiente
+# Primera persona · etapa 03
 
-Separar CameraPose, PlayerPose, AimPose, ManualReferencePose y CueStrokeState de la máquina de partida REG-05. WASD recorre perímetro, mouse relativo orienta, E adopta postura alcanzable, Q ajusta contacto y rueda elevación. A/D ajustan postura. V entra en ALI con rueda para altura. C inspecciona y Alt desacopla mirada. Ctrl/Espacio regulan altura. Teclas remapeables según SRS §2.1.
+En escritorio abre **Jugar en primera persona**. Empiezas detrás de la blanca, mirando hacia el rack. Para el primer tiro pulsa **E**, mantén el botón izquierdo, mueve el ratón un poco hacia ti y después hacia delante hasta el contacto. Suelta antes de tocar la bola para cancelar. Al terminar el movimiento puedes volver a caminar y apuntar. Tras embocar la blanca, libera el ratón y reinicia la mesa. El cambio al laboratorio también reinicia el rack.
 
-En AIMING mantener botón izquierdo arma el gesto. Acumular muestras monotónicas con Pointer Lock y avisar si no hay movimiento sin ajustar. Ganancia por dispositivo, ventana inicial de 30–50 ms y retirada máxima propuesta de 0.35 m. Interpolar cruce hacia delante desde atrás, comprobar geometría y velocidad positiva y emitir una sola vez. Soltar antes, Esc, desenfoque o pérdida de puntero cancelan sin impulso. Exigir acción para reanudar. Bloquear orientación y cambios de modo durante gesto.
+| Estado | Controles |
+|---|---|
+| Exploración | WASD camina en el plano, ratón gira, Ctrl izquierdo baja y Espacio sube la vista. Mayús afina el movimiento. |
+| Puntería | E adopta la postura si miras hacia una blanca alcanzable. E vuelve a poner al jugador de pie. Ratón horizontal orienta, vertical y W/S cambian altura, A/D desplazan la cabeza. |
+| Contacto | Mantén Q y mueve el ratón para elegir efecto en el disco. La rueda inclina el taco en pasos de 0,5°. Si hay obstrucción, eleva el taco o busca otro ángulo. |
+| Preparación y golpe | Mantén el botón izquierdo. Ensaya atrás y adelante sin llegar a la esfera. El cruce hacia delante decide el tiro una vez. La duración del clic y la distancia retirada no fijan la potencia. |
+| Inspección | Mantén Alt para girar la mirada y suelta para volver. C permite levantarse, observar y caminar sin disparar. C recupera la postura solo si hay alcance. O alterna la cenital si está habilitada. |
+| Referencia | Desde exploración o puntería, V muestra el taco sobre la mesa. WASD traslada el centro, ratón orienta, rueda regula altura y L alterna la prolongación autorizada. Alt permite caminar y observar. V sale. Camina hasta la blanca y pulsa E. |
+| Recuperación | Esc libera el ratón. Tras pérdida de foco, bloqueo o pestaña, pulsa Continuar y vuelve a armar. Un tiro que ya impactó sigue su curso. |
 
-INSPECTING y MANUAL_ALIGNMENT impiden impactos. Volver explícitamente a postura válida caminando. La espera permite observar. FOV, altura, lateralidad y reducción de movimiento solo cambian percepción y alcance. T-08/09/14/21/22 deben comprobar cancelación, navegación, colisiones y comando invariable al cambiar cámara.
+## Ajustes y calibración
+
+Abre ajustes con el ratón libre. FOV vertical de 42 a 85°, altura ocular de 1,40 a 1,95 m, lateralidad, giro de 0,2 a 3×, inversión de ejes, transición corta y zona muerta de 0,2 a 1,8 mm. Cenital y prolongación son permisos locales independientes, inicialmente apagados. Las preferencias se guardan en el navegador cuando hay almacenamiento disponible. Recalibra al cambiar de ratón o de aceleración del sistema.
+
+En el asistente haz un gesto suave, uno medio y uno fuerte, soltando entre ellos. Ninguno llega al worker. Para velocidades estimadas vᵢ, la ganancia se multiplica por la mediana de 0,5/v₁, 1,5/v₂ y 4/v₃, limitada finalmente a 0,25–4 mm virtuales por unidad. Son referencias de diseño. No se infieren centímetros físicos del ratón.
+
+## Modelo de entrada
+
+El adaptador solicita [Pointer Lock con movimiento sin ajustar](https://developer.mozilla.org/en-US/docs/Web/API/Element/requestPointerLock). Ante NotSupportedError solicita captura convencional y lo indica en pantalla. Usa [eventos de captura](https://developer.mozilla.org/en-US/docs/Web/API/Pointer_Lock_API), botones y marcas temporales de mousemove en ms. La simulación mantiene 480 Hz. El dibujo muestrea la pose de presentación.
+
+Desde s = −0,045 m integrar s' = clamp(s − k Δy, −0,35, 0) con signo invertible. Agrupar deltas con igual tiempo, ignorar tiempos anteriores y reiniciar la ventana al retroceder o tras una pausa superior a 60 ms. Para avance Δs que alcanza la esfera, interpolar t* = t₀ + Δt (−s₀/Δs). En los últimos 40 ms del avance calcular la mediana de las pendientes hasta t*, interpolando el extremo inicial. Exigir recorrido superior o igual a la zona muerta y velocidad mínima de 0,05 m/s. Saturar a 8 m/s. El impacto requiere blanca en reposo, alcance y barrido libre. Tras un contacto demasiado lento hay que volver atrás.
+
+El cuerpo de radio 0,19 m se desplaza a 1,55 m/s con subpasos de hasta 2 cm y deslizamiento por ejes. La mesa usa un contorno rectangular conservador. La postura admite distancia longitudinal de 0,32 a 1,46 m y lateral de hasta 0,37 m. Inclinar la cabeza desplaza la vista hasta 0,49 m sin trasladar los pies. La interpolación exponencial usa el tiempo del fotograma con límite de 100 ms para evitar saltos tras pausas. Los ensayos y limitaciones están en [el informe](TEST_REPORT.md) y [las incidencias](KNOWN_ISSUES.md).

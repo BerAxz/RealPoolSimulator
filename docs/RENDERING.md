@@ -32,3 +32,7 @@ El taco en espera se eleva ligeramente para despejar la banda. Se retira al ejec
 El DPR efectivo respeta el dispositivo. En Bajo y Auto con caché, backdrop.ts guarda color lineal y profundidad, compone las bolas y sus sombras de contacto sobre el fondo y conserva la oclusión. La iluminación ambiental es aproximada y los reflejos proceden del panorama sintético. Los presets no tocan masas, geometría física, comandos ni paso temporal. La caché se invalida al mover la cámara. Fuera de reproducción se dibuja por cambios.
 
 Se reutilizan geometrías por dimensiones y materiales por superficie. La salida de página sin caché de navegación termina el worker y libera geometrías, texturas, materiales, destino de caché, mapa de sombras y renderer. Si se pierde WebGL se informa de la necesidad de recargar. En diagnóstico los vectores se acotan a 0.6 m y los valores numéricos permanecen sin esa limitación. La información de colisión se ordena por tick, con identificadores de bola o segmento según el evento.
+
+## Primera persona
+
+El taco dinámico termina en una esfera procedural de radio 6 mm. Su centro en coordenadas físicas es p_blanca + tip + s d. El eje local +Z del modelo apunta hacia la empuñadura, en dirección −d. La transformación del grupo es la misma que la de la mesa. En el cruce se dibuja s=0 antes de solicitar el avance al worker. La cámara invalida la caché al cambiar pose o FOV. La referencia usa una línea procedural a 0,6 mm sobre el paño para evitar parpadeo. Sin recursos externos nuevos.

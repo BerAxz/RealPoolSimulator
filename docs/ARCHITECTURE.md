@@ -51,3 +51,7 @@ El hilo web administra cámara, DOM, WebGL y reloj de reproducción. simulation.
 El tiempo visible acumulado por requestAnimationFrame se convierte a ticks objetivo según el multiplicador de reproducción. En cada respuesta el worker avanza al techo de ese instante con un límite de 240 ticks por lote y retiene la deuda en el objetivo del cliente. Se detiene en el primer tick de reposo. Si no alcanza el instante solicitado presenta el último estado disponible sin extrapolar. Al cambiar la visibilidad se reinicia la referencia temporal. El motor siempre usa 480 Hz.
 
 El paquete de física se construye antes de dev, test y typecheck. apps/web declara dependencia de workspace y referencia de proyecto TS. Vite separa Three Core, WebGL, worker y aplicación para caché independiente. [ADR 0003](adr/0003-webgl.md) y [recursos](RENDERING.md).
+
+## Entrada y primera persona
+
+apps/web/src/player/input.ts convierte eventos y preferencias en acciones de control.ts. stroke.ts estima el cruce sin DOM ni render. geometry.ts resuelve alcance, obstáculos, pose y proyección. La escena recibe PlayerView en SI y el motor solo recibe Strike. playback.ts reserva el escenario −1 para juego manual. El primer comando tiene secuencia 1 y cada reinicio cambia la revisión. El cliente mantiene una solicitud en vuelo por revisión. El laboratorio conserva sus propios fixtures. Ver [ADR 0004](adr/0004-player-controls.md) y [controles](CAMERA_CONTROLS.md).

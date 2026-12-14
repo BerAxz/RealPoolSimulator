@@ -18,3 +18,9 @@
 - Escena Three.js WebGL 2 con mesa, sala, 16 bolas, taco, materiales procedurales y cuatro vistas.
 - Worker del motor existente, snapshots interpolados, cinco escenarios, pausa, avance por tick y diagnóstico visual.
 - Presets gráficos, caché con profundidad, benchmark de navegador y pruebas de geometría y sincronización. Controles definitivos pendientes.
+
+## Sin publicar · etapa 03 · 2026-12-14
+
+- Primera persona, postura, inspección y alineación manual con permisos locales.
+- Gesto calibrable por Pointer Lock, contacto de punta esférica e inclinación con apoyo.
+- Separación del laboratorio y el juego manual. Pruebas de entrada, cámara y secuencias.

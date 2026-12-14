@@ -1,13 +1,13 @@
 # Etapas y puertas de aceptación
 
-Cada fila requiere una rama feature independiente y las verificaciones comunes de AGENTS.md. Las etapas 0 y 1 cuentan con evidencia local. La entrega solicitada de etapa 02 se limita al entorno y al diagnóstico. La puerta completa de §12 sigue abierta por los controles aplazados expresamente.
+Cada fila requiere una rama feature independiente y las verificaciones comunes de AGENTS.md. Las etapas 0 y 1 cuentan con evidencia local. La entrega solicitada de etapa 02 se limita al entorno y al diagnóstico. La entrega 03 solicitada cubre los controles de §12 etapa 2. La aceptación completa sigue abierta por la evaluación humana y de red. La numeración de filas conserva la del SRS.
 
 | Etapa | Entrega | Puerta específica del SRS §12 |
 |---|---|---|
 | 0 | Repositorio, decisiones, SI, fuentes, protocolo, CI | Instalación limpia, build y pruebas mínimas locales reproducibles |
 | 1 | Laboratorio de esfera, paño, impactos, bandas, troneras y rack | T-01 a T-07 según alcance inicial, perfilado desde el primer fixture y evidencia pendiente explícita si faltan mediciones |
 | 2 · entorno | Escena, worker, vistas y diagnóstico | Escala, geometría, rotación, interpolación, caída, eventos, independencia del FPS y verificación web |
-| 2 · controles pendientes | Movimiento, postura, alineación, gesto y calibrador | T-08, 09, 14, 21, 22 y tiro real con mouse |
+| 2 · controles locales (entrega 03) | Movimiento, postura, alineación, gesto y calibrador | T-08, 09, 14, 21, 22 y tiro real con mouse |
 | 3 | Práctica, reglas, ayudas, bola en mano, HUD, audio y tutorial | T-10, 20, 25, partida local y ejercicios |
 | 4 | Bot, búsqueda y preparación | T-13 y partidas completas por dificultad |
 | 5 | Autoridad, consenso, reconexión y despliegue TLS | T-11, 12, 15, 19 y dos conexiones independientes |

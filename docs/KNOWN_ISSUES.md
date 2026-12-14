@@ -31,4 +31,10 @@ Playwright advirtió que el sistema local carece de soporte oficial y usó la co
 - Render por software con p95 superior al objetivo. El perfil Bajo reduce el búfer a 0.75 de la escala CSS a DPR 1. Auto elige un perfil base por ancho y usa caché durante el tiro. No hay todavía ajuste dinámico por tiempo de GPU. Falta probar equipos reales y Firefox, Edge y Safari.
 - La simulación mantiene deuda de ticks ante retraso. Un navegador saturado puede omitir visualmente instantes de contacto entre dibujos. Para inspeccionar usar velocidad reducida o avanzar un tick. Los eventos de la interfaz se limitan a los cinco últimos.
 - El panorama de reflejos es sintético. Las sombras de contacto proyectadas aproximan la oclusión de las bolas. No hay reflejos dinámicos de objetos entre sí. Las costuras y el revestimiento no representan geometría medida.
-- Si se pierde el contexto se solicita recargar. La escena actual es de laboratorio. La postura, locomoción, puntería, gesto y alineación siguen pendientes por alcance. La vista cenital solo pertenece a este entorno de pruebas.
+- Si se pierde el contexto se solicita recargar. En la etapa 02 la escena era de laboratorio. La postura, locomoción, puntería, gesto y alineación quedaron para la etapa 03.
+
+## Etapa 03 · controles
+
+- Evidencia de escritorio con Chromium automatizado. Falta evaluación humana de comodidad, latencia, sensibilidad, movimientos agrupados por el sistema, dispositivos, otros navegadores y posibles oclusiones en posturas extremas. La captura requiere permiso del navegador. No se ofrece remapeo general todavía.
+- La envolvente conservadora puede impedir un tiro junto a banda incluso con inclinación máxima. No hay puente mecánico, salto, massé, miscue ni modelado de manos. La aproximación con apoyo necesita comparación experimental.
+- Los permisos, la deduplicación y el alcance son locales. Pendientes autoridad de red, turnos, repetición CAM-07 y bola en mano. Tras embocar la blanca se requiere reiniciar. Cambiar de entorno reinicia la mesa.

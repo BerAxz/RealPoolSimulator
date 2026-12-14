@@ -26,7 +26,9 @@ Esfera homogénea con I=2mR²/5. Para impulso J en N·s y brazo r, Δv=J/m y Δ�
 
 Proyectar la velocidad relativa de la punta y la superficie sobre d da una masa inversa efectiva 1/M+1/m+ρ²/I. Con blanca quieta y velocidad s, aplicar J=d(1+e)s/(1/M+1/m+ρ²/I). Si ρ=0 se recupera v=(1+e)Ms/(M+m). El término angular absorbe parte del impulso en impactos excéntricos. El método presupone adherencia durante el contacto. Con μ nominal 0.60, ρ≤0.45R limita la razón tangencial/normal a 0.504. Validar este margen con tiza y punta reales.
 
-El comando exige reposo, blanca presente, s entre 0.05 y 8 m/s y elevación cero. No admite salto, massé, miscue ni swerve. El eje y los offsets se reciben ya alineados. La accesibilidad del cuerpo del taco, la forma finita de la punta y los obstáculos de postura quedan para RF-19 en la etapa de controles.
+El comando exige reposo, blanca presente, s entre 0.05 y 8 m/s y elevación cero por defecto. No admite salto, massé, miscue ni swerve. El eje y los offsets se reciben ya alineados. En etapa 03 el cliente admite inclinación mediante contactModel=supported. Para elevación β entre 0 y 12° usar d=(cos a cos β, sin a cos β, −sin β) y sustituir ẑ por u=(cos a sin β, sin a sin β, cos β). El centro de la punta esférica de radio h=0,006 m se sitúa en p+(1+h/R)r al tocar la blanca. Las superficies son tangentes en p+r. El impulso conserva la ecuación anterior. Una reacción normal inelástica del paño anula la velocidad vertical descendente sin modificar el momento angular. Es una aproximación sin vuelo ni deformación validada experimentalmente.
+
+La vista usa el mismo cálculo y desplaza el taco en s d antes del impacto, con s la coordenada axial de [los controles](CAMERA_CONTROLS.md). El cliente comprueba el barrido de 1,47+0,35 m con radio conservador de 16 mm contra las demás bolas y la envolvente de banda de 55 mm. Esta guarda local no sustituye la validación de un futuro servidor.
 
 ## Paño y orientación
 

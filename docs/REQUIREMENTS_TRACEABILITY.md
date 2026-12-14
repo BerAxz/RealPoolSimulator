@@ -1,6 +1,6 @@
 # Trazabilidad de SRS 1.1
 
-Cada enlace apunta al requisito y su aceptación en el original. Las etapas indican implementación prevista y revisiones. Estado por defecto **pendiente**. Ver evidencias de etapas 0, 01 y 02 en [el informe](TEST_REPORT.md) y el detalle al final. P0 rige la primera versión jugable, P1 completa la simulación. BOT hereda P0 del modo de §1.2. RNF es transversal. Las pruebas T se definen íntegramente en §11.
+Cada enlace apunta al requisito y su aceptación en el original. Las etapas indican implementación prevista y revisiones. Estado por defecto **pendiente**. Ver evidencias de etapas 0, 01, 02 y 03 en [el informe](TEST_REPORT.md) y el detalle al final. P0 rige la primera versión jugable, P1 completa la simulación. BOT hereda P0 del modo de §1.2. RNF es transversal. Las pruebas T se definen íntegramente en §11.
 
 | ID y fuente | Prioridad | Etapa | Verificación prevista |
 |---|---|---|---|
@@ -183,3 +183,11 @@ RF-18 cubierto en impacto central y excéntrico P0. RF-19 parcial por límites d
 | VIS-03/04/09, RF-02–09, RF-13, RF-15–20, CAM, ALI | Solo vistas de laboratorio y taco de referencia en espera | Controles definitivos, postura, manos, alineación y T-08/09/14/21/22 |
 
 El selector dispara pruebas predefinidas. No sustituye el gesto físico de la futura partida. Los controles de reproducción no modifican la velocidad inicial del comando.
+
+## Entrega 03 · verificación local
+
+| Requisitos | Evidencia | Pendiente |
+|---|---|---|
+| RF-02–05/13, CAM-01–06 | T-14/22, player.test.ts, perímetro, obstáculos, postura, mirada, FOV, cenital y comando invariable | Ergonomía y revisión visual exhaustiva, puente y CAM-07 |
+| RF-06–09/15–20, FIS-01 | T-08/09, player.test.ts y player.spec.ts, calibración, traza temporal, captura, cancelación y secuencia. strike.test.ts cubre tangencia, obstrucción, impulso y límites | Dispositivos físicos, servidor y validación experimental |
+| ALI-01–06 | T-21 en player.test.ts, eje manual en cuatro orientaciones, permiso, ausencia de impulso e invariancia del mundo | Remapeo, rival y políticas de sala |

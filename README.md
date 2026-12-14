@@ -1,6 +1,6 @@
 # Real Pool Simulator
 
-Proyecto de simulación de pool 3D para escritorio. El laboratorio 3D de la etapa 02 permite reproducir e inspeccionar tiros del motor físico en WebGL 2. Funciona localmente sin servidor de partida. El control manual y las reglas de juego quedan pendientes.
+Proyecto de simulación de pool 3D para escritorio. El laboratorio 3D de la etapa 02 permite reproducir e inspeccionar tiros del motor físico en WebGL 2. Funciona localmente sin servidor de partida. La etapa 03 añade tiro manual y recorrido en primera persona. Las reglas de partida siguen pendientes.
 
 ## Instalación
 
@@ -21,9 +21,13 @@ En Linux compatible sin bibliotecas del navegador usar `npx playwright install -
 - `npm run build` genera apps/web/dist y salidas ESM en dist por workspace de Node. Tras compilar, `node apps/server/dist/index.js` inicia el servidor.
 - `npm run check` encadena lint, format:check, typecheck, test, build y test:e2e. Para corregir estilo usar `npm run format`. Playwright sirve el último build, volver a compilar tras cambios.
 
+## Tiro manual
+
+Con `npm run dev` elige **Jugar en primera persona**. Usa WASD y ratón para caminar y mirar. Pulsa E para apuntar, mantén el botón izquierdo y mueve el ratón hacia atrás y hacia delante. La velocidad al tocar la blanca determina el tiro. Suelta antes del contacto para cancelar. Esc libera el ratón. Usa Q para efecto, rueda para elevación, Alt para mirar, C para inspección y V para alineación manual. Los permisos de cenital y prolongación se activan en ajustes. Consulta [controles y calibración](docs/CAMERA_CONTROLS.md).
+
 ## Laboratorio 3D
 
-Ejecutar `npm run dev`, abrir la dirección de Vite en un navegador de escritorio con WebGL 2 y elegir un escenario. El selector ofrece saque inicial, retroceso, corte, tronera lateral y rechazo de mandíbula. Cada prueba comienza con el comando o las condiciones iniciales del fixture.
+Ejecutar `npm run dev`, abrir la dirección de Vite en un navegador de escritorio con WebGL 2 y pulsar **Laboratorio** para elegir un escenario. El selector ofrece saque inicial, retroceso, corte, tronera lateral y rechazo de mandíbula. Cada prueba comienza con el comando o las condiciones iniciales del fixture.
 
 | Control | Función |
 |---|---|
