@@ -1,0 +1,34 @@
+# Entorno 3D · alcance y recursos
+
+Todo el contenido visual se genera en apps/web. Una unidad de escena equivale a un metro. El origen es el centro del paño con suelo 0.762 m más abajo. El grupo estático rota −π/2 sobre X. Para cada bola, transform.ts aplica (x,y,z) → (x,z,−y) y (qx,qy,qz,qw) → (qx,qz,−qy,qw). Es una rotación propia que conserva lateralidad. Usar lerp entre centros y slerp entre quaternions de los ticks contiguos. La orientación inicial de la impresión está en la geometría. Ninguna textura deriva giro de la distancia recorrida.
+
+## Procedencia
+
+| Recurso | Origen y construcción |
+|---|---|
+| Paño y gomas | materials.ts, ruido determinista y trama en Canvas 2D. Superficie de table.ts triangulada según las mandíbulas hasta el límite de apoyo |
+| Mesa y troneras | table.ts y shapes.ts, extrusiones de contornos, cajas biseladas, cilindros, diamantes, patas, molduras y costuras originales. Las seis aperturas se derivan de pockets y segments de physics |
+| Bolas | scene.ts y materials.ts, esfera compartida de 28.575 mm de radio, resina con capa transparente, franjas, números opuestos y marcas 6/9 pintados localmente |
+| Taco y tiza | table.ts, cilindros y troncos de cono originales, punta, férula, arce, juntas, empuñadura y tope. Longitud total 1.47 m. Tiza sobre el borde |
+| Sala | room.ts, suelo de tablones, muros, paneles, taburetes, soportes, tacos, apliques, lámparas y cartel vectorial original. Espacio aproximado de 8.8 × 6.86 m |
+| Materiales e iluminación | materials.ts y scene.ts, vetas generadas por semilla, latón y madera PBR, panorama HDR sintético de difusores y ventanas, luz hemisférica, foco con sombras PCF y relleno local |
+| UI e instrumental | index.html y style.css, logotipo y símbolos SVG propios, tipografías del sistema. diagnostics.ts usa líneas, malla alámbrica y flechas Three.js |
+| Utilidades geométricas | Three.js y RoundedBoxGeometry de sus addons. Licencia MIT distribuida en three-LICENSE.txt. Sin fotografías, fuentes descargadas ni archivos de terceros adicionales |
+
+La altura de nariz de referencia es 0.635 diámetros. Las cubiertas tienen espesor y una separación visual submilimétrica para evitar parpadeos. El centro pierde apoyo en la repisa del motor. La bola sigue z durante FALLING y se oculta al llegar a POCKETED. La superficie inferior está bajo la profundidad de captura. El revestimiento y las costuras son decorativos. No alteran el colisionador. Los números y franjas usan materiales de bola que comparten su quaternion.
+
+El taco en espera se eleva ligeramente para despejar la banda. Se retira al ejecutar la prueba. El comando horizontal lo proporciona el fixture. No se anima un golpe ni se implementa el contacto manual. Las lámparas físicas se ocultan en vistas altas para no bloquear la inspección.
+
+## Calidad y mantenimiento
+
+| Perfil | Tope de píxeles por píxel CSS | Mapa de sombra | Segmentos ecuatoriales |
+|---|---|---|---|
+| Bajo | 0.75 | Contacto proyectado | 20 |
+| Medio | 1 | 1024 | 32 |
+| Alto | 1.5 | 2048 | 48 |
+| Ultra | 2 | 4096 | 64 |
+| Auto inicial | Medio bajo 800 px de ancho y Alto en el resto | Fondo reutilizado durante el tiro | Según perfil |
+
+El DPR efectivo respeta el dispositivo. En Bajo y Auto con caché, backdrop.ts guarda color lineal y profundidad, compone las bolas y sus sombras de contacto sobre el fondo y conserva la oclusión. La iluminación ambiental es aproximada y los reflejos proceden del panorama sintético. Los presets no tocan masas, geometría física, comandos ni paso temporal. La caché se invalida al mover la cámara. Fuera de reproducción se dibuja por cambios.
+
+Se reutilizan geometrías por dimensiones y materiales por superficie. La salida de página sin caché de navegación termina el worker y libera geometrías, texturas, materiales, destino de caché, mapa de sombras y renderer. Si se pierde WebGL se informa de la necesidad de recargar. En diagnóstico los vectores se acotan a 0.6 m y los valores numéricos permanecen sin esa limitación. La información de colisión se ordena por tick, con identificadores de bola o segmento según el evento.

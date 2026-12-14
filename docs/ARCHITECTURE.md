@@ -1,6 +1,6 @@
 # Arquitectura modular
 
-Actualmente Vite compila una página y Fastify expone salud. physics expone un módulo ESM puro. Los cinco paquetes restantes solo delimitan proyectos TS. Esta es la dirección de dependencias propuesta, aún sin enlaces internos instalados.
+Vite compila el laboratorio Three.js y el worker de simulación. Fastify expone salud. physics expone un módulo ESM puro. Los cinco paquetes restantes solo delimitan proyectos TS. Esta es la dirección de dependencias propuesta, con el enlace web → physics ya instalado.
 
 | Módulo | Consume | Responsabilidad |
 |---|---|---|
@@ -42,4 +42,12 @@ const copy = PhysicsWorld.restore(world.snapshot())
 
 Construir con npm run build:ts antes de importar desde Node. También se admite new PhysicsWorld([ball(0, x, y, v, w)], perfilParcial). Las funciones de fábrica copian y ordenan cuerpos. step recibe un número entero de ticks, nunca tiempo de render. Para un instante t en segundos ejecutar hasta floor(t × hz), reteniendo la deuda si hay retraso. El llamador gestiona el reloj y el calendario de comandos. isAtRest permite detener el avance.
 
-snapshot devuelve una copia independiente, serialize produce JSON, restore reconstruye un mundo desde una copia confiable incluyendo eventos pendientes. Drenar en orden y separar reintentos de red fuera del motor. En eventos ball el campo other identifica otra bola, en rail/jaw/liner un segmento y en fall/lip/pocket una tronera. El laboratorio y benchmark importan el paquete compilado. La prueba E2E lo carga también en Chromium sin cambiar la aplicación.
+snapshot devuelve una copia independiente, serialize produce JSON, restore reconstruye un mundo desde una copia confiable incluyendo eventos pendientes. Drenar en orden y separar reintentos de red fuera del motor. En eventos ball el campo other identifica otra bola, en rail/jaw/liner un segmento y en fall/lip/pocket una tronera. El laboratorio y benchmark importan el paquete compilado. El cliente y la prueba E2E lo cargan en Chromium.
+
+## Etapa 02 · frontera de presentación
+
+El hilo web administra cámara, DOM, WebGL y reloj de reproducción. simulation.worker.ts posee la única instancia activa de PhysicsWorld. playback.ts convierte fixtures en mundos y devuelve dos estados consecutivos, fracción temporal, eventos y revisión. Los mensajes se copian mediante postMessage. La escena no recibe el mundo. Un reinicio incrementa revisión y descarta respuestas de la anterior. Una solicitud activa por revisión limita la cola.
+
+El tiempo visible acumulado por requestAnimationFrame se convierte a ticks objetivo según el multiplicador de reproducción. En cada respuesta el worker avanza al techo de ese instante con un límite de 240 ticks por lote y retiene la deuda en el objetivo del cliente. Se detiene en el primer tick de reposo. Si no alcanza el instante solicitado presenta el último estado disponible sin extrapolar. Al cambiar la visibilidad se reinicia la referencia temporal. El motor siempre usa 480 Hz.
+
+El paquete de física se construye antes de dev, test y typecheck. apps/web declara dependencia de workspace y referencia de proyecto TS. Vite separa Three Core, WebGL, worker y aplicación para caché independiente. [ADR 0003](adr/0003-webgl.md) y [recursos](RENDERING.md).

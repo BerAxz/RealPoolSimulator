@@ -1,6 +1,6 @@
 # Real Pool Simulator
 
-Proyecto de simulación de pool 3D para escritorio. La etapa 01 incorpora un motor físico y un laboratorio por consola. El cliente de diagnóstico y el servidor de salud siguen independientes. Aún no se puede jugar.
+Proyecto de simulación de pool 3D para escritorio. El laboratorio 3D de la etapa 02 permite reproducir e inspeccionar tiros del motor físico en WebGL 2. Funciona localmente sin servidor de partida. El control manual y las reglas de juego quedan pendientes.
 
 ## Instalación
 
@@ -20,6 +20,25 @@ En Linux compatible sin bibliotecas del navegador usar `npx playwright install -
 - `npm run dev:server` compila y arranca el servicio. En otra terminal probar `curl http://127.0.0.1:3000/health/live`. HOST y PORT se pueden configurar en un archivo local .env según .env.example.
 - `npm run build` genera apps/web/dist y salidas ESM en dist por workspace de Node. Tras compilar, `node apps/server/dist/index.js` inicia el servidor.
 - `npm run check` encadena lint, format:check, typecheck, test, build y test:e2e. Para corregir estilo usar `npm run format`. Playwright sirve el último build, volver a compilar tras cambios.
+
+## Laboratorio 3D
+
+Ejecutar `npm run dev`, abrir la dirección de Vite en un navegador de escritorio con WebGL 2 y elegir un escenario. El selector ofrece saque inicial, retroceso, corte, tronera lateral y rechazo de mandíbula. Cada prueba comienza con el comando o las condiciones iniciales del fixture.
+
+| Control | Función |
+|---|---|
+| Ejecutar tiro o espacio fuera de los controles | Iniciar, pausar, continuar o repetir la prueba |
+| Flecha circular o R | Restaurar el escenario |
+| Vista de cámara | General, cenital, saque o detalle de la tronera lateral |
+| Arrastrar y rueda | Girar la vista de laboratorio y ajustar encuadre |
+| Diagnóstico o D | Colisionadores, vectores, eventos, FPS, frecuencia nominal y selección de bola |
+| Avanzar un tick | Inspeccionar 1/480 s por pulsación en pausa |
+| Ajustes | Perfil gráfico y reproducción a 1×, 0,5×, 0,25× o 0,1× |
+| Esc | Cerrar el panel abierto |
+
+Para observar una caída elegir Tronera lateral, vista Tronera y reproducción a 0,1×. En diagnóstico, verde marca la geometría, ámbar la velocidad y magenta la velocidad angular. Se muestran valores del último tick en SI y quaternion xyzw. Los FPS pueden caer a cero en pausa al dejar de dibujar la escena estática. La simulación se detiene al ocultar la pestaña.
+
+`npm run benchmark:web` mide un saque en Chromium sin interfaz visible. Para medir Auto ejecutar `npm run benchmark:web -- Auto`. Revisar [el informe](docs/TEST_REPORT.md) y [el inventario visual](docs/RENDERING.md). Si se modifica el motor durante desarrollo, volver a ejecutar `npm run build:ts` para regenerar su paquete ESM.
 
 ## Directorios
 

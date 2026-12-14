@@ -17,3 +17,7 @@ El lockfile incluye también ISC, BSD-3-Clause y MPL-2.0 (lightningcss y sus bin
 ## Referencia física independiente
 
 Pooltool Billiards 0.4.4 (Apache-2.0 según PyPI) y NumPy se ejecutaron en un entorno Python externo para generar fixtures/pooltool.json. El repositorio contiene entradas y resultados numéricos propios, junto con el programa de comparación. No se distribuyen el simulador, sus assets ni sus dependencias. Las fuentes de estudio y sus límites figuran en docs/PHYSICS_MODEL.md.
+
+## Entorno 3D
+
+Three.js 0.187.0 y su addon RoundedBoxGeometry usan MIT. El aviso completo se conserva en [apps/web/public/three-LICENSE.txt](apps/web/public/three-LICENSE.txt) y se copia a dist. @types/three 0.187.0 usa MIT y solo se utiliza en desarrollo. Sus dependencias de tipos incluyen @dimforge/rapier3d-compat y @tweenjs/tween.js. El motor y el renderer no importan esos paquetes. No hay motor genérico ni librería de animación en la simulación. El [inventario visual](docs/RENDERING.md) detalla los recursos generados.
