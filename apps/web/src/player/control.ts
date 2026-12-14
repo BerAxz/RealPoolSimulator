@@ -330,6 +330,10 @@ export class Player {
     }
     this.message = "";
   }
+  observe() {
+    this.activeShot = true;
+    this.mode = "BALLS_MOVING";
+  }
   acknowledge(rest: boolean) {
     if (!this.activeShot) return;
     if (rest) {

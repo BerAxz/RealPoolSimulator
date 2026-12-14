@@ -1,7 +1,10 @@
 import { environment, angles, type Quality } from "./scene.js";
 import { hz, scenarios, type Frame, type Request } from "./playback.js";
 import { bindPlayer } from "./player/input.js";
-import { norm } from "@rps/physics";
+import { game } from "./game.js";
+import { guides } from "./guides.js";
+import { sounds } from "./sound.js";
+import { type Ball, type Strike, norm } from "@rps/physics";
 
 function find<T extends HTMLElement = HTMLElement>(selector: string) {
   const node = document.querySelector<T>(selector);
@@ -42,10 +45,21 @@ function mount(context: WebGL2RenderingContext) {
   let lab = false,
     seq = 0;
   const enter = find<HTMLButtonElement>("#enter");
+  let initial: Ball[] | undefined,
+    replay: Strike | undefined,
+    paused = false;
+  const audio = sounds(find<HTMLInputElement>("#volume"));
+  const prediction = guides((paths) => {
+    renderer.forecast(paths);
+    dirty = true;
+  });
   const player = bindPlayer(canvas, {
+    cycle: () => session.cycle(),
+    canShoot: () => !busy && !running && session.canShoot(),
     balls: () => frame?.to ?? [],
     fire(cmd) {
       if (lab || !frame || busy || running) return;
+      session.begin(cmd);
       // Present the exact crossing against the last resting snapshot.
       renderer.draw(frame, false, player.update(performance.now()));
       started = running = true;
@@ -57,6 +71,7 @@ function mount(context: WebGL2RenderingContext) {
       reset();
     },
     closePanels() {
+      session.panel(false);
       metrics.hidden = options.hidden = true;
       debug.setAttribute("aria-pressed", "false");
       settings.setAttribute("aria-expanded", "false");
@@ -66,7 +81,33 @@ function mount(context: WebGL2RenderingContext) {
       dirty = true;
     },
   });
+  const session = game({
+    balls: () => frame?.to ?? initial ?? [],
+    load(balls, cmd) {
+      initial = balls;
+      replay = cmd;
+      player.reset();
+    },
+    mark(x, y) {
+      renderer.mark(x, y);
+      dirty = true;
+    },
+    release: () => player.release(),
+    clear: () => prediction.clear(),
+  });
+  find("#newRack").onclick = () => session.setup();
+  document.addEventListener("pointerlockchange", () => {
+    if (lab) return;
+    paused = !!running && !document.pointerLockElement;
+    previous = 0;
+    if (!document.pointerLockElement) {
+      prediction.clear();
+      audio.silent();
+      session.panel(true);
+    }
+  });
   find("#lab").onclick = () => {
+    session.panel(false);
     lab = !lab;
     document.body.classList.toggle("laboratory", lab);
     find("#lab span").textContent = lab ? "Primera persona" : "Laboratorio";
@@ -75,7 +116,8 @@ function mount(context: WebGL2RenderingContext) {
     renderer.view(0);
     camera.selectedIndex = 0;
     find("#angle").textContent = camera.value;
-    player.reset();
+    if (lab) player.reset();
+    else session.setup();
   };
   let revision = 0,
     busy = false,
@@ -113,6 +155,7 @@ function mount(context: WebGL2RenderingContext) {
     busy = true;
     worker.postMessage({
       revision,
+      ...(!lab && !frame && initial ? { initial } : {}),
       scenario: lab ? scenario.selectedIndex : -1,
       ...(shot ? { shot } : {}),
       target,
@@ -120,6 +163,9 @@ function mount(context: WebGL2RenderingContext) {
     } satisfies Request);
   }
   function reset(launch = false) {
+    prediction.clear();
+    audio.silent();
+    paused = false;
     revision++;
     seq = 0;
     enter.disabled = true;
@@ -152,12 +198,30 @@ function mount(context: WebGL2RenderingContext) {
       for (const b of data.to)
         subject.add(new Option(b.id ? String(b.id) : "Blanca", String(b.id)));
     frame = data;
-    enter.disabled = false;
+    audio.play(data);
+    if (!lab) session.events(data.events);
+    enter.disabled = !lab && session.blocked;
     if (!lab) player.acknowledge(frame.rest);
     dirty = true;
     notice.hidden = true;
     play.disabled = false;
-    if (frame.rest) running = false;
+    if (frame.rest) {
+      running = false;
+      audio.silent();
+      if (!lab) {
+        session.finish(frame.to);
+        if (data.revision !== revision) return;
+        enter.disabled = session.blocked;
+      }
+    }
+    if (!lab && replay) {
+      const cmd = replay;
+      replay = undefined;
+      session.begin(cmd);
+      started = running = true;
+      player.current.observe();
+      request({ seq: ++seq, cmd });
+    }
     if (!running) target = frame.tick;
     for (const event of frame.events) {
       const types = {
@@ -193,12 +257,24 @@ function mount(context: WebGL2RenderingContext) {
     find("#events").textContent = history.join("\n") || "Sin eventos";
   }
   function render(now: number) {
-    if (running && !document.hidden) {
+    if (running && !paused && !document.hidden) {
       if (previous) target += ((now - previous) * hz * rate) / 1000;
       previous = now;
       request();
     }
     const view = lab ? undefined : player.update(now);
+    if (!lab && frame) {
+      session.tutorial(player.current);
+      enter.disabled = lost || session.blocked;
+      prediction.update(
+        now,
+        session.level(),
+        frame.to,
+        player.aiming && view?.cue && !running && session.canShoot()
+          ? { ...player.current.aim, cueSpeedMps: session.reference() }
+          : undefined,
+      );
+    }
     if (!lost && frame && dirty) {
       const visible = renderer.draw(frame, !metrics.hidden, view);
       canvas.dataset.tick = String(frame.tick);
@@ -264,6 +340,13 @@ function mount(context: WebGL2RenderingContext) {
     else document.documentElement.requestFullscreen();
   };
   canvas.onpointerdown = (e) => {
+    if (!lab && !player.captured)
+      session.pick(
+        renderer.cloth(
+          e.clientX / canvas.clientWidth,
+          e.clientY / canvas.clientHeight,
+        ),
+      );
     if (lab) canvas.setPointerCapture(e.pointerId);
     if (!options.hidden) panels(options);
   };
@@ -323,6 +406,7 @@ function mount(context: WebGL2RenderingContext) {
   window.onpagehide = (e) => {
     if (!e.persisted) {
       cancelAnimationFrame(id);
+      prediction.dispose();
       worker.terminate();
       renderer.dispose();
     }

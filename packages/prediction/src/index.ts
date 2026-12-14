@@ -28,7 +28,7 @@ export function predict({ state, level, cmd, revision }: Query): Result {
   if (level === "OFF") return result;
   const world = PhysicsWorld.restore(state);
   const cue = state.balls.find((b) => !b.id);
-  if (!cue || cue.state !== "REST" || !world.isAtRest()) return result;
+  if (cue?.state !== "REST" || !world.isAtRest()) return result;
   world.drainEvents();
   world.applyCueStrike(cmd);
   const hz = state.profile.hz;

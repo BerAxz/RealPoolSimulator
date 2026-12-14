@@ -72,7 +72,7 @@ export function validCall(s: Match, balls: readonly Ball[], call: Call) {
   );
 }
 export function layout(seed: number) {
-  return [ball(0, -0.70, 0), ...rack(seed).slice(1)];
+  return [ball(0, -0.7, 0), ...rack(seed).slice(1)];
 }
 export function place(
   balls: readonly Ball[],
@@ -172,7 +172,7 @@ export function adjudicate(
   if (scratch) faults.push("Blanca embocada o fuera");
   if (out.some((e) => e.id)) faults.push("Numerada fuera de mesa");
   if (!first) faults.push("Sin contacto");
-  const foul = () => "Falta · " + faults.join(" · ");
+  const foul = () => `Falta · ${faults.join(" · ")}`;
   if (s.phase === "break") {
     const rails = new Set(
       events.filter((e) => rail(e) && e.id).map((e) => e.id),
@@ -181,13 +181,13 @@ export function adjudicate(
     if (eight) {
       if (!faults.length) next.turn = s.turn;
       next.message =
-        (faults.length ? foul() + " · " : "") +
+        (faults.length ? `${foul()} · ` : "") +
         "8 embocada · reponer o rearmar";
       next.choices = [faults.length ? "head" : "accept", "again"];
     } else if (!pots.some((e) => e.id) && rails.size < 4) {
       next.message =
         "Saque ilegal · menos de cuatro numeradas a banda" +
-        (faults.length ? " · " + foul() : "");
+        (faults.length ? ` · ${foul()}` : "");
       next.choices = [scratch ? "head" : "accept", "again", "pass"];
       if (faults.length && !scratch) next.choices.push("head");
     } else if (faults.length) {

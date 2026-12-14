@@ -16,15 +16,54 @@
 <path d="M22 5Q26-1 30 5L49 38Q52 44 45 44H7Q0 44 3 38Z" stroke="currentColor" stroke-width="3"/>
 <g fill="currentColor"><circle cx="26" cy="14" r="4.4"/><circle cx="20.5" cy="23.5" r="4.4"/><circle cx="31.5" cy="23.5" r="4.4"/><circle cx="15" cy="33" r="4.4"/><circle cx="26" cy="33" r="4.4"/><circle cx="37" cy="33" r="4.4"/></g></svg>
 <span>REAL POOL<small>SIMULATOR</small></span></h1>
-<nav>
+<nav><button type="button" class="playerOnly" id="menu">Menú</button>
 <button type="button" id="lab" title="Cambiar de modo y reiniciar la mesa"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3h8m-6 0v6L4 19q-1 2 2 2h12q3 0 2-2L14 9V3M8 14h8"/></svg><span>Laboratorio</span></button>
 <button type="button" id="debug" aria-pressed="false" aria-label="Diagnóstico" title="Diagnóstico (D)"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg><span>Diagnóstico</span></button>
 <button type="button" id="settings" aria-label="Ajustes" aria-expanded="false" title="Ajustes"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 4 10 2h4l1 2 2 1 2 .2 2.1 3.5-1.3 2.2v2.2l1.3 2.2-2.1 3.5-2 .2-2 1-1 2h-4l-1-2-2-1-2-.2-2.1-3.5 1.3-2.2v-2.2L2.9 8.7 5 5.2 7 5Z"/><circle cx="12" cy="12" r="3.4"/></svg></button>
 <button type="button" id="full" aria-label="Pantalla completa" title="Pantalla completa"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
 </nav>
 </header>
+<div class="playerOnly" id="score" aria-live="polite"></div>
+<div class="playerOnly" id="lesson" hidden></div>
+<section class="playerOnly" id="desk" hidden>
+<h2 id="title">Menú principal</h2>
+<output id="feedback" ></output>
+<details id="modes"><summary>Elegir modalidad</summary>
+<div class="row"><button type="button" id="train">Práctica libre</button><button type="button" id="tutorial">Tutorial</button></div>
+<label>Saca<select id="breaker"><option>Jugador 1</option><option>Jugador 2</option></select></label>
+<button type="button" id="local">Bola 8 · Dos jugadores locales</button>
+<p>Los permisos y la guía se fijan al empezar. Referencia de partida de 2 m/s. Cambiar de modalidad reinicia la mesa.</p>
+</details>
+<div id="match" hidden>
+<div id="decisions"></div>
+<div id="calls">
+<label>Canto<select id="called"></select></label>
+<label>Tronera<select id="mouth"></select></label>
+</div>
+<div class="row"><button type="button" id="draw">Estancamiento</button><button type="button" id="rematch">Revancha</button></div>
+</div>
+<div id="practice">
+<label>Ejercicio<select id="exercise"><option>Rack completo</option><option>Solo blanca</option><option>Recto · posición</option><option>Corte</option><option>Retroceso</option><option>Avance</option><option>Lateral y bandas</option><option>Alineación</option></select></label>
+<p id="task"></p>
+<div class="row"><button type="button" id="undo">Deshacer</button><button type="button" id="repeat">Repetir tiro</button></div>
+<div class="row"><button type="button" id="save">Guardar</button><button type="button" id="load">Recuperar</button><select id="slot" aria-label="Escenario guardado"><option>1</option><option>2</option><option>3</option></select></div>
+</div>
+<div id="editor">
+<h3 id="region">Colocación</h3>
+<p>Marca el paño con un clic o escribe las coordenadas en metros. El origen está en el centro.</p>
+<label>Bola<select id="piece"></select></label>
+<div class="row"><label>X<input type="number" step=".001" id="px" value="-0.7"></label><label>Y<input type="number" step=".001" id="py" value="0"></label></div>
+<div class="row"><button type="button" id="place">Confirmar posición</button><button type="button" id="remove">Retirar</button></div>
+</div>
+<details open id="assistance"><summary>Ayudas de mesa</summary>
+<label>Guía · G<select id="guide"><option value="OFF">OFF · Sin guía</option><option value="BASIC">BASIC · Contacto</option><option value="EXTENDED">EXTENDED · Salida</option></select></label>
+<label>Referencia en m/s<input type="number" id="speed" value="2" min=".1" max="8" step=".1"></label>
+<p>La previsión es aproximada. Tu gesto determina la velocidad real. Configura el eje manual y la vista cenital en Ajustes.</p>
+</details>
+
+</section>
 <section id="options" hidden>
-<h2>Ajustes</h2>
+<h2>Ajustes</h2><label>Sonido<input id="volume" type="range" min="0" max="100" value="35"></label>
 <label>Calidad gráfica<select id="quality"><option>Auto</option><option>Bajo</option><option>Medio</option><option>Alto</option><option>Ultra</option></select></label>
 <label class="labOnly">Velocidad de reproducción<select id="rate"><option value="1">1×</option><option value="0.5">0,5×</option><option value="0.25">0,25×</option><option value="0.1">0,1×</option></select></label>
 <div class="playerOnly"><h3>Jugador</h3><label class="adjust">Sensibilidad<output id="sensitivityValue"></output><input id="sensitivity" type="range" min="0.2" max="3" step="0.1" data-scale="1" data-unit="×"></label>

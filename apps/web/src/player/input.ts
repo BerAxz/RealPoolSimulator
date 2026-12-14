@@ -3,6 +3,8 @@ import { Player, type PlayerView } from "./control.js";
 import { calibratedGain, Stroke } from "./stroke.js";
 
 export interface Hooks {
+  cycle: () => void;
+  canShoot: () => boolean;
   balls: () => readonly Ball[];
   fire: (cmd: Strike) => void;
   redraw: () => void;
@@ -213,6 +215,8 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
   document.addEventListener("mousedown", (e) => {
     if (!locked() || e.button !== 0) return;
     if (calibrating) calibrator.arm(e.timeStamp);
+    else if (!hooks.canShoot())
+      player.message = "Esc · Canta bola y tronera o declara seguridad";
     else player.press(e.timeStamp, hooks.balls());
     hooks.redraw();
   });
@@ -268,6 +272,7 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
     if (e.metaKey || e.code === "Tab") return;
     e.preventDefault();
     if (calibrating || e.repeat) return;
+    if (e.code === "KeyG" && !player.preparing && !player.moving) hooks.cycle();
     player.key(e.code, true, hooks.balls());
     hooks.redraw();
   });
@@ -331,6 +336,18 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
   return {
     reset,
     release,
+    get current() {
+      return player;
+    },
+    get aiming() {
+      return (
+        locked() &&
+        !calibrating &&
+        player.mode === "AIMING" &&
+        !player.looking &&
+        !player.overhead
+      );
+    },
     get captured() {
       return active || pending;
     },

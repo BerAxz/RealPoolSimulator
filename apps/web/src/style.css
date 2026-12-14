@@ -550,3 +550,99 @@ body:not(.laboratory) canvas {
     font-size: 14px;
   }
 }
+[hidden] {
+  display: none;
+}
+#desk {
+  left: 3vw;
+  width: 300px;
+  max-height: calc(96vh - 165px);
+  z-index: 2;
+  background: #0b1919f7;
+}
+#desk p,
+#feedback {
+  font-size: 13px;
+  line-height: 1.45;
+  color: #c4d8d3;
+}
+#feedback {
+  color: var(--mint);
+}
+#desk button {
+  height: 36px;
+  font-size: 13px;
+  flex: auto;
+  margin-top: 8px;
+}
+#desk input {
+  width: 85px;
+  padding: 6px;
+}
+#desk select {
+  max-width: 180px;
+}
+#desk details {
+  margin-top: 14px;
+  border-top: var(--line);
+  padding-top: 12px;
+}
+summary {
+  cursor: pointer;
+  color: var(--mint);
+  font-weight: bold;
+}
+#desk .row {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+}
+#local {
+  width: 100%;
+  color: var(--mint);
+}
+#score,
+#lesson {
+  position: absolute;
+  pointer-events: none;
+  text-align: center;
+  white-space: pre-line;
+  background: #071312da;
+  border: var(--line);
+  border-radius: 10px;
+  line-height: 1.55;
+  padding: 7px 13px;
+  text-shadow: 0 1px 3px black;
+  font-size: 13px;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 3vh;
+  max-width: 43vw;
+}
+#score:empty {
+  display: none;
+}
+#lesson {
+  top: auto;
+  bottom: 16vh;
+  color: var(--mint);
+}
+body:not(.locked) #score {
+  top: auto;
+  bottom: calc(4.4vh + 87px);
+  max-width: 42vw;
+}
+body:has(#desk:not([hidden])) #score {
+  left: 65%;
+}
+body:has(#editor:not([hidden])):has(#desk:not([hidden])) #view {
+  cursor: crosshair;
+}
+@media (max-width: 1050px) {
+  .locked #score {
+    top: 14vh;
+  }
+  #desk {
+    width: 280px;
+  }
+}
