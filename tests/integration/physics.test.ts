@@ -26,7 +26,7 @@ test("T-07 seeded rack settles and replays after JSON roundtrip", () => {
   expect(restored.serialize()).toBe(saved);
   const snapshot = w.snapshot();
   snapshot.balls.length = 0;
-  snapshot.profile.hz = 120;
+  Object.assign(snapshot.profile, { hz: 120 });
   snapshot.events.length = 0;
   expect(w.serialize()).toBe(saved);
   while (!w.isAtRest() && w.tick < 20000) w.step();
