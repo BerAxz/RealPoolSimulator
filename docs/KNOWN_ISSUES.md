@@ -17,3 +17,11 @@ No hay defectos jugables evaluables en etapa 0. Los siguientes puntos siguen abi
 | §11.1 y §13 | Sin licencia del proyecto, assets, manual ni despliegue | Resolver derechos antes de distribución y completar entregables al existir juego y servidor de partida |
 
 Playwright advirtió que el sistema local carece de soporte oficial y usó la compilación compatible de Ubuntu 24.04 x64. Chromium headless pasó el arranque. Falta ejecución alojada de CI y matriz de navegadores. El primer formateo alteró Markdown y se corrigió restaurando la fuente y fijando su huella.
+
+## Actualización de etapa 01
+
+- La masa efectiva, el límite de offset y las geometrías de repisa ya tienen hipótesis explícitas. No hay mediciones de mesa real. Faltan radio de nariz, bisel y validación del rebote a alta velocidad.
+- La caída usa pérdida de apoyo irreversible y paredes disipativas. En una caída simultánea el modelo proyecta conservadoramente los pares cercanos sobre XY. La cuerda de CCD aproxima trayectorias aceleradas y el orden de fricción puede influir en grupos simultáneos. Ampliar barridos rasantes y comparar dispersión del rack con vídeo.
+- El perfil P0 restringe a taco horizontal y centros apoyados salvo caída. No hay saltos, salidas, massé, squirt, swerve, miscue ni throw avanzado validado. No se emite fuera de mesa. Faltan alcance y colisiones del cuerpo del taco en etapa 2.
+- Un tick alcanzó 4.56 ms en el benchmark de 480 Hz. Investigar asignaciones y latencia de cola al integrar workers. Mantener el paso exacto. El máximo no permite afirmar cumplimiento continuo de RNF-14.
+- Los snapshots corresponden a datos internos confiables. Versionar y validar esquemas externos antes de conexión en red. Drenar eventos durante sesiones largas. El oráculo de software y Chromium no sustituyen la matriz de navegadores o capturas reales.

@@ -1,6 +1,6 @@
 # Etapas y puertas de aceptación
 
-Cada fila requiere una rama feature independiente y las verificaciones comunes de AGENTS.md. Solo la etapa 0 está autorizada en esta entrega.
+Cada fila requiere una rama feature independiente y las verificaciones comunes de AGENTS.md. Las etapas 0 y 1 cuentan con evidencia local. El alcance autorizado termina en la etapa 1.
 
 | Etapa | Entrega | Puerta específica del SRS §12 |
 |---|---|---|

@@ -6,3 +6,9 @@
 - Se crearon ocho workspaces, compilación estricta, cliente de diagnóstico, salud HTTP, pruebas y CI.
 - Se protegió la copia íntegra mediante SHA-256 tras detectar cambios de formato en Markdown.
 - Los módulos de juego permanecen sin implementar.
+
+## Sin publicar · etapa 01 · 2026-12-14
+
+- Motor rps-physics-1 con paso fijo, paño, impulsos, giro, rack, CCD, bandas, troneras, eventos y snapshots.
+- Laboratorio reproducible con exportación SVG, CSV y JSON, datos de Pooltool y benchmarks de coste, convergencia y estrés.
+- Verificaciones locales T-01–07 en alcance P0 y comparación del motor entre Node y Chromium. Validación física experimental pendiente.
