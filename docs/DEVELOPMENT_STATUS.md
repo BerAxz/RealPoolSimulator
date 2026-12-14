@@ -1,5 +1,24 @@
 # Estado al 14 de diciembre de 2026
 
+**Entrega 04 · partida y práctica locales.** Rama feature/gameplay-and-practice desde develop en b562643. Corresponde al alcance local de la fila 3 de §12. Integración por avance rápido tras verificación. Sin cambios en main ni publicación.
+
+## Trabajo y decisiones
+
+- 28f4541 añade posiciones y tiempo dentro del tick a los eventos de packages/physics sin cambiar las ecuaciones.
+- 0c3edd5 implementa packages/rules, dependencias de workspaces y [matriz WPA](WPA_RULES_MATRIX.md). b175eed completa la reposición de cabecera y exige seleccionar la tronera.
+- e86aeb2 incorpora packages/prediction, guide.worker.ts, guides.ts y las líneas de scene.ts. Despacho limitado e invalidación por revisión.
+- b804f05 conecta game.ts, sound.ts, reproducción, controlador, index y estilos. Incluye práctica, mano, turno, editor, historial y tutorial.
+- 1057439 incorpora fixtures/local-match.json, rules.test.ts, game.test.ts y game.spec.ts. f9c0d6a añade benchmarks/guides.mjs, guides.test.ts, verificación del tutorial y controles de concurrencia de Playwright. e3bdbed corrige el seguimiento del gesto y la sincronización de la captura en pruebas.
+- f703a46 registra [ADR 0005](adr/0005-local-gameplay.md), manual, arquitectura, matriz, plan, ayudas, controles, presupuesto, avisos y riesgos. El commit de cierre registra el estado y el [informe](TEST_REPORT.md).
+
+## Evidencia, riesgos y continuidad
+
+Instalación limpia, npm run check, 55 pruebas Vitest, 8 E2E Chromium, laboratorio de corte, benchmarks de física y navegador y 1000 saques. T-10 con una partida por comandos de 24 tiros hasta una 8 legal. T-19 y T-25 en práctica y dos asientos locales. T-20 en cuatro disposiciones de referencia y T-23 con cuatro perfiles y tres políticas.
+
+Sigue abierta la latencia de guías en WebGL por software. Faltan hardware objetivo, otros navegadores, validación humana, faltas arbitrales y salidas físicas P1. [Incidencias](KNOWN_ISSUES.md). Sin bloqueo para continuar el desarrollo local. La próxima área del plan es bot, pendiente de autorización. No se han implementado bot ni sesiones de red.
+
+## Archivo de etapa 03
+
 **Etapa 03 · controles en primera persona verificados localmente.** Rama feature/player-controls creada desde develop en 9f6d593. Integración local por avance rápido tras las verificaciones. Sin cambios en main ni publicación.
 
 - 28d3784 comparte el contacto esférico y la inclinación con apoyo en packages/physics/src/impact.ts e index.ts. Añade player/geometry.ts, stroke.ts y tests/unit/strike.test.ts.
