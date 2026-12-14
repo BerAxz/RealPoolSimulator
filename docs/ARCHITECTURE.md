@@ -1,10 +1,10 @@
 # Arquitectura modular
 
-Vite compila el laboratorio Three.js y el worker de simulación. Fastify expone salud. physics expone un módulo ESM puro. Web consume physics, rules y prediction. Bot, protocol y shared conservan sus reservas. La tabla incluye dependencias futuras.
+Vite compila el laboratorio Three.js y el worker de simulación. Fastify expone salud. physics expone un módulo ESM puro. Web consume physics, rules, prediction, bot y shared. Protocol permanece reservado. La tabla incluye dependencias futuras.
 
 | Módulo | Consume | Responsabilidad |
 |---|---|---|
-| shared | Ninguno | Tipos mínimos, unidades y PRNG versionado |
+| shared | physics | Geometría de alcance, colocación del cuerpo y barrido del taco |
 | physics | Ninguno actualmente | Estado, integración, contactos, snapshots y eventos |
 | rules | physics | Adjudicación pura con eventos de dominio |
 | protocol | shared | Esquemas de transporte, versión y validación |
@@ -61,3 +61,9 @@ apps/web/src/player/input.ts convierte eventos y preferencias en acciones de con
 [ADR 0005](adr/0005-local-gameplay.md) fija el ciclo de tiro. El estado de la partida se compone de la fase deportiva de Match, el tiro activo y la colocación pendiente. El menú configura el rack. start y layout establecen saque y formación. La confirmación de mano habilita el tiro sin borrar la restricción de cabecera del turno. begin congela el canto y la disposición. finish solo recibe reposo, adjudica y abre opciones, turno o fin. El menú de pausa y la cámara son estados de interacción separados. Los comandos de red y la suspensión remota siguen pendientes.
 
 Los datos opcionales x, y, otherX, otherY en los eventos son centros físicos en metros. withinTick mide segundos desde el inicio del tick del solver. Se conserva la dinámica de rps-physics-1. El audio usa osciladores locales para impactos, caídas y rodadura según el último frame activo. El worker de guías no se conecta a sonido, reglas ni simulación activa. Los escenarios guardados en cada uno de los tres espacios de localStorage se validan al recuperar. Se almacenan id, X, Y y orientación de las bolas presentes, sin datos de usuario ni trazas del ratón.
+
+## Entrega 05 · rival local
+
+packages/bot se compila como ESM independiente y consume physics, rules y shared. Las restricciones de postura y taco se trasladaron a packages/shared. El cliente importa estos mismos símbolos en player/geometry.ts. game.ts asigna el turno al asiento 2 y gestiona canto, saque y mano. opponent.ts crea un worker de búsqueda por decisión, descarta respuestas de workers anteriores y prepara el taco. Durante ese intervalo se bloquean golpes y previsión humana. El render consume BotView y el movimiento de las bolas solo procede del worker de simulación.
+
+La preparación dura 450 ms de alineación, 100 ms de estabilización y 450 ms de retirada hasta 0,16 m. El avance usa s = 0,16 ((t/T)² − 1) en metros, con T = 0,32 / velocidad en segundos. Así se alcanza el punto de contacto de cuePose a la velocidad del comando. El controlador consume la preparación al primer cruce y la sesión usa la misma secuencia y revisión que para los tiros humanos. Ver [ADR 0006](adr/0006-bot.md).

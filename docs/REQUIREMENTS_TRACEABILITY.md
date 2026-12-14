@@ -202,3 +202,14 @@ El selector dispara pruebas predefinidas. No sustituye el gesto físico de la fu
 | GUI-04–08, RNF-11/15 | T-20 en game.test.ts, T-25 en guides.test.ts y game.spec.ts. Contactos, obstáculos, cola acotada, resultados fuera de fecha, gesto y OFF | Contraste ajustable, latencia en equipos de referencia, GUI-09 y turno remoto |
 | VIS-07, FIS-13, RNF-14/16 | T-23 local en game.test.ts y benchmarks/guides.mjs, misma física con tres niveles y cuatro perfiles | Matriz de hardware, bot y servidor |
 | AUD-01, UX-02 | sound.ts y control de volumen, ejecución web | Revisión auditiva de timbre, mezcla y simultaneidad. Audio espacial P1 |
+
+## Entrega 05 · rival local
+
+| Requisitos | Evidencia local | Alcance pendiente |
+|---|---|---|
+| RF-01, MOD-03, CU-04, REG-01–06 | T-13, menú y asiento J2 en game.ts. Partidas contra el mismo nivel en benchmarks/bot.mjs con mano, legalidad y adjudicación por eventos | Más semillas, pruebas humanas y excepciones de la matriz WPA |
+| BOT-01/02, FIS-13 | routes.ts y selectShot, pruebas bot.test.ts de rutas obstruidas, bandas, perfil, colocación y copias | Ampliar repertorio de combinaciones y coberturas difíciles |
+| BOT-03/04 | T-13, oportunidad posterior, efecto, seguridad y benchmarks/bot-cuts.mjs con los mismos 24 cortes por nivel | Evaluación estadística en mesas variadas y planificación de varias jugadas |
+| BOT-05, RNF-11/14 | Presupuestos nulo y unitario, interrupción, terminación y respuesta tardía verificadas en bot.test.ts. Tiempos Node medidos por nivel | p95 del turno completo, memoria y equipos de referencia |
+| BOT-06, VIS-08 | Contacto y consumo único en bot.test.ts, un comando oficial desde bot.spec.ts en Chromium | Evaluación humana de la postura y manos detalladas |
+| GUI-01/03/08, ALI-06 | T-19 parcial en bot.spec.ts con EXTENDED fijo y sin guía durante el saque del rival | Consenso de sala y rival remoto |

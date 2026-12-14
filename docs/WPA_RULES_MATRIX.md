@@ -23,3 +23,7 @@
 - El jugador que gana el lag se determina fuera del juego. Los dos asientos comparten teclado y ratón. La revancha local pide dos confirmaciones y alterna saque por defecto. Se confía en los usuarios del equipo.
 
 La tabla es una interpretación implementada con pruebas en tests/unit/rules.test.ts y tests/integration/game.test.ts. No constituye certificación de la WPA.
+
+## Rival local de la entrega 05
+
+El bot usa las mismas opciones de choose y el mismo adjudicador. En una elección de saque prefiere mano restringida si está disponible y acepta la posición en otro caso. Puede solicitar la primera reposición legal de cabecera. El humano puede proponer estancamiento entre tiros o revancha al final y el bot acepta por política local. El agotamiento del cálculo no constituye una falta.

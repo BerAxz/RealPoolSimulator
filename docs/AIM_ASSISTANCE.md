@@ -23,3 +23,7 @@ La referencia es 2 m/s en partida. En práctica se admite de 0,1 a 8 m/s. La vel
 predict restaura un snapshot de reposo e integra a la frecuencia completa. Muestrea cada seis ticks y añade las coordenadas de contacto CCD, incluso si caen entre muestras. Horizonte inicial de dos segundos o hasta la primera interacción, captura o reposo. EXTENDED prolonga únicamente tras contacto bola-bola, hasta 420 ms redondeados al tick superior para cada participante o hasta su interacción siguiente. El blanco representa la blanca y el ámbar la primera objetivo. La escena local usa 480 Hz.
 
 El límite de despacho es una consulta cada 60 ms si hay cambios y el worker está libre. No se recalcula una pose fija. Una respuesta obsoleta termina sin dibujarse. Ver tests/unit/guides.test.ts, tests/e2e/game.spec.ts y benchmarks/guides.mjs. Permanecen pendientes contraste configurable, generalización a oponentes remotos y GUI-09.
+
+## Entrega 05 · rival
+
+En un rack contra el bot se conserva el mismo nivel de ayuda humano hasta terminar la partida. Las guías y el eje de referencia no están disponibles durante la observación del rival. La búsqueda de J2 no recibe el nivel de asistencia del jugador. El bot usa un worker separado de las guías y del mundo activo.

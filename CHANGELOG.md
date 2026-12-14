@@ -31,3 +31,10 @@
 - Práctica con ejercicios, colocación, tres espacios locales, métricas, deshacer y repetición de comandos.
 - Guías OFF, BASIC y EXTENDED sobre el mismo solver en worker independiente. Eventos con posición y tiempo de contacto.
 - Menú, HUD, tutorial interactivo y audio procedural. Pruebas de adjudicación, partida completa e invariancia.
+
+## Sin publicar · entrega 05 · 2026-12-14
+
+- Rival local de bola 8 en tres niveles con colocación de blanca, canto, seguridad, efectos y búsqueda por bandas.
+- Geometría de postura compartida y worker cancelable de búsqueda con simulaciones aisladas.
+- Observación, preparación del taco y maniquí procedural. Integración con el flujo de turnos de la entrega 04.
+- T-13 en CI, benchmark de cortes y partidas con semillas documentadas.

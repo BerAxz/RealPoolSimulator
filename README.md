@@ -1,6 +1,6 @@
 # Real Pool Simulator
 
-Proyecto de simulación de pool 3D para escritorio. El laboratorio 3D de la etapa 02 permite reproducir e inspeccionar tiros del motor físico en WebGL 2. Funciona localmente sin servidor de partida. La etapa 03 añade tiro manual y recorrido en primera persona. La entrega 04 añade práctica, tutorial y bola 8 para dos jugadores en el mismo equipo.
+Proyecto de simulación de pool 3D para escritorio. El laboratorio 3D de la etapa 02 permite reproducir e inspeccionar tiros del motor físico en WebGL 2. Funciona localmente sin servidor de partida. La etapa 03 añade tiro manual y recorrido en primera persona. Hay práctica, tutorial, bola 8 para dos jugadores en el mismo equipo y rival local con tres dificultades.
 
 ## Instalación
 
@@ -37,6 +37,14 @@ Configura las ayudas antes de iniciar, elige quién saca y pulsa **Bola 8 · Dos
 
 En una falta ordinaria el rival coloca la blanca en cualquier posición válida. Completa el grupo y canta la 8 en un tiro posterior. Una 8 anticipada, en otra tronera o con falta pierde el rack salvo las excepciones del saque. Para el detalle consulta la [matriz WPA](docs/WPA_RULES_MATRIX.md). La revancha y el estancamiento requieren dos confirmaciones locales.
 
+### Jugar contra la computadora
+
+Abre **Menú → Elegir modalidad**, selecciona quién saca y el nivel Fácil, Medio o Difícil. Configura la guía en Ayudas de mesa y los permisos de eje y cenital en Ajustes antes de pulsar **Jugar contra el bot · J2**. Tú juegas como J1. Las ayudas permanecen fijas durante el rack y solo se muestran en tu turno.
+
+Durante el turno del rival puedes ver la mesa o entrar a observar en primera persona. El marcador muestra preparación, canto y decisión. Al volver tu turno elige bola y tronera o seguridad. Si el bot no confirma una salida, el menú ofrece reintentar y la opción reglamentaria de estancamiento por acuerdo. Para salir del modo entre tiros selecciona Práctica libre.
+
+El rival se ejecuta localmente sin servicios de IA externos. Consulta [algoritmo y límites](docs/BOT_AI.md). Para reproducir T-13 ejecuta `npm run benchmark:bot`. La comparación usa los mismos 24 cortes en cada nivel y tres partidas completas seleccionadas.
+
 ## Tiro manual
 
 Con `npm run dev` elige **Jugar en primera persona**. Usa WASD y ratón para caminar y mirar. Pulsa E para apuntar, mantén el botón izquierdo y mueve el ratón hacia atrás y hacia delante. La velocidad al tocar la blanca determina el tiro. Suelta antes del contacto para cancelar. Esc libera el ratón. Usa Q para efecto, rueda para elevación, Alt para mirar, C para inspección y V para alineación manual. Los permisos de cenital y prolongación se activan en ajustes. Consulta [controles y calibración](docs/CAMERA_CONTROLS.md).
@@ -65,7 +73,7 @@ Para observar una caída elegir Tronera lateral, vista Tronera y reproducción a
 | Ruta | Contenido |
 |---|---|
 | apps/web, apps/server | Cliente Vite y proceso Fastify |
-| packages/physics, rules, protocol, bot, prediction, shared | Física, reglas y predicción. Protocol, bot y shared reservados |
+| packages/physics, rules, protocol, bot, prediction, shared | Física, reglas, bot, predicción y geometría compartida. Protocol reservado |
 | assets, fixtures, benchmarks | Reservas de recursos, escenarios reproducibles y mediciones |
 | tests | Unitarias, integración HTTP y E2E |
 | docs, .github/workflows | Especificación, decisiones, evidencias y CI |

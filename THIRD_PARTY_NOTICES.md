@@ -25,3 +25,7 @@ Three.js 0.187.0 y su addon RoundedBoxGeometry usan MIT. El aviso completo se co
 ## Entrega 04
 
 Sin paquetes externos nuevos. Las señales son generadas por el programa mediante Web Audio. El fixture de partida es propio. La [matriz deportiva](docs/WPA_RULES_MATRIX.md) identifica el documento de la World Pool-Billiard Association consultado. El PDF, su texto íntegro y sus ilustraciones quedan fuera del repositorio.
+
+## Entrega 05
+
+La IA, las configuraciones de prueba, el maniquí y su articulación son propios. La escena reutiliza Three.js. Sin modelos de IA, servicios, bibliotecas ni recursos externos adicionales.
