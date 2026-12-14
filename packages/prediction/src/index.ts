@@ -44,6 +44,7 @@ export function predict({ state, level, cmd, revision }: Query): Result {
     world.step();
     for (const e of world.drainEvents()) {
       if (e.type === "strike" || e.type === "rest") continue;
+      if (!tracking.size) break;
       for (const [id, points] of tracking) {
         if (e.id !== id && (e.type !== "ball" || e.other !== id)) continue;
         points.push(point(e, id));

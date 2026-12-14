@@ -2,6 +2,7 @@ import { defineConfig } from "@playwright/test";
 const baseURL = "http://127.0.0.1:4173";
 export default defineConfig({
   testDir: "tests/e2e",
+  workers: 2,
   use: { baseURL },
   webServer: {
     command:

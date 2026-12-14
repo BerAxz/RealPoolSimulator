@@ -116,3 +116,38 @@ test("T-10/19 mano de saque, política fija, saque insuficiente y seguridad", as
   });
   await expect(page.locator("#enter")).toBeDisabled();
 });
+
+test("RF-14 tutorial avanza por acciones de colocación, postura, efecto y gesto", async ({
+  page,
+}) => {
+  await page.click("#tutorial");
+  await page.click("#place");
+  await page.click("#enter");
+  await page.waitForSelector("body.locked");
+  const lesson = page.locator("#lesson");
+  await page.keyboard.down("w");
+  await expect(lesson).toContainText("pulsa E");
+  await page.keyboard.up("w");
+  await page.keyboard.press("e");
+  await expect(lesson).toContainText("Mantén Q");
+  await page.keyboard.down("q");
+  await page.evaluate(() =>
+    document.dispatchEvent(new MouseEvent("mousemove", { movementY: -15 })),
+  );
+  await page.keyboard.up("q");
+  await expect(lesson).toContainText("retira");
+  await page.mouse.down();
+  await page.evaluate(() =>
+    document.dispatchEvent(
+      new MouseEvent("mousemove", { buttons: 1, movementY: 40 }),
+    ),
+  );
+  await expect(lesson).toContainText("Avanza");
+  await page.evaluate(() =>
+    document.dispatchEvent(
+      new MouseEvent("mousemove", { buttons: 1, movementY: -110 }),
+    ),
+  );
+  await page.mouse.up();
+  await expect(lesson).toContainText("Tiro completado");
+});
