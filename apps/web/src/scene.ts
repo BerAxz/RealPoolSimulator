@@ -1,3 +1,4 @@
+import type { Path } from "@rps/prediction";
 import { backdrop } from "./backdrop.js";
 import * as T from "three";
 import { radius, halfLength } from "@rps/physics";
@@ -56,6 +57,46 @@ export function environment(
   );
   guide.frustumCulled = false;
   moving.add(guide);
+  const paths = Array.from({ length: 3 }, (_, i) => {
+    const g = new T.BufferGeometry();
+    g.setAttribute(
+      "position",
+      new T.BufferAttribute(new Float32Array(3 * 180), 3),
+    );
+    const line = new T.Line(
+      g,
+      new T.LineBasicMaterial({
+        color: i === 2 ? 0xffca72 : 0xeaffff,
+        transparent: true,
+        opacity: 0.8,
+        depthWrite: false,
+      }),
+    );
+    line.frustumCulled = false;
+    line.visible = false;
+    moving.add(line);
+    return line;
+  });
+  const marker = new T.Mesh(
+    new T.RingGeometry(0.012, 0.015, 32),
+    new T.MeshBasicMaterial({ color: 0xffe6ac, side: T.DoubleSide }),
+  );
+  marker.rotation.x = -Math.PI / 2;
+  marker.visible = false;
+  moving.add(marker);
+  function forecast(lines: Path[]) {
+    for (const [i, line] of paths.entries()) {
+      const path = lines[i];
+      line.visible = !!path;
+      if (!path) continue;
+      const attr = line.geometry.getAttribute("position");
+      for (const [j, [x, y]] of path.points.entries())
+        attr.setXYZ(j, x, 0.001, -y);
+      attr.needsUpdate = true;
+      line.geometry.setDrawRange(0, path.points.length);
+    }
+    canvas.dataset.guides = String(lines.length);
+  }
   let previousView: PlayerView | undefined;
   function playerCamera(view: PlayerView) {
     const { eye, yaw, pitch, fov, overhead } = view;
@@ -249,6 +290,20 @@ export function environment(
   }
   return {
     draw,
+    forecast,
+    mark(x?: number, y?: number) {
+      marker.visible = x !== undefined && y !== undefined;
+      if (marker.visible) marker.position.set(x ?? 0, 0.002, -(y ?? 0));
+    },
+    cloth(x: number, y: number) {
+      const ray = new T.Raycaster();
+      ray.setFromCamera(new T.Vector2(x * 2 - 1, 1 - y * 2), camera);
+      const point = ray.ray.intersectPlane(
+        new T.Plane(new T.Vector3(0, 1, 0), 0),
+        new T.Vector3(),
+      );
+      return point ? ([point.x, -point.z] as const) : null;
+    },
     dispose,
     resize,
     view(index: number) {
