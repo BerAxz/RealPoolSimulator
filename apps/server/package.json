@@ -1,0 +1,9 @@
+{
+  "name": "@rps/server",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "dependencies": {
+    "fastify": "5.12.9"
+  }
+}

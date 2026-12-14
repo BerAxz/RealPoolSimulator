@@ -1,0 +1,13 @@
+{
+  "files": [],
+  "references": [
+    { "path": "apps/web" },
+    { "path": "apps/server" },
+    { "path": "packages/physics" },
+    { "path": "packages/rules" },
+    { "path": "packages/protocol" },
+    { "path": "packages/bot" },
+    { "path": "packages/prediction" },
+    { "path": "packages/shared" }
+  ]
+}

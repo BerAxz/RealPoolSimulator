@@ -1,0 +1,34 @@
+{
+  "name": "real-pool-simulator",
+  "private": true,
+  "type": "module",
+  "packageManager": "npm@10.9.7",
+  "engines": {
+    "node": ">=22.12 <23"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "vite apps/web",
+    "dev:server": "npm run build:ts && node --env-file-if-exists=.env apps/server/dist/index.js",
+    "lint": "biome lint .",
+    "format": "biome format --write .",
+    "format:check": "biome format .",
+    "typecheck": "tsc --noEmit",
+    "build:ts": "tsc -b tsconfig.build.json",
+    "build": "npm run build:ts && vite build apps/web",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "check": "npm run lint && npm run format:check && npm run typecheck && npm test && npm run build && npm run test:e2e"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "typescript": "7.0.2",
+    "@types/node": "22.20.8",
+    "vitest": "5.1.2",
+    "vite": "8.4.2",
+    "@playwright/test": "1.66.0"
+  }
+}
