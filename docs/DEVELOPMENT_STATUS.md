@@ -1,5 +1,19 @@
 # Estado al 14 de diciembre de 2026
 
+**Etapa 03 · controles en primera persona verificados localmente.** Rama feature/player-controls creada desde develop en 9f6d593. Integración local por avance rápido tras las verificaciones. Sin cambios en main ni publicación.
+
+- 28d3784 comparte el contacto esférico y la inclinación con apoyo en packages/physics/src/impact.ts e index.ts. Añade player/geometry.ts, stroke.ts y tests/unit/strike.test.ts.
+- f82ce5e crea apps/web/src/player/control.ts e input.ts para estados, movimiento, preferencias, calibración y captura.
+- 0368b17 conecta la escena, el taco, la interfaz, playback y el worker. Adapta el benchmark web y las pruebas del laboratorio al nuevo acceso.
+- 287a7b5 incorpora tests/unit/player.test.ts y tests/e2e/player.spec.ts y eleva la vista mínima en alineación.
+- 28df2cf incorpora [ADR 0004](adr/0004-player-controls.md), actualiza documentación, matriz y [controles](CAMERA_CONTROLS.md). El commit de cierre registra este estado y el [informe](TEST_REPORT.md).
+
+Instalación limpia, build, lint, formato, tipos, 45 Vitest, 5 Playwright, laboratorio, benchmarks y 1000 saques superados. T-08/09/14/21/22 tienen evidencia local. Falta validar en equipos reales y en red. Riesgos de ergonomía, restricciones geométricas, ausencia de bola en mano y otras limitaciones en [incidencias](KNOWN_ISSUES.md).
+
+La entrega 03 corresponde a los controles de la etapa 2 del SRS. La siguiente área prevista es práctica y reglas según §12, pendiente de autorización. No se ha iniciado.
+
+## Archivo de etapa 02
+
 **Etapa 02 · entorno 3D verificado localmente.** Entrega integrada en develop. main conserva la base inicial. Sin publicación ni remotos. La autorización de esta etapa excluye las mecánicas definitivas de movimiento y golpeo. La puerta completa del SRS §12 permanece abierta.
 
 ## Trabajo y archivos

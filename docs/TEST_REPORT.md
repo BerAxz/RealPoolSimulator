@@ -91,3 +91,19 @@ Ejecutar npm run benchmark:web y npm run benchmark:web -- Auto. Intel Core i5-11
 | Auto con caché durante el tiro | 1280 × 720 | 155 | 9576.9 | 16.18 | 54.6 |
 
 El JS compilado, incluido el worker, suma 162 275 bytes al comprimir cada archivo con gzip localmente. Sin descargas externas de modelos o texturas. No se midió carga fría de producción, memoria sostenida, GPU física o red. Los intervalos p95 superan 33.3 ms. No declarar 30 FPS estables ni T-24 superada. La verificación del alcance gráfico no cierra la puerta de controles del SRS.
+
+## Entrega 03 · 14 de diciembre de 2026
+
+Linux x64, Node 22.22.2, npm 10.9.7, Chromium Headless Shell con SwiftShader. Directorio temporal vacío a partir de git archive de 287a7b5. Tras corregir tipos y lint de las nuevas pruebas, pasaron npm ci --engine-strict (0 vulnerabilidades informadas), instalación Chromium --only-shell y npm run check con lint, formato, tipos, 45 pruebas Vitest, compilación y 5 Playwright (22,7 s para E2E). Los cambios posteriores son documentales.
+
+| Prueba | Observación reproducible |
+|---|---|
+| T-08 | Eventos cada 5 ms, retirada de 30 unidades y avances de 15. A 30, 60 y 144 FPS simulados, un impacto a 3 m/s con variación 0 %. Comando idéntico y bolas iguales en tick 480 frente a otra instancia del motor en Node con semilla 42 y comando serializado. Pendiente servidor de partida. |
+| T-09 | Retirada adicional de 220 mm y avance de 5 mm por muestra dio 1 m/s. Con 10 mm y 20 mm por muestra dio 4 m/s. Sin segundo evento al repetir secuencia incluso en reposo. Playwright capturó el ratón, soltó, simuló blur, salió de Pointer Lock y recuperó captura. Tick 0 hasta el gesto válido. Ganancia doble dio 6 m/s en la traza base. |
+| T-14 | Recorrido WASD cerrado en 78 actualizaciones, cuerpo válido en cada paso, bloqueo de mesa, pared y asiento. Cuatro posturas con blanca alcanzable sin trasladar los pies. Revisión visual de la postura inicial en Chromium a 960×640. |
+| T-21 | Cuatro lados, desvío manual −0,346 rad. Producto cruzado plano del eje con los extremos de la proyección igual a cero a 12 decimales. Permiso desactivado oculta la línea, estado serializado de bolas idéntico y ningún comando. |
+| T-22 | Alt y C con giro en ambos sentidos, lateralidad zurda, FOV 80°, altura 1,80 m y cenital restringida. Comando igual al de control y preparación bloqueada al inspeccionar. CAM-07 pendiente. |
+
+RF-19 se contrastó con la tangencia y el impulso calculados, usando elevaciones de 0, 0,07 rad y 12°. Se probaron obstrucciones y rangos. Estas pruebas de geometría y las trazas sintéticas no certifican ergonomía humana, todos los ángulos posibles ni un ratón físico.
+
+El laboratorio de corte terminó sus 240 ticks con un evento, todavía en movimiento. benchmarks/physics.mjs midió 27,52 µs p95 por tick a 480 Hz. benchmarks/web.mjs midió el laboratorio en Bajo a 1280×720, búfer 960×540, 451 cuadros enviados, 47,24 FPS y p95 de 25,2 ms. Es una muestra breve por software, sin acreditar el objetivo de hardware ni la latencia de mano. benchmarks/stress.mjs completó 1000 saques horizontales, 3 817 933 ticks y 114 355 contactos, con solapamiento máximo de 9,998×10⁻¹⁰ m y ganancia máxima de 4,44×10⁻¹⁶ J.
