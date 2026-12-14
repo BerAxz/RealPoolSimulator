@@ -371,6 +371,7 @@ export class Player {
       overhead: this.overhead && this.policy.overheadCameraEnabled,
     };
     if (this.manual) {
+      z = Math.max(z, this.reference.height + 0.09);
       view.cue = referencePose(this.reference);
       if (this.line && this.policy.manualAxisExtensionEnabled) {
         const projected = projectAxis(this.reference);

@@ -1,0 +1,47 @@
+import { test, expect } from "@playwright/test";
+test("T-09 Pointer Lock cancela al soltar, perder foco o captura y permite otro gesto", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  await page.setViewportSize({ width: 960, height: 640 });
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/");
+  const view = page.locator("#view");
+  async function enter() {
+    await page.click("#enter");
+    await page.waitForFunction(
+      () => document.pointerLockElement?.id === "view",
+    );
+  }
+  await enter();
+  await page.keyboard.press("e");
+  const aim = () =>
+    expect(page.locator("body")).toHaveAttribute("data-mode", "AIMING", {
+      timeout: 10000,
+    });
+  await aim();
+  await page.mouse.down();
+  await page.mouse.move(480, 580);
+  await page.mouse.up();
+  await aim();
+  for (const reason of ["blur", "exit"]) {
+    await page.mouse.down();
+    await page.evaluate((r) => {
+      if (r === "blur") window.dispatchEvent(new Event("blur"));
+      else document.exitPointerLock();
+    }, reason);
+    await page.waitForFunction(() => !document.pointerLockElement);
+    await page.mouse.move(480, 110);
+    await page.mouse.up();
+    await enter();
+    await aim();
+    await expect(view).toHaveAttribute("data-tick", "0");
+  }
+  await page.mouse.down();
+  await page.mouse.move(480, 580);
+  await page.mouse.move(480, 110);
+  await page.mouse.up();
+  await expect(view).toHaveAttribute("data-tick", /^[1-9]/, { timeout: 15000 });
+  expect(errors).toEqual([]);
+});
