@@ -174,9 +174,21 @@ export class PhysicsWorld {
       (b) => b.state !== "FALLING" && norm(b.v) < 0.001 && norm(b.w) < 0.05,
     );
   }
-  #emit = (type: Event["type"], b: Ball, other: number | null, j: number) => {
+  #emit = (
+    type: Event["type"],
+    b: Ball,
+    other: number | null,
+    j: number,
+    withinTick = 0,
+  ) => {
     if (this.#events.length >= 65536) throw Error("Drain physics events");
+    const peer =
+      type === "ball" ? this.#balls.find((a) => a.id === other) : undefined;
     this.#events.push({
+      withinTick,
+      x: b.p[0],
+      y: b.p[1],
+      ...(peer ? { otherX: peer.p[0], otherY: peer.p[1] } : {}),
       tick: this.#tick,
       type,
       id: b.id,

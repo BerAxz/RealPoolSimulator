@@ -18,6 +18,11 @@ import { pairFriction, rebound } from "./impact.js";
 
 export type Event = {
   tick: number;
+  withinTick?: number;
+  x?: number;
+  y?: number;
+  otherX?: number;
+  otherY?: number;
   type:
     | "strike"
     | "ball"
@@ -38,6 +43,7 @@ export type Emit = (
   b: Ball,
   other: number | null,
   j: number,
+  withinTick?: number,
 ) => void;
 const eps = 1e-9;
 // First root for a swept disc against a point, in fractions of a free flight.
@@ -251,11 +257,15 @@ function resolve(balls: Ball[], p: Profile, emit: Emit) {
   throw Error("Contact convergence");
 }
 
-export function simulate(balls: Ball[], p: Profile, emit: Emit) {
+export function simulate(balls: Ball[], p: Profile, send: Emit) {
+  let elapsed = 0;
+  const emit: Emit = (kind, b, id, j) => send(kind, b, id, j, elapsed);
   resolve(balls, p, emit);
   function interval(dt: number, depth: number) {
     for (let step = 0; step < 48; step++) {
-      dt -= freeFlight(balls, dt, p);
+      const flown = freeFlight(balls, dt, p);
+      elapsed += flown;
+      dt -= flown;
       resolve(balls, p, emit);
       if (dt < 1e-14) return;
     }
