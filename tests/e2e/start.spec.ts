@@ -16,6 +16,7 @@ test("el cliente compilado arranca con las 16 bolas y un worker operativo", asyn
       (el) => !!(el as HTMLCanvasElement).getContext("webgl2"),
     ),
   ).toBe(true);
+  await page.locator("#lab").click();
   await page.locator("#settings").click();
   await page.selectOption("#quality", "Bajo");
   await page.locator("#debug").click();
@@ -35,6 +36,7 @@ test("el escenario lateral cae, registra la captura y se restaura", async ({
 }) => {
   await page.setViewportSize({ width: 900, height: 600 });
   await page.goto("/");
+  await page.locator("#lab").click();
   await expect(page.locator("#play")).toBeEnabled({ timeout: 15000 });
   await page.selectOption("#camera", "Tronera");
   await page.selectOption("#scenario", "Tronera lateral");

@@ -17,6 +17,7 @@
 <g fill="currentColor"><circle cx="26" cy="14" r="4.4"/><circle cx="20.5" cy="23.5" r="4.4"/><circle cx="31.5" cy="23.5" r="4.4"/><circle cx="15" cy="33" r="4.4"/><circle cx="26" cy="33" r="4.4"/><circle cx="37" cy="33" r="4.4"/></g></svg>
 <span>REAL POOL<small>SIMULATOR</small></span></h1>
 <nav>
+<button type="button" id="lab" title="Cambiar de modo y reiniciar la mesa"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3h8m-6 0v6L4 19q-1 2 2 2h12q3 0 2-2L14 9V3M8 14h8"/></svg><span>Laboratorio</span></button>
 <button type="button" id="debug" aria-pressed="false" aria-label="Diagnóstico" title="Diagnóstico (D)"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg><span>Diagnóstico</span></button>
 <button type="button" id="settings" aria-label="Ajustes" aria-expanded="false" title="Ajustes"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 4 10 2h4l1 2 2 1 2 .2 2.1 3.5-1.3 2.2v2.2l1.3 2.2-2.1 3.5-2 .2-2 1-1 2h-4l-1-2-2-1-2-.2-2.1-3.5 1.3-2.2v-2.2L2.9 8.7 5 5.2 7 5Z"/><circle cx="12" cy="12" r="3.4"/></svg></button>
 <button type="button" id="full" aria-label="Pantalla completa" title="Pantalla completa"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
@@ -25,7 +26,16 @@
 <section id="options" hidden>
 <h2>Ajustes</h2>
 <label>Calidad gráfica<select id="quality"><option>Auto</option><option>Bajo</option><option>Medio</option><option>Alto</option><option>Ultra</option></select></label>
-<label>Velocidad de reproducción<select id="rate"><option value="1">1×</option><option value="0.5">0,5×</option><option value="0.25">0,25×</option><option value="0.1">0,1×</option></select></label>
+<label class="labOnly">Velocidad de reproducción<select id="rate"><option value="1">1×</option><option value="0.5">0,5×</option><option value="0.25">0,25×</option><option value="0.1">0,1×</option></select></label>
+<div class="playerOnly"><h3>Jugador</h3><label class="adjust">Sensibilidad<output id="sensitivityValue"></output><input id="sensitivity" type="range" min="0.2" max="3" step="0.1" data-scale="1" data-unit="×"></label>
+<label class="adjust">Campo visual<output id="fovValue"></output><input id="fov" type="range" min="42" max="85" step="1" data-scale="1" data-unit="°"></label>
+<label class="adjust">Altura ocular<output id="eyeValue"></output><input id="eye" type="range" min="140" max="195" step="1" data-scale="100" data-unit=" cm"></label>
+<label class="adjust">Ganancia del taco<output id="gainValue"></output><input id="gain" type="range" min="0.25" max="4" step="0.05" data-scale="1000" data-unit=" mm/u"></label>
+<label class="adjust">Zona muerta<output id="deadZoneValue"></output><input id="deadZone" type="range" min="0.2" max="1.8" step="0.1" data-scale="1000" data-unit=" mm"></label>
+<label>Postura zurda<input id="left" type="checkbox"></label><label>Invertir mirada vertical<input id="invertY" type="checkbox"></label><label>Invertir gesto de tiro<input id="reverse" type="checkbox"></label><label>Reducir movimiento<input id="reduced" type="checkbox"></label><button type="button" id="calibrate">Calibrar tres gestos</button>
+<h3>Permisos de esta mesa</h3>
+<label>Prolongación manual · L<input id="manualAxisExtensionEnabled" type="checkbox"></label>
+<label>Cenital · O<input id="overheadCameraEnabled" type="checkbox"></label></div>
 </section>
 <section id="metrics" hidden>
 <h2>Diagnóstico</h2>
@@ -37,6 +47,16 @@
 <button type="button" id="step">Avanzar un tick</button>
 </section>
 <div id="notice" role="status">Preparando la mesa…</div>
+<div id="overlay">
+<div id="state"><b id="mode"></b><span id="inputStatus"></span><span>Esc · Liberar ratón</span></div>
+<div id="contact" hidden><div id="white"><i id="point"></i></div><b id="degrees"></b></div>
+<div id="instructions"></div>
+</div>
+<div id="join" class="playerOnly">
+<div class="startrow"><button type="button" id="enter" disabled>Jugar en primera persona</button>
+<button type="button" id="newRack" title="Reiniciar mesa" aria-label="Reiniciar mesa"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4v6h6M4 10a8.4 8.4 0 1 1 1.5 7"/></svg></button></div>
+<span id="playerInfo">Ratón y teclado · Esc para liberar</span>
+</div>
 <footer>
 <label class="choose camera" title="Vista de cámara"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4a1 1 0 0 1 1 1v11H2V8Z"/><circle cx="12" cy="13" r="3.5"/></svg><span id="angle">Vista general</span><select id="camera" aria-label="Vista de cámara"></select></label>
 <div id="controls">

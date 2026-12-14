@@ -1,5 +1,6 @@
 import { environment, angles, type Quality } from "./scene.js";
 import { hz, scenarios, type Frame, type Request } from "./playback.js";
+import { bindPlayer } from "./player/input.js";
 import { norm } from "@rps/physics";
 
 function find<T extends HTMLElement = HTMLElement>(selector: string) {
@@ -37,11 +38,49 @@ function mount(context: WebGL2RenderingContext) {
   const metrics = find("#metrics"),
     options = find("#options");
   let frame: Frame | undefined;
+  let dirty = true;
+  let lab = false,
+    seq = 0;
+  const enter = find<HTMLButtonElement>("#enter");
+  const player = bindPlayer(canvas, {
+    balls: () => frame?.to ?? [],
+    fire(cmd) {
+      if (lab || !frame || busy || running) return;
+      // Present the exact crossing against the last resting snapshot.
+      renderer.draw(frame, false, player.update(performance.now()));
+      started = running = true;
+      target = frame.tick;
+      previous = 0;
+      request({ seq: ++seq, cmd });
+    },
+    restart() {
+      reset();
+    },
+    closePanels() {
+      metrics.hidden = options.hidden = true;
+      debug.setAttribute("aria-pressed", "false");
+      settings.setAttribute("aria-expanded", "false");
+      dirty = true;
+    },
+    redraw() {
+      dirty = true;
+    },
+  });
+  find("#lab").onclick = () => {
+    lab = !lab;
+    document.body.classList.toggle("laboratory", lab);
+    find("#lab span").textContent = lab ? "Primera persona" : "Laboratorio";
+    if (!options.hidden) panels(options);
+    rate = lab ? Number(select("#rate").value) : 1;
+    renderer.view(0);
+    camera.selectedIndex = 0;
+    find("#angle").textContent = camera.value;
+    player.reset();
+  };
   let revision = 0,
     busy = false,
     running = false,
-    started = false,
-    dirty = true;
+    started = false;
   let target = 0,
     previous = 0,
     rate = 1,
@@ -69,18 +108,21 @@ function mount(context: WebGL2RenderingContext) {
     find<HTMLButtonElement>("#step").disabled =
       running || busy || !!frame?.rest;
   }
-  function request() {
+  function request(shot?: Request["shot"]) {
     if (busy) return;
     busy = true;
     worker.postMessage({
       revision,
-      scenario: scenario.selectedIndex,
+      scenario: lab ? scenario.selectedIndex : -1,
+      ...(shot ? { shot } : {}),
       target,
       start: started,
     } satisfies Request);
   }
   function reset(launch = false) {
     revision++;
+    seq = 0;
+    enter.disabled = true;
     target = 0;
     frame = undefined;
     running = started = launch;
@@ -110,6 +152,8 @@ function mount(context: WebGL2RenderingContext) {
       for (const b of data.to)
         subject.add(new Option(b.id ? String(b.id) : "Blanca", String(b.id)));
     frame = data;
+    enter.disabled = false;
+    if (!lab) player.acknowledge(frame.rest);
     dirty = true;
     notice.hidden = true;
     play.disabled = false;
@@ -154,8 +198,9 @@ function mount(context: WebGL2RenderingContext) {
       previous = now;
       request();
     }
+    const view = lab ? undefined : player.update(now);
     if (!lost && frame && dirty) {
-      const visible = renderer.draw(frame, !metrics.hidden);
+      const visible = renderer.draw(frame, !metrics.hidden, view);
       canvas.dataset.tick = String(frame.tick);
       canvas.dataset.balls = String(visible);
       dirty = false;
@@ -177,8 +222,11 @@ function mount(context: WebGL2RenderingContext) {
   subject.onchange = () => {
     if (frame) info(frame);
   };
-  play.onclick = toggle;
+  play.onclick = () => {
+    if (lab) toggle();
+  };
   find("#step").onclick = () => {
+    if (!lab) return;
     started = true;
     target = (frame?.tick ?? 0) + 1;
     request();
@@ -216,11 +264,11 @@ function mount(context: WebGL2RenderingContext) {
     else document.documentElement.requestFullscreen();
   };
   canvas.onpointerdown = (e) => {
-    canvas.setPointerCapture(e.pointerId);
+    if (lab) canvas.setPointerCapture(e.pointerId);
     if (!options.hidden) panels(options);
   };
   canvas.onpointermove = (e) => {
-    if (!canvas.hasPointerCapture(e.pointerId)) return;
+    if (!lab || !canvas.hasPointerCapture(e.pointerId)) return;
     renderer.orbit(e.movementX, e.movementY);
     camera.selectedIndex = -1;
     find("#angle").textContent = "Vista libre";
@@ -228,10 +276,12 @@ function mount(context: WebGL2RenderingContext) {
   };
   canvas.onwheel = (e) => {
     e.preventDefault();
+    if (!lab) return;
     renderer.magnify(e.deltaY);
     dirty = true;
   };
   window.onkeydown = (e) => {
+    if (player.captured || e.target instanceof HTMLInputElement) return;
     if (
       e.target instanceof HTMLSelectElement ||
       e.repeat ||
@@ -241,10 +291,11 @@ function mount(context: WebGL2RenderingContext) {
     )
       return;
     if (e.code === "KeyD") panels(metrics);
-    if (e.code === "KeyR") reset();
+    if (e.code === "KeyR" && lab) reset();
     if (e.code === "Escape" && (!metrics.hidden || !options.hidden))
       panels(metrics.hidden ? options : metrics);
     if (
+      lab &&
       e.code === "Space" &&
       !(e.target instanceof HTMLButtonElement) &&
       !play.disabled
@@ -265,6 +316,8 @@ function mount(context: WebGL2RenderingContext) {
     e.preventDefault();
     running = false;
     lost = true;
+    player.release();
+    enter.disabled = true;
     error("Se perdió el contexto WebGL. Recarga la página.");
   });
   window.onpagehide = (e) => {

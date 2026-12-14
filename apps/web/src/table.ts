@@ -3,12 +3,14 @@ import {
   segments,
   pockets,
   radius,
+  tipRadius,
   diameter,
   halfWidth,
   halfLength,
   type Strike,
   type Ball,
 } from "@rps/physics";
+import type { CuePose } from "./player/geometry.js";
 import type { Shapes } from "./shapes.js";
 import { pbr, paint } from "./materials.js";
 
@@ -318,7 +320,9 @@ export function cue(s: Shapes) {
     group.add(mesh);
     offset += length;
   }
-  part(tip, 0.004, 0.006);
+  const cap = s.mesh(new T.SphereGeometry(tipRadius, 24, 16), tip);
+  group.add(cap);
+  part(tip, 0.004, tipRadius);
   part(s.m.ivory, 0.024, 0.006, 0.0064);
   part(maple, 0.73, 0.0064, 0.0105);
   part(s.m.brass, 0.009, 0.0105);
@@ -330,7 +334,16 @@ export function cue(s: Shapes) {
   part(s.m.ivory, 0.009, 0.015);
   part(s.m.dark, 0.064, 0.0155);
   s.root.add(group);
-  return (b?: Ball, strike?: Strike) => {
+  return (b?: Ball, strike?: Strike, pose?: CuePose) => {
+    if (pose) {
+      group.visible = true;
+      group.position.fromArray(pose.center);
+      group.quaternion.setFromUnitVectors(
+        new T.Vector3(0, 0, 1),
+        new T.Vector3(...pose.direction).negate(),
+      );
+      return;
+    }
     group.visible = !!(b && strike);
     if (!b || !strike) return;
     const dx = Math.cos(strike.azimuthRad),

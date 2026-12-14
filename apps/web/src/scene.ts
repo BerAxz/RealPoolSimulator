@@ -5,7 +5,8 @@ import { palette, ballSkin, reflections } from "./materials.js";
 import { room } from "./room.js";
 import { table, cue } from "./table.js";
 import { Shapes } from "./shapes.js";
-import { interpolate } from "./transform.js";
+import type { PlayerView } from "./player/control.js";
+import { interpolate, position } from "./transform.js";
 import { diagnostics } from "./diagnostics.js";
 import type { Frame } from "./playback.js";
 
@@ -48,7 +49,43 @@ export function environment(
     s = new Shapes(root, m);
   const lamps = room(s);
   table(s);
-  const displayCue = cue(s);
+  const displayCue = cue(new Shapes(shadowRoot, m));
+  const guide = new T.Line(
+    new T.BufferGeometry().setFromPoints([new T.Vector3(), new T.Vector3()]),
+    new T.LineBasicMaterial({ color: 0xffe6ac }),
+  );
+  guide.frustumCulled = false;
+  moving.add(guide);
+  let previousView: PlayerView | undefined;
+  function playerCamera(view: PlayerView) {
+    const { eye, yaw, pitch, fov, overhead } = view;
+    if (
+      !previousView ||
+      previousView.overhead !== overhead ||
+      previousView.fov !== fov ||
+      Math.abs(previousView.pitch - pitch) > 1e-7 ||
+      Math.abs(previousView.yaw - yaw) > 1e-7 ||
+      previousView.eye.some((n, i) => Math.abs(n - (eye[i] ?? 0)) > 1e-7)
+    )
+      cache.invalidate();
+    camera.up.set(0, overhead ? 0 : 1, overhead ? -1 : 0);
+    if (overhead) {
+      camera.fov =
+        (2 * Math.atan(Math.max(0.34, 0.53 / camera.aspect)) * 180) / Math.PI;
+      camera.position.set(0, 3.25, 0);
+      camera.lookAt(0, 0, 0);
+    } else {
+      camera.fov = fov;
+      position(eye, camera.position);
+      camera.lookAt(
+        eye[0] + Math.cos(yaw) * Math.cos(pitch),
+        eye[2] + Math.sin(pitch),
+        -eye[1] - Math.sin(yaw) * Math.cos(pitch),
+      );
+    }
+    camera.updateProjectionMatrix();
+    lamps.visible = !overhead;
+  }
   const debug = diagnostics(moving);
   const geometry = new Map<number, T.SphereGeometry>();
   const sphere = (steps: number) => {
@@ -146,8 +183,18 @@ export function environment(
     cameraPose();
   }
   resize();
-  let lastCue: Frame["strike"];
-  function draw(frame: Frame, inspect: boolean) {
+
+  function draw(frame: Frame, inspect: boolean, player?: PlayerView) {
+    if (player) playerCamera(player);
+    else if (previousView) cameraPose();
+    previousView = player;
+    guide.visible = !!player?.line;
+    if (player?.line) {
+      const attr = guide.geometry.getAttribute("position");
+      for (const [i, [x, y, z]] of player.line.entries())
+        attr.setXYZ(i, x, z, -y);
+      attr.needsUpdate = true;
+    }
     for (const mesh of balls) mesh.visible = false;
     for (const shadow of shadows) shadow.visible = false;
     for (const [i, b] of frame.to.entries()) {
@@ -160,21 +207,24 @@ export function environment(
       shadow.visible =
         mesh.visible && b.state !== "FALLING" && b.state !== "POCKETED";
     }
-    displayCue(frame.to[0], frame.strike);
+    displayCue(
+      player ? undefined : frame.to[0],
+      player ? undefined : frame.strike,
+      player?.cue,
+    );
     debug(inspect, frame.to, balls);
     // Auto retains live shadows when inspecting the idle table and reuses
     // the stationary shadow map during playback.
     const buffered =
       quality === "Bajo" ||
-      (quality === "Auto" && frame.tick > 0 && !frame.rest);
+      (quality === "Auto" && (!!player || (frame.tick > 0 && !frame.rest)));
     if (buffered) {
-      if (frame.strike || lastCue) cache.invalidate();
       cache.draw(scene, camera, root, moving);
     } else {
       cache.invalidate();
       gpu.render(scene, camera);
     }
-    lastCue = frame.strike;
+
     return balls.reduce((total, mesh) => total + Number(mesh.visible), 0);
   }
   function dispose() {

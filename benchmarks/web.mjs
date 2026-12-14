@@ -12,6 +12,7 @@ try {
   const viewport = { width: 1280, height: 720 };
   const page = await browser.newPage({ viewport });
   await page.goto("http://127.0.0.1:4186");
+  await page.click("#lab");
   await page.waitForSelector('#view[data-balls="16"]');
   const result = await page.evaluate(async (preset) => {
     const canvas = document.querySelector("#view");

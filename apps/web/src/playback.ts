@@ -31,6 +31,7 @@ export type Request = {
   scenario: number;
   target: number;
   start: boolean;
+  shot?: { seq: number; cmd: Strike };
 };
 export type Frame = {
   revision: number;
@@ -44,15 +45,24 @@ export type Frame = {
 };
 
 export function simulation(index: number) {
-  const fixture: Fixture = JSON.parse(scenarios[index]?.[1] ?? "null");
+  const fixture: Fixture = JSON.parse(
+    scenarios[index === -1 ? 0 : index]?.[1] ?? "null",
+  );
   const world = fixture.balls
     ? new PhysicsWorld(fixture.balls.map((b) => ball(b.id, b.x, b.y, b.v, b.w)))
     : PhysicsWorld.create({}, fixture.seed);
-  let started = false;
+  let started = false,
+    accepted = 0;
   let from = world.snapshot().balls,
     to = from;
-  return ({ revision, target, start }: Request): Frame => {
-    if (start && !started) {
+  return ({ revision, target, start, shot }: Request): Frame => {
+    if (index === -1 && shot && shot.seq === accepted + 1 && world.isAtRest()) {
+      world.applyCueStrike(shot.cmd);
+      accepted = shot.seq;
+      started = true;
+      from = to = world.snapshot().balls;
+    }
+    if (index !== -1 && start && !started) {
       if (fixture.strike) world.applyCueStrike(fixture.strike);
       started = true;
       from = to = world.snapshot().balls;
