@@ -1,0 +1,11 @@
+import { defineConfig } from "@playwright/test";
+const baseURL = "http://127.0.0.1:4173";
+export default defineConfig({
+  testDir: "tests/e2e",
+  use: { baseURL },
+  webServer: {
+    command:
+      "npm exec -- vite preview apps/web --host 127.0.0.1 --port 4173 --strictPort",
+    url: baseURL,
+  },
+});
