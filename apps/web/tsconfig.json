@@ -10,5 +10,15 @@
     "types": ["vite/client"]
   },
   "include": ["src"],
-  "references": [{ "path": "../../packages/physics" }]
+  "references": [
+    {
+      "path": "../../packages/physics"
+    },
+    {
+      "path": "../../packages/rules"
+    },
+    {
+      "path": "../../packages/prediction"
+    }
+  ]
 }

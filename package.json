@@ -11,12 +11,12 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "tsc -b packages/physics && vite apps/web",
+    "dev": "tsc -b packages/rules packages/prediction && vite apps/web",
     "dev:server": "npm run build:ts && node --env-file-if-exists=.env apps/server/dist/index.js",
     "lint": "biome lint .",
     "format": "biome format --write .",
     "format:check": "biome format .",
-    "typecheck": "tsc -b packages/physics && tsc --noEmit",
+    "typecheck": "tsc -b packages/rules packages/prediction && tsc --noEmit",
     "build:ts": "tsc -b tsconfig.build.json",
     "build": "npm run build:ts && vite build apps/web",
     "test": "vitest run",
@@ -26,7 +26,7 @@
     "stress": "npm run build:ts && node benchmarks/stress.mjs",
     "benchmark": "npm run build:ts && node benchmarks/physics.mjs",
     "benchmark:web": "npm run build && node benchmarks/web.mjs",
-    "pretest": "tsc -b packages/physics"
+    "pretest": "tsc -b packages/rules packages/prediction"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

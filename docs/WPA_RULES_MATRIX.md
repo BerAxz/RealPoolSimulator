@@ -1,14 +1,13 @@
-# Matriz preliminar de bola 8
+# Bola 8 local · edición congelada
 
-Fuente pendiente de congelar en etapa 3 según [SRS §15, referencia 2](SRS.md). Registrar edición, fecha, secciones y excepciones antes de programar adjudicación. Esta tabla prepara T-10 y no acredita conformidad WPA. Cada fila necesita un caso válido y uno inválido.
+[WPA Rules of Play](https://www.wpapool.com/wp-content/uploads/2026/01/2026.01.02-WPA-Rules.pdf#page=18), efectiva 2025-09-15, archivo 2026.01.02, SHA256 c502e2ae7ffd11cea3bec8ec84bd62ffd7cffc22b6f5595470ae092bd1bf2fe2. Secciones 1.2–7, 1.13, 2.7, 3 y 4.1–11. Interpretación propia para REG-01–06 y T-10.
 
-| ID | Hechos que se deben conservar | Decisión por verificar |
+| Sección | Hecho | Decisión local |
 |---|---|---|
-| REG-01 | Estado previo, canto, eventos ordenados y estado final | Misma decisión para misma entrada, sin mutación |
-| REG-02 | Semilla, 8 central, esquinas de grupos opuestos, blanca en región de saque | Rack válido, saque legal o ilegal, scratch y opciones al caer la 8 sin victoria automática |
-| REG-03 | Mesa abierta, primer contacto, banda posterior, embocada, canto y seguridad | Asignación de grupo, tiro obvio, continuación o falta prevalente |
-| REG-04 | Región de mano, fuera de mesa, grupo completo, 8 y tronera, secuencia sin progreso | Colocación válida, victoria, derrota, excepciones de saque o reinicio |
-| REG-05 | Turno, reposo, pérdida de conexión y plazo | Terminar tiro aceptado, adjudicar una vez, suspender o abandonar |
-| REG-06 | Motivo, opciones, votos, configuración y rack anterior | Mostrar motivo exacto y reiniciar solo tras doble aceptación |
-
-Distinguir reglas deportivas de políticas del producto para suspensión y revancha. Inventariar faltas impedidas por interfaz, como doble impacto si queda bloqueado, y no presentarlas como simuladas.
+| 4.1–2 | Ganador del lag decide fuera de la aplicación | Elegir sacador, semilla para el triángulo, blanca estrictamente detrás de la línea |
+| 4.3 a–d | Sin canto ni grupo. Embocada o cuatro numeradas distintas a banda | Continúa si emboca legalmente. Si insuficiente, rival acepta o rearma con cualquiera |
+| 4.3 e–f | Cae la 8 | Sacador elige reponer o repetir. Con falta decide y juega el rival con blanca detrás o nuevo saque |
+| 4.3 g–h | Salida o falta en saque | Reponer solo la 8. Rival acepta posición si existe blanca o toma mano detrás |
+| 4.4–6 | Mesa abierta, luego grupo | Canto explícito incluso para tiros obvios. Seguridad cede turno. Si un grupo ya está vacío se permite reclamarlo temporalmente al cantar la 8 |
+| 4.7–10 | Ocho fuera, anticipada, con falta o en otra boca | Pierde salvo saque. Ocho legal gana. Otras faltas dan mano libre |
+| 1.13 y 4.11 | Estancamiento aceptado por ambos | Rearmar con sacador original |
