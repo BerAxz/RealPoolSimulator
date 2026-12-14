@@ -1,5 +1,36 @@
 # Estado al 14 de diciembre de 2026
 
+**Etapa 01 verificada localmente.** Motor de laboratorio disponible en develop. Sin interfaz de juego, render 3D, reglas, bot o sesiones. El cliente web sigue siendo el diagnóstico de etapa 0. main conserva la base inicial y no existen remotos.
+
+## Trabajo y decisiones de etapa 01
+
+- packages/physics/src contiene model.ts, cloth.ts, table.ts, impact.ts, solver.ts e index.ts. Implementación especializada TypeScript float64 con unidades SI, orientación 3D, 480 Hz, paño por fases, CCD sobre cuerdas, grupos de contacto, integración incremental de bandas, repisas y gravedad. Eventos y snapshots versionados.
+- tools/lab.mjs, fixtures de saque, retroceso, corte, mandíbula, lateral y referencia Pooltool. Exportación en lab-output excluida de Git. benchmarks/physics.mjs, baseline.json, stress.mjs y reference.py. Scripts y CI actualizados.
+- tests/unit/physics.test.ts, tests/integration/physics.test.ts y tests/e2e/physics.spec.ts. Actualizados README, avisos, changelog, arquitectura, ADR 0002, roadmap, modelo, matriz, limitaciones e informe.
+
+## Verificaciones
+
+Instalación limpia npm ci --engine-strict, instalación de Chromium, npm run check, npm run lab, npm run benchmark y npm run stress. Pasaron 30 pruebas Vitest, 2 E2E y los 1000 saques completos. T-01–07 verificadas en el alcance inicial. P95 de 32.37 µs a 480 Hz, pico de 4.56 ms. Evidencia y fallos corregidos en [TEST_REPORT](TEST_REPORT.md). Revisión de [FIS-01 a FIS-14](REQUIREMENTS_TRACEABILITY.md). Sin ejecución remota ni mediciones de mesa real.
+
+## Historial de feature/physics-engine
+
+- bdf3d06 · modelos y oráculo
+- 820598c · CCD, impulsos y mundo
+- 8d4ceac · pruebas y estrés
+- 41a37e5 · restauración, caída y convergencia
+- 08f3f7a · laboratorio, fixtures y benchmarks
+- ddeb78c · aislamiento del perfil en pruebas
+- dbf5d8e · equivalencia Chromium y Node
+- 08599c5 · documentación técnica
+- dd90f1c · resultados y trazabilidad
+- Cierre identificado por «docs: cerrar etapa 01 del laboratorio físico» en git log.
+
+## Límites y próxima etapa
+
+Sin bloqueo para el siguiente entregable cuando se autorice. Investigar picos, límites de CCD rasante y caída conservadora. Se requieren mediciones reales de bandas, masa efectiva y geometría antes de validar fidelidad. Saltos, massé, fuera de mesa y efectos avanzados permanecen pendientes. Ver [riesgos](KNOWN_ISSUES.md). La etapa 2 de escena, cámara, postura, contacto geométrico del taco y gesto del mouse queda sin iniciar.
+
+## Archivo de etapa 0
+
 **Etapa 0 verificada localmente.** El repositorio está preparado para el laboratorio físico. No hay juego, escena, simulación, IA, reglas ni sesiones implementadas. La rama de integración es develop. main conserva el punto inicial estable. Sin repositorio remoto ni publicación.
 
 ## Trabajo y archivos
@@ -28,8 +59,3 @@ Instalación limpia con npm ci --engine-strict, npm run check completo, cuatro p
 - d91ef34 · informe y changelog
 - Cierre de esta etapa con el commit «docs: cerrar estado de inicialización». Consultar git log --oneline para su identificador.
 
-## Riesgos y siguiente etapa
-
-Sin bloqueos para iniciar el laboratorio cuando se autorice. Faltan geometría de troneras, datos experimentales, masa efectiva, hardware de referencia, edición WPA, decisiones de cámara contra bot y hosting. Revisar [cuestiones abiertas](KNOWN_ISSUES.md). El rendimiento del rack, la repetibilidad y la compatibilidad de entrada requieren pruebas.
-
-La siguiente rama prevista es feature/01-laboratorio desde develop. Empezar con perfil versionado, esfera y paño, fixtures analíticos y perfilado. Completar la puerta T-01–07 según [roadmap](ROADMAP.md). Etapa 1 sin iniciar.
