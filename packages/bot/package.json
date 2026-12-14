@@ -3,5 +3,10 @@
   "private": true,
   "type": "module",
   "version": "0.0.0",
-  "exports": "./dist/index.js"
+  "exports": "./dist/index.js",
+  "dependencies": {
+    "@rps/shared": "0.0.0",
+    "@rps/physics": "0.0.0",
+    "@rps/rules": "0.0.0"
+  }
 }

@@ -19,6 +19,12 @@
     },
     {
       "path": "../../packages/prediction"
+    },
+    {
+      "path": "../../packages/shared"
+    },
+    {
+      "path": "../../packages/bot"
     }
   ]
 }

@@ -6,5 +6,16 @@
     "outDir": "dist",
     "tsBuildInfoFile": "dist/build.tsbuildinfo"
   },
-  "include": ["src"]
+  "include": ["src"],
+  "references": [
+    {
+      "path": "../../packages/shared"
+    },
+    {
+      "path": "../../packages/physics"
+    },
+    {
+      "path": "../../packages/rules"
+    }
+  ]
 }
