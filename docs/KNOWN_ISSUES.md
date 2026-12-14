@@ -1,0 +1,19 @@
+# Riesgos y cuestiones abiertas
+
+No hay defectos jugables evaluables en etapa 0. Los siguientes puntos siguen abiertos. Ninguna propuesta modifica el SRS.
+
+| Referencia | Incertidumbre o conflicto | Resolución propuesta y evidencia requerida |
+|---|---|---|
+| §1.2 y §14 | P0 prescribe bola 8, mesa de 9 pies, WASD y salas sin cuenta pero §14 los llama propuestas | Mantener alcance P0 y confirmar decisiones de producto antes de congelar perfiles y controles |
+| RF-12 y CAM-04 | La lista de permisos cenitales de RF-12 omite bot, CAM-04 lo incluye | Proponer desactivada inicialmente y permiso explícito contra bot sujeto a confirmación antes de T-22 |
+| §2.1, ALI-01 y CAM-05 | V podría cancelar directamente o exigir cancelar primero | Exigir cancelación explícita previa, probar que no hay comando residual |
+| RF-17, RF-19 y FIS-09 | Umbral de tiro suave, masa efectiva, elevación y offset seguro sin determinar | Calibrar varios ratones y bloquear impactos fuera del dominio validado, separar caída en tronera de salto inducido |
+| FIS-05/06/14 y §12 | T-05 aparece en etapa 1 y medición avanzada en etapa 6. Faltan repisas, radios, materiales y mesa medida | Adquirir geometría antes de T-06, comparar referencia inicial y mantener abierta validación real con datos independientes |
+| REG-01–04 | Edición WPA y excepciones no fijadas | Congelar fuente y completar matriz antes de etapa 3 |
+| NET-01/08 y RNF-05 | Límites de frecuencia básicos exigidos antes de P1 | Aplicar mínimos desde primera exposición, ampliar detección y métricas en P1. Definir expiración, retención, TLS y hosting |
+| NET-03/05 | Reintentos tras reconexión y caída de proceso | Definir vida de deduplicación y política de reinicio, probar cortes antes y después de aceptación |
+| RNF-03/14/16 | Contactos simultáneos y coste de 480 Hz con CCD | Comparar pasos y eventos, controlar energía y colas desde etapa 1. Sin garantía bit a bit entre plataformas |
+| RNF-04/10/12–15 | Sin hardware, presupuesto, datos de Safari o capacidad de hosting | Seleccionar equipos y medir antes de afirmar compatibilidad o rendimiento |
+| §11.1 y §13 | Sin licencia del proyecto, assets, manual ni despliegue | Resolver derechos antes de distribución y completar entregables al existir juego y servidor de partida |
+
+Playwright advirtió que el sistema local carece de soporte oficial y usó la compilación compatible de Ubuntu 24.04 x64. Chromium headless pasó el arranque. Falta ejecución alojada de CI y matriz de navegadores. El primer formateo alteró Markdown y se corrigió restaurando la fuente y fijando su huella.
