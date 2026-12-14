@@ -14,6 +14,7 @@ import {
   adjudicate,
   choose,
   group,
+  headOptions,
   layout,
   live,
   place,
@@ -86,6 +87,7 @@ export function game(host: Host) {
   const history: Shot[] = [];
   for (let i = 0; i <= 15; i++)
     piece.add(new Option(i ? String(i) : "Blanca", String(i)));
+  mouth.add(new Option("Elige tronera", ""));
   for (const p of pockets)
     mouth.add(
       new Option(
@@ -99,7 +101,12 @@ export function game(host: Host) {
     el("lesson").textContent = lessons[lesson] ?? "";
   }
   function call(): Call {
-    if (match?.phase !== "play" || !called.value) return null;
+    if (
+      match?.phase !== "play" ||
+      !called.value ||
+      (called.value !== "safety" && !mouth.value)
+    )
+      return null;
     return called.value === "safety"
       ? "safety"
       : { ball: Number(called.value), pocket: Number(mouth.value) };
@@ -126,7 +133,7 @@ export function game(host: Host) {
           match.turn +
           " · " +
           (g ? `${g} · ${rest.join(", ")}` : "Mesa abierta");
-      text += ` · ${match.message}`;
+      if (match.message !== "Mesa abierta") text += ` · ${match.message}`;
       if (hand) text += " · Blanca en mano";
       else if (c)
         text +=
@@ -140,11 +147,13 @@ export function game(host: Host) {
     score.textContent = text;
   }
   function permissions() {
-    const freeze = !!match || !!active;
+    const freeze = (!!match && !match.winner) || !!active;
     for (const id of ["manualAxisExtensionEnabled", "overheadCameraEnabled"])
       input(id).disabled = freeze;
     guide.disabled = speed.disabled = freeze;
-    button("lab").disabled = !!match || !!active;
+    if (speed.parentElement)
+      speed.parentElement.hidden = !!match && !match.winner;
+    button("lab").disabled = freeze;
     button("newRack").hidden = !!match || !!active;
     button("local").disabled = !!match && !match.winner;
     button("undo").disabled = !history.length;
@@ -170,12 +179,21 @@ export function game(host: Host) {
         : "Mano · Toda la mesa"
       : "Colocación libre";
     if (match) piece.value = "0";
+    if (hand)
+      el("playerInfo").textContent = "Menú · Confirma la posición de la blanca";
+    else if (match?.phase === "choice")
+      el("playerInfo").textContent = "Menú · Elige cómo continuar";
+    else if (match?.winner) el("playerInfo").textContent = "Partida finalizada";
+    else if (match)
+      el("playerInfo").textContent = "Esc para abrir el menú y cantar";
+
     show();
   }
   function panel(open: boolean) {
     desk.hidden = !open;
     menu.textContent = open ? "Cerrar" : "Menú";
     if (!open) host.mark();
+    else desk.scrollTop = 0;
   }
   menu.onclick = () => {
     mode.open = !match;
@@ -235,6 +253,17 @@ export function game(host: Host) {
     const area = el("decisions");
     area.replaceChildren();
     if (!match) return;
+    mouth.value = "";
+    if (hand)
+      for (const id of headOptions(match, host.balls())) {
+        const b = document.createElement("button");
+        b.textContent = `Reponer la ${id} en el punto de pie`;
+        b.onclick = () => {
+          load(spot(host.balls(), id));
+          decisions();
+        };
+        area.append(b);
+      }
     const labels: Record<Choice, string> = {
       accept: "Aceptar posición",
       head: "Mano detrás de línea",
@@ -364,7 +393,9 @@ export function game(host: Host) {
     edit(balls);
   });
   function mark() {
-    host.mark(x.valueAsNumber, y.valueAsNumber);
+    if (Number.isFinite(x.valueAsNumber + y.valueAsNumber))
+      host.mark(x.valueAsNumber, y.valueAsNumber);
+    else host.mark();
   }
   x.oninput = y.oninput = mark;
   function finish(after: Ball[]) {
@@ -380,6 +411,7 @@ export function game(host: Host) {
       decisions();
       if (wasBreak && after.some((b) => b.id === 8 && b.state === "POCKETED"))
         load(spot(after, 8));
+      else if (hand) load(after);
     } else {
       last = shot;
       history.push(shot);

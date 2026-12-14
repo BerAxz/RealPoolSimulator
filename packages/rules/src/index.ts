@@ -4,6 +4,7 @@ import {
   ball,
   PhysicsWorld,
   rack,
+  pockets,
   diameter,
   radius,
   halfLength,
@@ -84,6 +85,9 @@ export function place(
   if (
     Math.abs(x) > halfLength - radius ||
     Math.abs(y) > halfWidth - radius ||
+    pockets.some(
+      (h) => (x - h.center[0]) * h.out[0] + (y - h.center[1]) * h.out[1] > 0,
+    ) ||
     (region === "head" && x >= head)
   )
     throw RangeError("Fuera de la zona autorizada");
@@ -91,6 +95,16 @@ export function place(
     ...balls.filter((b) => b.id !== id),
     ball(id, x, y),
   ]).snapshot().balls;
+}
+// WPA 1.6. Tied candidates are chosen by the incoming player.
+export function headOptions(s: Match, balls: readonly Ball[]) {
+  if (s.phase !== "play" || s.hand !== "head") return [];
+  const legal = targets(s, balls);
+  const candidates = live(balls).filter((b) => legal.includes(b.id));
+  const nearest = Math.max(...candidates.map((b) => b.p[0]));
+  return nearest < head
+    ? candidates.filter((b) => b.p[0] === nearest).map((b) => b.id)
+    : [];
 }
 export function spot(balls: readonly Ball[], id: number) {
   const points = [-head];
@@ -169,7 +183,10 @@ export function adjudicate(
   );
   const first = hits[0];
   const faults: string[] = [];
-  if (scratch) faults.push("Blanca embocada o fuera");
+  if (scratch)
+    faults.push(
+      out.some((e) => !e.id) ? "Blanca fuera de mesa" : "Blanca embocada",
+    );
   if (out.some((e) => e.id)) faults.push("Numerada fuera de mesa");
   if (!first) faults.push("Sin contacto");
   const foul = () => `Falta · ${faults.join(" · ")}`;

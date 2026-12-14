@@ -3,6 +3,7 @@ import { ball, type Event, diameter } from "@rps/physics";
 import {
   start,
   layout,
+  headOptions,
   place,
   choose,
   spot,
@@ -153,4 +154,19 @@ test("T-10 ocho anticipada, temporal, legal, con falta, fuera y estancamiento", 
   expect(() =>
     adjudicate(adjudicate(solids, end, [h, black], eight), end, [], eight),
   ).toThrow();
+});
+
+test("T-10 1.6 solo se ofrece reponer la legal más cercana detrás de línea", () => {
+  const s: Match = { ...solids, hand: "head" };
+  const behind = [
+    ball(0, -0.9, 0),
+    ball(1, -1, 0.2),
+    ball(2, -0.8, 0.3),
+    ball(3, -0.8, -0.3),
+    ball(9, 0.3, 0),
+  ];
+  expect(headOptions(s, behind)).toEqual([2, 3]);
+  expect(headOptions(s, [...behind, ball(4, head, 0.15)])).toEqual([]);
+  expect(headOptions(solids, behind)).toEqual([]);
+  expect(() => place(behind, 0, 1.24, 0.605)).toThrow();
 });
