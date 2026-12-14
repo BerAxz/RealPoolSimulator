@@ -1,0 +1,366 @@
+{
+  "seed": 38,
+  "shots": [
+    {
+      "xy": [-0.7, 0],
+      "cmd": {
+        "azimuthRad": 0.0304,
+        "cueSpeedMps": 6.7,
+        "contactModel": "supported",
+        "elevationRad": 0.20943951023931953
+      },
+      "call": null,
+      "body": {
+        "x": -2.0566711163134195,
+        "y": 0.19885543030276787
+      }
+    },
+    {
+      "xy": null,
+      "cmd": {
+        "azimuthRad": 0.5235987755982988,
+        "cueSpeedMps": 0.06,
+        "contactModel": "supported",
+        "elevationRad": 0.20943951023931953
+      },
+      "call": "safety",
+      "body": {
+        "x": -0.2818521056397617,
+        "y": -1.0203496555826117
+      }
+    },
+    {
+      "xy": [0.570523432528252, -0.07693321594025618],
+      "cmd": {
+        "azimuthRad": -2.8616700214591018,
+        "cueSpeedMps": 1.05,
+        "contactModel": "supported",
+        "elevationRad": 0.20943951023931953
+      },
+      "call": {
+        "ball": 1,
+        "pocket": 1
+      },
+      "body": {
+        "x": 1.9342846450812339,
+        "y": 0.06538809355350922
+      }
+    },
+    {
+      "xy": null,
+      "cmd": {
+        "azimuthRad": 0.6981317007977318,
+        "cueSpeedMps": 0.06,
+        "contactModel": "supported",
+        "elevationRad": 0.20943951023931953
+      },
+      "call": "safety",
+      "body": {
+        "x": -0.41350676568238526,
+        "y": -1.1584841173231561
+      }
+    },
+    {
+      "xy": [-0.7, 0],
+      "cmd": {
+        "azimuthRad": 0,
+        "cueSpeedMps": 0.06,
+        "contactModel": "supported",
+        "elevationRad": 0.20943951023931953
+      },
+      "call": "safety",
+      "body": {
+        "x": -2.05,
+        "y": 0.24
+      }
+    },
+    {
+      "xy": [0.7288258634930866, 0.5186684609166317],
+      "cmd": {
+        "azimuthRad": -2.624737392022646,
+        "cueSpeedMps": 1.05,
+        "contactModel": "supported",
+        "elevationRad": 0.20943951023931953
+      },
+      "call": {
+        "ball": 2,
+        "pocket": 1
+      },
+      "body": {
+        "x": 2.0210810820579876,
+        "y": 0.9771185128217217
+      }
+    },
+    {
+      "xy": null,
+      "cmd": {
+        "azimuthRad": 2.2689280275926285,
+        "cueSpeedMps": 0.06,
+        "contactModel": "supported",
+        "elevationRad": 0.20943951023931953
+      },
+      "call": "safety",
+      "body": {
+        "x": 1.6862368288611147,
+        "y": -0.4147668834981817
+      }
+    },
+    {
+      "xy": [-0.7, 0],
+      "cmd": {
+        "azimuthRad": 0,
+        "cueSpeedMps": 0.06,
+        "contactModel": "supported",
+        "elevationRad": 0.20943951023931953
+      },
+      "call": "safety",
+      "body": {
+        "x": -2.05,
+        "y": 0.24
+      }
+    },
+    {
+      "xy": [0.7903966657111745, -0.0719481397579052],
+      "cmd": {
+        "azimuthRad": -0.8719856904052685,
+        "cueSpeedMps": 1.05,
+        "contactModel": "supported",
+        "elevationRad": 0.20943951023931953
+      },
+      "call": {
+        "ball": 3,
+        "pocket": 2
+      },
+      "body": {
+        "x": 0.10567734990765146,
+        "y": 1.1160162782974314
+      }
+    },
+    {
+      "xy": null,
+      "cmd": {
+        "azimuthRad": 0.5235987755982988,
+        "cueSpeedMps": 0.06,
+        "contactModel": "supported",
+        "elevationRad": 0.20943951023931953
+      },
+      "call": "safety",
+      "body": {
+        "x": -0.18903090042855542,
+        "y": -1.0377530310006384
+      }
+    },
+    {
+      "xy": [-0.7, 0],
+      "cmd": {
+        "azimuthRad": 0,
+        "cueSpeedMps": 0.06,
+        "contactModel": "supported",
+        "elevationRad": 0.20943951023931953
+      },
+      "call": "safety",
+      "body": {
+        "x": -2.05,
+        "y": 0.24
+      }
+    },
+    {
+      "xy": [0.2858903596625103, 0.5100841612378831],
+      "cmd": {
+        "azimuthRad": 3.0860430540547172,
+        "cueSpeedMps": 1.05,
+        "contactModel": "supported",
+        "elevationRad": 0.20943951023931953
+      },
+      "call": {
+        "ball": 4,
+        "pocket": 4
+      },
+      "body": {
+        "x": 1.6471330570000449,
+        "y": 0.6747605680034949
+      }
+    },
+    {
+      "xy": null,
+      "cmd": {
+        "azimuthRad": 0,
+        "cueSpeedMps": 0.06,
+        "contactModel": "supported",
+        "elevationRad": 0.20943951023931953
+      },
+      "call": "safety",
+      "body": {
+        "x": -1.66479578548396,
+        "y": 0.7834864001924065
+      }
+    },
+    {
+      "xy": [-0.7, 0],
+      "cmd": {
+        "azimuthRad": 0,
+        "cueSpeedMps": 0.06,
+        "contactModel": "supported",
+        "elevationRad": 0.20943951023931953
+      },
+      "call": "safety",
+      "body": {
+        "x": -2.05,
+        "y": 0.24
+      }
+    },
+    {
+      "xy": [0.9743300516633508, -0.027819180856228948],
+      "cmd": {
+        "azimuthRad": 2.5442231978536003,
+        "cueSpeedMps": 1.05,
+        "contactModel": "supported",
+        "elevationRad": 0.20943951023931953
+      },
+      "call": {
+        "ball": 5,
+        "pocket": 3
+      },
+      "body": {
+        "x": 1.9555417867419507,
+        "y": -0.9855892633624862
+      }
+    },
+    {
+      "xy": null,
+      "cmd": {
+        "azimuthRad": 1.5707963267948966,
+        "cueSpeedMps": 0.06,
+        "contactModel": "supported",
+        "elevationRad": 0.20943951023931953
+      },
+      "call": "safety",
+      "body": {
+        "x": 0.6447386754807227,
+        "y": -1.3168717816953646
+      }
+    },
+    {
+      "xy": [-0.7, 0],
+      "cmd": {
+        "azimuthRad": 0,
+        "cueSpeedMps": 0.06,
+        "contactModel": "supported",
+        "elevationRad": 0.20943951023931953
+      },
+      "call": "safety",
+      "body": {
+        "x": -2.05,
+        "y": 0.24
+      }
+    },
+    {
+      "xy": [1.036707672014204, -0.09349106499013113],
+      "cmd": {
+        "azimuthRad": -1.2036243032760383,
+        "cueSpeedMps": 1.05,
+        "contactModel": "supported",
+        "elevationRad": 0.20943951023931953
+      },
+      "call": {
+        "ball": 6,
+        "pocket": 2
+      },
+      "body": {
+        "x": 0.7760912974098843,
+        "y": 1.2526809542139898
+      }
+    },
+    {
+      "xy": null,
+      "cmd": {
+        "azimuthRad": 0.5235987755982988,
+        "cueSpeedMps": 0.06,
+        "contactModel": "supported",
+        "elevationRad": 0.20943951023931953
+      },
+      "call": "safety",
+      "body": {
+        "x": 0.026470978907631046,
+        "y": -1.0774714735377815
+      }
+    },
+    {
+      "xy": [-0.7, 0],
+      "cmd": {
+        "azimuthRad": 0,
+        "cueSpeedMps": 0.06,
+        "contactModel": "supported",
+        "elevationRad": 0.20943951023931953
+      },
+      "call": "safety",
+      "body": {
+        "x": -2.05,
+        "y": 0.24
+      }
+    },
+    {
+      "xy": [-0.43558707053244117, -0.4382171771744374],
+      "cmd": {
+        "azimuthRad": -0.0934988955367995,
+        "cueSpeedMps": 1.05,
+        "contactModel": "supported",
+        "elevationRad": 0.20943951023931953
+      },
+      "call": {
+        "ball": 7,
+        "pocket": 2
+      },
+      "body": {
+        "x": -1.757283434391478,
+        "y": -0.07322577760206408
+      }
+    },
+    {
+      "xy": null,
+      "cmd": {
+        "azimuthRad": 0.17453292519943295,
+        "cueSpeedMps": 0.06,
+        "contactModel": "supported",
+        "elevationRad": 0.20943951023931953
+      },
+      "call": "safety",
+      "body": {
+        "x": -0.48030599300739735,
+        "y": -1.0255640579748866
+      }
+    },
+    {
+      "xy": [-0.7, 0],
+      "cmd": {
+        "azimuthRad": 0,
+        "cueSpeedMps": 0.06,
+        "contactModel": "supported",
+        "elevationRad": 0.20943951023931953
+      },
+      "call": "safety",
+      "body": {
+        "x": -2.05,
+        "y": 0.24
+      }
+    },
+    {
+      "xy": [-1.0066143614042034, -0.5729958829720251],
+      "cmd": {
+        "azimuthRad": -0.00954617683162106,
+        "cueSpeedMps": 1.05,
+        "contactModel": "supported",
+        "elevationRad": 0.20943951023931953
+      },
+      "call": {
+        "ball": 8,
+        "pocket": 2
+      },
+      "body": {
+        "x": -2.354261801821949,
+        "y": -0.32011967544055664
+      }
+    }
+  ],
+  "winner": 1
+}
