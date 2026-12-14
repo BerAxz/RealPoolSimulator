@@ -46,7 +46,7 @@ export function stance(p: Vec, yaw: number): Planar | undefined {
   const c = Math.cos(yaw),
     s = Math.sin(yaw);
   for (const lateral of [0, 0.18, -0.18, 0.36, -0.36]) {
-    for (const d of [0.8, 1.08, 1.3, 1.459]) {
+    for (const d of [1.08, 0.8, 1.3, 1.459]) {
       const x = p[0] - d * c - lateral * s,
         y = p[1] - d * s + lateral * c;
       const body = { x, y, yaw };

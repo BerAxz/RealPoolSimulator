@@ -16,6 +16,10 @@ export function avatar(parent: T.Group) {
   }
   const head = part(skin),
     torso = part(shirt);
+  const cap = part(dark),
+    visor = part(dark);
+  const shoes = [part(dark), part(dark)],
+    hands = [part(skin), part(skin)];
   const limbs = [
     part(dark),
     part(dark),
@@ -23,6 +27,9 @@ export function avatar(parent: T.Group) {
     part(skin),
     part(shirt),
     part(skin),
+    part(skin),
+    part(dark),
+    part(dark),
   ];
   const z = new T.Vector3(0, 0, 1);
   function link(i: number, a: T.Vector3, b: T.Vector3, r: number) {
@@ -51,13 +58,46 @@ export function avatar(parent: T.Group) {
     head.position.copy(shoulder).addScaledVector(axis, 0.19 * lean);
     head.position.z += 0.17 - 0.1 * lean;
     head.scale.set(0.093, 0.091, 0.12);
+    link(6, shoulder, head.position, 0.07);
+    cap.position.copy(head.position);
+    cap.position.z += 0.065;
+    cap.scale.set(0.105, 0.103, 0.076);
+    visor.position.copy(cap.position).addScaledVector(axis, 0.094);
+    visor.rotation.z = body.yaw;
+    visor.scale.set(0.082, 0.096, 0.013);
     for (const sign of [-1, 1]) {
       const base = hip.clone().addScaledVector(side, sign * 0.105);
       const foot = base.clone().addScaledVector(side, sign * 0.08);
       foot.z = -0.72;
-      link(sign < 0 ? 0 : 1, base, foot, 0.091);
+      const index = sign < 0 ? 0 : 1;
+      const knee = base
+        .clone()
+        .lerp(foot, 0.5)
+        .addScaledVector(axis, 0.09 * lean);
+      link(index, base, knee, 0.097);
+      link(7 + index, knee, foot, 0.074);
+      const shoe = shoes[index];
+      if (shoe) {
+        shoe.position.copy(foot).addScaledVector(axis, 0.042);
+        shoe.scale.set(0.136, 0.06, 0.045);
+        shoe.rotation.z = body.yaw;
+      }
       const joint = shoulder.clone().addScaledVector(side, sign * 0.17);
-      const hand = tip.clone().addScaledVector(axis, sign > 0 ? -0.32 : -1.22);
+      // The bridge stays fixed as the grip travels along the shaft.
+      const grip = Math.min(
+        1.26,
+        hip.distanceTo(tip) + Math.max(view.stroke, -0.16),
+      );
+      const hand = tip
+        .clone()
+        .addScaledVector(axis, sign > 0 ? -0.34 - view.stroke : -grip);
+      const palm = hands[index];
+      if (palm) {
+        palm.position.copy(hand);
+        palm.position.z += sign > 0 ? -0.018 : 0;
+        palm.scale.set(0.067, 0.041, 0.038);
+        palm.rotation.z = body.yaw;
+      }
       const elbow = joint
         .clone()
         .lerp(hand, 0.5)

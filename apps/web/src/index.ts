@@ -1,12 +1,11 @@
 import { opponent } from "./opponent.js";
-import { PhysicsWorld } from "@rps/physics";
 import { environment, angles, type Quality } from "./scene.js";
 import { hz, scenarios, type Frame, type Request } from "./playback.js";
 import { bindPlayer } from "./player/input.js";
 import { game } from "./game.js";
 import { guides } from "./guides.js";
 import { sounds } from "./sound.js";
-import { type Ball, type Strike, norm } from "@rps/physics";
+import { type Ball, type Strike, PhysicsWorld, norm } from "@rps/physics";
 
 function find<T extends HTMLElement = HTMLElement>(selector: string) {
   const node = document.querySelector<T>(selector);

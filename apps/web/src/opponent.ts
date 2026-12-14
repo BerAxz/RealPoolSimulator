@@ -6,6 +6,7 @@ export interface BotView {
   body: Planar;
   cue: CuePose;
   lean: number;
+  stroke: number;
 }
 export function prepare(plan: Plan, body: Planar, p: Vec, ms: number) {
   const { cmd } = plan;
@@ -24,7 +25,7 @@ export function prepare(plan: Plan, body: Planar, p: Vec, ms: number) {
   const [x, y] = cue.direction;
   cue.direction[0] = x * Math.cos(rotate) - y * Math.sin(rotate);
   cue.direction[1] = x * Math.sin(rotate) + y * Math.cos(rotate);
-  return { view: { body, cue, lean }, contact: swing === 1 };
+  return { view: { body, cue, lean, stroke: s }, contact: swing === 1 };
 }
 
 export function opponent(

@@ -276,6 +276,7 @@ export function game(host: Host) {
     }
     panel(!robot() && (!!s || tutorial || !desk.hidden));
     load(s ? layout(seed) : exercise(i));
+    seed = Math.imul(seed, 1879) >>> 0;
     decisions();
   }
   function decisions() {
@@ -341,6 +342,7 @@ export function game(host: Host) {
   };
   button("retryBot").onclick = () => {
     retry = true;
+    feedback.textContent = "";
     botStatus = "Pensando…";
     button("retryBot").hidden = true;
     host.cancelBot();
