@@ -1,0 +1,433 @@
+import {
+  maxElevation,
+  maxOffset,
+  type Aim,
+  type Ball,
+  type Strike,
+  type Vec,
+} from "@rps/physics";
+import {
+  clearStroke,
+  cuePose,
+  projectAxis,
+  reachable,
+  referencePose,
+  walk,
+  type Reference,
+  type CuePose,
+} from "./geometry.js";
+import { Stroke, clamp, readyDistance } from "./stroke.js";
+
+export type Mode =
+  | "EXPLORING"
+  | "AIMING"
+  | "STROKE_READY"
+  | "STROKING"
+  | "INSPECTING"
+  | "MANUAL_ALIGNMENT"
+  | "IMPACT"
+  | "BALLS_MOVING";
+export interface Settings {
+  sensitivity: number;
+  gain: number;
+  deadZone: number;
+  eye: number;
+  fov: number;
+  left: boolean;
+  invertY: boolean;
+  reverse: boolean;
+  reduced: boolean;
+}
+export const defaults: Settings = {
+  sensitivity: 1,
+  gain: 0.001,
+  deadZone: 0.001,
+  eye: 1.64,
+  fov: 62,
+  left: false,
+  invertY: false,
+  reverse: false,
+  reduced: false,
+};
+export type Policy = {
+  manualAxisExtensionEnabled: boolean;
+  overheadCameraEnabled: boolean;
+};
+export type PlayerView = {
+  eye: Vec;
+  yaw: number;
+  pitch: number;
+  fov: number;
+  cue?: CuePose;
+  line?: [Vec, Vec];
+  overhead: boolean;
+};
+const initialAim = (yaw: number) =>
+  ({
+    azimuthRad: yaw,
+    elevationRad: (5 * Math.PI) / 180,
+    tipOffsetXMeter: 0,
+    tipOffsetZMeter: 0,
+    contactModel: "supported" as const,
+  }) satisfies Aim;
+export class Player {
+  body = { x: -1.74, y: 0, yaw: 0, pitch: -0.45 };
+  mode: Mode = "EXPLORING";
+  aim = initialAim(0);
+  reference: Reference = { x: 0, y: 0, yaw: 0, height: 0.13 };
+  settings = { ...defaults };
+  policy: Policy = {
+    manualAxisExtensionEnabled: false,
+    overheadCameraEnabled: false,
+  };
+  line = false;
+  overhead = false;
+  keys = new Set<string>();
+  stroke = new Stroke();
+  height = 0;
+  lateral = 0;
+  lift = 0;
+  message = "";
+  private saved = false;
+  private inspectFromAim = false;
+  private free: { yaw: number; pitch: number } | undefined;
+  private activeShot = false;
+  private eye: Vec = [this.body.x, this.body.y, this.settings.eye - 0.762];
+  private pitch = this.body.pitch;
+  private yaw = this.body.yaw;
+  get preparing() {
+    return this.mode === "STROKE_READY" || this.mode === "STROKING";
+  }
+  get aiming() {
+    return this.mode === "AIMING" || this.preparing;
+  }
+  get manual() {
+    return this.mode === "MANUAL_ALIGNMENT";
+  }
+  get looking() {
+    return !!this.free;
+  }
+  get moving() {
+    return this.activeShot;
+  }
+  get adjusting() {
+    return this.aiming && this.keys.has("KeyQ");
+  }
+  get fine() {
+    return this.keys.has("ShiftLeft") || this.keys.has("ShiftRight");
+  }
+  cancel() {
+    this.stroke.cancel();
+    if (this.preparing) this.mode = "AIMING";
+  }
+  release() {
+    this.cancel();
+    this.keys.clear();
+    this.free = undefined;
+    this.overhead = false;
+    if (this.manual) {
+      this.mode = "EXPLORING";
+      this.line = false;
+    }
+    this.message = "";
+  }
+  private white(balls: readonly Ball[]) {
+    return balls.find((b) => b.id === 0 && b.state === "REST");
+  }
+  private allowed(balls: readonly Ball[]) {
+    const b = this.white(balls);
+    if (!b) {
+      this.message = "La blanca no está disponible";
+      return false;
+    }
+    if (!reachable(this.body, b.p, this.aim.azimuthRad)) {
+      this.message = "Acércate y orienta el cuerpo hacia la blanca";
+      return false;
+    }
+    if (!clearStroke(b.p, this.aim, balls)) {
+      this.message = "Taco bloqueado · eleva con la rueda o cambia de posición";
+      return false;
+    }
+    return true;
+  }
+  key(code: string, down: boolean, balls: readonly Ball[]) {
+    if (!down) {
+      this.keys.delete(code);
+      if (code === "AltLeft" || code === "AltRight") this.free = undefined;
+      return;
+    }
+    if (this.keys.has(code)) return;
+    this.keys.add(code);
+    this.message = "";
+    if (code === "KeyE" && this.aiming) {
+      this.cancel();
+      this.free = undefined;
+      this.body.yaw = this.aim.azimuthRad;
+      this.mode = "EXPLORING";
+      this.saved = false;
+      return;
+    }
+    if (this.preparing || this.mode === "IMPACT") return;
+    if (code === "KeyO") {
+      if (!this.policy.overheadCameraEnabled) {
+        this.message = "Vista cenital desactivada";
+        return;
+      }
+      this.overhead = !this.overhead;
+      this.free = undefined;
+      return;
+    }
+    if (this.overhead) return;
+    if (code === "AltLeft" || code === "AltRight") {
+      this.free = { yaw: this.yaw, pitch: this.pitch };
+      return;
+    }
+    if (this.looking) return;
+    if (code === "KeyC" && !this.manual) {
+      if (this.mode === "INSPECTING") {
+        const b = this.white(balls);
+        if (
+          this.inspectFromAim &&
+          b &&
+          !this.activeShot &&
+          reachable(this.body, b.p, this.aim.azimuthRad)
+        )
+          this.mode = "AIMING";
+        else this.mode = this.activeShot ? "BALLS_MOVING" : "EXPLORING";
+      } else {
+        this.inspectFromAim = this.aiming;
+        if (this.aiming) this.body.yaw = this.aim.azimuthRad;
+        this.mode = "INSPECTING";
+      }
+      return;
+    }
+    if (this.mode === "INSPECTING" || this.activeShot) return;
+    if (code === "KeyV") {
+      if (this.manual) {
+        this.mode = "EXPLORING";
+        this.line = false;
+        return;
+      }
+      if (this.aiming) this.body.yaw = this.aim.azimuthRad;
+      const { x, y, yaw } = this.body;
+      this.reference = {
+        x: clamp(x + 0.92 * Math.cos(yaw), -1.26, 1.26),
+        y: clamp(y + 0.92 * Math.sin(yaw), -0.625, 0.625),
+        yaw,
+        height: 0.13,
+      };
+      this.mode = "MANUAL_ALIGNMENT";
+      this.line = false;
+      return;
+    }
+    if (this.manual) {
+      if (code === "KeyL") {
+        if (this.policy.manualAxisExtensionEnabled) this.line = !this.line;
+        else this.message = "Prolongación desactivada en ajustes";
+      }
+      return;
+    }
+    if (code === "KeyE") {
+      const b = this.white(balls);
+      if (!b) {
+        this.message = "Sin blanca · reinicia la mesa";
+        return;
+      }
+      if (!reachable(this.body, b.p, this.body.yaw)) {
+        this.message = "Acércate y mira hacia la blanca";
+        return;
+      }
+      if (!this.saved || !reachable(this.body, b.p, this.aim.azimuthRad))
+        this.aim = initialAim(this.body.yaw);
+      this.mode = "AIMING";
+      this.lateral = 0;
+      this.lift = 0;
+      this.saved = true;
+    }
+  }
+  wheel(delta: number) {
+    if (this.preparing || this.looking || this.overhead) return;
+    const step = Math.sign(delta);
+    if (this.manual)
+      this.reference.height = clamp(
+        this.reference.height - 0.012 * step,
+        0.094,
+        0.34,
+      );
+    if (this.aiming)
+      this.aim.elevationRad = clamp(
+        this.aim.elevationRad - (step * Math.PI) / 360,
+        0,
+        maxElevation,
+      );
+    this.message = "";
+  }
+  press(t: number, balls: readonly Ball[]) {
+    if (
+      this.mode !== "AIMING" ||
+      this.looking ||
+      this.overhead ||
+      this.adjusting ||
+      this.activeShot
+    )
+      return;
+    if (!this.allowed(balls)) return;
+    this.message = "";
+    this.stroke.arm(t);
+    this.mode = "STROKE_READY";
+  }
+  mouse(
+    x: number,
+    y: number,
+    t: number,
+    balls: readonly Ball[],
+  ): Strike | undefined {
+    if (![x, y, t].every(Number.isFinite) || this.overhead) return;
+    if (this.preparing) {
+      if (!y) return;
+      this.mode = "STROKING";
+      const hit = this.stroke.sample(
+        t,
+        y * this.settings.gain * (this.settings.reverse ? 1 : -1),
+        this.settings.deadZone,
+      );
+      if (!hit) return;
+      if (!this.allowed(balls)) {
+        this.cancel();
+        return;
+      }
+      this.mode = "IMPACT";
+      this.activeShot = true;
+      this.saved = false;
+      this.body.yaw = this.aim.azimuthRad;
+      return { ...this.aim, cueSpeedMps: hit.speed };
+    }
+    const k = 0.002 * this.settings.sensitivity * (this.fine ? 0.2 : 1);
+    if (this.free || (!this.aiming && !this.manual)) {
+      const look = this.free ?? this.body;
+      look.yaw -= x * k;
+      look.pitch = clamp(
+        look.pitch - y * k * (this.settings.invertY ? -1 : 1),
+        -1.55,
+        1.28,
+      );
+    } else if (this.manual) {
+      this.reference.yaw -= x * k;
+      this.body.pitch = clamp(
+        this.body.pitch - y * k * (this.settings.invertY ? -1 : 1),
+        -1.55,
+        1.28,
+      );
+    } else if (this.adjusting) {
+      const u = this.aim.tipOffsetXMeter + x * k * 0.052,
+        v = this.aim.tipOffsetZMeter - y * k * 0.052;
+      const factor = Math.max(1, Math.hypot(u, v) / maxOffset);
+      this.aim.tipOffsetXMeter = u / factor;
+      this.aim.tipOffsetZMeter = v / factor;
+    } else {
+      this.aim.azimuthRad -= x * k * 0.3;
+      this.lift = clamp(this.lift - y * k * 0.15, -0.04, 0.5);
+    }
+    this.message = "";
+  }
+  acknowledge(rest: boolean) {
+    if (!this.activeShot) return;
+    if (rest) {
+      this.activeShot = false;
+      if (this.mode !== "INSPECTING") this.mode = "EXPLORING";
+    } else if (this.mode === "IMPACT") this.mode = "BALLS_MOVING";
+  }
+  update(seconds: number, balls: readonly Ball[]): PlayerView {
+    const dt = clamp(seconds, 0, 0.1);
+    const axis = (a: string, b: string) =>
+      Number(this.keys.has(a)) - Number(this.keys.has(b));
+    const f = axis("KeyW", "KeyS"),
+      r = axis("KeyD", "KeyA");
+    const vertical = axis("Space", "ControlLeft");
+    const scale = (dt * (this.fine ? 0.32 : 1)) / Math.max(1, Math.hypot(f, r));
+    if (!this.preparing && !this.overhead) {
+      this.height = clamp(this.height + vertical * dt * 0.65, -1.2, 0.32);
+      if (this.manual && !this.looking) {
+        const ref = this.reference,
+          c = Math.cos(this.body.yaw),
+          s = Math.sin(this.body.yaw);
+        ref.x = clamp(ref.x + scale * (f * c + r * s) * 0.55, -1.26, 1.26);
+        ref.y = clamp(ref.y + scale * (f * s - r * c) * 0.55, -0.625, 0.625);
+      } else if (this.aiming) {
+        if (!this.looking) {
+          this.lateral = clamp(this.lateral + scale * r * 0.12, -0.15, 0.15);
+          this.lift = clamp(this.lift + f * scale * 0.38, -0.04, 0.5);
+        }
+      } else walk(this.body, scale * f * 1.55, scale * r * 1.55);
+    }
+    let { x, y, yaw, pitch } = this.body;
+    let z = clamp(this.settings.eye - 0.762 + this.height, 0.16, 1.18);
+    const b = this.white(balls);
+    const view: PlayerView = {
+      eye: [x, y, z],
+      yaw,
+      pitch,
+      fov: this.settings.fov,
+      overhead: this.overhead && this.policy.overheadCameraEnabled,
+    };
+    if (this.manual) {
+      view.cue = referencePose(this.reference);
+      if (this.line && this.policy.manualAxisExtensionEnabled) {
+        const projected = projectAxis(this.reference);
+        if (projected) view.line = projected;
+      }
+    } else if ((this.aiming || this.mode === "IMPACT") && b) {
+      yaw = this.aim.azimuthRad;
+      const c = Math.cos(yaw),
+        s = Math.sin(yaw);
+      const behind = clamp(
+        (b.p[0] - x) * c + (b.p[1] - y) * s - 0.26,
+        0.48,
+        1.1,
+      );
+      const side = this.lateral + (this.settings.left ? -0.017 : 0.017);
+      const tx = b.p[0] - behind * c + side * s,
+        ty = b.p[1] - behind * s - side * c;
+      const limit = Math.max(1, Math.hypot(tx - x, ty - y) / 0.49);
+      x += (tx - x) / limit;
+      y += (ty - y) / limit;
+      z = clamp(
+        0.14 +
+          behind * Math.tan(this.aim.elevationRad) +
+          this.lift +
+          this.height,
+        0.105 + behind * Math.tan(this.aim.elevationRad),
+        0.92,
+      );
+      pitch = Math.atan2(b.p[2] - z, behind);
+      if (reachable(this.body, b.p, yaw) && clearStroke(b.p, this.aim, balls)) {
+        view.cue = cuePose(
+          b.p,
+          this.aim,
+          this.mode === "IMPACT"
+            ? 0
+            : this.preparing
+              ? this.stroke.s
+              : -readyDistance,
+        );
+      } else
+        this.message =
+          "Taco bloqueado · ajusta dirección, inclinación o postura";
+    }
+    if (this.free) {
+      yaw = this.free.yaw;
+      pitch = this.free.pitch;
+    }
+    const mix = 1 - Math.exp(-dt * (this.settings.reduced ? 26 : 15));
+    // Smooth transitions without moving the collision body.
+    this.eye = [
+      this.eye[0] + (x - this.eye[0]) * mix,
+      this.eye[1] + (y - this.eye[1]) * mix,
+      this.eye[2] + (z - this.eye[2]) * mix,
+    ];
+    this.yaw +=
+      Math.atan2(Math.sin(yaw - this.yaw), Math.cos(yaw - this.yaw)) * mix;
+    this.pitch += (pitch - this.pitch) * mix;
+    return { ...view, eye: this.eye, yaw: this.yaw, pitch: this.pitch };
+  }
+}
