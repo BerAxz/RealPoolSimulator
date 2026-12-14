@@ -33,6 +33,7 @@ export type Request = {
   match: Match;
   level: Level;
   seed: number;
+  retry?: boolean;
 };
 export type Budget = { limit?: number; stop?: () => boolean };
 export type Result = {
@@ -97,7 +98,7 @@ function random(seed: number) {
   };
 }
 export function selectShot(
-  { state, match, level, seed }: Request,
+  { state, match, level, seed, retry }: Request,
   budget: Budget = {},
 ): Result {
   const settings = levels[level];
@@ -138,7 +139,28 @@ export function selectShot(
       budget.limit === undefined
     ) {
       const layout = queue[0]?.balls ?? layouts(match, state.balls)[0];
-      if (layout) queue.push(...escapes(match, layout));
+      if (layout) {
+        const rescue = escapes(match, layout);
+        // Compensate for the mirror estimate with alternate angles around
+        // the rail normal. A retry uses different speed and spin samples.
+        const offsets: Option[] = [];
+        for (const base of rescue.slice(0, 5)) {
+          for (const shift of retry
+            ? [0.02, -0.02, 0.105, -0.105]
+            : [0.07, -0.07]) {
+            const cmd = {
+              ...base.cmd,
+              azimuthRad: base.cmd.azimuthRad + shift,
+              cueSpeedMps: base.cmd.cueSpeedMps * (retry ? 1.27 : 1),
+            };
+            if (retry && cmd.tipOffsetZMeter === 0)
+              cmd.tipOffsetXMeter = shift > 0 ? 0.005 : -0.005;
+            if (pose(layout, cmd)) offsets.push({ ...base, cmd });
+          }
+        }
+        if (retry) queue.push(...offsets, ...rescue.slice(0, 2));
+        else queue.push(...rescue, ...offsets);
+      }
     }
     const option = queue[i];
     if (!option) break;
