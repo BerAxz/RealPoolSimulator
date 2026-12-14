@@ -1,0 +1,15 @@
+# Etapas y puertas de aceptación
+
+Cada fila requiere una rama feature independiente y las verificaciones comunes de AGENTS.md. Solo la etapa 0 está autorizada en esta entrega.
+
+| Etapa | Entrega | Puerta específica del SRS §12 |
+|---|---|---|
+| 0 | Repositorio, decisiones, SI, fuentes, protocolo, CI | Instalación limpia, build y pruebas mínimas locales reproducibles |
+| 1 | Laboratorio de esfera, paño, impactos, bandas, troneras y rack | T-01 a T-07 según alcance inicial, perfilado desde el primer fixture y evidencia pendiente explícita si faltan mediciones |
+| 2 | Escena 3D, movimiento, postura, alineación, gesto y calibrador | T-08, 09, 14, 21, 22 y tiro real con mouse |
+| 3 | Práctica, reglas, ayudas, bola en mano, HUD, audio y tutorial | T-10, 20, 25, partida local y ejercicios |
+| 4 | Bot, búsqueda y preparación | T-13 y partidas completas por dificultad |
+| 5 | Autoridad, consenso, reconexión y despliegue TLS | T-11, 12, 15, 19 y dos conexiones independientes |
+| 6 | Calibración, efectos avanzados, repetición, arte, accesibilidad y optimización | T-16, 17, 18, 23, 24 y revisión P1 documentada |
+
+El motor precede a los consumidores. Ejecutar las partes aplicables de pruebas transversales desde que existan los módulos. Mantener abiertos los apartados P1 de pruebas tempranas hasta verificarlos en etapa 6. P2 conserva bola 9/10, otras mesas, torneos, espectadores, cuentas persistentes y móvil para planificación futura. Fuera de v1 quedan apuestas, monetización, matchmaking público, clasificación y voz.
