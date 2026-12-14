@@ -26,6 +26,7 @@
     "stress": "npm run build:ts && node benchmarks/stress.mjs",
     "benchmark": "npm run build:ts && node benchmarks/physics.mjs",
     "benchmark:web": "npm run build && node benchmarks/web.mjs",
+    "benchmark:bot": "npm run build:ts && node benchmarks/bot-cuts.mjs && node benchmarks/bot.mjs easy && node benchmarks/bot.mjs medium && node benchmarks/bot.mjs hard",
     "pretest": "tsc -b packages/bot packages/prediction"
   },
   "devDependencies": {

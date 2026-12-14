@@ -19,3 +19,4 @@ jobs:
       - run: npm run check
       - run: node tools/lab.mjs fixtures/cut.json
       - run: node benchmarks/stress.mjs
+      - run: npm run benchmark:bot

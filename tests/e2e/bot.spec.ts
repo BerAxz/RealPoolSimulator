@@ -1,0 +1,44 @@
+import { test, expect } from "@playwright/test";
+
+test("T-13/19 el bot prepara el saque sin guías y entrega un solo comando al worker oficial", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  await page.setViewportSize({ width: 900, height: 640 });
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    const post = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (data) {
+      if (data.shot)
+        document.body.dataset.strikes = String(
+          1 + Number(document.body.dataset.strikes ?? 0),
+        );
+      post.call(this, data);
+    };
+  });
+  await page.goto("/");
+  await page.click("#settings");
+  await page.selectOption("#quality", "Bajo");
+  await page.click("#settings");
+  await page.click("#menu");
+  await page.selectOption("#guide", "EXTENDED");
+  await page.selectOption("#breaker", { index: 1 });
+  await page.selectOption("#difficulty", "hard");
+  await page.click("#bot");
+  const canvas = page.locator("#view");
+  await expect(canvas).toHaveAttribute("data-opponent", "preparing", {
+    timeout: 15000,
+  });
+  await expect(page.locator("#guide")).toBeDisabled();
+  await expect(page.locator("#difficulty")).toBeDisabled();
+  await expect(canvas).not.toHaveAttribute("data-guides", /^[1-9]/);
+  await expect(canvas).toHaveAttribute("data-opponent", "moving", {
+    timeout: 15000,
+  });
+  await expect(canvas).toHaveAttribute("data-tick", /^[1-9]/, {
+    timeout: 15000,
+  });
+  await expect(page.locator("body")).toHaveAttribute("data-strikes", "1");
+  expect(errors).toEqual([]);
+});
