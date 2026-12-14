@@ -1,3 +1,5 @@
+import { opponent } from "./opponent.js";
+import { PhysicsWorld } from "@rps/physics";
 import { environment, angles, type Quality } from "./scene.js";
 import { hz, scenarios, type Frame, type Request } from "./playback.js";
 import { bindPlayer } from "./player/input.js";
@@ -82,7 +84,15 @@ function mount(context: WebGL2RenderingContext) {
       dirty = true;
     },
   });
+  const rival = opponent(
+    (plan) => session.accept(plan),
+    (message) => session.fail(message),
+  );
   const session = game({
+    cancelBot: () => {
+      rival.cancel();
+      dirty = true;
+    },
     balls: () => frame?.to ?? initial ?? [],
     load(balls, cmd) {
       initial = balls;
@@ -99,12 +109,12 @@ function mount(context: WebGL2RenderingContext) {
   find("#newRack").onclick = () => session.setup();
   document.addEventListener("pointerlockchange", () => {
     if (lab) return;
-    paused = !!running && !document.pointerLockElement;
+    paused = !!running && !session.botTurn && !document.pointerLockElement;
     previous = 0;
     if (!document.pointerLockElement) {
       prediction.clear();
       audio.silent();
-      session.panel(true);
+      if (!session.botTurn) session.panel(true);
     }
   });
   find("#lab").onclick = () => {
@@ -263,6 +273,26 @@ function mount(context: WebGL2RenderingContext) {
       previous = now;
       request();
     }
+    const search = session.search;
+    if (
+      !lab &&
+      !lost &&
+      frame &&
+      !busy &&
+      !running &&
+      search &&
+      !rival.waiting
+    ) {
+      session.panel(false);
+      rival.start({ ...search, state: new PhysicsWorld(frame.to).snapshot() });
+    }
+    if (session.botTurn && !player.current.moving) player.current.observe();
+    const cue = frame?.to.find((b) => !b.id);
+    const step =
+      cue && search && !lost && !document.hidden
+        ? rival.update(now, cue.p)
+        : undefined;
+    if (step) dirty = true;
     const view = lab ? undefined : player.update(now);
     if (!lab && frame) {
       session.tutorial(player.current);
@@ -277,7 +307,21 @@ function mount(context: WebGL2RenderingContext) {
       );
     }
     if (!lost && frame && dirty) {
-      const visible = renderer.draw(frame, !metrics.hidden, view);
+      const visible = renderer.draw(frame, !metrics.hidden, view, step?.view);
+      canvas.dataset.opponent = step
+        ? "preparing"
+        : session.botTurn
+          ? running
+            ? "moving"
+            : "thinking"
+          : "idle";
+      if (step?.contact && !busy && !running) {
+        session.begin(step.cmd);
+        started = running = true;
+        target = frame.tick;
+        previous = 0;
+        request({ seq: ++seq, cmd: step.cmd });
+      }
       canvas.dataset.tick = String(frame.tick);
       canvas.dataset.balls = String(visible);
       dirty = false;
@@ -400,6 +444,7 @@ function mount(context: WebGL2RenderingContext) {
     e.preventDefault();
     running = false;
     lost = true;
+    rival.cancel();
     player.release();
     enter.disabled = true;
     error("Se perdió el contexto WebGL. Recarga la página.");
@@ -407,6 +452,7 @@ function mount(context: WebGL2RenderingContext) {
   window.onpagehide = (e) => {
     if (!e.persisted) {
       cancelAnimationFrame(id);
+      rival.cancel();
       prediction.dispose();
       worker.terminate();
       renderer.dispose();

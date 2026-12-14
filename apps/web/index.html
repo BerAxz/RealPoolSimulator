@@ -32,8 +32,11 @@
 <div class="row"><button type="button" id="train">Práctica libre</button><button type="button" id="tutorial">Tutorial</button></div>
 <label>Saca<select id="breaker"><option>Jugador 1</option><option>Jugador 2</option></select></label>
 <button type="button" id="local">Bola 8 · Dos jugadores locales</button>
+<label>Rival<select id="difficulty"><option value="easy">Fácil</option><option value="medium" selected>Medio</option><option value="hard">Difícil</option></select></label>
+<button type="button" id="bot">Jugar contra el bot · J2</button>
 <p>Los permisos y la guía se fijan al empezar. Referencia de partida de 2 m/s. Cambiar de modalidad reinicia la mesa.</p>
 </details>
+<button type="button" id="retryBot" hidden>Reintentar búsqueda</button>
 <div id="match" hidden>
 <div id="decisions"></div>
 <div id="calls">

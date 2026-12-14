@@ -1,3 +1,4 @@
+import { pose, type Plan, type Level } from "@rps/bot";
 import {
   type Ball,
   ball,
@@ -28,6 +29,7 @@ import type { Player } from "./player/control.js";
 
 type Shot = { before: Ball[]; cmd: Strike; events: PhysicsEvent[]; call: Call };
 type Host = {
+  cancelBot: () => void;
   load: (balls: Ball[], repeat?: Strike) => void;
   balls: () => Ball[];
   release: () => void;
@@ -84,6 +86,12 @@ export function game(host: Host) {
     lesson = -1,
     metric = "",
     lockedGuide: Guide = "OFF";
+  let retry = false;
+  let difficulty: Level | undefined,
+    botCall: Call = null,
+    botStatus = "",
+    seed = 0;
+  const robot = () => !!difficulty && match?.turn === 2 && !match.winner;
   const history: Shot[] = [];
   for (let i = 0; i <= 15; i++)
     piece.add(new Option(i ? String(i) : "Blanca", String(i)));
@@ -101,6 +109,7 @@ export function game(host: Host) {
     el("lesson").textContent = lessons[lesson] ?? "";
   }
   function call(): Call {
+    if (robot()) return botCall;
     if (
       match?.phase !== "play" ||
       !called.value ||
@@ -134,7 +143,18 @@ export function game(host: Host) {
           " · " +
           (g ? `${g} · ${rest.join(", ")}` : "Mesa abierta");
       if (match.message !== "Mesa abierta") text += ` · ${match.message}`;
-      if (hand) text += " · Blanca en mano";
+      if (robot()) {
+        text +=
+          " · Bot " +
+          select("difficulty").selectedOptions[0]?.text +
+          " · " +
+          botStatus;
+        if (c)
+          text +=
+            c === "safety"
+              ? " · Seguridad"
+              : ` · ${c.ball} → ${mouth.options[c.pocket + 1]?.text}`;
+      } else if (hand) text += " · Blanca en mano";
       else if (c)
         text +=
           c === "safety"
@@ -142,7 +162,7 @@ export function game(host: Host) {
             : ` · ${c.ball} → ${mouth.selectedOptions[0]?.text}`;
       else if (match.phase === "play") text += " · Canta en Menú";
     } else if (metric) text += ` · ${metric}`;
-    if (level() !== "OFF" && !active)
+    if (level() !== "OFF" && !active && !robot())
       text += `\n${level()} ≈ ${reference()} m/s`;
     score.textContent = text;
   }
@@ -155,15 +175,17 @@ export function game(host: Host) {
       speed.parentElement.hidden = !!match && !match.winner;
     button("lab").disabled = freeze;
     button("newRack").hidden = !!match || !!active;
+    select("difficulty").disabled = freeze;
+    button("bot").disabled = freeze;
     button("local").disabled = !!match && !match.winner;
     button("undo").disabled = !history.length;
     button("repeat").disabled = !last;
     el("practice").hidden = !!match || !!active;
     el("match").hidden = !match || !!active;
-    el("editor").hidden = !!active || (!!match && !hand);
+    el("editor").hidden = robot() || !!active || (!!match && !hand);
     el("remove").hidden = !!match;
     piece.disabled = !!match;
-    el("calls").hidden = match?.phase !== "play";
+    el("calls").hidden = robot() || match?.phase !== "play";
     button("draw").hidden = match?.phase !== "play";
     button("rematch").hidden = !match?.winner;
     mode.hidden = !!active;
@@ -179,7 +201,10 @@ export function game(host: Host) {
         : "Mano · Toda la mesa"
       : "Colocación libre";
     if (match) piece.value = "0";
-    if (hand)
+    if (robot())
+      el("playerInfo").textContent =
+        "Turno del bot · Puedes entrar para observar";
+    else if (hand)
       el("playerInfo").textContent = "Menú · Confirma la posición de la blanca";
     else if (match?.phase === "choice")
       el("playerInfo").textContent = "Menú · Elige cómo continuar";
@@ -216,10 +241,18 @@ export function game(host: Host) {
   function votes(action: string) {
     return (
       confirm(`Jugador 1 · ¿Aceptar ${action}?`) &&
-      confirm(`Jugador 2 · ¿Aceptar ${action}?`)
+      (!!difficulty || confirm(`Jugador 2 · ¿Aceptar ${action}?`))
     );
   }
-  function setup(s?: Match, tutorial = false) {
+  function setup(s?: Match, tutorial = false, ai?: Level) {
+    host.cancelBot();
+    button("retryBot").hidden = true;
+    retry = false;
+    difficulty = ai;
+    seed = crypto.getRandomValues(new Uint32Array(1))[0] ?? 42;
+    botCall = null;
+    botStatus = "Pensando…";
+
     host.release();
     match = s;
     active = last = undefined;
@@ -241,18 +274,14 @@ export function game(host: Host) {
       y.value = "0";
       piece.value = "0";
     }
-    panel(!!s || tutorial || !desk.hidden);
-    load(
-      s
-        ? layout(crypto.getRandomValues(new Uint32Array(1))[0] ?? 42)
-        : exercise(i),
-    );
+    panel(!robot() && (!!s || tutorial || !desk.hidden));
+    load(s ? layout(seed) : exercise(i));
     decisions();
   }
   function decisions() {
     const area = el("decisions");
     area.replaceChildren();
-    if (!match) return;
+    if (!match || robot()) return;
     mouth.value = "";
     if (hand)
       for (const id of headOptions(match, host.balls())) {
@@ -277,7 +306,7 @@ export function game(host: Host) {
         if (!match) return;
         match = choose(match, choice);
         if (match.phase === "break") {
-          setup(match);
+          setup(match, false, difficulty);
           return;
         }
         hand = !!match.hand;
@@ -302,15 +331,33 @@ export function game(host: Host) {
     select("exercise").selectedIndex = 1;
     setup(undefined, true);
   };
+  button("bot").onclick = () => {
+    if (!match || match.winner)
+      setup(
+        start(select("breaker").selectedIndex ? 2 : 1),
+        false,
+        select("difficulty").value as Level,
+      );
+  };
+  button("retryBot").onclick = () => {
+    retry = true;
+    botStatus = "Pensando…";
+    button("retryBot").hidden = true;
+    host.cancelBot();
+    panel(false);
+    permissions();
+  };
   button("local").onclick = () => {
     if (!match || (match.winner && votes("revancha")))
       setup(start(select("breaker").selectedIndex ? 2 : 1));
   };
   button("draw").onclick = () => {
-    if (match && votes("estancamiento")) setup(stalemate(match, true, true));
+    if (match && votes("estancamiento"))
+      setup(stalemate(match, true, true), false, difficulty);
   };
   button("rematch").onclick = () => {
-    if (match && votes("revancha")) setup(start(match.breaker === 1 ? 2 : 1));
+    if (match && votes("revancha"))
+      setup(start(match.breaker === 1 ? 2 : 1), false, difficulty);
   };
   select("exercise").onchange = () => setup();
   function tool(id: string, fn: () => void) {
@@ -405,13 +452,28 @@ export function game(host: Host) {
     if (match) {
       const wasBreak = match.phase === "break";
       match = adjudicate(match, shot.before, shot.events, shot.call);
-      hand = !!match.hand;
+      botCall = null;
+      botStatus = "Pensando…";
+      retry = false;
+      seed = (seed + 11743) >>> 0;
       host.release();
-      panel(true);
+      const respot =
+        wasBreak && after.some((b) => b.id === 8 && b.state === "POCKETED");
+      if (respot) after = spot(after, 8);
+      if (robot() && match.phase === "choice") {
+        match = choose(
+          match,
+          match.choices.includes("head") ? "head" : "accept",
+        );
+      }
+      hand = !!match.hand;
+      panel(!robot());
+      if (robot() && hand) {
+        const id = headOptions(match, after)[0];
+        if (id !== undefined) after = spot(after, id);
+      }
+      if (respot || hand || robot()) load(after);
       decisions();
-      if (wasBreak && after.some((b) => b.id === 8 && b.state === "POCKETED"))
-        load(spot(after, 8));
-      else if (hand) load(after);
     } else {
       last = shot;
       history.push(shot);
@@ -442,12 +504,51 @@ export function game(host: Host) {
     show,
     level,
     reference,
+    get botTurn() {
+      return robot();
+    },
+    get search() {
+      return robot() && match && difficulty && !active
+        ? { level: difficulty, seed, match, retry }
+        : undefined;
+    },
+    accept(plan: Plan) {
+      if (!robot() || !match || active || !!plan.placement !== hand) return;
+      const balls = plan.placement
+        ? place(host.balls(), 0, ...plan.placement, match.hand)
+        : host.balls();
+      const body = pose(balls, plan.cmd);
+      if (!body || !validCall(match, balls, plan.call)) return;
+      hand = false;
+      botCall = plan.call;
+      botStatus = "Preparando";
+      if (plan.placement) {
+        host.release();
+        load(balls);
+      }
+      permissions();
+      return body;
+    },
+    fail(message: string) {
+      botStatus = message;
+      feedback.textContent = retry
+        ? "Puedes acordar estancamiento o cambiar de modalidad."
+        : "Prueba otras salidas por banda o acuerda un estancamiento.";
+      host.release();
+      panel(true);
+      button("retryBot").hidden = false;
+      permissions();
+    },
     get blocked() {
+      if (robot()) return false;
       return hand || match?.phase === "ended" || match?.phase === "choice";
     },
     canShoot() {
       return (
-        !active && !hand && (!match || validCall(match, host.balls(), call()))
+        !robot() &&
+        !active &&
+        !hand &&
+        (!match || validCall(match, host.balls(), call()))
       );
     },
     cycle() {
@@ -464,6 +565,7 @@ export function game(host: Host) {
       mark();
     },
     begin(cmd: Strike) {
+      if (robot()) botStatus = "Tiro en curso";
       active = { before: host.balls(), events: [], cmd, call: call() };
       if (lesson === 5) {
         lesson = 6;

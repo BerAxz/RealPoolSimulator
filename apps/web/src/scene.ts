@@ -1,4 +1,6 @@
 import type { Path } from "@rps/prediction";
+import { avatar } from "./avatar.js";
+import type { BotView } from "./opponent.js";
 import { backdrop } from "./backdrop.js";
 import * as T from "three";
 import { radius, halfLength } from "@rps/physics";
@@ -50,6 +52,7 @@ export function environment(
     s = new Shapes(root, m);
   const lamps = room(s);
   table(s);
+  const rival = avatar(shadowRoot);
   const displayCue = cue(new Shapes(shadowRoot, m));
   const guide = new T.Line(
     new T.BufferGeometry().setFromPoints([new T.Vector3(), new T.Vector3()]),
@@ -225,7 +228,12 @@ export function environment(
   }
   resize();
 
-  function draw(frame: Frame, inspect: boolean, player?: PlayerView) {
+  function draw(
+    frame: Frame,
+    inspect: boolean,
+    player?: PlayerView,
+    bot?: BotView,
+  ) {
     if (player) playerCamera(player);
     else if (previousView) cameraPose();
     previousView = player;
@@ -248,10 +256,11 @@ export function environment(
       shadow.visible =
         mesh.visible && b.state !== "FALLING" && b.state !== "POCKETED";
     }
+    rival(bot);
     displayCue(
       player ? undefined : frame.to[0],
       player ? undefined : frame.strike,
-      player?.cue,
+      bot?.cue ?? player?.cue,
     );
     debug(inspect, frame.to, balls);
     // Auto retains live shadows when inspecting the idle table and reuses
