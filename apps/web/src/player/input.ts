@@ -4,6 +4,7 @@ import { calibratedGain, Stroke } from "./stroke.js";
 
 export interface Hooks {
   cycle: () => void;
+  observeGesture: (p: Player) => void;
   canShoot: () => boolean;
   balls: () => readonly Ball[];
   fire: (cmd: Strike) => void;
@@ -256,6 +257,7 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
         e.timeStamp,
         hooks.balls(),
       );
+      hooks.observeGesture(player);
       if (cmd) hooks.fire(cmd);
     }
     hooks.redraw();

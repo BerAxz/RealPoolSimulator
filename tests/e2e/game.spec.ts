@@ -1,12 +1,15 @@
 import { expect, test, type Page } from "@playwright/test";
 
-async function enter(page: Page) {
+async function capture(page: Page) {
   await page.click("#enter");
   await page.waitForFunction(
     () =>
       document.pointerLockElement?.id === "view" &&
       document.body.classList.contains("locked"),
   );
+}
+async function enter(page: Page) {
+  await capture(page);
   await page.keyboard.press("e");
   await expect(page.locator("body")).toHaveAttribute("data-mode", "AIMING", {
     timeout: 10000,
@@ -122,8 +125,7 @@ test("RF-14 tutorial avanza por acciones de colocación, postura, efecto y gesto
 }) => {
   await page.click("#tutorial");
   await page.click("#place");
-  await page.click("#enter");
-  await page.waitForSelector("body.locked");
+  await capture(page);
   const lesson = page.locator("#lesson");
   await page.keyboard.down("w");
   await expect(lesson).toContainText("pulsa E");

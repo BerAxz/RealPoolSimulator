@@ -55,6 +55,7 @@ function mount(context: WebGL2RenderingContext) {
   });
   const player = bindPlayer(canvas, {
     cycle: () => session.cycle(),
+    observeGesture: (p) => session.tutorial(p),
     canShoot: () => !busy && !running && session.canShoot(),
     balls: () => frame?.to ?? [],
     fire(cmd) {

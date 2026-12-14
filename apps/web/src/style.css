@@ -646,3 +646,10 @@ body:has(#editor:not([hidden])):has(#desk:not([hidden])) #view {
     width: 280px;
   }
 }
+body:not(.locked):has(#lesson:not([hidden])) #score {
+  display: none;
+}
+body:not(.locked) #lesson {
+  left: 65%;
+  bottom: calc(4.4vh + 87px);
+}
