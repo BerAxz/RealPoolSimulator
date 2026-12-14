@@ -21,7 +21,13 @@ function run(start, stride, count) {
       tipOffsetZMeter: 0.006 * Math.cos(seed),
     });
     let previous = world.snapshot().balls,
-      priorEnergy = Infinity,
+      priorEnergy = previous.reduce(
+        (sum, b) =>
+          sum +
+          energy(b, world.profile) +
+          world.profile.mass * gravity * (b.p[2] + 0.09),
+        0,
+      ),
       hit = false;
     try {
       while (!world.isAtRest()) {
@@ -36,6 +42,11 @@ function run(start, stride, count) {
           }
         }
         const balls = world.snapshot().balls;
+        if (world.tick % 240 === 0)
+          assert.equal(
+            PhysicsWorld.restore(JSON.parse(world.serialize())).serialize(),
+            world.serialize(),
+          );
         let total = 0;
         for (let i = 0; i < balls.length; i++) {
           const a = balls[i];
@@ -52,7 +63,8 @@ function run(start, stride, count) {
           const old = previous[i].p;
           for (let j = 0; j < i; j++) {
             const b = balls[j];
-            if (b.state === "POCKETED") continue;
+            if (b.state === "POCKETED" || Math.abs(a.p[2] - b.p[2]) >= diameter)
+              continue;
             const dx = x - b.p[0],
               dy = y - b.p[1];
             if (Math.abs(dx) > 0.13 || Math.abs(dy) > 0.13) continue;

@@ -54,6 +54,7 @@ export function pairFriction(a: Ball, b: Ball, n: Vec, jn: number, p: Profile) {
   const r = scale(n, R);
   const u = add(sub(a.v, b.v), cross(add(a.w, b.w), r));
   const tangent = sub(u, scale(n, dot(u, n)));
+  if (a.pocket !== null || b.pocket !== null) tangent[2] = 0;
   const k = (2 * R * R) / inertia(p);
   const j: Vec = [
     tangent[0] / (2 / p.mass + k),

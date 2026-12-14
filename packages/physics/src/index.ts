@@ -10,6 +10,7 @@ import {
   classify,
   zero,
   sub,
+  dot,
 } from "./model.js";
 import { strike, type Strike } from "./impact.js";
 import { simulate, type Event } from "./solver.js";
@@ -70,17 +71,37 @@ function validate(balls: Ball[]) {
       throw RangeError("ball data");
     if (b.state !== classify(b)) throw RangeError("motion");
     if (b.pocket === null) {
-      if (!inside(b.p) || b.p[2] !== radius || b.v[2] !== 0)
+      if (
+        !inside(b.p) ||
+        b.p[2] !== radius ||
+        b.v[2] !== 0 ||
+        pockets.some(
+          (h) =>
+            Math.abs(dot(sub(b.p, h.center), h.side)) < h.mouth / 2 &&
+            dot(sub(b.p, h.center), h.out) > h.shelf + 1e-9,
+        )
+      )
         throw RangeError("Unsupported airborne/outside ball");
-    } else if (!pockets[b.pocket] || b.p[2] > radius)
-      throw RangeError("pocket");
+    } else {
+      const h = pockets[b.pocket];
+      if (
+        !h ||
+        b.p[2] > radius ||
+        b.v[2] > 0 ||
+        dot(sub(b.p, h.center), h.out) < h.shelf - 1e-8 ||
+        dot(sub(b.p, h.center), h.out) > h.shelf + 0.115 ||
+        Math.abs(dot(sub(b.p, h.center), h.side)) > h.mouth / 2 ||
+        (b.state === "POCKETED") !== b.p[2] <= -h.depth
+      )
+        throw RangeError("pocket");
+    }
     if (b.state === "POCKETED") continue;
     if (segments.some((s) => norm(gap(s, b.p)) < radius - 1e-8))
       throw RangeError("wall overlap");
     for (const a of balls) {
       if (a === b || a.state === "POCKETED") continue;
       const d = sub(b.p, a.p);
-      if (Math.hypot(d[0], d[1]) < diameter - 1e-8)
+      if (Math.abs(d[2]) < diameter && Math.hypot(d[0], d[1]) < diameter - 1e-8)
         throw RangeError("ball overlap");
     }
   }
@@ -105,6 +126,17 @@ export class PhysicsWorld {
     const w = new PhysicsWorld(s.balls, s.profile);
     if (
       s.version !== version ||
+      s.events.length > 65536 ||
+      s.events.some(
+        (e) =>
+          !Number.isSafeInteger(e.tick) ||
+          e.tick < 0 ||
+          e.tick > s.tick ||
+          !Number.isFinite(e.impulseNs) ||
+          !Number.isFinite(e.speedMps),
+      ) ||
+      (s.quiet === w.profile.hz / 4 &&
+        s.balls.some((b) => b.state !== "POCKETED" && b.state !== "REST")) ||
       !Number.isSafeInteger(s.tick) ||
       s.tick < 0 ||
       !Number.isInteger(s.quiet) ||
@@ -162,11 +194,16 @@ export class PhysicsWorld {
     const b = this.#balls[0];
     if (b?.id !== 0 || !this.isAtRest() || b.state !== "REST")
       throw Error("Cue unavailable");
+    if (this.#events.length >= 65536) throw Error("Drain physics events");
     this.#emit("strike", b, null, strike(b, cmd, this.profile));
     this.#quiet = 0;
   }
   step(count = 1) {
-    if (!Number.isSafeInteger(count) || count < 0)
+    if (
+      !Number.isSafeInteger(count) ||
+      !Number.isSafeInteger(this.#tick + count) ||
+      count < 0
+    )
       throw RangeError("integer ticks required");
     for (let i = 0; i < count; i++) {
       if (this.isAtRest()) {

@@ -116,7 +116,13 @@ function freeFlight(balls: Ball[], dt: number, p: Profile) {
     for (let k = 0; k < i; k++) {
       const b = balls[k],
         pb = paths[k];
-      if (!b || b.state === "POCKETED" || (!pa && !pb)) continue;
+      if (
+        !b ||
+        b.state === "POCKETED" ||
+        Math.abs(a.p[2] - b.p[2]) >= D ||
+        (!pa && !pb)
+      )
+        continue;
       const x = a.p[0] - b.p[0],
         u = (pa?.u ?? 0) - (pb?.u ?? 0);
       if (Math.abs(x) > D + Math.abs(u)) continue;
@@ -154,7 +160,7 @@ function boundary(b: Ball, p: Profile, emit: Emit) {
       changed = true;
     }
     if (dot(b.v, n) < -1e-10) {
-      const j = rebound(b, n, p, s.kind);
+      const j = rebound(b, n, p, b.pocket === null ? s.kind : "liner");
       emit(s.kind, b, s.id, j);
       changed = true;
     }
@@ -217,7 +223,8 @@ function resolve(balls: Ball[], p: Profile, emit: Emit) {
       if (classify(a) === "POCKETED") continue;
       for (let k = 0; k < i; k++) {
         const b = balls[k];
-        if (!b || b.state === "POCKETED") continue;
+        if (!b || b.state === "POCKETED" || Math.abs(a.p[2] - b.p[2]) >= D)
+          continue;
         const x = b.p[0] - a.p[0],
           y = b.p[1] - a.p[1];
         if (Math.abs(x) > D + eps || Math.abs(y) > D + eps) continue;
