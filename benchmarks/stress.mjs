@@ -1,3 +1,4 @@
+import { inside, overWell } from "../packages/physics/dist/table.js";
 import {
   inactive,
   PhysicsWorld,
@@ -69,9 +70,13 @@ function run(start, stride, count, dynamic) {
             world.profile.mass * gravity * (a.p[2] + 0.09);
           const [x, y] = a.p;
           assert(
-            Math.abs(x) < 1.4 &&
-              Math.abs(y) < 0.78 &&
-              a.p[2] <= radius + (dynamic ? 1 : 0),
+            dynamic && a.state === "AIRBORNE"
+              ? Math.abs(x) < 1.45 &&
+                  Math.abs(y) < 0.815 &&
+                  a.p[2] >= radius &&
+                  a.p[2] <= radius + 1 &&
+                  (inside(a.p) || overWell(a.p) || a.p[2] >= radius + 0.055)
+              : Math.abs(x) < 1.4 && Math.abs(y) < 0.78 && a.p[2] <= radius,
             "bounds",
           );
           assert(Math.abs(Math.hypot(...a.q) - 1) < 1e-8, "orientation");

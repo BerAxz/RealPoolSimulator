@@ -231,6 +231,12 @@ function freeFlight(balls: Ball[], dt: number, p: Profile) {
 
 function boundary(b: Ball, p: Profile, emit: Emit) {
   let changed = false;
+  // A rim rebound may pass its apex within one tick above the shelf.
+  if (p.dynamic && b.pocket !== null && b.p[2] > R) {
+    b.pocket = null;
+    b.state = "AIRBORNE";
+    changed = true;
+  }
   if (p.dynamic && b.pocket === null) {
     // A launch below spatial resolution has no resolvable flight interval.
     if (b.p[2] <= R + 1e-13 && b.v[2] > 0 && b.v[2] < 1e-6) {

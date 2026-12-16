@@ -162,3 +162,22 @@ test("T-16 calibración ciega con dos trayectorias analíticas, informe y gráfi
     rmSync(out, { recursive: true, force: true });
   }
 }, 30000);
+test("T-06/18 restaura el vuelo tras superar el labio en la semilla 415", () => {
+  const seed = 415;
+  const world = PhysicsWorld.create(p, seed);
+  world.applyCueStrike({
+    azimuthRad: 0.043 * ((2 * ((seed * 617) % 1000)) / 999 - 1),
+    contactModel: "dynamic",
+    elevationRad: 0.07 + (0.045 * (seed % 13)) / 12,
+    cueSpeedMps: 8,
+    tipOffsetXMeter: 0.006 * Math.sin(seed),
+    tipOffsetZMeter: 0.006 * Math.cos(seed),
+  });
+  world.step(224);
+  expect(first(world).state).toBe("AIRBORNE");
+  expect(first(world).p[2]).toBeGreaterThan(R);
+  const restored = PhysicsWorld.restore(world.snapshot());
+  restored.step(50);
+  world.step(50);
+  expect(restored.serialize()).toBe(world.serialize());
+});
