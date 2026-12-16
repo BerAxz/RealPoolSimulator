@@ -1,4 +1,35 @@
-# Modelo físico · rps-physics-1
+# Modelo físico · rps-physics-2
+
+La entrega 07 conserva el perfil standard como control y añade experimental bajo selección explícita. Ambos usan la geometría de 9 pies descrita abajo y parámetros SI en [model.ts](../packages/physics/src/model.ts). El radio y la geometría son constantes versionadas. Para ambos perfiles m = 0,1701 kg, R = 0,028575 m, I = 2mR²/5, gravedad 9,81 m/s² y 480 Hz. Deslizamiento 0,20, rodadura 0,01, pérdida de giro 10 rad/s². Restitución y fricción nominales de bola 0,95 y 0,05, banda 0,75 y 0,14, mandíbula 0,65 y 0,18. Taco de 0,54 kg con restitución 0,73. Los valores siguientes son hipótesis del perfil experimental. Ninguno certifica una mesa concreta.
+
+## Impulso oblicuo y desviación
+
+En [impact.ts](../packages/physics/src/impact.ts), d es la dirección unitaria del taco, l la lateral derecha, r el radio de contacto y s la rapidez axial. La restitución axial y la anulación de velocidad relativa transversal con masa efectiva de punta me = 0,170097/30 kg producen el sistema de dos componentes
+
+    q = (r·d)(r·l)/I
+    B = 1/me + 1/m + (R² − (r·l)²)/I
+    A = 1/Mtaco + 1/m + |r×d|²/I
+    k = q/B
+    J = (1+e)s (d + kl)/(A − kq)
+    Δv = J/m       Δω = (r×J)/I
+
+Para taco horizontal y desplazamiento lateral x en radios, la magnitud de la tangente del squirt es 2,5|x|√(1−x²)/(1+m/me+2,5(1−x²)). El sentido se opone al desplazamiento. Véase [Alciatore, TP A.31](https://drdavepoolinfo.com/technical_proofs/new/TP_A-31.pdf). La extensión a elevación alta limita el contacto a 0,45R y omite flexión temporal, tiza, pifias y contacto simultáneo prolongado taco-bola-paño.
+
+## Vuelo y giro
+
+Para una superficie fija con normal n y velocidad entrante vn < 0, el impulso normal vale −(1+e)m vn. La velocidad de deslizamiento u es la componente tangente de v + ω×(−Rn). El impulso tangente es −u min(m/3,5, μJn/|u|), nulo en adherencia. La reacción del paño con e = 0,6 y μ = 0,2 se aplica después del impulso del taco y en cada aterrizaje. Un rebote menor de 0,001 m/s se absorbe. Se descartan residuos ascendentes menores de 10⁻⁶ m/s en la superficie para evitar vuelos numéricos.
+
+En vuelo z(t) = z₀ + vz t − gt²/2. Se resuelve el tiempo hasta z = R por la raíz descendente. Sin arrastre ni rozamiento del paño en el aire. El deslizamiento sobre el paño tras el impacto convierte el giro sobre eje inclinado en aceleración lateral. Swerve y massé son consecuencias de ese acoplamiento y de las fases de vuelo, sensibles a la fricción y a la elevación ([Alciatore, efectos del paño](https://drdavepoolinfo.com/faq/table/cloth-effects/)). La amplitud queda sin calibrar.
+
+## Contactos y bordes
+
+La relativa tangencial de dos esferas incluye (ω₁+ω₂)×Rn con n de 1 a 2. La segunda recibe u min(m/7, μJn/|u|), la primera el opuesto. μ = (ballMu/0,05)(0,009951 + 0,108 exp(−1,088|u|)) con |u| en m/s según AlciatoreBallBallFriction de [Pooltool](https://github.com/ekiefl/pooltool/tree/v0.4.4). Véase [TP A.14 sobre throw](https://drdavepoolinfo.com/technical_proofs/new/TP_A-14.pdf). El límite m/7 cancela deslizamiento sin invertirlo. El giro lateral altera el throw incluso con igual normal de impacto. Se mantiene la integración de banda Mathavan en apoyo. En vuelo se aproxima la arista por contacto rugoso a 55 mm. El barrido tridimensional lineal por subintervalos aproxima la parábola cuando difieren aceleraciones.
+
+En la repisa se impone d²+z² ≥ R² en el cuadrante superior, con d la distancia desde el límite de apoyo hacia el hueco. La proyección compensa el incremento de potencial gravitatorio con energía de traslación. Puede haber rechazo antes de la captura. El revestimiento usa e = 0,2 y μ = 0,14. Son aproximaciones rígidas discretas, sin deformación de cuero ni interacción con bolas acumuladas en el retorno. Al cruzar el marco de 18 cm o descender sobre madera exterior fuera del pozo termina el seguimiento con OFF_TABLE. No se simula rodadura sobre madera ni el suelo de la sala.
+
+[Calibración y reproducción](CALIBRATION.md) · [Resultados](TEST_REPORT.md)
+
+## Base histórica de la etapa 01 · rps-physics-1
 
 Etapa 01, laboratorio especializado. Implementación propia en [packages/physics](../packages/physics/src). Perfil nominal de 9 pies del SRS §3.1. Coeficientes provisionales, sin calibración sobre una mesa real. [Resultados y límites](TEST_REPORT.md).
 

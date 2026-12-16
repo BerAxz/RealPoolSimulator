@@ -27,3 +27,5 @@ La tabla es una interpretación implementada con pruebas en tests/unit/rules.tes
 ## Rival local de la entrega 05
 
 El bot usa las mismas opciones de choose y el mismo adjudicador. En una elección de saque prefiere mano restringida si está disponible y acepta la posición en otro caso. Puede solicitar la primera reposición legal de cabecera. El humano puede proponer estancamiento entre tiros o revancha al final y el bot acepta por política local. El agotamiento del cálculo no constituye una falta.
+
+Entrega 07. El evento off activa las reglas de salida. OFF_TABLE queda excluida de objetivos y obstáculos. Reponer la ocho en el saque y adjudicar derrota si sale en juego normal. El vuelo por sí mismo no es falta.

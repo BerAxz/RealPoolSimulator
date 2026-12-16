@@ -59,3 +59,11 @@ La previsión se oculta mientras cambia la pose si el worker no alcanza a respon
 - Se resolvieron en el [contrato](NETWORK_PROTOCOL.md) los plazos de sesión, deduplicación, cuotas y reinicio de nodo. El despliegue es de un proceso con estado volátil. Las salas y las invitaciones se pierden al reiniciarlo. La sesión del navegador se comparte entre pestañas del mismo perfil.
 - El cliente no extrapola por encima del último tick recibido. Un corte puede congelar temporalmente la vista y la reanudación puede verse como un salto. No se transmite el avatar ni la preparación continua del rival. El menú de sala ofrece rendición y revancha. Falta negociación de estancamiento en red.
 - Un cliente modificado puede sintetizar entradas o calcular guías. Las cuotas no garantizan disponibilidad ante saturación distribuida. Faltan telemetría operativa completa, validación pública de TLS, dos proveedores de Internet, medición sostenida y prueba humana.
+
+## Entrega 07 · dominio experimental
+
+- Sin datos de una mesa real para T-16/18. No promover parámetros optimizados sobre rodadura ideal. Incertidumbres de masa de punta, restitución del paño, fricción y geometría del revestimiento dominan los tiros altos.
+- Arista y repisa rígidas, CCD con cuerdas durante vuelo, fin de seguimiento en madera exterior, sin retorno ni bolas acumuladas. No se modelan pifias, flexión de la flecha ni faltas que requieran observar contacto prolongado. La restitución fija puede exagerar saltos a gran elevación.
+- Bot y guía prueban el perfil compartido sin buscar exhaustivamente tiros aéreos. Prueba completa de partida en perfil normal y de revancha con un tiro experimental. Pendientes partidas completas experimentales con usuarios y hardware objetivo.
+- Actualizar simultáneamente cliente y servidor. Los snapshots rps-physics-1 son incompatibles. No se ofrece conversión de replays antiguos.
+- En la entrega 07 el p95 de 8 solicitudes de guías alcanzó 4243,6 ms con SwiftShader y procesos competidores. Supera RNF-15. El valor previo de 1186,6 ms tampoco cumplía. La diferencia de carga impide atribuir el aumento al modelo físico. Repetir en GPU dedicada con perfiles y cargas iguales.

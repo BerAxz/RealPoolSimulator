@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## Sin publicar · entrega 07 · 2026-12-16
+
+- Perfil 3D optativo, impactos con giro, vuelo, paño, repisa y salidas integrados con juego local y salas.
+- Calibrador de trayectorias, comparación con Pooltool, escenarios y pruebas de estrés. Cambio incompatible de snapshots a rps-physics-2.
+
 ## Sin publicar · etapa 0 · 2026-12-14
 
 - Se preservó el SRS 1.1 y se registraron requisitos, decisiones y cuestiones abiertas.

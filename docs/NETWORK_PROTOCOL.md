@@ -38,7 +38,7 @@ Cada acción cita el último estado. revision es la secuencia global de mutacion
 
 | Acción | Condición y efecto |
 |---|---|
-| room.settings | J1 en espera envía settings con aimGuide OFF, BASIC o EXTENDED, manualAxisExtensionEnabled y overheadCameraEnabled booleanos y breaker 1 o 2. Incrementa settingsRevision y borra confirmaciones |
+| room.settings | J1 en espera envía settings con aimGuide OFF, BASIC o EXTENDED, manualAxisExtensionEnabled, overheadCameraEnabled y experimental booleanos y breaker 1 o 2. Incrementa settingsRevision y borra confirmaciones |
 | room.ready | Cada miembro envía ready booleano. Dos confirmaciones vigentes y conectadas inician el rack con [reglas fijas](WPA_RULES_MATRIX.md) |
 | ball.place, ball.spot | Jugador activo coloca blanca una vez con x,y en la región adjudicada o solicita reposición previa de id habilitado |
 | match.choose | choice de las opciones adjudicadas accept, head, again o pass |
@@ -64,3 +64,9 @@ Cuerpos HTTP hasta 1024 bytes, entrada WS hasta 2048 bytes sin compresión. Se t
 Sesiones libres caducan en 15 minutos. Salas inactivas caducan en una hora o cinco minutos tras el resultado. El diario de semilla, perfil, configuración, comandos y decisiones vive en RAM hasta revancha o cierre. No se recoge movimiento crudo. Los límites son locales a la instancia y pueden afectar a redes NAT. Una persona con la invitación puede ocupar el asiento libre. Un cliente modificado puede fabricar un gesto plausible o calcular ayudas propias. La autoridad garantiza la validación del comando y la adjudicación oficial dentro del modelo implementado.
 
 Referencia de diseño para origen, sesión, cuotas y mensajes en la [guía WebSocket de OWASP](https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html).
+
+## Entrega 07 · rps-physics-2
+
+En la ruta v1, experimental es obligatorio en room.settings y vale false al crear sala. Un cambio invalida los dos listos. Se congela al comenzar y puede revisarse antes de la revancha. Desplegar ambos extremos juntos. El servidor fija snapshot.profile.dynamic en 0 o 1. Solo el segundo permite contactModel dynamic hasta 80°. El perfil determina los impulsos, incluso si el comando usa la cota supported de 12°. El cliente no envía perfiles ni eventos físicos.
+
+AIRBORNE identifica vuelo y OFF_TABLE la baja definitiva. Los eventos jump y bed documentan despegue inicial y reacciones del paño. liner marca el revestimiento y off alimenta al árbitro. Las alturas z y otherZ permiten localizar el contacto 3D. Conservar version, perfil y componentes verticales en restauración y checksum.

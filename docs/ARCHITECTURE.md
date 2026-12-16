@@ -67,3 +67,7 @@ Los datos opcionales x, y, otherX, otherY en los eventos son centros físicos en
 packages/bot se compila como ESM independiente y consume physics, rules y shared. Las restricciones de postura y taco se trasladaron a packages/shared. El cliente importa estos mismos símbolos en player/geometry.ts. game.ts asigna el turno al asiento 2 y gestiona canto, saque y mano. opponent.ts crea un worker de búsqueda por decisión, descarta respuestas de workers anteriores y prepara el taco. Durante ese intervalo se bloquean golpes y previsión humana. El render consume BotView y el movimiento de las bolas solo procede del worker de simulación.
 
 La preparación dura 450 ms de alineación, 100 ms de estabilización y 450 ms de retirada hasta 0,16 m. El avance usa s = 0,16 ((t/T)² − 1) en metros, con T = 0,32 / velocidad en segundos. Así se alcanza el punto de contacto de cuePose a la velocidad del comando. El controlador consume la preparación al primer cruce y la sesión usa la misma secuencia y revisión que para los tiros humanos. Ver [ADR 0006](adr/0006-bot.md).
+
+## Entrega 07
+
+[ADR 0008](adr/0008-advanced.md) define el perfil experimental. El servidor decide el perfil del rack antes de crear el mundo. Las copias de bot y predicción conservan esa selección. La capa de audio consume contactos y excluye rodadura aérea. El calibrador CLI importa solamente el motor compilado y escribe en lab-output. El oráculo de Python queda fuera de la aplicación.

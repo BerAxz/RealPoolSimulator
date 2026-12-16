@@ -29,3 +29,5 @@ El límite de despacho es una consulta cada 60 ms si hay cambios y el worker est
 En un rack contra el bot se conserva el mismo nivel de ayuda humano hasta terminar la partida. Las guías y el eje de referencia no están disponibles durante la observación del rival. La búsqueda de J2 no recibe el nivel de asistencia del jugador. El bot usa un worker separado de las guías y del mundo activo.
 
 En sala, J1 edita la configuración y cada modificación invalida la aceptación anterior. Al iniciar se aplica la revisión compartida también a la política de cámara del jugador. El espectador carece de guía de tiro y de alineación manual. El cliente oficial calcula la guía del jugador activo en una copia local. El servidor solo recibe el comando final. Ver [protocolo](NETWORK_PROTOCOL.md).
+
+Con física experimental la copia simula el mismo perfil y añade altura a los puntos de guía. Un contacto con el paño al despegar no consume el primer contacto objetivo. El error por velocidad desconocida afecta también dónde aterriza la blanca.

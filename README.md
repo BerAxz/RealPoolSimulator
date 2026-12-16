@@ -2,6 +2,10 @@
 
 Proyecto de simulación de pool 3D para escritorio. El laboratorio 3D de la etapa 02 permite reproducir e inspeccionar tiros del motor físico en WebGL 2. Funciona localmente sin servidor de partida. La etapa 03 añade tiro manual y recorrido en primera persona. Hay práctica, tutorial, bola 8 para dos jugadores en el mismo equipo y rival local con tres dificultades.
 
+## Física experimental
+
+Antes de iniciar una mesa, marca **Física 3D experimental** en la selección de modalidad o en la configuración compartida de sala. El perfil ordinario sigue activo por defecto. En el laboratorio hay escenarios de salto, massé, curvatura y salida de mesa. Tras instalar, usa `npm run lab -- fixtures/jump.json --out lab-output/jump`, `npm run benchmark:advanced`, `npm run stress -- 1000 3d` y `npm run calibrate`. Ver [modelo](docs/PHYSICS_MODEL.md) y [datos y gráficos](docs/CALIBRATION.md). La comparación con una mesa real sigue pendiente.
+
 ## Instalación
 
 Usar Node 22.22.2 y npm 10.9.7 desde la raíz. Con nvm, ejecutar primero `nvm install`.
