@@ -159,13 +159,13 @@ Resultados reproducibles en [unitarias](../tests/unit/physics.test.ts), [integra
 | FIS-05 | T-05 por software, rebote y spin P0 | P1, ángulos y velocidades medidos |
 | FIS-06 | T-06 seis entradas, repisa, rechazo, caída y restauración | Bisel y captura calibrados |
 | FIS-07 | T-07, geometría y mil saques | Comparación experimental |
-| FIS-08 | Abierto | T-18, squirt, swerve y throw detallado |
-| FIS-09 | Restricciones P0 probadas | T-18, saltos, massé y fuera de mesa |
+| FIS-08 | Experimental | T-18 y T-05 con referencia de software, falta medición |
+| FIS-09 | Experimental optativo | T-18, saltos, massé y fuera de mesa en simulación |
 | FIS-10 | Reposo entre ticks 119 y 120 sin deriva posterior | Ajuste con datos |
 | FIS-11 | T-02/07, estados inválidos, energía y convergencia | Explorar contactos rasantes |
 | FIS-12 | Eventos ordenados, IDs, magnitudes y drenaje | Salida de mesa P1 |
 | FIS-13 | Mismo ESM probado en Node y Chromium, snapshots independientes | Consumidores reales y T-23 |
-| FIS-14 | Abierto | T-16 con datasets medidos |
+| FIS-14 | Parcial | T-16 analítica, faltan datasets medidos |
 
 RF-18 cubierto en impacto central y excéntrico P0. RF-19 parcial por límites de entrada. RNF-03/09/11/14/16 tienen evidencia parcial de repetibilidad, compilación, robustez y tiempos. Sin declarar superadas T-08 a T-25.
 
@@ -223,3 +223,16 @@ El selector dispara pruebas predefinidas. No sustituye el gesto físico de la fu
 | NET-04/05/06, VIS-08 | Hilo físico, snapshots, checksum, interpolación, ping y reanudación | tests/e2e/online.spec.ts y tools/netem.sh para T-11/12. tools/tls-smoke.sh prueba redes distintas en el mismo host |
 | NET-07, GUI-01–03, ALI-06, CAM-04 | room.settings, room.ready, game.ts y política del jugador | T-19 con tres guías, permisos, bloqueo, revisión y revancha. La evaluación humana continúa abierta |
 | NET-08, RNF-08/10 | Cuotas y benchmarks/online.mjs | T-15 y parte servidor de T-17. Capacidad externa y observabilidad de producción pendientes |
+
+## Entrega 07 · revisión de la fila 6
+
+| Requisitos | Evidencia local | Estado |
+|---|---|---|
+| FIS-01/07/10/11 | T-07, benchmarks/stress.mjs ordinario y 1000 3d, semillas 415 y 652 | Estabilidad en los casos indicados |
+| FIS-05/08 | T-05/18, benchmarks/advanced.mjs y fixtures/reference-advanced.json | Comparación de squirt, throw y bandas con Pooltool. Curvatura comprobada en simulación. Falta medición |
+| FIS-06/09 | T-06/18, tests/integration/advanced.test.ts, jump, masse, swerve y off | Vuelo, CCD vertical, borde, salida y restitución experimentales |
+| FIS-12/13, REG-01–06 | T-10/18, off de blanca, objetivo y ocho, snapshots y eventos de contacto | Adjudicación local y compartida. Sin arbitraje de pifias |
+| FIS-14 | T-16, fixtures/calibration, tools/calibrate.mjs | Ajuste y validación analítica reproducibles. Pendiente calibración real, rebote y captura medidos |
+| NET-07, GUI-01–03, BOT-01–06 | T-11/12/13/15/19/20/23, online.spec.ts, advanced.test.ts y benchmarks | Consenso del perfil, revancha, simulación aislada e invariancia en el alcance del informe |
+
+Ver [informe](TEST_REPORT.md), [ADR 0008](adr/0008-advanced.md) y [protocolo de medición](CALIBRATION.md). Los resultados de etapas previas conservan su contexto histórico.

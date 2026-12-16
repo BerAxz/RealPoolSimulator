@@ -197,3 +197,61 @@ docker compose --env-file .env.example config -q y build correctos. Caddy valid�
 El laboratorio de corte dio 240 ticks y un evento. node benchmarks/stress.mjs completó 1000 saques, 3 817 933 ticks, 114 355 contactos, 239 embocadas, solape máximo 9,998 × 10⁻¹⁰ m y ganancia máxima 4,44 × 10⁻¹⁶ J.
 
 npm run benchmark:bot terminó las tres partidas en 44, 36 y 26 golpes. node benchmarks/online.mjs ejecutó diez saques simultáneos con un hilo por sala y dos receptores simulados para medir el coste de JSON. Resultado de 3168 ticks por sala (6,6 s simulados), 6854,56 ms de pared, 1590 lotes, 14 482 980 bytes y pico RSS muestreado de 246 665 216 bytes. Las diez huellas SHA-256 coincidieron en 97ddc2281111341c1f2686d597d35a5e2e72429f7ef46d63ba5410ba39051429. El ensayo incluye arranque de hilos y excluye transporte, proxy y renderizado. RNF-10 sigue abierto en infraestructura de referencia.
+
+## Entrega 07 · 16 de diciembre de 2026
+
+Fedora 43 x64, i5-11400H, Node 22.22.2, npm 10.9.7, Playwright 1.66.0, Chromium Headless Shell 160 y SwiftShader. Las sondas de tiempo se ejecutaron con carga concurrente. No constituyen aceptación de hardware.
+
+### T-16 y T-18 · alcance verificable
+
+Se regeneró el oráculo con Python 3.12, NumPy 2.5.5 y Pooltool 0.4.4. Igualdad del JSON parseado. El benchmark compara valores absolutos. Con 7 o 12 muestras el percentil 95 por rango superior coincide con el máximo.
+
+| Magnitud | n | Media estándar | Media experimental | Máximo experimental |
+|---|---:|---:|---:|---:|
+| Squirt (°) | 7 | 1,031701 | 2,56 × 10⁻¹⁶ | 5,97 × 10⁻¹⁶ |
+| Throw (°) | 12 | 0,605475 | 0,030136 | 0,0602711 |
+| Banda (°) | 12 | 0,016970 | 0,016970 | 0,033789 |
+| Rapidez tras banda (%) | 12 | 0,080804 | 0,080804 | 0,145651 |
+| Giro tras banda (rad/s) | 12 | 0,225177 | 0,225177 | 0,970798 |
+
+Squirt comparte ecuación y masa efectiva. En throw se probaron 0,5, 1 y 2 m/s con giro de ±10 y ±40 rad/s. En deslizamiento se limita por μm(1+e)V/2 frente a μmeV en el oráculo. En banda se comparó contra Mathavan con 5.000 pasos y tolerancia 0,0001. Los límites T-05 de 3° y 10 % se cumplen frente al software en esta muestra.
+
+Altura máxima muestreada del salto a 480 Hz de 0,104680002 m frente a 0,104680319 m balísticos. A 1 s, las posiciones a 240, 480 y 960 Hz discreparon menos de 3 × 10⁻¹⁴ m de 1920 Hz para los cuatro fixtures. En swerve el desplazamiento transversal a 1 s fue −30,011 mm y en massé −367,415 mm. Son predicciones, no errores contra una mesa. La coincidencia de muestras finales no demuestra convergencia para cualquier contacto múltiple.
+
+Con una serie de ajuste y otra ortogonal reservada, el calibrador recuperó 0,011999512 para una resistencia ideal de 0,012. El RMS de posición reservado pasó de 63,221 mm a 0,014006 mm. Recorrido de referencia 0,550458716 m, calculado 0,550481115 m. Diferencia 0,022399 mm frente al umbral propuesto de 30 mm.
+
+| Error de validación, 41 muestras | RMS | Mediana | p95 | Máximo |
+|---|---:|---:|---:|---:|
+| Posición (mm) | 0,014006 | 0,009580 | 0,022399 | 0,022399 |
+| Velocidad (m/s) | 7,2741e-6 | 4,7900e-6 | 1,3413e-5 | 1,4370e-5 |
+| Giro (rad/s) | 2,5456e-4 | 1,6763e-4 | 4,6937e-4 | 5,0289e-4 |
+
+No se dispone de mediciones. Los pesos son sintéticos. T-16 y T-18 quedan abiertos en lo experimental. Procedimiento y límites en [calibración](CALIBRATION.md).
+
+### Regresión física y de red
+
+T-07 con 1.000 saques por perfil, semillas 0–999. Estándar con 3.817.933 ticks, 114.355 contactos bola-bola y 239 embocadas. Experimental con 3.884.820 ticks, 82.498 contactos y 246 embocadas. Solapamientos máximos inferiores a 10⁻⁹ m y aumentos máximos de energía por paso de 4,44 × 10⁻¹⁶ y 3,55 × 10⁻¹⁵ J respectivamente. El segundo lote varía la elevación, por lo que el recuento de contactos no aísla un coeficiente.
+
+Durante el desarrollo la proyección del labio aumentaba el potencial sin descontar energía de traslación. La semilla 652 produjo un rebote a partir de un residuo vertical. Las semillas 201 y 45 mostraron que el verificador debía distinguir marco, vuelo y huecos. En la 415 la bola superaba la repisa entre ticks sin salir de FALLING. Se corrigieron estos casos y se repitió el lote. Se mantienen las cotas originales de energía y penetración.
+
+T-11/12/15/19 en dos contextos, rack estándar y revancha con perfil experimental, gesto y snapshots iguales. Con netem, 75 ± 15 ms, pérdida configurada del 2 % y bloqueo TCP de 2 s, pasó en 1,9 min con 109 paquetes descartados en la cola. Docker Compose y prueba local HTTPS/WSS en redes aisladas con dos respuestas 200. En 10 salas concurrentes, 3.168 ticks, 1.590 mensajes y un único hash final en 6,965 s. Sin VPS ni conexiones públicas.
+
+### Bot y presentación
+
+Las primeras partidas experimentales agotaban candidatos cerca de las bandas. Añadir comprobaciones de postura elevada resolvió los dos primeros niveles. En difícil la búsqueda de escape seguía cantando seguridad cuando la ocho estaba en la boca. Se añadió la opción de cantarla y simular su resultado. Los mismos tres racks acabaron con ocho legal en ambos perfiles.
+
+| T-13 | Semilla | Tiros estándar | Tiros 3D | Faltas 3D | Candidatos 3D | p95 3D concurrente (ms) |
+|---|---:|---:|---:|---:|---:|---:|
+| Fácil | 42 | 44 | 42 | 5 | 117 | 938 |
+| Medio | 30 | 36 | 34 | 1 | 178 | 791 |
+| Difícil | 6 | 26 | 23 | 0 | 237 | 2607 |
+
+Son partidas bot contra bot sobre Node con presupuesto de candidatos, sin temporizador del worker de interfaz. En difícil se superaron dos segundos con carga concurrente. Las semillas difieren por nivel, por lo que la tabla no mide la superioridad de un nivel.
+
+T-23 en el escenario recto estándar, 4 calidades × 3 ayudas con inspección, mismo tick 1506 y SHA-256 e61fa92781dc51cf9637f0ab283ad6b211dc16b3bebfb6acc1069285f949a6c7. En Chromium bajo carga, 8 solicitudes al worker dieron p95 de 4243,6 ms. En Node 100 predicciones por escenario dieron p95 de 22,91 ms y 20,76 ms con 2 y 16 bolas. Sonda breve de 299 cuadros en calidad baja, 1280 × 720 con búfer 960 × 540, 31,31 FPS enviados y p95 de 37,7 ms. No se acredita el objetivo de rendimiento. T-17 y T-24 requieren medición aislada en GPU objetivo y sesión de 30 minutos. Estas sondas de presentación y red se efectuaron antes del último ajuste de escape experimental y no ejercitan ese cambio.
+
+El benchmark avanzado comprueba que OFF, BASIC y EXTENDED no mutan el snapshot inicial y compara la serialización restaurada en cada tick tras drenar los eventos. Pasaron 3.035 ticks de swerve, 1.945 de massé, 3.026 de salto y 298 de salida de mesa.
+
+En repetición aislada de difícil 3D se obtuvieron los mismos 23 tiros y 237 candidatos con p95 de 1776,5 ms. Los p95 de la última serie estándar fueron 166,95, 341,15 y 564,89 ms.
+
+Cierre local con npm ci --engine-strict, instalación de Chromium y npm run check. Instalación de 126 paquetes sin alertas de npm. Lint, formato, tipos y compilación correctos. Vitest 72/72 en 13 archivos y Playwright 10/10 en 1,8 min en la última pasada. Se repitieron lint, formato y benchmark avanzado al añadir la verificación de restauración completa. Pasaron también laboratorio cut y jump, calibración y benchmarks de física, saques, partidas, guías, web y salas en el alcance indicado. No se ejecutó CI remota.

@@ -1,5 +1,18 @@
 # Estado al 16 de diciembre de 2026
 
+## Entrega 07 · física avanzada experimental
+
+Rama feature/advanced-physics desde develop 7798cd8. Alcance de física y calibración de la fila 6 del SRS. El perfil ordinario continúa por defecto. Para ensayar, seleccionar Física 3D experimental al crear mesa o aceptar esa configuración en una sala. Los snapshots requieren rps-physics-2.
+
+- Motor SI compartido a 480 Hz con impulso transversal de punta, throw dependiente del deslizamiento, vuelo, rebote rugoso, contactos aéreos, repisa, salida y eventos. Swerve y massé emergen del movimiento y del giro.
+- Integración de postura, reglas, predicción con altura, sonido, bot, permisos de sala y restauración. Los perfiles no cambian durante el rack.
+- Nuevos escenarios jump, masse, swerve y off en fixtures, referencia numérica y series en fixtures/calibration. Herramientas en tools/calibrate.mjs y benchmarks/advanced.mjs y reference-advanced.py. Pruebas en tests/integration/advanced.test.ts y ampliación E2E de sala.
+- Decisiones en [ADR 0008](adr/0008-advanced.md), [modelo](PHYSICS_MODEL.md) y [calibración](CALIBRATION.md). Ver [trazabilidad](REQUIREMENTS_TRACEABILITY.md) y [resultados](TEST_REPORT.md).
+- Historial previo al cierre documental. 0c6d20a motor, dd7e33a integración, 928cb4a estabilidad, aabb5a2 calibración y oráculos, 92dbe77 rebote de repisa, 959552d escapes del bot, a177015 documentación y cf3d5e7 restauración por tick.
+- Verificación local satisfactoria con instalación limpia, npm run check (72 Vitest y 10 Playwright), 2.000 saques, seis partidas de bot, oráculo Pooltool, calibración analítica, red con pérdida y HTTPS/WSS local. Integración por avance rápido en develop.
+- Riesgos abiertos. No existen mediciones de mesa real. T-16 y T-18 solo cubren soluciones analíticas y software. T-17/24 y RNF-15 pendientes en hardware objetivo. Revisar rebotes y captura, flexibilidad del taco y extremos de elevación antes de considerar el perfil para uso predeterminado.
+- Siguiente trabajo pendiente de autorización y de datos. Recoger sesiones independientes según el protocolo de calibración y repetir la comparación en hardware de referencia. Sin despliegue público ni promoción a main.
+
 ## Entrega 06 · salas privadas
 
 Rama feature/online-multiplayer desde develop b8cb94c. Corresponde a la fila 5 de §12 del SRS. Integración local por avance rápido tras las verificaciones. main se mantiene estable. Sin publicación.
