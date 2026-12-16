@@ -1,0 +1,15 @@
+**
+!package*.json
+!tsconfig*.json
+!apps/
+!apps/**
+!packages/
+!packages/**
+!fixtures/
+!fixtures/**
+!Caddyfile
+**/dist
+**/node_modules
+**/.env*
+**/*.pem
+**/*.key

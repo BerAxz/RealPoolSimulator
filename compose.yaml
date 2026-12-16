@@ -1,0 +1,40 @@
+services:
+  server:
+    build:
+      context: .
+      target: server
+    environment:
+      ORIGIN: https://${DOMAIN:?define DOMAIN}
+      GRACE_SECONDS: ${GRACE_SECONDS:-90}
+    restart: unless-stopped
+    read_only: true
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/health/ready').then(r=>process.exit(r.ok?0:1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+  edge:
+    build:
+      context: .
+      target: edge
+    environment:
+      DOMAIN: ${DOMAIN:?define DOMAIN}
+    depends_on:
+      server:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - certificates:/data
+      - config:/config
+    restart: unless-stopped
+volumes:
+  certificates:
+  config:
