@@ -20,3 +20,5 @@ jobs:
       - run: node tools/lab.mjs fixtures/cut.json
       - run: node benchmarks/stress.mjs
       - run: npm run benchmark:bot
+      - run: node benchmarks/advanced.mjs
+      - run: node benchmarks/stress.mjs 1000 3d
