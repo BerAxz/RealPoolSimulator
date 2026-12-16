@@ -11,6 +11,7 @@ import {
   gravity,
   throwMu,
 } from "@rps/physics";
+import { predict } from "@rps/prediction";
 import { rebound } from "../packages/physics/dist/impact.js";
 const reference = JSON.parse(
   readFileSync("fixtures/reference-advanced.json", "utf8"),
@@ -82,6 +83,25 @@ for (const name of ["swerve", "masse", "jump", "off"]) {
       balls.map(({ id, x, y }) => ball(id, x, y)),
       { ...experimental, hz },
     );
+    if (hz === 480) {
+      const state = w.snapshot();
+      for (const level of ["OFF", "BASIC", "EXTENDED"]) {
+        predict({ state, cmd: strike, level, revision: 1 });
+        assert.deepEqual(w.snapshot(), state);
+      }
+      const replay = PhysicsWorld.restore(state);
+      replay.applyCueStrike(strike);
+      while (!replay.isAtRest() && replay.tick < 30000) {
+        replay.step();
+        replay.drainEvents();
+        assert.equal(
+          PhysicsWorld.restore(replay.snapshot()).serialize(),
+          replay.serialize(),
+        );
+      }
+      assert(replay.isAtRest());
+      console.log(name, "restored ticks", replay.tick);
+    }
     w.applyCueStrike(strike);
     const initial = w.snapshot().balls[0];
     let peak = 0;
