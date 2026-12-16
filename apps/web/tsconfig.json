@@ -25,6 +25,9 @@
     },
     {
       "path": "../../packages/bot"
+    },
+    {
+      "path": "../../packages/protocol"
     }
   ]
 }

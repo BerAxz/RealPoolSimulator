@@ -11,12 +11,12 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "tsc -b packages/bot packages/prediction && vite apps/web",
+    "dev": "tsc -b packages/bot packages/prediction apps/server && vite apps/web",
     "dev:server": "npm run build:ts && node --env-file-if-exists=.env apps/server/dist/index.js",
     "lint": "biome lint .",
     "format": "biome format --write .",
     "format:check": "biome format .",
-    "typecheck": "tsc -b packages/bot packages/prediction && tsc --noEmit",
+    "typecheck": "tsc -b packages/bot packages/prediction apps/server && tsc --noEmit",
     "build:ts": "tsc -b tsconfig.build.json",
     "build": "npm run build:ts && vite build apps/web",
     "test": "vitest run",
@@ -27,7 +27,7 @@
     "benchmark": "npm run build:ts && node benchmarks/physics.mjs",
     "benchmark:web": "npm run build && node benchmarks/web.mjs",
     "benchmark:bot": "npm run build:ts && node benchmarks/bot-cuts.mjs && node benchmarks/bot.mjs easy && node benchmarks/bot.mjs medium && node benchmarks/bot.mjs hard",
-    "pretest": "tsc -b packages/bot packages/prediction"
+    "pretest": "tsc -b packages/bot packages/prediction apps/server"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

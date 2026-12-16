@@ -7,5 +7,19 @@
     "tsBuildInfoFile": "dist/build.tsbuildinfo",
     "types": ["node"]
   },
-  "include": ["src"]
+  "include": ["src"],
+  "references": [
+    {
+      "path": "../../packages/physics"
+    },
+    {
+      "path": "../../packages/rules"
+    },
+    {
+      "path": "../../packages/shared"
+    },
+    {
+      "path": "../../packages/protocol"
+    }
+  ]
 }

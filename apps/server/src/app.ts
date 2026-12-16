@@ -1,7 +1,199 @@
-import Fastify from "fastify";
-
-export function createServer() {
-  const app = Fastify();
+import Fastify, { type FastifyRequest } from "fastify";
+import websocket from "@fastify/websocket";
+import { packet, guest, join } from "@rps/protocol";
+import { Guest, Room, token } from "./room.js";
+export function createServer(
+  origin = process.env.ORIGIN ?? "http://127.0.0.1:5173",
+  seed?: () => number,
+  grace = Number(process.env.GRACE_SECONDS ?? 90),
+) {
+  const url = new URL(origin);
+  const secure = url.protocol === "https:";
+  if (
+    url.origin !== origin ||
+    (!secure &&
+      !(
+        url.protocol === "http:" &&
+        ["127.0.0.1", "localhost"].includes(url.hostname)
+      )) ||
+    !Number.isInteger(grace) ||
+    grace < 1 ||
+    grace > 600
+  )
+    throw Error("Invalid origin or timeout");
+  const cookie = secure ? "__Host-rps" : "rps";
+  const app = Fastify({
+    bodyLimit: 1024,
+    trustProxy:
+      process.env.PROXY === "1"
+        ? (_ip: string, hop: number) => hop === 0
+        : false,
+  });
+  const rooms = new Map<string, Room>(),
+    sessions = new Map<string, Guest>();
+  const limits = new Map<string, { end: number; count: number }>();
+  function allow(key: string, max: number) {
+    let slot = limits.get(key);
+    if (!slot || slot.end <= Date.now()) {
+      if (limits.size >= 10000) return false;
+      slot = { end: Date.now() + 60000, count: 0 };
+      limits.set(key, slot);
+    }
+    return ++slot.count <= max;
+  }
+  function key(req: FastifyRequest) {
+    return (
+      req.headers.cookie
+        ?.split(/; */)
+        .find((c) => c.startsWith(cookie + "="))
+        ?.slice(cookie.length + 1) ?? ""
+    );
+  }
+  const session = (req: FastifyRequest) => sessions.get(key(req));
+  const sweep = setInterval(() => {
+    const now = Date.now();
+    for (const [id, r] of rooms) {
+      r.expire(now);
+      if (r.closed) rooms.delete(id);
+    }
+    for (const [k, p] of sessions)
+      if (!p.room && now - p.offline > 900000) sessions.delete(k);
+    for (const [k, v] of limits) if (v.end <= now) limits.delete(k);
+  }, 1000);
+  const ping = setInterval(() => {
+    for (const p of sessions.values())
+      if (p.socket) {
+        if (!p.alive) p.socket.terminate();
+        else {
+          p.alive = false;
+          p.socket.ping();
+        }
+      }
+  }, 10000);
+  app.addHook("onClose", async () => {
+    clearInterval(sweep);
+    clearInterval(ping);
+    for (const r of rooms.values()) r.close();
+  });
   app.get("/health/live", async () => ({ status: "ok" }));
+  app.get("/health/ready", async () => ({ status: "ok" }));
+  app.register(websocket, {
+    options: { maxPayload: 2048, perMessageDeflate: false },
+  });
+  app.register(async (api) => {
+    api.addHook("onRequest", async (req, reply) => {
+      reply.header("Cache-Control", "no-store");
+      if (!allow(req.ip, 180)) return reply.code(429).send();
+      if (
+        (req.method !== "GET" || req.headers.upgrade || req.headers.origin) &&
+        req.headers.origin !== origin
+      )
+        return reply.code(403).send();
+      if (
+        req.method === "POST" &&
+        !req.headers["content-type"]?.startsWith("application/json")
+      )
+        return reply.code(415).send();
+    });
+    api.post("/api/v1/sessions", async (req, reply) => {
+      const data = guest.safeParse(req.body);
+      if (!data.success) return reply.code(400).send();
+      const old = session(req);
+      if (old?.room) return { roomId: old.room.id };
+      if (sessions.size >= 2048 || !allow("new" + req.ip, 30))
+        return reply.code(429).send();
+      const id = token(32);
+      sessions.set(id, new Guest(data.data.name));
+      reply.header(
+        "Set-Cookie",
+        cookie +
+          "=" +
+          id +
+          "; Path=/; HttpOnly; SameSite=Strict" +
+          (secure ? "; Secure" : ""),
+      );
+      return { roomId: null };
+    });
+    api.post("/api/v1/rooms", async (req, reply) => {
+      const p = session(req);
+      if (!p || p.room) return reply.code(403).send();
+      if (rooms.size >= 10) return reply.code(503).send();
+      const r = new Room(grace, seed);
+      if ([...rooms.values()].some((x) => x.code === r.code))
+        return reply.code(503).send();
+      rooms.set(r.id, r);
+      r.add(p);
+      return { roomId: r.id, invite: r.invite, code: r.code };
+    });
+    api.post("/api/v1/rooms/join", async (req, reply) => {
+      const p = session(req),
+        data = join.safeParse(req.body);
+      if (!p || p.room) return reply.code(403).send();
+      if (!allow("join" + req.ip, 12) || !allow("guest" + key(req), 6))
+        return reply.code(429).send();
+      if (!data.success) return reply.code(400).send();
+      const r = [...rooms.values()].find(
+        (x) => x.invite === data.data.invite || x.code === data.data.invite,
+      );
+      if (!r || r.closed || r.members.length !== 1 || Date.now() >= r.expires)
+        return reply.code(404).send();
+      r.add(p);
+      return { roomId: r.id };
+    });
+    api.get("/api/v1/rooms/:id", async (req, reply) => {
+      const p = session(req);
+      if (!p?.room || p.room.id !== (req.params as { id: string }).id)
+        return reply.code(403).send();
+      return p.room.state(p);
+    });
+    api.get(
+      "/ws/v1",
+      {
+        websocket: true,
+        preValidation: async (req, reply) => {
+          if (!session(req)?.room || req.headers.origin !== origin)
+            return reply.code(403).send();
+        },
+      },
+      (ws, req) => {
+        const p = session(req),
+          r = p?.room;
+        if (!p || !r || p.socket) {
+          ws.close(4001);
+          return;
+        }
+        p.socket = ws;
+        p.alive = true;
+        ws.on("pong", () => {
+          p.alive = true;
+        });
+        ws.on("close", () => {
+          if (p.socket === ws) r.disconnect(p);
+        });
+        ws.on("message", (raw, binary) => {
+          if (p.socket !== ws || ws.readyState !== 1) return;
+          if (
+            binary ||
+            !allow("ws" + key(req), 180) ||
+            !allow("frames" + req.ip, 720)
+          ) {
+            ws.terminate();
+            return;
+          }
+          try {
+            r.handle(p, packet.parse(JSON.parse(raw.toString())));
+          } catch {
+            p.send({
+              type: "error",
+              message:
+                "Acción rechazada. Revisa turno, postura y configuración.",
+            });
+            if (!r.closed) p.send(r.state(p));
+          }
+        });
+        r.publish();
+      },
+    );
+  });
   return app;
 }
