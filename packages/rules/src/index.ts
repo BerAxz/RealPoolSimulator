@@ -1,4 +1,5 @@
 import {
+  inactive,
   type Event,
   type Ball,
   ball,
@@ -43,7 +44,7 @@ export function group(s: Match): Group | null {
   return !s.solids ? null : s.turn === s.solids ? "lisas" : "rayadas";
 }
 export const live = (balls: readonly Ball[]) =>
-  balls.filter((b) => b.state !== "POCKETED");
+  balls.filter((b) => !inactive(b));
 const belongs = (id: number, g: Group) =>
   g === "lisas" ? id > 0 && id < 8 : id > 8;
 export function targets(s: Match, balls: readonly Ball[]) {

@@ -93,8 +93,8 @@ export function environment(
       line.visible = !!path;
       if (!path) continue;
       const attr = line.geometry.getAttribute("position");
-      for (const [j, [x, y]] of path.points.entries())
-        attr.setXYZ(j, x, 0.001, -y);
+      for (const [j, [x, y, z]] of path.points.entries())
+        attr.setXYZ(j, x, Math.max(0.001, (z ?? radius) - radius + 0.001), -y);
       attr.needsUpdate = true;
       line.geometry.setDrawRange(0, path.points.length);
     }

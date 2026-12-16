@@ -15,6 +15,7 @@ export const join = z.strictObject({
   invite: z.string().regex(/^(?:[A-F0-9]{10}|[a-f0-9]{48})$/),
 });
 const settings = z.strictObject({
+  experimental: z.boolean(),
   aimGuide: z.enum(["OFF", "BASIC", "EXTENDED"]),
   manualAxisExtensionEnabled: z.boolean(),
   overheadCameraEnabled: z.boolean(),
@@ -37,7 +38,7 @@ const shot = z.strictObject({
       tipOffsetXMeter: n.optional(),
       tipOffsetZMeter: n.optional(),
       elevationRad: n.optional(),
-      contactModel: z.literal("supported").optional(),
+      contactModel: z.enum(["supported", "dynamic"]).optional(),
     })
     .transform((c) => c as Strike),
 });

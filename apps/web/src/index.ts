@@ -131,6 +131,7 @@ function mount(context: WebGL2RenderingContext) {
         overheadCameraEnabled: s.settings.overheadCameraEnabled,
       };
       session.online(s, send);
+      player.current.dynamic = session.dynamic;
       if (session.watching) player.current.observe();
       else player.acknowledge(true);
       dirty = true;
@@ -212,6 +213,7 @@ function mount(context: WebGL2RenderingContext) {
     worker.postMessage({
       revision,
       ...(!lab && !frame && initial ? { initial } : {}),
+      dynamic: session.dynamic,
       scenario: lab ? scenario.selectedIndex : -1,
       ...(shot ? { shot } : {}),
       target,
@@ -219,6 +221,7 @@ function mount(context: WebGL2RenderingContext) {
     } satisfies Request);
   }
   function reset(launch = false) {
+    player.current.dynamic = session.dynamic;
     prediction.clear();
     audio.silent();
     paused = false;
@@ -281,6 +284,9 @@ function mount(context: WebGL2RenderingContext) {
     if (!running) target = frame.tick;
     for (const event of frame.events) {
       const types = {
+        bed: "Paño",
+        jump: "Salto",
+        off: "Fuera de mesa",
         ball: "Choque",
         strike: "Taco",
         rail: "Banda",
@@ -330,7 +336,12 @@ function mount(context: WebGL2RenderingContext) {
       !rival.waiting
     ) {
       session.panel(false);
-      rival.start({ ...search, state: new PhysicsWorld(frame.to).snapshot() });
+      rival.start({
+        ...search,
+        state: new PhysicsWorld(frame.to, {
+          dynamic: Number(session.dynamic),
+        }).snapshot(),
+      });
     }
     if ((session.botTurn || session.watching) && !player.current.moving)
       player.current.observe();
@@ -351,6 +362,7 @@ function mount(context: WebGL2RenderingContext) {
         player.aiming && view?.cue && !running && session.canShoot()
           ? { ...player.current.aim, cueSpeedMps: session.reference() }
           : undefined,
+        session.dynamic,
       );
     }
     if (!lost && frame && dirty) {

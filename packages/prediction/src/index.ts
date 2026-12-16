@@ -5,7 +5,7 @@ import {
   type Event,
 } from "@rps/physics";
 export type Guide = "OFF" | "BASIC" | "EXTENDED";
-export type Point = [number, number];
+export type Point = [number, number, number?];
 export type Path = { id: number; points: Point[] };
 export interface Query {
   revision: number;
@@ -20,7 +20,8 @@ export interface Result {
 function point(e: Event, id: number): Point {
   const [x, y] = id === e.id ? [e.x, e.y] : [e.otherX, e.otherY];
   if (x === undefined || y === undefined) throw Error("Missing contact");
-  return [x, y];
+  const z = id === e.id ? e.z : e.otherZ;
+  return z === undefined ? [x, y] : [x, y, z];
 }
 export function predict({ state, level, cmd, revision }: Query): Result {
   const paths: Path[] = [];
@@ -43,6 +44,7 @@ export function predict({ state, level, cmd, revision }: Query): Result {
   for (let i = 1; i <= limit && tracking.size && !world.isAtRest(); i++) {
     world.step();
     for (const e of world.drainEvents()) {
+      if (e.type === "jump" || e.type === "bed") continue;
       if (e.type === "strike" || e.type === "rest") continue;
       if (!tracking.size) break;
       for (const [id, points] of tracking) {
@@ -66,7 +68,9 @@ export function predict({ state, level, cmd, revision }: Query): Result {
     }
     if (tracking.size && (i % 6 === 0 || i === limit || world.isAtRest())) {
       for (const b of world.snapshot().balls)
-        tracking.get(b.id)?.push([b.p[0], b.p[1]]);
+        tracking
+          .get(b.id)
+          ?.push(state.profile.dynamic ? [...b.p] : [b.p[0], b.p[1]]);
     }
   }
   return result;

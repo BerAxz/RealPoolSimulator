@@ -31,6 +31,7 @@ export type Event = {
   z?: number;
   x?: number;
   y?: number;
+  otherZ?: number;
   otherX?: number;
   otherY?: number;
   type:

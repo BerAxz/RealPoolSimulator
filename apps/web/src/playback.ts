@@ -1,3 +1,7 @@
+import off from "../../../fixtures/off.json?raw";
+import swerve from "../../../fixtures/swerve.json?raw";
+import masse from "../../../fixtures/masse.json?raw";
+import jump from "../../../fixtures/jump.json?raw";
 import {
   type Ball,
   PhysicsWorld,
@@ -14,6 +18,7 @@ import jaw from "../../../fixtures/jaw.json?raw";
 import cut from "../../../fixtures/cut.json?raw";
 
 interface Fixture {
+  profile?: { dynamic: number };
   seed?: number;
   balls?: { id: number; x: number; y: number; v?: Vec; w?: Vec }[];
   strike?: Strike;
@@ -24,11 +29,16 @@ export const scenarios = [
   ["Corte oblicuo", cut],
   ["Tronera lateral", side],
   ["Rechazo de mandíbula", jaw],
+  ["3D · Salto sobre bola", jump],
+  ["3D · Massé", masse],
+  ["3D · Curvatura por efecto", swerve],
+  ["3D · Salida de mesa", off],
 ] as const;
 export const hz = standard.hz;
 export type Request = {
   revision: number;
   scenario: number;
+  dynamic?: boolean;
   initial?: Ball[];
   target: number;
   start: boolean;
@@ -45,17 +55,18 @@ export type Frame = {
   strike?: Strike;
 };
 
-export function simulation(index: number, initial?: Ball[]) {
+export function simulation(index: number, initial?: Ball[], dynamic = false) {
   const fixture: Fixture = JSON.parse(
     scenarios[index === -1 ? 0 : index]?.[1] ?? "null",
   );
   const world = initial
-    ? new PhysicsWorld(initial)
+    ? new PhysicsWorld(initial, { dynamic: Number(dynamic) })
     : fixture.balls
       ? new PhysicsWorld(
           fixture.balls.map((b) => ball(b.id, b.x, b.y, b.v, b.w)),
+          fixture.profile,
         )
-      : PhysicsWorld.create({}, fixture.seed);
+      : PhysicsWorld.create(fixture.profile, fixture.seed);
   let started = false,
     accepted = 0;
   let from = world.snapshot().balls,

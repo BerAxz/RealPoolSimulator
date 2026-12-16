@@ -212,7 +212,9 @@ export class PhysicsWorld {
       type === "ball" ? this.#balls.find((a) => a.id === other) : undefined;
     this.#events.push({
       withinTick,
-      ...(this.profile.dynamic ? { z: b.p[2] } : {}),
+      ...(this.profile.dynamic
+        ? { z: b.p[2], ...(peer ? { otherZ: peer.p[2] } : {}) }
+        : {}),
       x: b.p[0],
       y: b.p[1],
       ...(peer ? { otherX: peer.p[0], otherY: peer.p[1] } : {}),

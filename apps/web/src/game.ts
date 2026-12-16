@@ -1,6 +1,7 @@
 import type { State, Action } from "@rps/protocol";
 import { pose, type Plan, type Level } from "@rps/bot";
 import {
+  inactive,
   type Ball,
   ball,
   PhysicsWorld,
@@ -94,6 +95,7 @@ export function game(host: Host) {
       match.turn !== remote.seat ||
       remote.moving ||
       remote.players.some((p) => !p.online));
+  let dynamic = false;
   let retry = false;
   let difficulty: Level | undefined,
     botCall: Call = null,
@@ -175,6 +177,7 @@ export function game(host: Host) {
     } else if (metric) text += ` · ${metric}`;
     if (!observer() && level() !== "OFF" && !active && !robot())
       text += `\n${level()} ≈ ${reference()} m/s`;
+    if (dynamic) text += " · Física 3D experimental";
     score.textContent = remote
       ? "Tú J" +
         remote.seat +
@@ -188,6 +191,7 @@ export function game(host: Host) {
     const freeze = !!remote || (!!match && !match.winner) || !!active;
     for (const id of ["manualAxisExtensionEnabled", "overheadCameraEnabled"])
       input(id).disabled = freeze;
+    input("advanced").disabled = freeze;
     guide.disabled = speed.disabled = freeze;
     if (speed.parentElement)
       speed.parentElement.hidden = !!match && !match.winner;
@@ -280,6 +284,7 @@ export function game(host: Host) {
     host.cancelBot();
     button("retryBot").hidden = true;
     retry = false;
+    dynamic = input("advanced").checked;
     difficulty = ai;
     seed = crypto.getRandomValues(new Uint32Array(1))[0] ?? 42;
     botCall = null;
@@ -499,8 +504,7 @@ export function game(host: Host) {
       retry = false;
       seed = (seed + 11743) >>> 0;
       host.release();
-      const respot =
-        wasBreak && after.some((b) => b.id === 8 && b.state === "POCKETED");
+      const respot = wasBreak && after.some((b) => b.id === 8 && inactive(b));
       if (respot) after = spot(after, 8);
       if (robot() && match.phase === "choice") {
         match = choose(
@@ -529,7 +533,7 @@ export function game(host: Host) {
         " m/s · " +
         strike?.impulseNs.toFixed(3) +
         " N·s";
-      if (after.some((b) => !b.id && b.state === "POCKETED")) {
+      if (after.some((b) => !b.id && inactive(b))) {
         host.release();
         panel(true);
         piece.value = "0";
@@ -544,6 +548,7 @@ export function game(host: Host) {
       const previous = remote;
       if (!previous || s.revision > previous.revision)
         feedback.textContent = "";
+      dynamic = s.settings.experimental;
       remote = s;
       send = transmit;
       match = s.match ?? undefined;
@@ -582,6 +587,9 @@ export function game(host: Host) {
         panel(false);
       decisions();
       permissions();
+    },
+    get dynamic() {
+      return dynamic;
     },
     get watching() {
       return observer();

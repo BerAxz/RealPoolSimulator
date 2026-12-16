@@ -159,14 +159,18 @@ test("T-11/12/15/19 dos invitados, rack legal, recuperación y revancha", async 
   await a.waitForFunction(() => !window.room.match);
   await a.selectOption("#netGuide", "OFF");
   await b.waitForFunction(() => window.room.settings.aimGuide === "OFF");
+  await a.check("#netPhysics");
+  await b.waitForFunction(() => window.room.settings.experimental);
   await send(b, { type: "room.ready", ready: true });
   await a.waitForFunction(() => window.room.players[1]?.ready);
   await send(a, { type: "room.ready", ready: true });
   const restart = await read(a);
+  expect(restart.snapshot.profile.dynamic).toBe(1);
   await a.click("#place");
   await wait(a, restart.revision);
   await a.click("#enter");
   await a.waitForFunction(() => !!document.pointerLockElement);
+  await a.waitForFunction(() => document.body.dataset.mode === "EXPLORING");
   await a.keyboard.press("e");
   await a.waitForFunction(
     () => document.body.dataset.mode === "AIMING",
@@ -179,6 +183,8 @@ test("T-11/12/15/19 dos invitados, rack legal, recuperación y revancha", async 
   await a.mouse.up();
   await b.waitForFunction(() => window.room.moving);
   await a.waitForFunction((t) => window.room.turnId === t + 1, restart.turnId);
+  await b.waitForFunction((t) => window.room.turnId === t + 1, restart.turnId);
+  expect((await read(a)).snapshot).toEqual((await read(b)).snapshot);
   await send(a, { type: "match.resign" });
   await b.waitForFunction(() => window.room.match?.winner === 2);
   await b.evaluate(() =>

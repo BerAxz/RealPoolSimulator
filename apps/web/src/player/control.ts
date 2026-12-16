@@ -1,4 +1,5 @@
 import {
+  steepLimit,
   maxElevation,
   maxOffset,
   type Aim,
@@ -62,17 +63,18 @@ export type PlayerView = {
   line?: [Vec, Vec];
   overhead: boolean;
 };
-const initialAim = (yaw: number) =>
+const initialAim = (yaw: number, dynamic = false) =>
   ({
     azimuthRad: yaw,
     elevationRad: (5 * Math.PI) / 180,
     tipOffsetXMeter: 0,
     tipOffsetZMeter: 0,
-    contactModel: "supported" as const,
+    contactModel: dynamic ? ("dynamic" as const) : ("supported" as const),
   }) satisfies Aim;
 export class Player {
   body = { x: -1.74, y: 0, yaw: 0, pitch: -0.45 };
   mode: Mode = "EXPLORING";
+  dynamic = false;
   aim = initialAim(0);
   reference: Reference = { x: 0, y: 0, yaw: 0, height: 0.13 };
   settings = { ...defaults };
@@ -237,8 +239,12 @@ export class Player {
         this.message = "Acércate y mira hacia la blanca";
         return;
       }
-      if (!this.saved || !reachable(this.body, b.p, this.aim.azimuthRad))
-        this.aim = initialAim(this.body.yaw);
+      if (
+        this.dynamic !== (this.aim.contactModel === "dynamic") ||
+        !this.saved ||
+        !reachable(this.body, b.p, this.aim.azimuthRad)
+      )
+        this.aim = initialAim(this.body.yaw, this.dynamic);
       this.mode = "AIMING";
       this.lateral = 0;
       this.lift = 0;
@@ -258,7 +264,7 @@ export class Player {
       this.aim.elevationRad = clamp(
         this.aim.elevationRad - (step * Math.PI) / 360,
         0,
-        maxElevation,
+        this.dynamic ? steepLimit : maxElevation,
       );
     this.message = "";
   }
@@ -401,7 +407,7 @@ export class Player {
           behind * Math.tan(this.aim.elevationRad) +
           this.lift +
           this.height,
-        0.105 + behind * Math.tan(this.aim.elevationRad),
+        Math.min(0.92, 0.105 + behind * Math.tan(this.aim.elevationRad)),
         0.92,
       );
       pitch = Math.atan2(b.p[2] - z, behind);

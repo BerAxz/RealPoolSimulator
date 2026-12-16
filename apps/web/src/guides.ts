@@ -27,8 +27,16 @@ export function guides(draw: (paths: Path[]) => void) {
   return {
     clear: () => change(""),
     dispose: () => worker.terminate(),
-    update(now: number, level: Guide, balls: Ball[], cmd: Strike | undefined) {
-      change(cmd && level !== "OFF" ? JSON.stringify([cmd, level]) : "");
+    update(
+      now: number,
+      level: Guide,
+      balls: Ball[],
+      cmd: Strike | undefined,
+      dynamic = false,
+    ) {
+      change(
+        cmd && level !== "OFF" ? JSON.stringify([cmd, level, dynamic]) : "",
+      );
       if (!key || !cmd || pending || sent === revision || now - last < 60)
         return;
       pending = true;
@@ -38,7 +46,7 @@ export function guides(draw: (paths: Path[]) => void) {
         revision,
         level,
         cmd,
-        state: new PhysicsWorld(balls).snapshot(),
+        state: new PhysicsWorld(balls, { dynamic: Number(dynamic) }).snapshot(),
       } satisfies Query);
     },
   };

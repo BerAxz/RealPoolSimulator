@@ -2,7 +2,7 @@ import { checksum } from "@rps/protocol";
 import { randomBytes, randomInt } from "node:crypto";
 import { Worker } from "node:worker_threads";
 import type { WebSocket } from "ws";
-import { PhysicsWorld, type Event } from "@rps/physics";
+import { inactive, PhysicsWorld, type Event } from "@rps/physics";
 import {
   adjudicate,
   choose,
@@ -45,6 +45,7 @@ export class Room {
   readonly members: Guest[] = [];
   private ready = new Set<Guest>();
   private settings: Settings = {
+    experimental: false,
     aimGuide: "OFF",
     breaker: 1,
     manualAxisExtensionEnabled: false,
@@ -173,7 +174,9 @@ export class Room {
   private rack(match: Match) {
     this.matchId = token(16);
     const seed = this.seed();
-    this.snapshot = new PhysicsWorld(layout(seed)).snapshot();
+    this.snapshot = new PhysicsWorld(layout(seed), {
+      dynamic: Number(this.settings.experimental),
+    }).snapshot();
     this.journal.push({
       seed,
       matchId: this.matchId,
@@ -251,11 +254,15 @@ export class Room {
         else this.match = next;
       } else if (a.type === "ball.spot") {
         check(!this.placed && headOptions(m, balls).includes(a.id));
-        this.snapshot = new PhysicsWorld(spot(balls, a.id)).snapshot();
+        this.snapshot = new PhysicsWorld(
+          spot(balls, a.id),
+          this.snapshot.profile,
+        ).snapshot();
       } else if (a.type === "ball.place") {
         check(m.hand && !this.placed);
         this.snapshot = new PhysicsWorld(
           place(balls, 0, a.x, a.y, m.hand),
+          this.snapshot.profile,
         ).snapshot();
         this.placed = true;
       } else {
@@ -281,7 +288,7 @@ export class Room {
         reachable({ ...a.body, yaw }, white.p, yaw) &&
         clearStroke(white.p, a.cmd, before),
     );
-    const world = new PhysicsWorld(before);
+    const world = new PhysicsWorld(before, this.snapshot.profile);
     world.applyCueStrike(a.cmd);
     const initial = world.snapshot();
     const worker = new Worker(new URL("./shot.js", import.meta.url), {
@@ -319,9 +326,12 @@ export class Room {
         this.match = adjudicate(m, before, events, a.call);
         if (
           m.phase === "break" &&
-          snapshot.balls.some((b) => b.id === 8 && b.state === "POCKETED")
+          snapshot.balls.some((b) => b.id === 8 && inactive(b))
         )
-          this.snapshot = new PhysicsWorld(spot(snapshot.balls, 8)).snapshot();
+          this.snapshot = new PhysicsWorld(
+            spot(snapshot.balls, 8),
+            snapshot.profile,
+          ).snapshot();
         this.journal.push(this.match);
         this.turnId++;
         this.placed = false;

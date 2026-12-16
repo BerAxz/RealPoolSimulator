@@ -1,0 +1,20 @@
+{
+  "profile": {
+    "dynamic": 1
+  },
+  "balls": [
+    {
+      "id": 0,
+      "x": -0.4,
+      "y": 0
+    }
+  ],
+  "strike": {
+    "contactModel": "dynamic",
+    "azimuthRad": 0,
+    "elevationRad": 0.16,
+    "cueSpeedMps": 1.8,
+    "tipOffsetXMeter": 0.011,
+    "tipOffsetZMeter": -0.005
+  }
+}

@@ -128,6 +128,26 @@ export function selectShot(
   if (stop()) return result;
   let best: Option | undefined;
   const queue = candidates(match, state.balls, level);
+  if (state.profile.dynamic) {
+    // Prefer a low, legal shaft for the break and sample steeper escapes.
+    for (const option of queue) {
+      const low = { ...option.cmd, elevationRad: 0.09 };
+      if (pose(option.balls, low)) option.cmd = low;
+    }
+    if (level === "hard" && match.phase === "play") {
+      const steep = queue
+        .slice(0, 3)
+        .map((o) => ({
+          ...o,
+          cmd: {
+            ...o.cmd,
+            contactModel: "dynamic" as const,
+            elevationRad: 0.55,
+          },
+        }));
+      queue.splice(9, 0, ...steep.filter((o) => pose(o.balls, o.cmd)));
+    }
+  }
   const regular = Math.min(queue.length, limit);
   queue.length = regular;
   for (let i = 0; i <= queue.length; i++) {
@@ -182,7 +202,9 @@ export function selectShot(
     if (!world.isAtRest() || events.length > 2048 || result.interrupted)
       continue;
     const next = adjudicate(match, balls, events, route.call);
-    const miss = events.some((e) => e.type === "pocket" && e.id === 0);
+    const miss = events.some(
+      (e) => e.type === "off" || (e.type === "pocket" && e.id === 0),
+    );
     if (
       next.hand ||
       miss ||

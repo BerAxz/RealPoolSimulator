@@ -39,6 +39,7 @@ export function network(
     joining = false,
     retries = 0;
   const guide = select("netGuide"),
+    physics = field("netPhysics"),
     axis = field("netAxis"),
     camera = field("netCamera"),
     breaker = select("netBreak");
@@ -76,10 +77,12 @@ export function network(
       : "Aceptar y estar listo";
     guide.value = s.settings.aimGuide;
     camera.checked = s.settings.overheadCameraEnabled;
+    physics.checked = s.settings.experimental;
     axis.checked = s.settings.manualAxisExtensionEnabled;
     breaker.selectedIndex = s.settings.breaker - 1;
     guide.disabled =
       camera.disabled =
+      physics.disabled =
       axis.disabled =
       breaker.disabled =
         !host || !!m;
@@ -227,6 +230,7 @@ export function network(
       });
   };
   guide.onchange =
+    physics.onchange =
     axis.onchange =
     camera.onchange =
     breaker.onchange =
@@ -234,6 +238,7 @@ export function network(
         send({
           type: "room.settings",
           settings: {
+            experimental: physics.checked,
             aimGuide: guide.value as State["settings"]["aimGuide"],
             manualAxisExtensionEnabled: axis.checked,
             overheadCameraEnabled: camera.checked,

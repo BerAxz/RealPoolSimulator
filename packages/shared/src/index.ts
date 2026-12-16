@@ -1,4 +1,5 @@
 import {
+  inactive,
   cueContact,
   halfLength,
   halfWidth,
@@ -72,7 +73,7 @@ export function clearStroke(white: Vec, aim: Aim, balls: readonly Ball[]) {
   );
   if (rail < span && z - Math.max(rail, 0) * w < 0.055 + 0.016) return false;
   for (const b of balls) {
-    if (!b.id || b.state === "POCKETED") continue;
+    if (!b.id || inactive(b)) continue;
     const dx = x - b.p[0],
       dy = y - b.p[1],
       dz = z - b.p[2];

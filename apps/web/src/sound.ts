@@ -28,7 +28,12 @@ export function sounds(volume: HTMLInputElement) {
       if (!context || !roll) return;
       const t = context.currentTime,
         level = volume.valueAsNumber / 100;
-      const speed = Math.max(0, ...frame.to.map((b) => norm(b.v)));
+      const speed = Math.max(
+        0,
+        ...frame.to.map((b) =>
+          b.state === "AIRBORNE" || b.state === "FALLING" ? 0 : norm(b.v),
+        ),
+      );
       roll.gain.setTargetAtTime(Math.min(0.06, speed * 0.012) * level, t, 0.04);
       for (const e of frame.events.slice(0, 10)) {
         const hz =
@@ -38,9 +43,15 @@ export function sounds(volume: HTMLInputElement) {
               ? 1570
               : e.type === "rail" || e.type === "jaw"
                 ? 205
-                : e.type === "pocket"
-                  ? 105
-                  : 0;
+                : e.type === "bed"
+                  ? 135
+                  : e.type === "off"
+                    ? 80
+                    : e.type === "lip" || e.type === "liner"
+                      ? 160
+                      : e.type === "pocket"
+                        ? 105
+                        : 0;
         if (!hz || !level) continue;
         const tone = context.createOscillator(),
           gain = context.createGain();
