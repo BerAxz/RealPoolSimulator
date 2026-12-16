@@ -186,6 +186,7 @@ test("T-11/12/15/19 dos invitados, rack legal, recuperación y revancha", async 
       JSON.stringify({
         protocolVersion: 1,
         roomId: window.room.roomId,
+        matchId: window.room.matchId,
         revision: window.room.revision,
         settingsRevision: window.room.settingsRevision,
         turnId: window.room.turnId,

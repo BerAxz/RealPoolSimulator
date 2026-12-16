@@ -1,4 +1,11 @@
-import { envelope, type State, type Action, type Update } from "@rps/protocol";
+import { version } from "@rps/physics";
+import {
+  checksum,
+  envelope,
+  type State,
+  type Action,
+  type Update,
+} from "@rps/protocol";
 import type { Frame } from "./playback.js";
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) =>
@@ -92,9 +99,24 @@ export function network(
         return;
       }
       const { snapshot } = data;
+      if (data.protocolVersion !== 1 || snapshot.version !== version) {
+        status.textContent = "Versión incompatible. Actualiza la página.";
+        ws.onclose = null;
+        ws.close();
+        stop();
+        return;
+      }
+      if (checksum(snapshot) !== data.checksum) {
+        if (state) send({ type: "match.resume" });
+        else ws.close();
+        return;
+      }
       if (data.type === "physics.snapshot") {
         if (
           !state?.moving ||
+          data.matchId !== state.matchId ||
+          data.turnId !== state.turnId ||
+          data.shotId !== state.shotId ||
           data.revision !== state.revision ||
           !frame ||
           snapshot.tick <= frame.tick

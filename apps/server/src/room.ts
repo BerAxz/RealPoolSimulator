@@ -1,3 +1,4 @@
+import { checksum } from "@rps/protocol";
 import { randomBytes, randomInt } from "node:crypto";
 import { Worker } from "node:worker_threads";
 import type { WebSocket } from "ws";
@@ -51,6 +52,7 @@ export class Room {
   };
   private settingsRevision = 1;
   private revision = 0;
+  private matchId: string | null = null;
   private turnId = 0;
   private match: Match | null = null;
   private placed = false;
@@ -92,6 +94,8 @@ export class Room {
           : null,
       seat: this.seat(p),
       roomId: this.id,
+      matchId: this.matchId,
+      checksum: checksum(this.snapshot),
       revision: this.revision,
       turnId: this.turnId,
       settingsRevision: this.settingsRevision,
@@ -167,10 +171,12 @@ export class Room {
     }
   }
   private rack(match: Match) {
+    this.matchId = token(16);
     const seed = this.seed();
     this.snapshot = new PhysicsWorld(layout(seed)).snapshot();
     this.journal.push({
       seed,
+      matchId: this.matchId,
       settings: this.settings,
       version: this.snapshot.version,
       profile: this.snapshot.profile,
@@ -191,7 +197,8 @@ export class Room {
       return;
     }
     check(
-      msg.revision === this.revision &&
+      msg.matchId === this.matchId &&
+        msg.revision === this.revision &&
         msg.turnId === this.turnId &&
         msg.settingsRevision === this.settingsRevision,
     );
@@ -222,6 +229,7 @@ export class Room {
       }
     } else if (m.winner) {
       check(a.type === "match.rematch");
+      this.matchId = null;
       this.match = null;
       this.ready.clear();
       this.settingsRevision++;
@@ -293,9 +301,15 @@ export class Room {
         );
         events.push(...batch);
         this.snapshot = snapshot;
+        const digest = checksum(snapshot);
         for (const p of this.members)
           p.send({
             type: "physics.snapshot",
+            protocolVersion: 1,
+            turnId: this.turnId,
+            shotId: a.shotId,
+            matchId: this.matchId,
+            checksum: digest,
             revision: this.revision,
             snapshot,
             events: batch,

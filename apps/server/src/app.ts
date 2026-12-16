@@ -180,11 +180,15 @@ export function createServer(
             ws.terminate();
             return;
           }
+          let parsed = false;
           try {
-            r.handle(p, packet.parse(JSON.parse(raw.toString())));
+            const msg = packet.parse(JSON.parse(raw.toString()));
+            parsed = true;
+            r.handle(p, msg);
           } catch {
             p.send({
               type: "error",
+              code: parsed ? "ACTION_REJECTED" : "INVALID_MESSAGE",
               message:
                 "Acción rechazada. Revisa turno, postura y configuración.",
             });

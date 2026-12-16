@@ -64,6 +64,10 @@ const action = z.discriminatedUnion("type", [
 export const packet = z.strictObject({
   protocolVersion: z.literal(1),
   roomId: z.string().regex(/^[0-9a-f]{32}$/),
+  matchId: z
+    .string()
+    .regex(/^[a-f0-9]{32}$/)
+    .nullable(),
   revision: index,
   settingsRevision: index,
   turnId: index,
@@ -79,6 +83,7 @@ export interface State extends Omit<Packet, "action"> {
   settings: Settings;
   match: Match | null;
   snapshot: Snapshot;
+  checksum: string;
   placed: boolean;
   shotId: string | null;
   call: Call;
@@ -87,23 +92,42 @@ export interface State extends Omit<Packet, "action"> {
 }
 export type Update =
   | State
-  | { type: "error"; message: string }
+  | {
+      type: "error";
+      code: "INVALID_MESSAGE" | "ACTION_REJECTED";
+      message: string;
+    }
   | {
       type: "physics.snapshot";
+      protocolVersion: 1;
+      matchId: string | null;
+      turnId: number;
+      shotId: string;
+      checksum: string;
       revision: number;
       snapshot: Snapshot;
       events: Event[];
     };
 export function envelope(
-  { roomId, revision, settingsRevision, turnId }: State,
+  { roomId, matchId, revision, settingsRevision, turnId }: State,
   action: Action,
 ): Packet {
   return {
     protocolVersion: 1,
     roomId,
+    matchId,
     revision,
     settingsRevision,
     turnId,
     action,
   };
+}
+
+// FNV-1a over the ordered ASCII wire snapshot. Integrity diagnostic only.
+export function checksum(snapshot: Snapshot) {
+  const data = JSON.stringify(snapshot);
+  let hash = 2166136261;
+  for (let i = 0; i < data.length; i++)
+    hash = Math.imul(hash ^ data.charCodeAt(i), 16777619);
+  return (hash >>> 0).toString(16).padStart(8, "0");
 }
