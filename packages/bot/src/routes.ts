@@ -204,7 +204,7 @@ export function command(r: Route, variant: number): Strike {
 
 // For snookers only. Rank reachable escapes by tracing the first few cushion
 // contacts on the inset rectangle. The real solver still has the final say.
-export function escapes(match: Match, all: Ball[]) {
+export function escapes(match: Match, all: Ball[], dynamic = false) {
   const balls = live(all),
     white = balls.find((b) => !b.id);
   if (!white) return [];
@@ -224,6 +224,13 @@ export function escapes(match: Match, all: Ball[]) {
     const cmd = command(route, 0);
     if (!pose(all, cmd)) {
       cmd.tipOffsetZMeter = 0.011;
+      if (dynamic && !pose(all, cmd)) {
+        cmd.contactModel = "dynamic";
+        for (const elevation of [0.32, 0.48, 0.68, 0.88, 1.08, 1.28]) {
+          cmd.elevationRad = elevation;
+          if (pose(all, cmd)) break;
+        }
+      }
       if (!pose(all, cmd)) continue;
     }
     let [x, y] = white.p,
@@ -255,9 +262,22 @@ export function escapes(match: Match, all: Ball[]) {
           if (!seen.has(key)) {
             seen.add(key);
             route.kind = n ? "kick" : "defense";
+            if (dynamic && id === 8) {
+              const eight = balls.find((b) => b.id === id);
+              const mouth =
+                eight &&
+                pockets.find((h) => dist(eight.p, h.center) < h.mouth / 2);
+              if (mouth) {
+                route.call = { ball: id, pocket: mouth.id };
+                route.kind = "pot";
+              }
+            }
             route.speed = 1.12 + 0.42 * n;
             route.quality = (1 + margin) / (1 + n);
-            cmd.cueSpeedMps = route.speed;
+            cmd.cueSpeedMps =
+              cmd.contactModel === "dynamic"
+                ? Math.min(4, route.speed / Math.cos(cmd.elevationRad ?? 0))
+                : route.speed;
             options.push({ route, cmd, balls: all });
           }
         }

@@ -158,7 +158,7 @@ export function selectShot(
     ) {
       const layout = queue[0]?.balls ?? layouts(match, state.balls)[0];
       if (layout) {
-        const rescue = escapes(match, layout);
+        const rescue = escapes(match, layout, !!state.profile.dynamic);
         // Compensate for the mirror estimate with alternate angles around
         // the rail normal. A retry uses different speed and spin samples.
         const offsets: Option[] = [];

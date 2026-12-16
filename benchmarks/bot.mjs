@@ -10,8 +10,12 @@ import {
   spot,
 } from "@rps/rules";
 import assert from "node:assert/strict";
+const dynamic = Number(process.argv.includes("--3d"));
 const level = process.argv[2] ?? "hard",
-  seed = Number(process.argv[3] ?? { easy: 42, medium: 30, hard: 6 }[level]);
+  seed = Number(
+    process.argv.slice(3).find((s) => s !== "--3d") ??
+      { easy: 42, medium: 30, hard: 6 }[level],
+  );
 let match = start(),
   balls = layout(seed);
 const times = [];
@@ -22,7 +26,7 @@ for (let i = 0; i < 100 && !match.winner; i++) {
   if (match.phase === "choice") {
     match = choose(match, match.choices.includes("head") ? "head" : "accept");
   }
-  const state = new PhysicsWorld(balls).snapshot();
+  const state = new PhysicsWorld(balls, { dynamic }).snapshot();
   const before = JSON.stringify(state);
   const t = performance.now();
   const { plan, tested } = selectShot({
@@ -49,7 +53,7 @@ for (let i = 0; i < 100 && !match.winner; i++) {
   assert.equal(!!placement, !!match.hand);
   if (placement) balls = place(balls, 0, ...placement, match.hand);
   assert.ok(validCall(match, balls, call) && pose(balls, cmd));
-  const w = new PhysicsWorld(balls);
+  const w = new PhysicsWorld(balls, { dynamic });
   w.applyCueStrike(cmd);
   while (!w.isAtRest() && w.tick < 480 * 60) w.step(64);
   assert.ok(w.isAtRest());
@@ -59,7 +63,7 @@ for (let i = 0; i < 100 && !match.winner; i++) {
   balls = w.snapshot().balls;
   if (
     match.phase === "break" &&
-    events.some((e) => e.type === "pocket" && e.id === 8)
+    events.some((e) => (e.type === "pocket" || e.type === "off") && e.id === 8)
   )
     balls = spot(balls, 8);
   console.log(
