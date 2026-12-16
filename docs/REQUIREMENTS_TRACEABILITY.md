@@ -213,3 +213,13 @@ El selector dispara pruebas predefinidas. No sustituye el gesto físico de la fu
 | BOT-05, RNF-11/14 | Presupuestos nulo y unitario, interrupción, terminación y respuesta tardía verificadas en bot.test.ts. Tiempos Node medidos por nivel | p95 del turno completo, memoria y equipos de referencia |
 | BOT-06, VIS-08 | Contacto y consumo único en bot.test.ts, un comando oficial desde bot.spec.ts en Chromium | Evaluación humana de la postura y manos detalladas |
 | GUI-01/03/08, ALI-06 | T-19 parcial en bot.spec.ts con EXTENDED fijo y sin guía durante el saque del rival | Consenso de sala y rival remoto |
+
+## Entrega 06 · fila 5 del SRS
+
+| Requisitos | Implementación | Evidencia y alcance |
+|---|---|---|
+| MOD-04/05, NET-01, RNF-05/06 | apps/server/src/app.ts y apps/web/src/network.ts | T-11 por enlace, T-15 por código, aforo, cookie y origen en tests/integration/online.test.ts |
+| NET-02/03, RF-17/20, FIS-13, REG-03/05 | packages/protocol, Room.handle, shot.ts, shared, physics y rules | T-11/15 con comando duplicado, tiro ilegal, falta, colocación y resultado |
+| NET-04/05/06, VIS-08 | Hilo físico, snapshots, checksum, interpolación, ping y reanudación | tests/e2e/online.spec.ts y tools/netem.sh para T-11/12. tools/tls-smoke.sh prueba redes distintas en el mismo host |
+| NET-07, GUI-01–03, ALI-06, CAM-04 | room.settings, room.ready, game.ts y política del jugador | T-19 con tres guías, permisos, bloqueo, revisión y revancha. La evaluación humana continúa abierta |
+| NET-08, RNF-08/10 | Cuotas y benchmarks/online.mjs | T-15 y parte servidor de T-17. Capacidad externa y observabilidad de producción pendientes |

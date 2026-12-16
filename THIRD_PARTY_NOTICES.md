@@ -29,3 +29,9 @@ Sin paquetes externos nuevos. Las señales son generadas por el programa mediant
 ## Entrega 05
 
 La IA, las configuraciones de prueba, el maniquí y su articulación son propios. La escena reutiliza Three.js. Sin modelos de IA, servicios, bibliotecas ni recursos externos adicionales.
+
+## Entrega 06
+
+- @fastify/websocket 11.3.8 y ws 8.23.3 transitivo, MIT. Integración comprobada con Fastify 5 y Node 22. @types/ws 8.18.2, MIT, solo desarrollo.
+- Zod 4.6.7, MIT. Esquemas estrictos de entrada en protocol.
+- Imágenes oficiales Node 22.22.2 bookworm-slim y Caddy 2 Alpine fijadas por digest en Dockerfile. Conservar los avisos de las imágenes y sus componentes si se redistribuyen. No se incorporan nuevos assets.

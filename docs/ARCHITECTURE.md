@@ -1,17 +1,17 @@
 # Arquitectura modular
 
-Vite compila el laboratorio Three.js y el worker de simulación. Fastify expone salud. physics expone un módulo ESM puro. Web consume physics, rules, prediction, bot y shared. Protocol permanece reservado. La tabla incluye dependencias futuras.
+Vite compila el laboratorio Three.js y el worker de simulación. Fastify gestiona salud, sesiones, API y WebSocket. physics expone un módulo ESM puro. Web consume physics, rules, prediction, bot y shared. Protocol aporta los esquemas Zod y tipos de red. La tabla incluye dependencias futuras.
 
 | Módulo | Consume | Responsabilidad |
 |---|---|---|
 | shared | physics | Geometría de alcance, colocación del cuerpo y barrido del taco |
 | physics | Ninguno actualmente | Estado, integración, contactos, snapshots y eventos |
 | rules | physics | Adjudicación pura con eventos de dominio |
-| protocol | shared | Esquemas de transporte, versión y validación |
+| protocol | tipos de physics y rules, Zod | Esquemas de transporte, versión y validación |
 | bot | physics, rules, shared | Evaluar copias con semilla y plazo inyectado |
 | prediction | physics | Previsión aislada por revisión y presupuesto |
 | web | Los anteriores | Adaptadores de entrada, interfaz, workers, escena, audio y cliente WS |
-| server | protocol, physics, rules, shared y bot si procede | Autorización por asiento, sala y simulación oficial |
+| server | protocol, physics, rules, shared | Autorización por asiento, sala y simulación oficial |
 
 Al enlazar módulos declarar dependencias de workspace y referencias TS explícitas. Las bibliotecas compilan con ES2023 sin tipos ambientales de navegador o Node. Mantener clocks y aleatoriedad externos al motor. Compartir eventos de dominio sin importar sockets, DOM ni Three.js desde física, reglas o IA.
 
@@ -24,7 +24,7 @@ Al enlazar módulos declarar dependencias de workspace y referencias TS explíci
 
 ## Operación futura
 
-Un proceso lógico de autoridad con salas aisladas en memoria. En etapa 5 evaluar contenedor y proxy TLS del mismo origen para estáticos, HTTP y WSS. Antes de escalar medir diez salas activas. Reiniciar el nodo puede perder partidas. Redis, persistencia y migración de sesiones requieren otra decisión.
+Un proceso lógico de autoridad con salas aisladas en memoria. Docker y Caddy sirven estáticos, HTTP y WSS bajo el mismo origen. El benchmark de diez salas se limita al servidor. Reiniciar el nodo puede perder partidas. Redis, persistencia y migración de sesiones requieren otra decisión.
 
 Ver [ADR de stack](adr/0001-stack.md), [motor](adr/0002-motor.md), [red](NETWORK_PROTOCOL.md), [asistencia](AIM_ASSISTANCE.md) y [presupuestos](PERFORMANCE_BUDGET.md).
 
@@ -58,7 +58,7 @@ apps/web/src/player/input.ts convierte eventos y preferencias en acciones de con
 
 ## Entrega 04 · juego local
 
-[ADR 0005](adr/0005-local-gameplay.md) fija el ciclo de tiro. El estado de la partida se compone de la fase deportiva de Match, el tiro activo y la colocación pendiente. El menú configura el rack. start y layout establecen saque y formación. La confirmación de mano habilita el tiro sin borrar la restricción de cabecera del turno. begin congela el canto y la disposición. finish solo recibe reposo, adjudica y abre opciones, turno o fin. El menú de pausa y la cámara son estados de interacción separados. Los comandos de red y la suspensión remota siguen pendientes.
+[ADR 0005](adr/0005-local-gameplay.md) fija el ciclo de tiro. El estado de la partida se compone de la fase deportiva de Match, el tiro activo y la colocación pendiente. El menú configura el rack. start y layout establecen saque y formación. La confirmación de mano habilita el tiro sin borrar la restricción de cabecera del turno. begin congela el canto y la disposición. finish solo recibe reposo, adjudica y abre opciones, turno o fin. El menú de pausa y la cámara son estados de interacción separados. En salas privadas, Room suspende la aceptación de comandos entre tiros durante la ausencia de un miembro.
 
 Los datos opcionales x, y, otherX, otherY en los eventos son centros físicos en metros. withinTick mide segundos desde el inicio del tick del solver. Se conserva la dinámica de rps-physics-1. El audio usa osciladores locales para impactos, caídas y rodadura según el último frame activo. El worker de guías no se conecta a sonido, reglas ni simulación activa. Los escenarios guardados en cada uno de los tres espacios de localStorage se validan al recuperar. Se almacenan id, X, Y y orientación de las bolas presentes, sin datos de usuario ni trazas del ratón.
 

@@ -16,10 +16,20 @@ En Linux compatible sin bibliotecas del navegador usar `npx playwright install -
 
 ## Ejecución
 
-- `npm run dev` sirve la web en la dirección que imprime Vite, normalmente http://localhost:5173.
+- `npm run dev` sirve la web en la dirección que imprime Vite, normalmente http://127.0.0.1:5173.
 - `npm run dev:server` compila y arranca el servicio. En otra terminal probar `curl http://127.0.0.1:3000/health/live`. HOST y PORT se pueden configurar en un archivo local .env según .env.example.
 - `npm run build` genera apps/web/dist y salidas ESM en dist por workspace de Node. Tras compilar, `node apps/server/dist/index.js` inicia el servidor.
 - `npm run check` encadena lint, format:check, typecheck, test, build y test:e2e. Para corregir estilo usar `npm run format`. Playwright sirve el último build, volver a compilar tras cambios.
+
+## Jugar con un amigo
+
+En un servidor ya publicado basta el navegador de escritorio con WebGL 2, teclado y ratón. Para probar en el mismo equipo ejecuta `npm run dev:server` y `npm run dev` en terminales distintas y abre http://127.0.0.1:5173 en dos perfiles de navegador. El enlace local solo funciona en el propio equipo. Para Internet consulta el [despliegue HTTPS/WSS](docs/DEPLOYMENT.md).
+
+1. Abre **Menú → Sala privada · En línea**, escribe tu nombre y pulsa **Crear sala**. Comparte el enlace o el código antes de 15 minutos.
+2. Tu rival abre el enlace, elige nombre y pulsa **Entrar con invitación**. También puede pegar el código en el menú.
+3. El anfitrión elige guía, prolongación, cenital y sacador. Los dos pulsan **Aceptar y estar listo**. Cada cambio requiere renovar las confirmaciones.
+4. Confirma la blanca y entra en primera persona. Usa los controles habituales y canta desde el menú. El rival puede observar. Esc libera el ratón y la partida sigue.
+5. Si pierdes conexión, conserva el perfil de navegador. El asiento se recupera automáticamente. Por defecto hay 90 segundos desde que el servidor detecta la ausencia. Puedes rendirte en la sala o proponer revancha tras el resultado.
 
 ## Jugar en local
 
@@ -73,7 +83,7 @@ Para observar una caída elegir Tronera lateral, vista Tronera y reproducción a
 | Ruta | Contenido |
 |---|---|
 | apps/web, apps/server | Cliente Vite y proceso Fastify |
-| packages/physics, rules, protocol, bot, prediction, shared | Física, reglas, bot, predicción y geometría compartida. Protocol reservado |
+| packages/physics, rules, protocol, bot, prediction, shared | Física, reglas, bot, predicción y geometría compartida. Contratos de red en protocol |
 | assets, fixtures, benchmarks | Reservas de recursos, escenarios reproducibles y mediciones |
 | tests | Unitarias, integración HTTP y E2E |
 | docs, .github/workflows | Especificación, decisiones, evidencias y CI |

@@ -1,0 +1,39 @@
+# Despliegue de un nodo
+
+## Desarrollo local
+
+Usar Node 22.22.2. Ejecutar npm ci --engine-strict y después npm run dev:server y npm run dev en dos terminales. Abrir http://127.0.0.1:5173 en dos perfiles distintos. El proxy de Vite reenvía /api y /ws/v1 al puerto 3000. Mantener ambos puertos libres y respetar el origen exacto, incluida la IP. Para pruebas automatizadas liberar 3000 y 4173.
+
+## VPS con dominio propio
+
+1. Preparar Linux con Docker Engine y Compose v2 reciente, reloj sincronizado, registros DNS A y, solo si funciona IPv6, AAAA hacia el VPS. Permitir entrada TCP 80 y 443. Restringir la administración por separado. El servicio Node queda en la red de Compose sin puertos publicados.
+2. Copiar el proyecto y crear .env desde .env.example. Definir DOMAIN con el nombre DNS sin esquema, puerto ni barra final. El compose deriva ORIGIN=https://DOMINIO y fuerza PROXY=1 para un solo salto de confianza detrás de Caddy. Mantener PROXY=0 al ejecutar Fastify directamente. Ajustar GRACE_SECONDS de 1 a 600, predeterminado 90.
+3. Ejecutar en el VPS autorizado los comandos siguientes.
+
+```sh
+docker compose config -q
+docker compose build
+docker compose up -d --wait
+docker compose ps
+curl -fsS "https://$DOMAIN/health/ready"
+```
+
+Exportar DOMAIN en la terminal para curl o sustituirlo por el dominio. Caddy sirve los estáticos, termina TLS y reenvía la API y el upgrade de WebSocket. Conservar los volúmenes de certificados y configuración. Evitar registrar cabeceras, cookies o cuerpos en el proxy. Al usar otro balanceador revisar la confianza en IP y la política de origen.
+
+4. Desde dos conexiones externas abrir el dominio con certificado válido. Crear sala, abrir la invitación en otro navegador, confirmar permisos y verificar WSS en /ws/v1. Probar saque, desconexión, reanudación, resultado y revancha. Revisar redirección HTTP, renovación, CPU, memoria y límites con carga real.
+5. Anunciar mantenimiento entre partidas. Conservar imágenes anteriores por digest y el fichero Compose correspondiente. Para volver atrás relanzar ambos servicios con las versiones anteriores y comprobar salud. No hay persistencia de partidas. Reiniciar Node invalida las salas y sesiones.
+
+## Comprobaciones sin publicar
+
+```sh
+npm run build
+npm run test:e2e
+node benchmarks/online.mjs
+sh tools/netem.sh
+BLOCK_TCP=1 sh tools/netem.sh
+docker compose -p realpoolsimulator --env-file .env.example config -q
+docker compose -p realpoolsimulator --env-file .env.example build
+sh tools/tls-smoke.sh
+```
+
+Las pruebas de red requieren Linux, iproute2, netem, namespaces de usuario sin privilegios y Chromium instalado como en README. La segunda añade pérdida total durante dos segundos en la red aislada. Ejecutar secuencialmente para evitar el bloqueo de Vite. El ensayo TLS usa un Docker local con acceso a las IP de puentes desde el host. Crea tres redes internas temporales y dos contenedores sin publicar puertos. Dos procesos de Chromium resuelven localhost a IP distintas del proxy. Se omite la validación de confianza exclusivamente en el ensayo con la CA local. Quedan por verificar DNS, certificados públicos y dos proveedores de acceso reales.

@@ -53,3 +53,9 @@ La previsión se oculta mientras cambia la pose si el worker no alcanza a respon
 - La geometría de bola fantasma y el espejo de banda aproximan ángulos. El solver puede rechazar la hipótesis. No hay estrategia de combinaciones exhaustivas ni evaluación de varias respuestas consecutivas. El indicador de oportunidad usa la disposición nominal. En el tiro real se permiten fallos tras perturbar la ejecución.
 - El plazo de navegador puede interrumpir una búsqueda antes de agotar sus intentos. La evaluación determinista en Node usa presupuesto de trabajo. No se garantiza la misma decisión bajo cargas distintas cuando vence el plazo. El conteo de candidatos y eventos limita trabajo y datos retenidos. Falta medir el máximo real de memoria.
 - El maniquí es procedural y visual. El alcance de pies y taco está comprobado, pero no se simulan anatomía, puentes con dedos, colisión de extremidades ni desplazamiento entre posturas. La cámara puede ocultar parte del cuerpo. Pendiente evaluación en GPU física y con personas.
+
+## Entrega 06 · red
+
+- Se resolvieron en el [contrato](NETWORK_PROTOCOL.md) los plazos de sesión, deduplicación, cuotas y reinicio de nodo. El despliegue es de un proceso con estado volátil. Las salas y las invitaciones se pierden al reiniciarlo. La sesión del navegador se comparte entre pestañas del mismo perfil.
+- El cliente no extrapola por encima del último tick recibido. Un corte puede congelar temporalmente la vista y la reanudación puede verse como un salto. No se transmite el avatar ni la preparación continua del rival. El menú de sala ofrece rendición y revancha. Falta negociación de estancamiento en red.
+- Un cliente modificado puede sintetizar entradas o calcular guías. Las cuotas no garantizan disponibilidad ante saturación distribuida. Faltan telemetría operativa completa, validación pública de TLS, dos proveedores de Internet, medición sostenida y prueba humana.

@@ -1,40 +1,66 @@
-# Protocolo v1 · borrador de etapa 0
+# Salas privadas · contrato v1
 
-Solo GET /health/live está operativo. SRS §6.2 contiene el catálogo de mensajes y el ejemplo de shot.commit. Propuesta de mismo origen HTTPS y WSS /ws/v1. POST /api/v1/sessions crea sesión efímera. POST /api/v1/rooms crea asiento e invitación. POST /api/v1/rooms/join consume invitación atómicamente hasta dos asientos. GET /api/v1/rooms/:id exige membresía. Separar disponibilidad en /health/ready.
+El [esquema ejecutable](../packages/protocol/src/index.ts) define Packet, Action, State y Update. Un origen sirve HTTPS y WSS. HTTP y WS se admiten en desarrollo sobre loopback. El servidor compara Origin completo en POST y upgrade y autentica por cookie antes de aceptar el socket. Una sesión tiene un asiento y un socket simultáneo. Una sala admite dos sesiones. Se descartan datos de clientes sobre resultados, ayudas de un tiro, reloj y estado físico mediante esquemas estrictos.
 
-## Esquema propuesto de shot.commit
+## HTTP
 
-JSON Schema 2020-12 documental. Validación de estructura previa a las comprobaciones de dominio. Límites provisionales sujetos a calibración.
+| Método y ruta | Entrada JSON y autorización | Respuesta |
+|---|---|---|
+| POST /api/v1/sessions | name de 1 a 24 caracteres tras recortar, letras, números, espacios, punto, guion y guion bajo | Cookie opaca de 256 bits HttpOnly SameSite Strict, Secure y prefijo __Host- en HTTPS. roomId si ya está sentado, null en alta |
+| POST /api/v1/rooms | Sesión libre, enviar {} | roomId aleatorio de 128 bits, invite de 192 bits y code hexadecimal de diez caracteres |
+| POST /api/v1/rooms/join | Sesión libre e invite con token o código en mayúsculas | roomId. La comprobación y ocupación del segundo asiento son sincrónicas |
+| GET /api/v1/rooms/:id | Miembro | State individualizado, sin credenciales de sesión |
+| GET /health/live y /health/ready | Público | status ok cuando atiende Fastify |
+
+Códigos HTTP 400 por datos inválidos, 403 por origen o acceso, 404 por invitación no disponible, 413 por tamaño, 415 por tipo, 429 por cuota y 503 por capacidad. Invitación válida 15 minutos o hasta ocupar ambos asientos. El enlace usa el fragmento #join=, que el cliente retira al leer. Solo el anfitrión puede recuperar la invitación mientras está solo. Compartirla por un canal privado.
+
+## WebSocket /ws/v1
+
+Mensajes de texto JSON. Ejemplo de comando de saque con datos ilustrativos.
 
 ```json
 {
-  "type": "object", "additionalProperties": false,
-  "required": ["type","protocolVersion","matchId","turnId","shotId","seq","payload"],
-  "properties": {
-    "type":{"const":"shot.commit"}, "protocolVersion":{"const":1},
-    "matchId":{"$ref":"#/$defs/id"}, "shotId":{"$ref":"#/$defs/id"},
-    "turnId":{"$ref":"#/$defs/counter"}, "seq":{"$ref":"#/$defs/counter"},
-    "payload":{
-      "type":"object", "additionalProperties":false,
-      "required":["azimuthRad","elevationRad","tipOffsetXMeter","tipOffsetZMeter","cueSpeedMps","safety"],
-      "properties":{
-        "azimuthRad":{"type":"number"}, "elevationRad":{"type":"number"},
-        "tipOffsetXMeter":{"type":"number"}, "tipOffsetZMeter":{"type":"number"},
-        "cueSpeedMps":{"type":"number","minimum":0.05,"maximum":8},
-        "calledBallId":{"type":"integer","minimum":1,"maximum":15},
-        "calledPocketId":{"$ref":"#/$defs/id"}, "safety":{"type":"boolean"}
-      }
-    }
-  },
-  "$defs":{
-    "id":{"type":"string","minLength":1,"maxLength":64},
-    "counter":{"type":"integer","minimum":0,"maximum":9007199254740991}
+  "protocolVersion": 1,
+  "roomId": "00000000000000000000000000000001",
+  "matchId": "00000000000000000000000000000002",
+  "turnId": 1, "revision": 7, "settingsRevision": 1,
+  "action": {
+    "type": "shot.commit",
+    "shotId": "d228d77f-174b-46f1-847b-d63ae3c74dc3",
+    "body": {"x": -1.74, "y": 0},
+    "call": null,
+    "cmd": {"azimuthRad": 0, "cueSpeedMps": 4, "elevationRad": 0.12, "contactModel": "supported"}
   }
 }
 ```
 
-- Propuesta de azimut desde +X hacia +Y en [0,2π), elevación positiva al levantar culata. Offset local de punta horizontal hacia derecha del tirador y vertical hacia arriba en metros. Resolver base del taco elevado antes de congelar versión. Verificar finitud, límites geométricos, radio seguro, obstáculos, región legal, canto y una de seis troneras. No aceptar estado final o ayudas en el comando.
-- Validar origen, sesión segura ligada al asiento, versión, turno y reposo. Serializar aceptación por partida. Tras autenticar, devolver resultado guardado para reintento idéntico por partida, turno y shotId aunque haya avanzado el turno. Rechazar conflicto de contenido, secuencia antigua o salto inválido sin mutar. Códigos propuestos VERSION, UNAUTHORIZED, STALE, CONFLICT, INVALID y BUSY.
-- Solo anfitrión edita room.settings en lobby. Dos room.ready de la misma settingsRevision habilitan inicio. Congelar guía, permisos, seed, perfil y reglas. Nuevo acuerdo en revancha.
-- Snapshots a 20–30 Hz con campos de §6.2 y hasta 16 IDs únicos (blanca 0), vectores XYZ en SI y quaternion xyzw. Enviar estado completo al reposo y al recuperar sesión. Definir serialización canónica y checksum antes de T-11. Mantener tiro aceptado, suspender entre tiros y aplicar abandono tras ventana inicial de 90 s. Probar pérdida, bloqueo TCP y reanudación en T-12.
-- Propuesta inicial de 8 KiB por comando, colas acotadas y cuotas por sesión e IP a medir. Expirar invitación criptográfica y limitar intentos del código. Nunca usar invitación como credencial de sesión. Sin secretos en logs o enlaces de sesión. Documentar retención antes de telemetría. Un cliente alterado puede fabricar gestos o ayudas.
+Cada acción cita el último estado. revision es la secuencia global de mutaciones y presencia. turnId avanza al armar y al resolver cada tiro, incluso si repite jugador. matchId es null en espera y cambia en cada armado. Los contadores son enteros seguros no negativos. El servidor serializa la aceptación antes de despachar al hilo físico. Un UUID ya aceptado o una revisión obsoleta provocan rechazo y reenvío del estado vigente, sin nuevo impulso.
+
+| Acción | Condición y efecto |
+|---|---|
+| room.settings | J1 en espera envía settings con aimGuide OFF, BASIC o EXTENDED, manualAxisExtensionEnabled y overheadCameraEnabled booleanos y breaker 1 o 2. Incrementa settingsRevision y borra confirmaciones |
+| room.ready | Cada miembro envía ready booleano. Dos confirmaciones vigentes y conectadas inician el rack con [reglas fijas](WPA_RULES_MATRIX.md) |
+| ball.place, ball.spot | Jugador activo coloca blanca una vez con x,y en la región adjudicada o solicita reposición previa de id habilitado |
+| match.choose | choice de las opciones adjudicadas accept, head, again o pass |
+| shot.commit | Solo en turno y reposo, con ambos conectados. call null en saque, safety o par ball 1–15 y pocket 0–5 en juego. El canto y la postura se validan atómicamente con el golpe |
+| match.resume | Cualquier miembro solicita estado completo aun con revisión antigua. La apertura del socket ya lo envía |
+| match.resign, room.leave | Rendición, diferida si hay tiro. En espera o al final room.leave cierra la sala |
+| match.rematch | Tras el resultado abre negociación de nuevo. Ambos deben confirmar para jugar |
+
+X longitudinal, Y transversal, Z arriba. Metros, segundos y radianes. Azimut desde +X hacia +Y entre −π y π. Velocidad 0,05–8 m/s. Elevación 0–π/15 con apoyo para ángulo positivo. Desplazamientos opcionales tipOffsetXMeter a la derecha y tipOffsetZMeter hacia arriba, norma máxima 0,45 radios. Se verifican ubicación caminable, alcance y barrido del taco.
+
+## Estado, orden y recuperación
+
+- room.state incluye asiento propio, jugadores en orden J1/J2, presencia, listos, configuración, revisión, grace en segundos, match, placed, moving, shotId, call y snapshot. Un estado en movimiento confirma aceptación. El primero en reposo tras el tiro contiene la adjudicación. También se publica ante desconexión.
+- physics.snapshot incluye protocolVersion, matchId, turnId, shotId, revision, snapshot, checksum y eventos del lote. snapshot.tick es el tick del servidor relativo al golpe y snapshot.version identifica física. El snapshot contiene perfil, quiet, hasta 16 bolas ordenadas por id (0 blanca), estado, pocket, p XYZ, v m/s, w rad/s, q xyzw y eventos pendientes. Los eventos del lote se consumen una vez. El estado inicial de impacto puede incluir el evento aún pendiente.
+- checksum se obtiene por FNV-1a de 32 bits en ocho dígitos hexadecimales sobre JSON.stringify(snapshot) sin espacios, caracteres ASCII y orden de campos emitido por PhysicsWorld.snapshot. El receptor conserva el orden de claves. Diagnostica diferencias de estado. La autenticidad del transporte depende de TLS.
+- Cada 20 ticks a 480 Hz se publica un lote, con último lote parcial al parar. El cliente interpola posiciones y orientaciones durante el intervalo entre ticks recibidos. Ignora revisiones antiguas, tiros distintos y ticks repetidos. Una huella incorrecta solicita estado completo. Puede haber saltos con ráfagas TCP. No se extrapola el resultado.
+- error lleva code INVALID_MESSAGE por formato o ACTION_REJECTED por dominio, más message. Cierre 4000 por fin de sala, 4001 por asiento ocupado o inaccesible. Ping de transporte cada 10 s. Falta de pong al siguiente ciclo cierra la conexión. El cliente reintenta hasta 40 veces con espera creciente limitada a 2,5 s. La cookie recupera el asiento. La ausencia se mide desde el cierre detectado, barrido cada segundo. Después de 90 s por defecto se adjudica abandono, respetando el resultado de un tiro ganador en curso.
+
+## Límites y seguridad
+
+Cuerpos HTTP hasta 1024 bytes, entrada WS hasta 2048 bytes sin compresión. Se termina el socket con cola saliente superior a 512 KiB. Ventanas de un minuto con 180 solicitudes API por IP, 30 altas por IP, 12 intentos de entrada por IP y 6 por sesión, 180 mensajes por sesión y 720 por IP. Límites de 10 salas, 2048 sesiones y 10000 contadores. Tras 4096 entradas del diario se bloquean nuevas jugadas. Un fallo del hilo, más de 65536 eventos o más de 120 s simulados cierra la sala.
+
+Sesiones libres caducan en 15 minutos. Salas inactivas caducan en una hora o cinco minutos tras el resultado. El diario de semilla, perfil, configuración, comandos y decisiones vive en RAM hasta revancha o cierre. No se recoge movimiento crudo. Los límites son locales a la instancia y pueden afectar a redes NAT. Una persona con la invitación puede ocupar el asiento libre. Un cliente modificado puede fabricar un gesto plausible o calcular ayudas propias. La autoridad garantiza la validación del comando y la adjudicación oficial dentro del modelo implementado.
+
+Referencia de diseño para origen, sesión, cuotas y mensajes en la [guía WebSocket de OWASP](https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html).

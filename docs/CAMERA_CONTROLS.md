@@ -32,3 +32,5 @@ El cuerpo de radio 0,19 m se desplaza a 1,55 m/s con subpasos de hasta 2 cm y de
 - G cambia la guía en práctica en reposo. Q y la rueda cambian el contacto previsto y el real. El ratón mantiene el control del tiro. Durante la preparación se oculta la previsión.
 - Esc cancela la preparación y abre la pausa al liberar la captura. Continuar recupera el control. En juego local los ticks pendientes se reanudan sin saltos. Al finalizar un turno se libera el ratón para elegir canto, mano o decisión.
 - Para colocar, marca con un clic en el paño o escribe X e Y y confirma. En la vista general, cabecera corresponde a X negativo, pie a X positivo, norte a Y positivo y sur a Y negativo. El mapa de troneras usa esas referencias incluso si caminas al otro lado.
+
+En línea, la prolongación y la cámara cenital quedan sujetas al acuerdo de sala. La exploración es local durante el turno rival. Esc libera el ratón sin detener la física. Ante pérdida de conexión se libera el gesto y al volver se usa el último estado del servidor.

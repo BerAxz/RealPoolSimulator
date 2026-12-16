@@ -38,3 +38,9 @@
 - Geometría de postura compartida y worker cancelable de búsqueda con simulaciones aisladas.
 - Observación, preparación del taco y maniquí procedural. Integración con el flujo de turnos de la entrega 04.
 - T-13 en CI, benchmark de cortes y partidas con semillas documentadas.
+
+## Sin publicar · entrega 06 · 2026-12-16
+
+- Salas privadas de dos invitados, código o enlace, configuración compartida, reanudación, rendición y revancha.
+- Autoridad Fastify, protocolo WebSocket, física aislada a 480 Hz y presentación interpolada.
+- Docker, proxy Caddy, controles de acceso, pruebas con pérdida TCP y benchmark concurrente.
