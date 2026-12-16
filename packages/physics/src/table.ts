@@ -121,3 +121,9 @@ export function overWell(p: Vec) {
     );
   });
 }
+
+export const railTop = 0.055;
+export const frameMargin = 0.18;
+export const beyondFrame = ([x, y]: Vec) =>
+  Math.abs(x) >= halfLength + frameMargin - 1e-10 ||
+  Math.abs(y) >= halfWidth + frameMargin - 1e-10;

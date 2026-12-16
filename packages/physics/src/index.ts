@@ -15,7 +15,15 @@ import {
 } from "./model.js";
 import { bed, strike, type Strike } from "./impact.js";
 import { simulate, type Event } from "./solver.js";
-import { segments, pockets, gap, inside, overWell } from "./table.js";
+import {
+  segments,
+  pockets,
+  gap,
+  inside,
+  overWell,
+  beyondFrame,
+  railTop,
+} from "./table.js";
 export {
   ball,
   standard,
@@ -79,7 +87,12 @@ function validate(balls: Ball[], p: Profile) {
       continue;
     }
     if (p.dynamic && b.state === "AIRBORNE") {
-      if ((!inside(b.p) && !overWell(b.p)) || b.p[2] < radius)
+      if (
+        (!inside(b.p) &&
+          !overWell(b.p) &&
+          (beyondFrame(b.p) || b.p[2] < radius + railTop)) ||
+        b.p[2] < radius
+      )
         throw RangeError("flight");
     } else if (b.pocket === null) {
       if (
@@ -110,7 +123,7 @@ function validate(balls: Ball[], p: Profile) {
     if (
       segments.some(
         (s) =>
-          Math.hypot(norm(gap(s, b.p)), Math.max(0, b.p[2] - 0.055)) <
+          Math.hypot(norm(gap(s, b.p)), Math.max(0, b.p[2] - railTop)) <
           radius - 1e-8,
       )
     )

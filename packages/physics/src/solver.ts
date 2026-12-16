@@ -22,6 +22,11 @@ import {
   inside,
   overWell,
   type Segment,
+  railTop as top,
+  frameMargin,
+  halfLength,
+  halfWidth,
+  beyondFrame,
 } from "./table.js";
 import { plane, bed, pairFriction, rebound } from "./impact.js";
 
@@ -78,7 +83,7 @@ function root(
     disc = b * b - a * c;
   return disc > 0 ? c / (-b + Math.sqrt(disc)) : 1;
 }
-const top = 0.055;
+
 function wallTime(
   s: Segment,
   x: number,
@@ -136,6 +141,15 @@ function freeFlight(balls: Ball[], dt: number, p: Profile) {
       v = end.p[1] - y;
     const w = end.p[2] - b.p[2];
     if (nearEdge(x, y, Math.abs(u) + Math.abs(v))) {
+      if (p.dynamic && b.state === "AIRBORNE") {
+        for (const [pos, dr, limit] of [
+          [x, u, halfLength + frameMargin],
+          [y, v, halfWidth + frameMargin],
+        ] as const) {
+          if (Math.abs(pos + dr) > limit && Math.abs(pos) < limit)
+            fraction = Math.min(fraction, (Math.sign(dr) * limit - pos) / dr);
+        }
+      }
       const z = Math.max(0, b.p[2] - top);
       const dw = Math.max(0, end.p[2] - top) - z;
       if (p.dynamic && w && (b.p[2] - top) * (end.p[2] - top) < 0)
@@ -218,7 +232,16 @@ function freeFlight(balls: Ball[], dt: number, p: Profile) {
 function boundary(b: Ball, p: Profile, emit: Emit) {
   let changed = false;
   if (p.dynamic && b.pocket === null) {
-    if (!inside(b.p) && !overWell(b.p) && b.p[2] > R + eps) {
+    // A launch below spatial resolution has no resolvable flight interval.
+    if (b.p[2] <= R + 1e-13 && b.v[2] > 0 && b.v[2] < 1e-6) {
+      b.p[2] = R;
+      b.v[2] = 0;
+    }
+    if (
+      !inside(b.p) &&
+      !overWell(b.p) &&
+      (beyondFrame(b.p) || (b.p[2] <= top + R && b.v[2] <= 0))
+    ) {
       emit("off", b, null, 0);
       b.state = "OFF_TABLE";
       b.v = zero();

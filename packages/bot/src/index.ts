@@ -135,16 +135,14 @@ export function selectShot(
       if (pose(option.balls, low)) option.cmd = low;
     }
     if (level === "hard" && match.phase === "play") {
-      const steep = queue
-        .slice(0, 3)
-        .map((o) => ({
-          ...o,
-          cmd: {
-            ...o.cmd,
-            contactModel: "dynamic" as const,
-            elevationRad: 0.55,
-          },
-        }));
+      const steep = queue.slice(0, 3).map((o) => ({
+        ...o,
+        cmd: {
+          ...o.cmd,
+          contactModel: "dynamic" as const,
+          elevationRad: 0.55,
+        },
+      }));
       queue.splice(9, 0, ...steep.filter((o) => pose(o.balls, o.cmd)));
     }
   }

@@ -1,4 +1,11 @@
-import { PhysicsWorld, diameter, energy, gravity, radius } from "@rps/physics";
+import {
+  inactive,
+  PhysicsWorld,
+  diameter,
+  energy,
+  gravity,
+  radius,
+} from "@rps/physics";
 import {
   isMainThread,
   Worker,
@@ -6,16 +13,22 @@ import {
   workerData,
 } from "node:worker_threads";
 import { strict as assert } from "node:assert";
-function run(start, stride, count) {
+function run(start, stride, count, dynamic) {
   let maxOverlap = 0,
     ticks = 0,
     potted = 0,
     contacts = 0,
     maxGain = 0;
   for (let seed = start; seed < count; seed += stride) {
-    const world = PhysicsWorld.create({}, seed);
+    const world = PhysicsWorld.create({ dynamic }, seed);
     world.applyCueStrike({
       azimuthRad: 0.043 * ((2 * ((seed * 617) % 1000)) / 999 - 1),
+      ...(dynamic
+        ? {
+            contactModel: "dynamic",
+            elevationRad: 0.07 + (0.045 * (seed % 13)) / 12,
+          }
+        : {}),
       cueSpeedMps: seed % 5 === 0 ? 8 : 3 + (5 * ((seed * 179) % 1000)) / 999,
       tipOffsetXMeter: 0.006 * Math.sin(seed),
       tipOffsetZMeter: 0.006 * Math.cos(seed),
@@ -50,32 +63,37 @@ function run(start, stride, count) {
         let total = 0;
         for (let i = 0; i < balls.length; i++) {
           const a = balls[i];
-          if (a.state === "POCKETED") continue;
+          if (inactive(a)) continue;
           total +=
             energy(a, world.profile) +
             world.profile.mass * gravity * (a.p[2] + 0.09);
           const [x, y] = a.p;
           assert(
-            Math.abs(x) < 1.4 && Math.abs(y) < 0.78 && a.p[2] <= radius,
+            Math.abs(x) < 1.4 &&
+              Math.abs(y) < 0.78 &&
+              a.p[2] <= radius + (dynamic ? 1 : 0),
             "bounds",
           );
           assert(Math.abs(Math.hypot(...a.q) - 1) < 1e-8, "orientation");
           const old = previous[i].p;
           for (let j = 0; j < i; j++) {
             const b = balls[j];
-            if (b.state === "POCKETED" || Math.abs(a.p[2] - b.p[2]) >= diameter)
-              continue;
+            if (inactive(b) || Math.abs(a.p[2] - b.p[2]) >= diameter) continue;
             const dx = x - b.p[0],
-              dy = y - b.p[1];
+              dy = y - b.p[1],
+              dz = dynamic ? a.p[2] - b.p[2] : 0;
             if (Math.abs(dx) > 0.13 || Math.abs(dy) > 0.13) continue;
             const q = previous[j].p;
             assert(
-              dx * (old[0] - q[0]) + dy * (old[1] - q[1]) > 0,
+              dx * (old[0] - q[0]) +
+                dy * (old[1] - q[1]) +
+                dz * (old[2] - q[2]) >
+                0,
               "relative reversal",
             );
             maxOverlap = Math.max(
               maxOverlap,
-              diameter - Math.sqrt(dx * dx + dy * dy),
+              diameter - Math.sqrt(dx * dx + dy * dy + dz * dz),
             );
           }
         }
@@ -103,7 +121,12 @@ if (isMainThread) {
       (_, start) =>
         new Promise((resolve, reject) => {
           const worker = new Worker(new URL(import.meta.url), {
-            workerData: [start, stride, count],
+            workerData: [
+              start,
+              stride,
+              count,
+              Number(process.argv[3] === "3d"),
+            ],
           });
           worker.once("message", resolve);
           worker.once("error", reject);
