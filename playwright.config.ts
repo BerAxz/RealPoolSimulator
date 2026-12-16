@@ -4,9 +4,15 @@ export default defineConfig({
   testDir: "tests/e2e",
   workers: 2,
   use: { baseURL },
-  webServer: {
-    command:
-      "npm exec -- vite preview apps/web --host 127.0.0.1 --port 4173 --strictPort",
-    url: baseURL,
-  },
+  webServer: [
+    {
+      command: "node tests/online.mjs",
+      url: "http://127.0.0.1:3000/health/ready",
+    },
+    {
+      command:
+        "npm exec -- vite preview apps/web --host 127.0.0.1 --port 4173 --strictPort",
+      url: baseURL,
+    },
+  ],
 });
