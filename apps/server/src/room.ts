@@ -28,7 +28,7 @@ export class Guest {
   constructor(readonly name: string) {}
   send(data: Update) {
     const ws = this.socket;
-    if (!ws || ws.readyState !== 1) return;
+    if (ws?.readyState !== 1) return;
     if (ws.bufferedAmount > 512 * 1024) ws.terminate();
     else ws.send(JSON.stringify(data));
   }
@@ -86,6 +86,10 @@ export class Room {
     return {
       type: "room.state",
       protocolVersion: 1,
+      invitation:
+        this.members.length === 1 && p === this.members[0]
+          ? { token: this.invite, code: this.code }
+          : null,
       seat: this.seat(p),
       roomId: this.id,
       revision: this.revision,
@@ -129,10 +133,13 @@ export class Room {
     }
   }
   expire(now: number) {
-    if (this.worker) return;
     const gone = this.members.find(
       (p) => !p.socket && now - p.offline >= this.grace * 1000,
     );
+    if (this.worker) {
+      if (gone) this.leaving ??= this.seat(gone);
+      return;
+    }
     if (gone && this.match && !this.match.winner) this.resign(this.seat(gone));
     else if (
       (gone && !this.match) ||

@@ -73,6 +73,7 @@ export type Packet = z.infer<typeof packet>;
 export type Action = Packet["action"];
 export interface State extends Omit<Packet, "action"> {
   type: "room.state";
+  invitation: { token: string; code: string } | null;
   seat: Seat;
   players: { name: string; online: boolean; ready: boolean }[];
   settings: Settings;

@@ -1,3 +1,4 @@
+import { network } from "./network.js";
 import { opponent } from "./opponent.js";
 import { environment, angles, type Quality } from "./scene.js";
 import { hz, scenarios, type Frame, type Request } from "./playback.js";
@@ -61,6 +62,11 @@ function mount(context: WebGL2RenderingContext) {
     balls: () => frame?.to ?? [],
     fire(cmd) {
       if (lab || !frame || busy || running) return;
+      if (session.commit(cmd, player.current.body)) {
+        busy = true;
+        prediction.clear();
+        return;
+      }
       session.begin(cmd);
       // Present the exact crossing against the last resting snapshot.
       renderer.draw(frame, false, player.update(performance.now()));
@@ -105,6 +111,46 @@ function mount(context: WebGL2RenderingContext) {
     release: () => player.release(),
     clear: () => prediction.clear(),
   });
+  let online = false;
+  const connection = network(
+    (s, send, data) => {
+      if (!online) {
+        player.release();
+        player.reset();
+      }
+      online = true;
+      revision++;
+      busy = false;
+      running = false;
+      replay = undefined;
+      rival.cancel();
+      frame = data;
+      notice.hidden = true;
+      player.current.policy = {
+        manualAxisExtensionEnabled: s.settings.manualAxisExtensionEnabled,
+        overheadCameraEnabled: s.settings.overheadCameraEnabled,
+      };
+      session.online(s, send);
+      if (session.watching) player.current.observe();
+      else player.acknowledge(true);
+      dirty = true;
+      enter.disabled = session.blocked;
+      if (data.rest) audio.silent();
+    },
+    (data) => {
+      frame = data;
+      audio.play(data);
+      dirty = true;
+    },
+    () => {
+      busy = true;
+      player.release();
+      player.current.observe();
+      session.panel(true);
+      audio.silent();
+      prediction.clear();
+    },
+  );
   find("#newRack").onclick = () => session.setup();
   document.addEventListener("pointerlockchange", () => {
     if (lab) return;
@@ -267,6 +313,7 @@ function mount(context: WebGL2RenderingContext) {
     find("#events").textContent = history.join("\n") || "Sin eventos";
   }
   function render(now: number) {
+    if (online && connection.interpolate(now)) dirty = true;
     if (running && !paused && !document.hidden) {
       if (previous) target += ((now - previous) * hz * rate) / 1000;
       previous = now;
@@ -285,7 +332,8 @@ function mount(context: WebGL2RenderingContext) {
       session.panel(false);
       rival.start({ ...search, state: new PhysicsWorld(frame.to).snapshot() });
     }
-    if (session.botTurn && !player.current.moving) player.current.observe();
+    if ((session.botTurn || session.watching) && !player.current.moving)
+      player.current.observe();
     const cue = frame?.to.find((b) => !b.id);
     const step =
       cue && search && !lost && !document.hidden

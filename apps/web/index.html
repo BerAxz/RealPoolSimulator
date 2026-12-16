@@ -28,6 +28,26 @@
 <section class="playerOnly" id="desk" hidden>
 <h2 id="title">Menú principal</h2>
 <output id="feedback" ></output>
+<details id="net"><summary>Sala privada · En línea</summary>
+<output id="network" aria-live="polite"></output>
+<div id="guest">
+<label>Nombre<input id="alias" maxlength="24" value="Invitado"></label>
+<button type="button" id="createRoom">Crear sala</button>
+<label>Código o enlace<input id="invite" autocomplete="off"></label>
+<button type="button" id="joinRoom">Entrar con invitación</button></div>
+<div id="lobby" hidden>
+<div id="sharing"><label>Enlace<input id="link" readonly></label><button type="button" id="copyLink">Copiar enlace</button> · <strong id="code"></strong><p>Invitación válida 15 minutos</p></div>
+<p id="roster"></p>
+<div id="agreement">
+<label>Guía<select id="netGuide"><option>OFF</option><option>BASIC</option><option>EXTENDED</option></select></label>
+<label>Prolongación manual<input type="checkbox" id="netAxis"></label>
+<label>Cámara cenital<input type="checkbox" id="netCamera"></label>
+<label>Saque<select id="netBreak"><option>J1</option><option>J2</option></select></label>
+<p>Bola 8 WPA · El segundo listo inicia la partida.</p>
+<button type="button" id="ready">Aceptar y estar listo</button></div>
+<button type="button" id="again">Proponer revancha</button>
+<button type="button" id="leave">Cerrar sala</button></div>
+</details>
 <details id="modes"><summary>Elegir modalidad</summary>
 <div class="row"><button type="button" id="train">Práctica libre</button><button type="button" id="tutorial">Tutorial</button></div>
 <label>Saca<select id="breaker"><option>Jugador 1</option><option>Jugador 2</option></select></label>

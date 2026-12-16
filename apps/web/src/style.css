@@ -653,3 +653,23 @@ body:not(.locked) #lesson {
   left: 65%;
   bottom: calc(4.4vh + 87px);
 }
+
+#net input:not([type="checkbox"]) {
+  width: 55%;
+  min-width: 0;
+  background: #102626;
+  color: inherit;
+  border: 1px solid #52726a;
+  border-radius: 5px;
+  padding: 6px;
+}
+#net p,
+#network {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+#code {
+  letter-spacing: 1px;
+  color: #94e9be;
+}

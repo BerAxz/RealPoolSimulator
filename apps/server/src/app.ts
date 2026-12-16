@@ -45,7 +45,7 @@ export function createServer(
     return (
       req.headers.cookie
         ?.split(/; */)
-        .find((c) => c.startsWith(cookie + "="))
+        .find((c) => c.startsWith(`${cookie}=`))
         ?.slice(cookie.length + 1) ?? ""
     );
   }
@@ -100,7 +100,7 @@ export function createServer(
       if (!data.success) return reply.code(400).send();
       const old = session(req);
       if (old?.room) return { roomId: old.room.id };
-      if (sessions.size >= 2048 || !allow("new" + req.ip, 30))
+      if (sessions.size >= 2048 || !allow(`new${req.ip}`, 30))
         return reply.code(429).send();
       const id = token(32);
       sessions.set(id, new Guest(data.data.name));
@@ -129,7 +129,7 @@ export function createServer(
       const p = session(req),
         data = join.safeParse(req.body);
       if (!p || p.room) return reply.code(403).send();
-      if (!allow("join" + req.ip, 12) || !allow("guest" + key(req), 6))
+      if (!allow(`join${req.ip}`, 12) || !allow(`guest${key(req)}`, 6))
         return reply.code(429).send();
       if (!data.success) return reply.code(400).send();
       const r = [...rooms.values()].find(
@@ -174,8 +174,8 @@ export function createServer(
           if (p.socket !== ws || ws.readyState !== 1) return;
           if (
             binary ||
-            !allow("ws" + key(req), 180) ||
-            !allow("frames" + req.ip, 720)
+            !allow(`ws${key(req)}`, 180) ||
+            !allow(`frames${req.ip}`, 720)
           ) {
             ws.terminate();
             return;

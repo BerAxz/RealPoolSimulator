@@ -1,3 +1,4 @@
+import type { State, Action } from "@rps/protocol";
 import { pose, type Plan, type Level } from "@rps/bot";
 import {
   type Ball,
@@ -86,6 +87,13 @@ export function game(host: Host) {
     lesson = -1,
     metric = "",
     lockedGuide: Guide = "OFF";
+  let remote: State | undefined, send: ((a: Action) => void) | undefined;
+  const observer = () =>
+    !!remote &&
+    (!match ||
+      match.turn !== remote.seat ||
+      remote.moving ||
+      remote.players.some((p) => !p.online));
   let retry = false;
   let difficulty: Level | undefined,
     botCall: Call = null,
@@ -109,6 +117,8 @@ export function game(host: Host) {
     el("lesson").textContent = lessons[lesson] ?? "";
   }
   function call(): Call {
+    if (remote?.moving) return remote.call;
+    if (observer()) return null;
     if (robot()) return botCall;
     if (
       match?.phase !== "play" ||
@@ -138,7 +148,7 @@ export function game(host: Host) {
       const rest = targets(match, host.balls());
       text = match.winner
         ? `Gana J${match.winner}`
-        : "Local · J" +
+        : (remote ? "En línea · J" : "Local · J") +
           match.turn +
           " · " +
           (g ? `${g} · ${rest.join(", ")}` : "Mesa abierta");
@@ -159,15 +169,23 @@ export function game(host: Host) {
         text +=
           c === "safety"
             ? " · Seguridad"
-            : ` · ${c.ball} → ${mouth.selectedOptions[0]?.text}`;
-      else if (match.phase === "play") text += " · Canta en Menú";
+            : ` · ${c.ball} → ${mouth.options[c.pocket + 1]?.text}`;
+      else if (!observer() && match.phase === "play")
+        text += " · Canta en Menú";
     } else if (metric) text += ` · ${metric}`;
-    if (level() !== "OFF" && !active && !robot())
+    if (!observer() && level() !== "OFF" && !active && !robot())
       text += `\n${level()} ≈ ${reference()} m/s`;
-    score.textContent = text;
+    score.textContent = remote
+      ? "Tú J" +
+        remote.seat +
+        " · " +
+        (match ? text : "Sala privada") +
+        (remote.players.some((p) => !p.online) ? " · Rival ausente" : "")
+      : text;
   }
   function permissions() {
-    const freeze = (!!match && !match.winner) || !!active;
+    el("net").hidden = !remote && (!!active || (!!match && !match.winner));
+    const freeze = !!remote || (!!match && !match.winner) || !!active;
     for (const id of ["manualAxisExtensionEnabled", "overheadCameraEnabled"])
       input(id).disabled = freeze;
     guide.disabled = speed.disabled = freeze;
@@ -212,6 +230,20 @@ export function game(host: Host) {
     else if (match)
       el("playerInfo").textContent = "Esc para abrir el menú y cantar";
 
+    if (remote) {
+      mode.hidden =
+        el("practice").hidden =
+        el("assistance").hidden =
+        button("draw").hidden =
+        button("rematch").hidden =
+        button("newRack").hidden =
+          true;
+      if (observer()) {
+        el("calls").hidden = el("editor").hidden = true;
+        el("playerInfo").textContent = "En línea · Observación";
+      }
+      el("title").textContent = "Bola 8 · Sala privada";
+    }
     show();
   }
   function panel(open: boolean) {
@@ -282,13 +314,14 @@ export function game(host: Host) {
   function decisions() {
     const area = el("decisions");
     area.replaceChildren();
-    if (!match || robot()) return;
+    if (!match || robot() || observer()) return;
     mouth.value = "";
     if (hand)
       for (const id of headOptions(match, host.balls())) {
         const b = document.createElement("button");
         b.textContent = `Reponer la ${id} en el punto de pie`;
         b.onclick = () => {
+          if (send) return send({ type: "ball.spot", id });
           load(spot(host.balls(), id));
           decisions();
         };
@@ -305,6 +338,7 @@ export function game(host: Host) {
       b.textContent = labels[choice];
       b.onclick = () => {
         if (!match) return;
+        if (send) return send({ type: "match.choose", choice });
         match = choose(match, choice);
         if (match.phase === "break") {
           setup(match, false, difficulty);
@@ -387,6 +421,12 @@ export function game(host: Host) {
       y.valueAsNumber,
       match?.hand,
     );
+    if (send)
+      return send({
+        type: "ball.place",
+        x: x.valueAsNumber,
+        y: y.valueAsNumber,
+      });
     hand = false;
     if (lesson === 0 && !Number(piece.value)) {
       lesson++;
@@ -500,6 +540,64 @@ export function game(host: Host) {
   }
   permissions();
   return {
+    online(s: State, transmit: (a: Action) => void) {
+      const previous = remote;
+      if (!previous || s.revision > previous.revision)
+        feedback.textContent = "";
+      remote = s;
+      send = transmit;
+      match = s.match ?? undefined;
+      difficulty = undefined;
+      lesson = -1;
+      hint();
+      active = last = undefined;
+      history.length = 0;
+      lockedGuide = guide.value = s.settings.aimGuide;
+      for (const key of [
+        "manualAxisExtensionEnabled",
+        "overheadCameraEnabled",
+      ] as const)
+        input(key).checked = s.settings[key];
+      hand = !!match?.hand && !s.placed && !match.winner;
+      if (hand) {
+        x.value = "-0.7";
+        y.value = "0";
+      }
+      host.clear();
+      host.mark();
+      if (
+        !previous ||
+        !match ||
+        match.winner ||
+        (previous.moving && !s.moving) ||
+        s.players.some((p) => !p.online)
+      ) {
+        host.release();
+        panel(true);
+      }
+      if (
+        s.moving ||
+        (s.placed && !previous?.placed && match?.phase === "break")
+      )
+        panel(false);
+      decisions();
+      permissions();
+    },
+    get watching() {
+      return observer();
+    },
+    commit(cmd: Strike, body: { x: number; y: number }) {
+      if (!send) return false;
+      const a = cmd.azimuthRad;
+      send({
+        type: "shot.commit",
+        body: { x: body.x, y: body.y },
+        cmd: { ...cmd, azimuthRad: Math.atan2(Math.sin(a), Math.cos(a)) },
+        call: call(),
+        shotId: crypto.randomUUID(),
+      });
+      return true;
+    },
     setup,
     panel,
     finish,
@@ -542,11 +640,13 @@ export function game(host: Host) {
       permissions();
     },
     get blocked() {
+      if (remote && observer()) return !match;
       if (robot()) return false;
       return hand || match?.phase === "ended" || match?.phase === "choice";
     },
     canShoot() {
       return (
+        !observer() &&
         !robot() &&
         !active &&
         !hand &&
@@ -554,7 +654,7 @@ export function game(host: Host) {
       );
     },
     cycle() {
-      if (!match && !active) {
+      if (!remote && !match && !active) {
         guide.selectedIndex = (guide.selectedIndex + 1) % 3;
         host.clear();
         show();
