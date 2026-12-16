@@ -8,16 +8,19 @@ import {
   diameter,
   norm,
   classify,
+  inactive,
   zero,
   sub,
   dot,
 } from "./model.js";
-import { strike, type Strike } from "./impact.js";
+import { bed, strike, type Strike } from "./impact.js";
 import { simulate, type Event } from "./solver.js";
-import { segments, pockets, gap, inside } from "./table.js";
+import { segments, pockets, gap, inside, overWell } from "./table.js";
 export {
   ball,
   standard,
+  experimental,
+  inactive,
   version,
   radius,
   diameter,
@@ -53,7 +56,7 @@ function copy(b: Ball): Ball {
     pocket: b.pocket,
   };
 }
-function validate(balls: Ball[]) {
+function validate(balls: Ball[], p: Profile) {
   if (!balls.length || balls.length > 16) throw RangeError("ball count");
   const seen = new Set<number>();
   for (const b of balls) {
@@ -70,7 +73,15 @@ function validate(balls: Ball[]) {
     )
       throw RangeError("ball data");
     if (b.state !== classify(b)) throw RangeError("motion");
-    if (b.pocket === null) {
+    if (b.state === "OFF_TABLE") {
+      if (norm(b.v) || norm(b.w) || b.pocket !== null || inside(b.p))
+        throw RangeError("off table");
+      continue;
+    }
+    if (p.dynamic && b.state === "AIRBORNE") {
+      if ((!inside(b.p) && !overWell(b.p)) || b.p[2] < radius)
+        throw RangeError("flight");
+    } else if (b.pocket === null) {
       if (
         !inside(b.p) ||
         b.p[2] !== radius ||
@@ -86,22 +97,33 @@ function validate(balls: Ball[]) {
       const h = pockets[b.pocket];
       if (
         !h ||
-        b.p[2] > radius ||
-        b.v[2] > 0 ||
+        b.p[2] > radius + 1e-9 ||
+        (!p.dynamic && b.v[2] > 0) ||
         dot(sub(b.p, h.center), h.out) < h.shelf - 1e-8 ||
         dot(sub(b.p, h.center), h.out) > h.shelf + 0.115 ||
         Math.abs(dot(sub(b.p, h.center), h.side)) > h.mouth / 2 ||
-        (b.state === "POCKETED") !== b.p[2] <= -h.depth
+        inactive(b) !== b.p[2] <= -h.depth
       )
         throw RangeError("pocket");
     }
-    if (b.state === "POCKETED") continue;
-    if (segments.some((s) => norm(gap(s, b.p)) < radius - 1e-8))
+    if (inactive(b)) continue;
+    if (
+      segments.some(
+        (s) =>
+          Math.hypot(norm(gap(s, b.p)), Math.max(0, b.p[2] - 0.055)) <
+          radius - 1e-8,
+      )
+    )
       throw RangeError("wall overlap");
     for (const a of balls) {
-      if (a === b || a.state === "POCKETED") continue;
+      if (a === b || inactive(a)) continue;
       const d = sub(b.p, a.p);
-      if (Math.abs(d[2]) < diameter && Math.hypot(d[0], d[1]) < diameter - 1e-8)
+      if (
+        p.dynamic
+          ? norm(d) < diameter - 1e-8
+          : Math.abs(d[2]) < diameter &&
+            Math.hypot(d[0], d[1]) < diameter - 1e-8
+      )
         throw RangeError("ball overlap");
     }
   }
@@ -115,8 +137,8 @@ export class PhysicsWorld {
   constructor(balls: Ball[] = rack(), options: Partial<Profile> = {}) {
     this.profile = profile(options);
     this.#balls = balls.map(copy).sort((a, b) => a.id - b.id);
-    validate(this.#balls);
-    if (this.#balls.every((b) => b.state === "REST" || b.state === "POCKETED"))
+    validate(this.#balls, this.profile);
+    if (this.#balls.every((b) => b.state === "REST" || inactive(b)))
       this.#quiet = this.profile.hz / 4;
   }
   static create(options: Partial<Profile> = {}, seed = 1) {
@@ -136,7 +158,7 @@ export class PhysicsWorld {
           !Number.isFinite(e.speedMps),
       ) ||
       (s.quiet === w.profile.hz / 4 &&
-        s.balls.some((b) => b.state !== "POCKETED" && b.state !== "REST")) ||
+        s.balls.some((b) => !inactive(b) && b.state !== "REST")) ||
       !Number.isSafeInteger(s.tick) ||
       s.tick < 0 ||
       !Number.isInteger(s.quiet) ||
@@ -171,7 +193,11 @@ export class PhysicsWorld {
   }
   #slow() {
     return this.#balls.every(
-      (b) => b.state !== "FALLING" && norm(b.v) < 0.001 && norm(b.w) < 0.05,
+      (b) =>
+        b.state !== "AIRBORNE" &&
+        b.state !== "FALLING" &&
+        norm(b.v) < 0.001 &&
+        norm(b.w) < 0.05,
     );
   }
   #emit = (
@@ -186,6 +212,7 @@ export class PhysicsWorld {
       type === "ball" ? this.#balls.find((a) => a.id === other) : undefined;
     this.#events.push({
       withinTick,
+      ...(this.profile.dynamic ? { z: b.p[2] } : {}),
       x: b.p[0],
       y: b.p[1],
       ...(peer ? { otherX: peer.p[0], otherY: peer.p[1] } : {}),
@@ -208,6 +235,11 @@ export class PhysicsWorld {
       throw Error("Cue unavailable");
     if (this.#events.length >= 65536) throw Error("Drain physics events");
     this.#emit("strike", b, null, strike(b, cmd, this.profile));
+    if (this.profile.dynamic && b.v[2] < 0) {
+      const j = bed(b, this.profile);
+      this.#emit("bed", b, null, j);
+      if (b.v[2] > 0) this.#emit("jump", b, null, 0);
+    }
     this.#quiet = 0;
   }
   step(count = 1) {
@@ -235,7 +267,7 @@ export class PhysicsWorld {
       this.#quiet = this.#slow() ? this.#quiet + 1 : 0;
       if (this.isAtRest()) {
         for (const b of this.#balls) {
-          if (b.state === "POCKETED") continue;
+          if (inactive(b)) continue;
           b.v = zero();
           b.w = zero();
           b.state = "REST";
@@ -251,5 +283,7 @@ export {
   tipRadius,
   maxOffset,
   maxElevation,
+  steepLimit,
+  throwMu,
   type Aim,
 } from "./impact.js";

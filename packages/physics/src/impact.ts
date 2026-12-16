@@ -18,7 +18,7 @@ export type Strike = {
   tipOffsetXMeter?: number;
   tipOffsetZMeter?: number;
   elevationRad?: number;
-  contactModel?: "supported";
+  contactModel?: "supported" | "dynamic";
 };
 function impulse(b: Ball, j: Vec, r: Vec, p: Profile) {
   b.v = add(b.v, scale(j, 1 / p.mass));
@@ -26,6 +26,7 @@ function impulse(b: Ball, j: Vec, r: Vec, p: Profile) {
 }
 export const tipRadius = 0.006;
 export const maxOffset = 0.45 * R;
+export const steepLimit = (80 * Math.PI) / 180;
 export const maxElevation = Math.PI / 15;
 export type Aim = Omit<Strike, "cueSpeedMps">;
 
@@ -42,8 +43,10 @@ export function cueContact(cmd: Aim) {
   if (
     ![a, x, z, e].every(Number.isFinite) ||
     e < 0 ||
-    e > maxElevation ||
-    (e !== 0 && cmd.contactModel !== "supported") ||
+    e > (cmd.contactModel === "dynamic" ? steepLimit : maxElevation) ||
+    (e !== 0 &&
+      cmd.contactModel !== "supported" &&
+      cmd.contactModel !== "dynamic") ||
     offset > maxOffset ** 2 + 1e-18
   )
     throw RangeError("Unsupported cue geometry");
@@ -64,6 +67,24 @@ export function strike(b: Ball, cmd: Strike, p: Profile) {
   const s = cmd.cueSpeedMps;
   if (!Number.isFinite(s) || s < 0.05 || s > 8)
     throw RangeError("Unsupported speed");
+  if (cmd.contactModel === "dynamic" && !p.dynamic)
+    throw RangeError("Experimental profile required");
+  if (p.dynamic) {
+    // Axial restitution with independent transverse shaft inertia (TP A.31).
+    const side: Vec = [Math.sin(cmd.azimuthRad), -Math.cos(cmd.azimuthRad), 0];
+    const coupling = (dot(r, d) * dot(r, side)) / inertia(p);
+    const ratio =
+      coupling /
+      (1 / p.endMass + 1 / p.mass + (R * R - dot(r, side) ** 2) / inertia(p));
+    const axis = add(d, scale(side, ratio));
+    const axial =
+      ((1 + p.cueE) * s) /
+      (1 / p.cueMass + 1 / p.mass + offset / inertia(p) - ratio * coupling);
+    const force = scale(axis, axial);
+    impulse(b, force, r, p);
+    b.state = classify(b);
+    return norm(force);
+  }
   const j =
     ((1 + p.cueE) * s) / (1 / p.cueMass + 1 / p.mass + offset / inertia(p));
   impulse(b, scale(d, j), r, p);
@@ -74,11 +95,44 @@ export function strike(b: Ball, cmd: Strike, p: Profile) {
   return j;
 }
 
-// n points from a to b. Their centers are supported at fixed height.
+// Inelastic rough half-space. Tangential impulse cancels slip at most.
+export function plane(b: Ball, n: Vec, e: number, mu: number, p: Profile) {
+  const normal = dot(b.v, n);
+  if (normal >= 0) return 0;
+  const r = scale(n, -R);
+  const slip = add(sub(b.v, scale(n, normal)), cross(b.w, r));
+  const j = -(1 + e) * normal * p.mass;
+  const tangential = scale(
+    slip,
+    -Math.min(p.mass / 3.5, (mu * j) / Math.max(norm(slip), 1e-20)),
+  );
+  impulse(b, add(scale(n, j), tangential), r, p);
+  return j;
+}
+export function bed(b: Ball, p: Profile) {
+  const e = -b.v[2] * p.clothE < 0.001 ? 0 : p.clothE;
+  const j = plane(b, [0, 0, 1], e, p.slide, p);
+  if (!e) b.v[2] = 0;
+  b.state = classify(b);
+  return j;
+}
+export const throwMu = (speed: number) =>
+  0.009951 + 0.108 * Math.exp(-1.088 * speed);
+// n points from a to b. Only the reference profile constrains both centres.
 export function pairFriction(a: Ball, b: Ball, n: Vec, jn: number, p: Profile) {
   const r = scale(n, R);
   const u = add(sub(a.v, b.v), cross(add(a.w, b.w), r));
   const tangent = sub(u, scale(n, dot(u, n)));
+  if (p.dynamic) {
+    const mu = (throwMu(norm(tangent)) * p.ballMu) / 0.05;
+    const jt = scale(
+      tangent,
+      Math.min(p.mass / 7, (mu * jn) / Math.max(1e-20, norm(tangent))),
+    );
+    impulse(a, scale(jt, -1), r, p);
+    impulse(b, jt, scale(r, -1), p);
+    return;
+  }
   if (a.pocket !== null || b.pocket !== null) tangent[2] = 0;
   const k = (2 * R * R) / inertia(p);
   const j: Vec = [
@@ -109,6 +163,7 @@ export function rebound(
   const normal = dot(n, b.v);
   if (normal >= 0) return 0;
   if (kind === "liner" || kind === "lip") {
+    if (p.dynamic) return plane(b, n, p.linerE, p.linerMu, p);
     const j = -normal * 1.2;
     b.v = add(b.v, scale(n, j));
     return j * p.mass;

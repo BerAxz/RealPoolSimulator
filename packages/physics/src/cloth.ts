@@ -8,6 +8,7 @@ import {
   radius as R,
   gravity as g,
   classify,
+  inactive,
 } from "./model.js";
 
 // Angular velocity is in world coordinates. Left-multiply the midpoint rotation.
@@ -33,8 +34,8 @@ function decay(w: number, d: number) {
 }
 // Exact translational phases on level cloth. Always operate on a private copy.
 export function advance(b: Ball, t: number, p: Profile) {
-  if (!t || b.state === "REST" || b.state === "POCKETED") return;
-  if (b.state === "FALLING") {
+  if (!t || b.state === "REST" || inactive(b)) return;
+  if (b.state === "FALLING" || b.state === "AIRBORNE") {
     b.p = add(b.p, scale(b.v, t));
     b.p[2] -= (g * t * t) / 2;
     b.v[2] -= g * t;

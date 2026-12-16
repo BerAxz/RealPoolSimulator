@@ -6,10 +6,18 @@ export type Ball = {
   v: Vec;
   w: Vec;
   q: Quat;
-  state: "REST" | "SPINNING" | "SLIDING" | "ROLLING" | "FALLING" | "POCKETED";
+  state:
+    | "REST"
+    | "SPINNING"
+    | "SLIDING"
+    | "ROLLING"
+    | "FALLING"
+    | "AIRBORNE"
+    | "OFF_TABLE"
+    | "POCKETED";
   pocket: number | null;
 };
-export const version = "rps-physics-1";
+export const version = "rps-physics-2";
 export const radius = 0.028575,
   diameter = 2 * radius,
   gravity = 9.81;
@@ -27,7 +35,13 @@ export const standard = Object.freeze({
   roll: 0.01,
   spin: 10,
   hz: 480,
+  dynamic: 0,
+  clothE: 0.6,
+  endMass: 0.170097 / 30,
+  linerE: 0.2,
+  linerMu: 0.14,
 });
+export const experimental = Object.freeze({ ...standard, dynamic: 1 });
 export type Profile = { [K in keyof typeof standard]: number };
 export function profile(options: Partial<Profile> = {}): Profile {
   const p = { ...standard, ...options };
@@ -41,6 +55,10 @@ export function profile(options: Partial<Profile> = {}): Profile {
       throw new RangeError(k);
   }
   if (
+    ![0, 1].includes(p.dynamic) ||
+    p.clothE >= 1 ||
+    p.endMass <= 0 ||
+    p.endMass > p.cueMass ||
     p.mass < 0.1 ||
     p.cueMass < 0.1 ||
     ![120, 240, 480, 960, 1920].includes(p.hz)
@@ -66,8 +84,12 @@ export const add = ([x, y, z]: Vec, [a, b, c]: Vec): Vec => [
 export const sub = (a: Vec, b: Vec) => add(a, scale(b, -1));
 export const energy = (b: Ball, p: Profile) =>
   0.5 * (p.mass * dot(b.v, b.v) + inertia(p) * dot(b.w, b.w));
+export const inactive = (b: Ball) =>
+  b.state === "OFF_TABLE" || b.state === "POCKETED";
 export function classify(b: Ball): Ball["state"] {
+  if (b.state === "OFF_TABLE") return "OFF_TABLE";
   if (b.pocket !== null) return b.state === "POCKETED" ? "POCKETED" : "FALLING";
+  if (b.p[2] > radius || b.v[2] !== 0) return "AIRBORNE";
   if (
     Math.abs(b.v[0] - radius * b.w[1]) + Math.abs(b.v[1] + radius * b.w[0]) >
     1e-10

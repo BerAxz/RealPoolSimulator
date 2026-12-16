@@ -108,3 +108,16 @@ for (const h of holes) {
   Object.freeze(h.side);
   Object.freeze(h);
 }
+
+// Horizontal footprint of the well, including the liner behind the shelf.
+export function overWell(p: Vec) {
+  return holes.some((h) => {
+    const r = sub(p, h.center),
+      depth = dot(r, h.out);
+    return (
+      depth >= h.shelf &&
+      depth <= h.shelf + 0.115 &&
+      Math.abs(dot(r, h.side)) < h.mouth / 2
+    );
+  });
+}

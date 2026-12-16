@@ -11,19 +11,32 @@ import {
   radius as R,
   classify,
   zero,
+  gravity,
+  inactive,
 } from "./model.js";
 import { advance } from "./cloth.js";
-import { segments, pockets, gap, type Segment } from "./table.js";
-import { pairFriction, rebound } from "./impact.js";
+import {
+  segments,
+  pockets,
+  gap,
+  inside,
+  overWell,
+  type Segment,
+} from "./table.js";
+import { plane, bed, pairFriction, rebound } from "./impact.js";
 
 export type Event = {
   tick: number;
   withinTick?: number;
+  z?: number;
   x?: number;
   y?: number;
   otherX?: number;
   otherY?: number;
   type:
+    | "bed"
+    | "jump"
+    | "off"
     | "strike"
     | "ball"
     | "rail"
@@ -47,16 +60,33 @@ export type Emit = (
 ) => void;
 const eps = 1e-9;
 // First root for a swept disc against a point, in fractions of a free flight.
-function root(x: number, y: number, u: number, v: number, r: number) {
-  const b = x * u + y * v;
+function root(
+  x: number,
+  y: number,
+  u: number,
+  v: number,
+  r: number,
+  z = 0,
+  w = 0,
+) {
+  const b = x * u + y * v + z * w;
   if (b >= 0) return 1;
-  const c = x * x + y * y - r * r;
+  const c = x * x + y * y + z * z - r * r;
   if (c <= 2 * r * eps) return 1; // already in the active contact set
-  const a = u * u + v * v,
+  const a = u * u + v * v + w * w,
     disc = b * b - a * c;
   return disc > 0 ? c / (-b + Math.sqrt(disc)) : 1;
 }
-function wallTime(s: Segment, x: number, y: number, u: number, v: number) {
+const top = 0.055;
+function wallTime(
+  s: Segment,
+  x: number,
+  y: number,
+  u: number,
+  v: number,
+  z = 0,
+  w = 0,
+) {
   const dx = x - s.a[0],
     dy = y - s.a[1];
   const [a, b] = s.axis;
@@ -64,15 +94,19 @@ function wallTime(s: Segment, x: number, y: number, u: number, v: number) {
     d = dx * b - dy * a,
     rate = u * b - v * a;
   let f = 1;
-  if (Math.abs(d) > R + eps && d * rate < 0) {
+  if (z || w) {
+    const t = root(d, 0, rate, 0, R, z, w);
+    const hit = l + (u * a + v * b) * t;
+    if (hit >= 0 && hit <= s.length) f = t;
+  } else if (Math.abs(d) > R + eps && d * rate < 0) {
     const t = (Math.sign(d) * R - d) / rate;
     const hit = l + (u * a + v * b) * t;
     if (t < 1 && hit >= 0 && hit <= s.length) f = t;
   }
   return Math.min(
     f,
-    root(dx, dy, u, v, R),
-    root(x - s.b[0], y - s.b[1], u, v, R),
+    root(dx, dy, u, v, R, z, w),
+    root(x - s.b[0], y - s.b[1], u, v, R, z, w),
   );
 }
 const nearEdge = (x: number, y: number, travel: number) =>
@@ -80,18 +114,34 @@ const nearEdge = (x: number, y: number, travel: number) =>
   Math.abs(y) + travel > 0.635 - R - 0.001 ||
   Math.abs(x) + Math.abs(y) + travel * 1.42 > 1.27 + 0.635 - 0.115;
 function freeFlight(balls: Ball[], dt: number, p: Profile) {
+  // Split at exact descending cloth contact before sweeping the chord.
+  if (p.dynamic)
+    for (const b of balls) {
+      if (b.state !== "AIRBORNE" && b.state !== "FALLING") continue;
+      const h = b.p[2] - (b.state === "AIRBORNE" ? R : -0.09);
+      const vz = b.v[2],
+        speed = Math.sqrt(Math.max(0, vz * vz + 2 * gravity * h));
+      const time = vz >= 0 ? (vz + speed) / gravity : (2 * h) / (speed - vz);
+      if (time > 1e-14) dt = Math.min(dt, time);
+    }
   let fraction = 1;
   const paths = balls.map((b) => {
-    if (b.state === "REST" || b.state === "POCKETED") return null;
+    if (b.state === "REST" || inactive(b)) return null;
     const end = { ...b, p: [...b.p] as Vec, v: [...b.v] as Vec };
     advance(end, dt, p);
     const x = b.p[0],
       y = b.p[1],
       u = end.p[0] - x,
       v = end.p[1] - y;
+    const w = end.p[2] - b.p[2];
     if (nearEdge(x, y, Math.abs(u) + Math.abs(v))) {
+      const z = Math.max(0, b.p[2] - top);
+      const dw = Math.max(0, end.p[2] - top) - z;
+      if (p.dynamic && w && (b.p[2] - top) * (end.p[2] - top) < 0)
+        fraction = Math.min(fraction, (top - b.p[2]) / w);
+
       for (const s of segments)
-        fraction = Math.min(fraction, wallTime(s, x, y, u, v));
+        fraction = Math.min(fraction, wallTime(s, x, y, u, v, z, dw));
       for (const h of pockets) {
         const d =
           (x - h.center[0]) * h.out[0] + (y - h.center[1]) * h.out[1] - h.shelf;
@@ -114,18 +164,18 @@ function freeFlight(balls: Ball[], dt: number, p: Profile) {
         }
       }
     }
-    return { end, u, v };
+    return { end, u, v, w };
   });
   for (const [i, a] of balls.entries()) {
-    if (a.state === "POCKETED") continue;
+    if (inactive(a)) continue;
     const pa = paths[i];
     for (let k = 0; k < i; k++) {
       const b = balls[k],
         pb = paths[k];
       if (
         !b ||
-        b.state === "POCKETED" ||
-        Math.abs(a.p[2] - b.p[2]) >= D ||
+        inactive(b) ||
+        (!p.dynamic && Math.abs(a.p[2] - b.p[2]) >= D) ||
         (!pa && !pb)
       )
         continue;
@@ -135,7 +185,18 @@ function freeFlight(balls: Ball[], dt: number, p: Profile) {
       const y = a.p[1] - b.p[1],
         v = (pa?.v ?? 0) - (pb?.v ?? 0);
       if (Math.abs(y) <= D + Math.abs(v))
-        fraction = Math.min(fraction, root(x, y, u, v, D));
+        fraction = Math.min(
+          fraction,
+          root(
+            x,
+            y,
+            u,
+            v,
+            D,
+            p.dynamic ? a.p[2] - b.p[2] : 0,
+            p.dynamic ? (pa?.w ?? 0) - (pb?.w ?? 0) : 0,
+          ),
+        );
     }
   }
   for (const [i, b] of balls.entries()) {
@@ -154,11 +215,27 @@ function freeFlight(balls: Ball[], dt: number, p: Profile) {
 }
 
 function boundary(b: Ball, p: Profile, emit: Emit) {
-  if (!nearEdge(b.p[0], b.p[1], 0)) return false;
   let changed = false;
+  if (p.dynamic && b.pocket === null) {
+    if (!inside(b.p) && !overWell(b.p) && b.p[2] > R + eps) {
+      emit("off", b, null, 0);
+      b.state = "OFF_TABLE";
+      b.v = zero();
+      b.w = zero();
+      return true;
+    }
+    if (b.p[2] <= R + 1e-12 && b.v[2] < 0 && !overWell(b.p)) {
+      b.p[2] = R;
+      const j = bed(b, p);
+      emit("bed", b, null, j);
+      changed = true;
+    }
+  }
+  if (!nearEdge(b.p[0], b.p[1], 0)) return changed;
   for (const s of segments) {
-    const delta = gap(s, b.p),
-      l = norm(delta);
+    const delta = gap(s, b.p);
+    if (p.dynamic) delta[2] = Math.max(0, b.p[2] - top);
+    const l = norm(delta);
     if (l > R + eps) continue;
     const n = scale(delta, 1 / l);
     if (l < R - eps) {
@@ -166,7 +243,16 @@ function boundary(b: Ball, p: Profile, emit: Emit) {
       changed = true;
     }
     if (dot(b.v, n) < -1e-10) {
-      const j = rebound(b, n, p, b.pocket === null ? s.kind : "liner");
+      const j =
+        p.dynamic && b.p[2] > R + eps
+          ? plane(
+              b,
+              n,
+              s.kind === "rail" ? p.railE : p.jawE,
+              s.kind === "rail" ? p.railMu : p.jawMu,
+              p,
+            )
+          : rebound(b, n, p, b.pocket === null ? s.kind : "liner");
       emit(s.kind, b, s.id, j);
       changed = true;
     }
@@ -175,18 +261,58 @@ function boundary(b: Ball, p: Profile, emit: Emit) {
     const r = sub(b.p, h.center),
       d = dot(r, h.out) - h.shelf;
     if (Math.abs(dot(r, h.side)) >= h.mouth / 2) continue;
-    if (b.pocket === null && d >= -eps && (d > 0 || dot(b.v, h.out) > 0)) {
+    if (
+      b.pocket === null &&
+      b.p[2] <= R + eps &&
+      b.v[2] <= 0 &&
+      d >= -eps &&
+      (d > 0 || dot(b.v, h.out) > 0)
+    ) {
       b.pocket = h.id;
       b.state = "FALLING";
       emit("fall", b, h.id, 0);
     }
     if (b.pocket !== h.id) continue;
+    if (p.dynamic && b.p[2] > 0 && d <= R) {
+      // Upper quarter of the rounded centre-space rim at the shelf edge.
+      const d3 = Math.hypot(d, b.p[2]);
+      if (d3 < R - 1e-13 && d3 > 1e-12) {
+        const normal: Vec = [
+          (h.out[0] * d) / d3,
+          (h.out[1] * d) / d3,
+          b.p[2] / d3,
+        ];
+        // Project out of the rim at fixed mechanical energy before restitution.
+        const lift = (R - d3) * normal[2];
+        const speed2 = dot(b.v, b.v);
+        const cost = 2 * gravity * lift;
+        if (cost > speed2 + 1e-9) throw Error("Rim energy budget");
+        if (speed2) b.v = scale(b.v, Math.sqrt(Math.max(0, 1 - cost / speed2)));
+        b.p = add(b.p, scale(normal, R - d3));
+        if (dot(normal, b.v) < 0)
+          emit("lip", b, h.id, plane(b, normal, p.linerE, p.linerMu, p));
+        changed = d3 < R - eps || changed;
+      }
+      if (d <= eps && dot(b.v, h.out) < 0 && b.p[2] >= R - eps) {
+        b.p[2] = R;
+        b.pocket = null;
+        b.state = classify(b);
+        return true;
+      }
+    }
     if (d < 0) b.p = add(b.p, scale(h.out, -d));
     if (d <= eps && dot(b.v, h.out) < 0) {
       emit("lip", b, h.id, rebound(b, h.out, p, "lip"));
       changed = true;
     }
-    if (b.p[2] <= -h.depth) {
+    if (p.dynamic && b.p[2] >= R && b.v[2] > 0) {
+      b.pocket = null;
+      b.state = "AIRBORNE";
+      changed = true;
+      continue;
+    }
+    if (b.p[2] <= -h.depth + (p.dynamic ? 1e-12 : 0)) {
+      if (p.dynamic) b.p[2] = -h.depth;
       emit("pocket", b, h.id, 0);
       b.state = "POCKETED";
       b.v = zero();
@@ -224,22 +350,38 @@ function resolve(balls: Ball[], p: Profile, emit: Emit) {
     let changed = false;
     const contacts: Contact[] = [];
     for (const [i, a] of balls.entries()) {
-      if (a.state === "POCKETED") continue;
+      if (inactive(a)) continue;
       if (boundary(a, p, emit)) changed = true;
-      if (classify(a) === "POCKETED") continue;
+      if (inactive(a)) continue;
       for (let k = 0; k < i; k++) {
         const b = balls[k];
-        if (!b || b.state === "POCKETED" || Math.abs(a.p[2] - b.p[2]) >= D)
+        if (
+          !b ||
+          inactive(b) ||
+          Math.abs(a.p[2] - b.p[2]) >= D + (p.dynamic ? eps : 0)
+        )
           continue;
         const x = b.p[0] - a.p[0],
           y = b.p[1] - a.p[1];
         if (Math.abs(x) > D + eps || Math.abs(y) > D + eps) continue;
-        const length = Math.sqrt(x * x + y * y);
+        const z = p.dynamic ? b.p[2] - a.p[2] : 0;
+        const length = Math.sqrt(x * x + y * y + z * z);
         if (length > D + eps) continue;
         if (length < 0.99 * D) throw Error("CCD penetration");
-        const n: Vec = [x / length, y / length, 0];
+        const n: Vec = [x / length, y / length, z / length];
         if (length < D - eps) {
           const shift = scale(n, (D - length) / 2);
+          if (p.dynamic && z !== 0) {
+            if (a.pocket === null && a.p[2] - shift[2] < R) {
+              a.p[2] = R;
+              b.p[2] += shift[2] * 2;
+              shift[2] = 0;
+            } else if (b.pocket === null && b.p[2] + shift[2] < R) {
+              b.p[2] = R;
+              a.p[2] -= shift[2] * 2;
+              shift[2] = 0;
+            }
+          }
           a.p = sub(a.p, shift);
           b.p = add(b.p, shift);
           changed = true;
