@@ -1,3 +1,21 @@
+# Estado al 16 de diciembre de 2026
+
+## Entrega 06 · salas privadas
+
+Rama feature/online-multiplayer desde develop b8cb94c. Corresponde a la fila 5 de §12 del SRS. Integración local por avance rápido tras las verificaciones. main se mantiene estable. Sin publicación.
+
+- d0379a3 incorpora el servidor autoritativo, apps/server/src/room.ts, shot.ts, esquemas de packages/protocol y dependencias.
+- 847d378 conecta el menú, las ayudas, el gesto y la presentación de estados mediante apps/web/src/network.ts.
+- 7b75a1d añade Dockerfile, .dockerignore, compose.yaml, Caddyfile y configuración de entorno.
+- 56abdc3 añade tests/online.mjs, pruebas online de integración y E2E, benchmarks/online.mjs y tools/netem.sh.
+- 3008c8e incorpora identificador de rack, huella de snapshot y códigos de error.
+- 2c863e5 añade bloqueo TCP y tools/tls-smoke.sh con su cliente de dos navegadores.
+- 3329662 documenta uso, [contrato](NETWORK_PROTOCOL.md), [despliegue](DEPLOYMENT.md), [decisión](adr/0007-online.md), riesgos y trazabilidad. El commit de cierre registra este estado y el [informe](TEST_REPORT.md).
+
+La autoridad de un nodo conserva en RAM el asiento y el diario de partida. Simula a 480 Hz y publica a 24 Hz. Pasaron instalación limpia, npm run check con 62 Vitest y 10 Playwright, T-11/12/15/19, interrupción TCP, Docker con dos redes locales, laboratorio, 1000 saques, bot y diez salas concurrentes. Partida reproducible de 24 tiros con 8 legal, coincidencia tras cada tiro y golpe manual automatizado en revancha.
+
+Siguen abiertos el ensayo humano con dos accesos reales a Internet, DNS y TLS públicos, observabilidad y capacidad sostenida en VPS. Reiniciar el servidor pierde partidas. El servidor no acredita el origen humano del gesto. Ver [incidencias](KNOWN_ISSUES.md). La siguiente fila del SRS contempla calibración y refinamiento. No se inició.
+
 # Estado al 14 de diciembre de 2026
 
 **Entrega 05 · rival local de bola 8.** Rama feature/bot-ai creada desde develop en ee78aeb. Corresponde a la fila 4 del SRS §12. Integración local por avance rápido después de las verificaciones. main conserva la base estable. Sin publicación.

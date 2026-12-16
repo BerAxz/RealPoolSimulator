@@ -174,3 +174,26 @@ node tools/lab.mjs fixtures/cut.json reprodujo 240 ticks a 480 Hz con un contact
 node benchmarks/web.mjs en Chromium 160.0.8195.19 y SwiftShader con ventana 1280 × 720, calidad Bajo y búfer 960 × 540 registró 291 envíos en 9552,7 ms, media de 30,46 envíos/s, p95 de 39,9 ms y tick final 4553. Es un saque de laboratorio, ajeno al tiempo de selección del bot. La media no acredita 30 FPS estables.
 
 T-23 local reprodujo los 1506 ticks y la huella e61fa92781dc51cf9637f0ab283ad6b211dc16b3bebfb6acc1069285f949a6c7 en las 12 combinaciones de calidad y ayudas. El p95 de guías en Chromium con render por software fue de 1186,6 ms (8 muestras), superior al objetivo de 100 ms de RNF-15. Sigue pendiente esta limitación previa de las guías. En Node, con 100 muestras por caso, el p95 fue de 5,19 ms con dos bolas y 7,37 ms con dieciséis.
+
+## Entrega 06 · 16 de diciembre de 2026
+
+Fedora 43, Intel Core i5-11400H, Node 22.22.2, Playwright 1.66.0 y Chromium headless. Instalación desde git archive de 3008c8e con npm ci --engine-strict (cero vulnerabilidades notificadas), npx playwright install chromium --only-shell (binario de Ubuntu de respaldo) y npm run check. Pasaron lint, formato, TypeScript, 62 Vitest en 12 archivos, build y 10 Playwright en 2,1 min. Verificación adicional de estilo y tipos tras añadir herramientas. SRS original y copia con SHA-256 50fcdcedde705d3d8fc14df5d1f08514964455aa4f67a632027957f5770e5fa2.
+
+| Prueba | Resultado observado |
+|---|---|
+| T-11 | Dos contextos Chromium, cookies y sockets separados. Creación por enlace, 24 tiros de fixtures/local-match.json con semilla 38 inyectada solo en tests/online.mjs. El primer golpe se envió dos veces. Hubo cierre y recuperación del socket durante el saque y tras el segundo tiro. Se compararon snapshots completos al reposo y un único avance de turno por comando. Hubo bola en mano y J1 ganó por 8 legal. En revancha se usó Pointer Lock y ratón de Playwright, luego rendición y cierre. Duración de la E2E en check de 1,3 min |
+| T-12 | sh tools/netem.sh ejecutó el mismo recorrido con netem sobre TCP en el puerto del backend, 75 ms ±15 ms por sentido y 2% de pérdida configurada. Objetivo RTT 150 ms con variación de hasta 30 ms de la demora añadida. 4382 paquetes transmitidos y 95 descartes en la cola. Pasó en 1,5 min. BLOCK_TCP=1 añadió dos segundos al 100% de pérdida y pasó en 1,6 min con 104 descartes acumulados. Sin divergencia final. Son parámetros de emulación, sin garantía de RTT observado |
+| T-15 | Origen incorrecto, acceso externo a sala, tercer asiento, código abusivo, sesión ajena, versión, turno, revisión, posición, efecto, inclinación, velocidad, NaN, Infinity, campos adicionales y abandono al vencer la gracia. JSON malformado y replay en el socket del navegador. Los no finitos se probaron en el esquema porque JSON no representa NaN ni Infinity |
+| T-19 | Cambio de OFF a BASIC invalidó confirmación. EXTENDED, cenital y eje aceptados por ambos. Bloqueo durante rack y nuevo acuerdo OFF para revancha. Regresiones locales de práctica y bot incluidas en check |
+
+La partida usa comandos reproducibles a través del WebSocket de la página. El golpe de revancha cubre el trayecto de entrada del navegador. Los dos usuarios no fueron personas. El primer ensayo simultáneo de Vite chocó con el bloqueo del directorio. Se repitió en directorios separados. En desarrollo se corrigieron errores de tipos del transporte y botones sin type explícito.
+
+### Docker y TLS
+
+docker compose --env-file .env.example config -q y build correctos. Caddy validó la configuración. tools/tls-smoke.sh conectó dos procesos Chromium en redes internas diferentes con proxy en 172.29.0.2 y 172.30.0.2, HTTPS en 443 y WSS en /ws/v1. En el primer ensayo el teclado llegó antes de verificar la postura y expiró la espera de puntería. Al esperar confirmación de posición y modo EXPLORING en calidad Bajo se observó el tiro remoto, con tick 300 en la repetición del script. Se usó certificado local sin validación de confianza pública. Contenedores y redes temporales retirados. Sin VPS, DNS público, CI alojada ni conexiones de operadores externos.
+
+### Regresiones y capacidad
+
+El laboratorio de corte dio 240 ticks y un evento. node benchmarks/stress.mjs completó 1000 saques, 3 817 933 ticks, 114 355 contactos, 239 embocadas, solape máximo 9,998 × 10⁻¹⁰ m y ganancia máxima 4,44 × 10⁻¹⁶ J.
+
+npm run benchmark:bot terminó las tres partidas en 44, 36 y 26 golpes. node benchmarks/online.mjs ejecutó diez saques simultáneos con un hilo por sala y dos receptores simulados para medir el coste de JSON. Resultado de 3168 ticks por sala (6,6 s simulados), 6854,56 ms de pared, 1590 lotes, 14 482 980 bytes y pico RSS muestreado de 246 665 216 bytes. Las diez huellas SHA-256 coincidieron en 97ddc2281111341c1f2686d597d35a5e2e72429f7ef46d63ba5410ba39051429. El ensayo incluye arranque de hilos y excluye transporte, proxy y renderizado. RNF-10 sigue abierto en infraestructura de referencia.
