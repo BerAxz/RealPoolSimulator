@@ -17,7 +17,7 @@ export type Ball = {
     | "POCKETED";
   pocket: number | null;
 };
-export const version = "rps-physics-2";
+export const version = "rps-physics-3";
 export const radius = 0.028575,
   diameter = 2 * radius,
   gravity = 9.81;

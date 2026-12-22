@@ -181,3 +181,22 @@ test("T-06/18 restaura el vuelo tras superar el labio en la semilla 415", () => 
   world.step(50);
   expect(restored.serialize()).toBe(world.serialize());
 });
+
+test("FIS-06/11 a ball resting on the rim against a jaw never stops the solver", () => {
+  for (const seed of [241, 699, 1440]) {
+    const w = PhysicsWorld.create(p, seed);
+    w.applyCueStrike({
+      azimuthRad: 0.043 * ((2 * ((seed * 617) % 1000)) / 999 - 1),
+      contactModel: "dynamic",
+      elevationRad: 0.07 + (0.045 * (seed % 13)) / 12,
+      cueSpeedMps: 3 + (5 * ((seed * 179) % 1000)) / 999,
+      tipOffsetXMeter: 0.006 * Math.sin(seed),
+      tipOffsetZMeter: 0.006 * Math.cos(seed),
+    });
+    while (!w.isAtRest() && w.tick < 30000) {
+      w.step(16);
+      w.drainEvents();
+    }
+    expect(w.isAtRest()).toBe(true);
+  }
+});

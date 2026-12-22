@@ -29,6 +29,13 @@ import {
   beyondFrame,
 } from "./table.js";
 import { plane, bed, pairFriction, rebound } from "./impact.js";
+import {
+  clusters,
+  closingSpeed,
+  compress,
+  nearby,
+  type Link,
+} from "./cluster.js";
 
 export type Event = {
   tick: number;
@@ -316,9 +323,17 @@ function boundary(b: Ball, p: Profile, emit: Emit) {
         const lift = (R - d3) * normal[2];
         const speed2 = dot(b.v, b.v);
         const cost = 2 * gravity * lift;
-        if (cost > speed2 + 1e-9) throw Error("Rim energy budget");
-        if (speed2) b.v = scale(b.v, Math.sqrt(Math.max(0, 1 - cost / speed2)));
-        b.p = add(b.p, scale(normal, R - d3));
+        if (cost > speed2) {
+          // Wall friction may have spent the energy of the fall. Rise as far as
+          // it allows and clear the rest of the rim towards the well.
+          b.p[2] += speed2 / (2 * gravity);
+          const depth = Math.sqrt(Math.max(0, R * R - b.p[2] ** 2));
+          b.p = add(b.p, scale(h.out, depth - d));
+          b.v = zero();
+        } else {
+          if (speed2) b.v = scale(b.v, Math.sqrt(1 - cost / speed2));
+          b.p = add(b.p, scale(normal, R - d3));
+        }
         if (dot(normal, b.v) < 0)
           emit("lip", b, h.id, plane(b, normal, p.linerE, p.linerMu, p));
         changed = d3 < R - eps || changed;
@@ -352,7 +367,7 @@ function boundary(b: Ball, p: Profile, emit: Emit) {
   return changed;
 }
 
-type Contact = { a: Ball; b: Ball; n: Vec; closing: number };
+type Contact = Omit<Link, "gap">;
 // Simultaneous normal impulses along the negative contact-velocity gradient.
 // A scalar line search enforces the energy budget of each wave.
 function wave(contacts: Contact[], p: Profile, emit: Emit) {
@@ -375,10 +390,36 @@ function wave(contacts: Contact[], p: Profile, emit: Emit) {
   }
 }
 
+// Isolated pairs keep the exact impulse. Touching groups transmit a wave.
+// Imperceptible residual motion and late iterations use the bounded impulse.
+function collide(links: Link[], p: Profile, emit: Emit, iteration: number) {
+  const simple: Contact[] = [];
+  for (const group of clusters(links)) {
+    const touching = group.filter((c) => c.gap <= 0 && c.closing > 1e-10);
+    if (
+      group.length === 1 ||
+      iteration >= 16 ||
+      touching.every((c) => c.closing < 0.001)
+    ) {
+      simple.push(...touching);
+      continue;
+    }
+    const impulses = compress(group, p);
+    for (const [i, { a, b, n }] of group.entries()) {
+      const j = impulses[i] ?? 0;
+      if (j <= 0) continue;
+      pairFriction(a, b, n, j, p);
+      emit("ball", a, b.id, j);
+    }
+  }
+  if (simple.length) wave(simple, p, emit);
+}
+
 function resolve(balls: Ball[], p: Profile, emit: Emit) {
   for (let iteration = 0; iteration < 128; iteration++) {
     let changed = false;
-    const contacts: Contact[] = [];
+    const links: Link[] = [];
+    let closing = false;
     for (const [i, a] of balls.entries()) {
       if (inactive(a)) continue;
       if (boundary(a, p, emit)) changed = true;
@@ -393,10 +434,10 @@ function resolve(balls: Ball[], p: Profile, emit: Emit) {
           continue;
         const x = b.p[0] - a.p[0],
           y = b.p[1] - a.p[1];
-        if (Math.abs(x) > D + eps || Math.abs(y) > D + eps) continue;
+        if (Math.abs(x) > D + nearby || Math.abs(y) > D + nearby) continue;
         const z = p.dynamic ? b.p[2] - a.p[2] : 0;
         const length = Math.sqrt(x * x + y * y + z * z);
-        if (length > D + eps) continue;
+        if (length > D + nearby) continue;
         if (length < 0.99 * D) throw Error("CCD penetration");
         const n: Vec = [x / length, y / length, z / length];
         if (length < D - eps) {
@@ -416,12 +457,17 @@ function resolve(balls: Ball[], p: Profile, emit: Emit) {
           b.p = add(b.p, shift);
           changed = true;
         }
-        const closing = dot(sub(a.v, b.v), n);
-        if (closing > 1e-10) contacts.push({ a, b, n, closing });
+        const gap = length > D + eps ? length - D : 0;
+        links.push({ a, b, n, gap, closing: 0 });
       }
     }
-    if (contacts.length) wave(contacts, p, emit);
-    if (!changed && !contacts.length) {
+    // Boundary impulses may have changed velocities after a pair was listed.
+    for (const c of links) {
+      c.closing = closingSpeed(c.a, c.b, c.n);
+      if (c.gap <= 0 && c.closing > 1e-10) closing = true;
+    }
+    if (closing) collide(links, p, emit, iteration);
+    if (!changed && !closing) {
       for (const b of balls) b.state = classify(b);
       return;
     }
