@@ -1,0 +1,222 @@
+// Main menu. The shot over the buttons is decoration only: it never touches
+// the simulation, and reduced motion skips it.
+export type Section =
+  "resume" | "online" | "bot" | "local" | "train" | "tutorial" | "settings";
+type Host = {
+  go: (section: Section, options: { level?: string; breaker?: number }) => void;
+  lab: () => void;
+  knock: (speed: number) => void;
+  playing: () => boolean;
+};
+const el = <T extends HTMLElement = HTMLElement>(id: string) =>
+  document.getElementById(id) as T;
+const size = 46,
+  gap = 14;
+const timeline = { back: 230, hit: 310, end: 900 };
+
+function piece(name: string) {
+  const node = document.createElement("i");
+  node.className = name;
+  node.ariaHidden = "true";
+  return node;
+}
+export function home(host: Host) {
+  const root = el("home"),
+    card = el("setup");
+  const buttons = [...root.querySelectorAll<HTMLButtonElement>("[data-go]")];
+  const rig = piece("rig"),
+    ball = piece("eight"),
+    stick = piece("stick");
+  const spots = [piece("spot"), piece("spot")];
+  for (const s of spots) s.textContent = "8";
+  ball.append(...spots);
+  rig.append(ball, stick);
+  let shooting = 0,
+    current = "";
+  const calm = () =>
+    el<HTMLInputElement>("reduced").checked ||
+    matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // The number travels over the sphere as the ball rolls without slipping.
+  function roll(x: number) {
+    ball.style.transform = `translateX(${x}px)`;
+    for (const [i, spot] of spots.entries()) {
+      const a = (2 * x) / size + i * Math.PI;
+      spot.style.visibility = Math.cos(a) > 0 ? "visible" : "hidden";
+      spot.style.transform = `translateX(${Math.sin(a) * size * 0.4}px) scaleX(${Math.max(0, Math.cos(a))})`;
+    }
+  }
+  function address(button: HTMLElement) {
+    if (shooting || rig.parentElement === button) return;
+    roll(0);
+    stick.style.transform = "";
+    rig.classList.remove("shot");
+    button.append(rig);
+  }
+  function shoot(button: HTMLButtonElement, done: () => void) {
+    if (shooting) return;
+    if (calm()) return done();
+    address(button);
+    rig.classList.add("shot");
+    const width = button.offsetWidth,
+      travel = width + gap + size * 2.2;
+    const box = button.getBoundingClientRect();
+    const letters = [...button.querySelectorAll<HTMLElement>("b span")].map(
+      (node) => ({
+        node,
+        x: node.getBoundingClientRect().left - box.left,
+        hit: false,
+      }),
+    );
+    let last = performance.now(),
+      t = 0,
+      struck = false;
+    const frame = (now: number) => {
+      // A slow frame shortens the step, so the shot never plays unseen.
+      t += Math.min(80, Math.max(0, now - last));
+      last = now;
+      if (t < timeline.back) {
+        const k = t / timeline.back;
+        stick.style.transform = `translateX(${42 * k * (2 - k)}px)`;
+      } else {
+        const k = Math.min(
+          1,
+          (t - timeline.back) / (timeline.hit - timeline.back),
+        );
+        stick.style.transform = `translateX(${42 - 52 * k * k}px)`;
+      }
+      if (t >= timeline.hit) {
+        if (!struck) host.knock(3);
+        struck = true;
+        const k = Math.min(
+          1,
+          (t - timeline.hit) / (timeline.end - timeline.hit),
+        );
+        const x = -travel * k * (1.35 - 0.35 * k);
+        roll(x);
+        for (const letter of letters) {
+          if (letter.hit || width + gap + x > letter.x) continue;
+          letter.hit = true;
+          letter.node.classList.add("bumped");
+        }
+      }
+      if (t < timeline.end) {
+        shooting = requestAnimationFrame(frame);
+        return;
+      }
+      shooting = 0;
+      rig.remove();
+      for (const { node } of letters) node.classList.remove("bumped");
+      done();
+    };
+    shooting = requestAnimationFrame(frame);
+  }
+  function configure(section: string) {
+    current = current === section ? "" : section;
+    card.hidden = !current;
+    card.dataset.section = current;
+    el("setupTitle").textContent =
+      current === "bot"
+        ? "Contra el bot"
+        : current === "online"
+          ? "Jugar online"
+          : "Dos jugadores";
+    for (const b of buttons)
+      if (b.ariaExpanded !== null)
+        b.ariaExpanded = String(b.dataset.go === current);
+  }
+  function show() {
+    configure(current);
+    el("resume").hidden = !host.playing();
+    root.hidden = false;
+    document.body.classList.add("home");
+  }
+  function hide() {
+    root.hidden = true;
+    document.body.classList.remove("home");
+    rig.remove();
+  }
+  function leave(section: Section) {
+    if (
+      section !== "resume" &&
+      host.playing() &&
+      !confirm("¿Abandonar la partida en curso?")
+    )
+      return;
+    const pick = (name: string) =>
+      root.querySelector<HTMLInputElement>(`[name=${name}]:checked`)?.value ??
+      "";
+    hide();
+    host.go(section, { level: pick("rival"), breaker: Number(pick("first")) });
+  }
+  for (const button of buttons) {
+    const label = button.querySelector("b");
+    if (label) {
+      const text = label.textContent ?? "";
+      button.ariaLabel = `${text}. ${button.querySelector("small")?.textContent ?? ""}`;
+      label.replaceChildren(
+        ...[...text].map((c) => {
+          const span = document.createElement("span");
+          span.className = "letter";
+          span.textContent = c;
+          return span;
+        }),
+      );
+    }
+    button.onpointerenter = button.onfocus = () => address(button);
+    button.onpointerleave = () => {
+      if (!shooting && document.activeElement !== button) rig.remove();
+    };
+    button.onclick = () =>
+      shoot(button, () => {
+        const section = button.dataset.go as Section;
+        if (section === "settings") host.go(section, {});
+        else if (["online", "bot", "local"].includes(section)) {
+          configure(section);
+          if (!card.hidden)
+            card.querySelector<HTMLElement>(".start:not([hidden])")?.focus();
+        } else leave(section);
+      });
+  }
+  root.onkeydown = (e) => {
+    if (e.key === "Escape" && !card.hidden) configure(current);
+    const step = Number(e.key === "ArrowDown") - Number(e.key === "ArrowUp");
+    const visible = buttons.filter((b) => !b.hidden);
+    const i = visible.indexOf(e.target as HTMLButtonElement);
+    if (!step || i < 0) return;
+    e.preventDefault();
+    visible[(i + step + visible.length) % visible.length]?.focus();
+  };
+  el("begin").onclick = () => leave(current as Section);
+  const forward = (field: string, target: string) => {
+    el<HTMLInputElement>(target).value = el<HTMLInputElement>(field).value;
+  };
+  for (const [id, target] of [
+    ["homeCreate", "createRoom"],
+    ["homeJoin", "joinRoom"],
+  ] as const)
+    el(id).onclick = () => {
+      forward("homeAlias", "alias");
+      forward("homeInvite", "invite");
+      leave("online");
+      if (root.hidden) el(target).click();
+    };
+  el("homeInvite").onkeydown = (e) => {
+    if (e.key === "Enter") el("homeJoin").click();
+  };
+  el("homeLab").onclick = () => {
+    if (host.playing()) return;
+    hide();
+    host.lab();
+  };
+  return {
+    show,
+    hide,
+    get shooting() {
+      return !!shooting;
+    },
+    get open() {
+      return !root.hidden;
+    },
+  };
+}

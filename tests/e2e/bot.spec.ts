@@ -21,6 +21,7 @@ test("T-13/19 el bot prepara el saque sin guías y entrega un solo comando al wo
   await page.click("#settings");
   await page.selectOption("#quality", "Bajo");
   await page.click("#settings");
+  await page.click("[data-go=train]");
   await page.click("#menu");
   await page.selectOption("#guide", "EXTENDED");
   await page.selectOption("#breaker", { index: 1 });

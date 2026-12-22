@@ -211,12 +211,13 @@ export function game(host: Host) {
     button("draw").hidden = match?.phase !== "play";
     button("rematch").hidden = !match?.winner;
     mode.hidden = !!active;
+    button("exit").hidden = !!active || !!remote;
     el("assistance").hidden = !!active;
     el("title").textContent = active
       ? "Pausa"
       : match
         ? "Bola 8 · Local"
-        : "Menú principal";
+        : "Mesa de práctica";
     el("region").textContent = hand
       ? match?.hand === "head"
         ? "Mano · X menor que −0,635"
@@ -612,6 +613,9 @@ export function game(host: Host) {
     show,
     level,
     reference,
+    get playing() {
+      return !!match && !match.winner;
+    },
     get botTurn() {
       return robot();
     },

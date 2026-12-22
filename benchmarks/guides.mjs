@@ -41,6 +41,7 @@ try {
     };
   });
   await page.goto("http://127.0.0.1:4187");
+  await page.click("[data-go=train]");
   await page.click("#menu");
   await page.selectOption("#exercise", { label: "Recto · posición" });
   const hashes = new Set();

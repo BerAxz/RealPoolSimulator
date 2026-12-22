@@ -6,8 +6,10 @@ import * as T from "three";
 import { radius, halfLength } from "@rps/physics";
 import { palette, ballSkin, reflections } from "./materials.js";
 import { room } from "./room.js";
-import { table, cue } from "./table.js";
+import { bridge, table, cue } from "./table.js";
 import { Shapes } from "./shapes.js";
+import { mergeStatic } from "./merge.js";
+import { cartoon } from "./cartoon.js";
 import type { PlayerView } from "./player/control.js";
 import { interpolate, position } from "./transform.js";
 import { diagnostics } from "./diagnostics.js";
@@ -20,6 +22,7 @@ const presets = {
   Ultra: [2, 4096, 64],
 } as const;
 export type Quality = keyof typeof presets | "Auto";
+export type Look = "Realista" | "Cartoon";
 export const angles = ["General", "Cenital", "Saque", "Tronera"] as const;
 export function environment(
   canvas: HTMLCanvasElement,
@@ -36,7 +39,8 @@ export function environment(
   gpu.toneMappingExposure = 1.05;
   const scene = new T.Scene();
   scene.background = new T.Color(0x101616);
-  scene.environment = reflections();
+  const studio = reflections();
+  scene.environment = studio;
   scene.environmentIntensity = 0.52;
   const camera = new T.PerspectiveCamera(38, 1, 0.025, 22);
   const root = new T.Group();
@@ -52,8 +56,14 @@ export function environment(
     s = new Shapes(root, m);
   const lamps = room(s);
   table(s);
+  mergeStatic(root);
+  mergeStatic(lamps);
+  const sconces = root.children.filter((o) => o instanceof T.PointLight);
+  const comic = cartoon(m);
+  let look: Look = "Realista";
   const rival = avatar(shadowRoot);
   const displayCue = cue(new Shapes(shadowRoot, m));
+  const rest = bridge(new Shapes(shadowRoot, m));
   const guide = new T.Line(
     new T.BufferGeometry().setFromPoints([new T.Vector3(), new T.Vector3()]),
     new T.LineBasicMaterial({ color: 0xffe6ac }),
@@ -100,7 +110,8 @@ export function environment(
     }
     canvas.dataset.guides = String(lines.length);
   }
-  let previousView: PlayerView | undefined;
+  let previousView: PlayerView | undefined,
+    still = 0;
   function playerCamera(view: PlayerView) {
     const { eye, yaw, pitch, fov, overhead } = view;
     if (
@@ -110,8 +121,10 @@ export function environment(
       Math.abs(previousView.pitch - pitch) > 1e-7 ||
       Math.abs(previousView.yaw - yaw) > 1e-7 ||
       previousView.eye.some((n, i) => Math.abs(n - (eye[i] ?? 0)) > 1e-7)
-    )
+    ) {
       cache.invalidate();
+      still = 0;
+    }
     camera.up.set(0, overhead ? 0 : 1, overhead ? -1 : 0);
     if (overhead) {
       camera.fov =
@@ -147,6 +160,13 @@ export function environment(
     moving.add(mesh);
     return mesh;
   });
+  const rims = balls.map((ball) => {
+    const mesh = new T.Mesh(ball.geometry, comic.outline);
+    mesh.scale.setScalar(1.07);
+    mesh.visible = false;
+    ball.add(mesh);
+    return mesh;
+  });
   const contact = new T.MeshBasicMaterial({
     map: m.shadow,
     transparent: true,
@@ -176,7 +196,19 @@ export function environment(
     pitch = 0.62,
     zoom = 1,
     quality: Quality = "Auto";
+  // Auto lowers only the internal resolution until frames fit in 60 Hz.
+  let detail = 1,
+    average = 16,
+    paced = 0;
+  // Bajo, Auto and Cartoon keep one shadow map of the room. The balls use
+  // their contact shadow, so nothing changes when the camera stops.
+  let baked = false,
+    shadowKey = "";
+  sun.shadow.autoUpdate = false;
+  const light = () =>
+    quality === "Bajo" || quality === "Auto" || look === "Cartoon";
   function cameraPose() {
+    still = 0;
     cache.invalidate();
     const overhead = angle === 1;
     camera.up.set(0, overhead ? 0 : 1, overhead ? -1 : 0);
@@ -215,15 +247,23 @@ export function environment(
     camera.aspect = aspect = w / h;
     const [cap, size, steps] =
       presets[quality === "Auto" ? (w < 800 ? "Medio" : "Alto") : quality];
-    gpu.setPixelRatio(Math.min(cap, window.devicePixelRatio));
+    gpu.setPixelRatio(
+      Math.min(cap, window.devicePixelRatio) *
+        (quality === "Auto" ? detail : 1),
+    );
     gpu.setSize(w, h, false);
-    sun.castShadow = gpu.shadowMap.enabled = size > 0;
+    sun.castShadow = gpu.shadowMap.enabled = size > 0 && look !== "Cartoon";
+    baked = false;
+    shadowKey = "";
+    for (const lamp of sconces)
+      lamp.visible = quality === "Ultra" && look !== "Cartoon";
     if (size && size !== sun.shadow.mapSize.width) {
       sun.shadow.map?.dispose();
       sun.shadow.map = null;
       sun.shadow.mapSize.set(size, size);
     }
     for (const mesh of balls) mesh.geometry = sphere(steps);
+    for (const mesh of rims) mesh.geometry = sphere(steps);
     cameraPose();
   }
   resize();
@@ -262,18 +302,27 @@ export function environment(
       player ? undefined : frame.strike,
       bot?.cue ?? player?.cue,
     );
+    rest(player?.bridge ? player.cue : undefined);
     debug(inspect, frame.to, balls);
-    // Auto retains live shadows when inspecting the idle table and reuses
-    // the stationary shadow map during playback.
-    const buffered =
-      quality === "Bajo" ||
-      (quality === "Auto" && (!!player || (frame.tick > 0 && !frame.rest)));
-    if (buffered) {
-      cache.draw(scene, camera, root, moving);
-    } else {
-      cache.invalidate();
-      gpu.render(scene, camera);
+    if (sun.castShadow) {
+      if (light()) {
+        if (!baked) {
+          moving.visible = false;
+          sun.shadow.needsUpdate = true;
+          gpu.render(scene, camera);
+          moving.visible = true;
+          baked = true;
+        }
+      } else {
+        const tip = bot?.cue ?? player?.cue;
+        const key = `${frame.tick}/${frame.alpha}/${tip?.center}/${tip?.direction}`;
+        if (key !== shadowKey) sun.shadow.needsUpdate = true;
+        shadowKey = key;
+      }
     }
+    // A fixed camera reuses the room. A moving one is cheaper drawn directly.
+    if (light() && ++still > 2) cache.draw(scene, camera, root, moving);
+    else gpu.render(scene, camera);
 
     return balls.reduce((total, mesh) => total + Number(mesh.visible), 0);
   }
@@ -292,7 +341,8 @@ export function environment(
       }
     });
     for (const obj of resources) obj.dispose();
-    scene.environment?.dispose();
+    studio.dispose();
+    comic.dispose();
     sun.shadow.dispose();
     cache.dispose();
     gpu.dispose();
@@ -334,6 +384,37 @@ export function environment(
     },
     graphics(value: Quality) {
       quality = value;
+      detail = 1;
+      paced = 0;
+      resize();
+    },
+    style(value: Look) {
+      look = value;
+      const flat = look === "Cartoon";
+      comic.apply(scene, flat);
+      for (const mesh of rims) {
+        mesh.material = comic.outline;
+        mesh.visible = flat;
+      }
+      scene.environment = flat ? null : studio;
+      scene.background = new T.Color(flat ? 0x352c66 : 0x101616);
+      gpu.toneMapping = flat ? T.NoToneMapping : T.ACESFilmicToneMapping;
+      hemi.intensity = flat ? 2.1 : 0.5;
+      hemi.color.set(flat ? 0xffffff : 0xffe6ce);
+      sun.intensity = flat ? 5 : 10;
+      fill.visible = !flat;
+      detail = 1;
+      paced = 0;
+      resize();
+    },
+    // Interval between two consecutive drawn frames, in milliseconds.
+    pace(ms: number) {
+      if (quality !== "Auto" || ms > 250) return;
+      average += (Math.min(ms, 50) - average) * 0.05;
+      if (++paced < 75 || average < 18.8 || detail <= 0.7) return;
+      detail = Math.max(0.7, detail * 0.88);
+      average = 16;
+      paced = 0;
       resize();
     },
   };

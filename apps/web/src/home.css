@@ -1,0 +1,343 @@
+/* Main menu */
+.home
+  :is(header h1, #lab, #debug, #menu, #join, #desk, #score, #lesson, footer),
+.home #notice {
+  display: none;
+}
+header {
+  z-index: 3;
+}
+#options {
+  z-index: 4;
+}
+#home {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  grid-template: "brand card" auto "list card" 1fr "extra extra" auto / minmax(
+      330px,
+      430px
+    ) 1fr;
+  gap: 2.6vh 0;
+  padding: 5vh 5vw 3.2vh;
+  overflow: hidden auto;
+  background:
+    radial-gradient(circle at 78% 42%, transparent, #04100fa6 70%),
+    linear-gradient(90deg, #04100ff2 18%, #04100fb8 42%, transparent 78%);
+  animation: arrive 0.45s ease-out;
+}
+#home[hidden] {
+  display: none;
+}
+#brand {
+  grid-area: brand;
+}
+#brand .wordmark {
+  width: min(430px, 86vw);
+}
+#brand .lead {
+  margin: 12px 0 0 14px;
+  font-size: 14px;
+  color: #c9dad5;
+}
+#brand .tag {
+  margin-right: 12px;
+  font-weight: 700;
+  letter-spacing: 5px;
+  text-transform: uppercase;
+  color: var(--mint);
+}
+#choices {
+  grid-area: list;
+  display: flex;
+  flex-direction: column;
+  gap: min(11px, 1.3vh);
+}
+.option {
+  position: relative;
+  justify-content: flex-start;
+  gap: 15px;
+  height: clamp(50px, 8.6vh, 68px);
+  padding: 0 18px 0 12px;
+  text-align: left;
+  border-radius: 34px;
+  background: linear-gradient(100deg, #10302bf0, #0b1d1ce0);
+  transition:
+    transform 0.18s,
+    border-color 0.18s,
+    background 0.18s;
+}
+.option[hidden] {
+  display: none;
+}
+.option:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  transform: translateX(8px);
+  border-color: var(--mint);
+  background: linear-gradient(100deg, #14604f, #0d2a27);
+  color: #fff;
+}
+#choices em {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font:
+    700 13px / 1 Arial,
+    sans-serif;
+  color: #111;
+  background:
+    radial-gradient(circle at 33% 26%, #ffffffb8, transparent 26%),
+    radial-gradient(circle, #fffaf0 9.5px, transparent 10px),
+    radial-gradient(circle at 60% 70%, transparent 45%, #0007), var(--ball);
+}
+#choices b {
+  display: block;
+  font-size: 18px;
+  letter-spacing: 0.2px;
+  white-space: pre;
+}
+.letter {
+  display: inline-block;
+}
+#choices small {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 400;
+  text-transform: none;
+  color: #aec7c0;
+}
+.bumped {
+  animation: bump 0.42s ease-out;
+}
+.rig {
+  position: absolute;
+  top: calc(50% - 23px);
+  left: calc(100% + 14px);
+  height: 46px;
+  pointer-events: none;
+  z-index: 1;
+}
+.eight {
+  position: absolute;
+  width: 46px;
+  height: 46px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #0c1114;
+  box-shadow: 0 7px 12px #000b;
+  animation: enter 0.22s ease-out;
+}
+.eight:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 33% 26%, #fffc, transparent 24%),
+    radial-gradient(circle at 40% 35%, transparent 45%, #000a);
+}
+.spot {
+  position: absolute;
+  inset: 11px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font:
+    700 16px / 1 Arial,
+    sans-serif;
+  color: #0b1012;
+  background: #fffaf0;
+}
+.stick {
+  position: absolute;
+  top: 16px;
+  left: 56px;
+  width: 330px;
+  height: 14px;
+  animation:
+    draw 0.28s ease-out,
+    feather 1.5s 0.28s ease-in-out infinite;
+}
+.stick:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(0 27%, 100% 0, 100% 100%, 0 73%);
+  background:
+    linear-gradient(#fff5, transparent 45%, #0007),
+    linear-gradient(
+      90deg,
+      #5fb7e8 5px,
+      #fff4da 5px 18px,
+      #eec283 18px,
+      #d79a55 58%,
+      var(--mint) 58% 60%,
+      #6d2f1a 60%,
+      #331208
+    );
+}
+.shot :is(.eight, .stick) {
+  animation: none;
+}
+#setup {
+  grid-area: card;
+  align-self: center;
+  justify-self: end;
+  width: min(330px, 88vw);
+  padding: 22px 24px 26px;
+  border: var(--line);
+  border-radius: 20px;
+  background: #0b1f1df5;
+  box-shadow: 0 18px 50px #000a;
+  animation: arrive 0.25s ease-out;
+}
+#setup h2 {
+  font-size: 21px;
+}
+#setup :is([class^="for"]) {
+  display: none;
+}
+#setup[data-section="bot"] :is(.forBot, .forMatch),
+#setup[data-section="local"] .forMatch,
+#setup[data-section="online"] .forOnline {
+  display: block;
+}
+.segment {
+  display: flex;
+  gap: 6px;
+}
+.segment label {
+  flex: 1;
+}
+.segment input {
+  position: absolute;
+  opacity: 0;
+}
+.segment span {
+  display: block;
+  padding: 11px 4px;
+  text-align: center;
+  border: var(--line);
+  border-radius: 11px;
+  cursor: pointer;
+}
+.segment input:checked + span {
+  color: #07231d;
+  font-weight: 700;
+  background: var(--mint);
+}
+.segment input:focus-visible + span {
+  outline: 2px solid #fff;
+}
+.forOnline label {
+  display: block;
+  margin: 12px 0;
+  font-size: 13px;
+}
+.forOnline input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 11px;
+  font: inherit;
+  color: inherit;
+  border: 1px solid #52726a;
+  border-radius: 10px;
+  background: #102b28;
+}
+.forOnline .note {
+  margin: 10px 0 18px;
+  font-size: 13px;
+  color: #aec7c0;
+}
+#setup button {
+  width: 100%;
+  height: 48px;
+}
+#setup .start {
+  margin-top: 18px;
+  color: #07231d;
+  background: var(--mint);
+}
+#setup .start:hover {
+  background: #a5ffe8;
+}
+#extras {
+  grid-area: extra;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 22px;
+  font-size: 13px;
+  color: #c9dad5;
+}
+#extras select {
+  margin-left: 9px;
+  padding: 7px;
+  max-width: 270px;
+  border: var(--line);
+  border-radius: 8px;
+}
+#extras button {
+  height: 34px;
+  font-weight: 400;
+}
+#exit {
+  width: 100%;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes enter {
+  from {
+    opacity: 0;
+    margin-left: 40px;
+  }
+}
+@keyframes draw {
+  from {
+    opacity: 0;
+    transform: translateX(120px);
+  }
+}
+@keyframes feather {
+  50% {
+    transform: translateX(17px);
+  }
+}
+@keyframes bump {
+  35% {
+    transform: translate(-7px, -15px) rotate(-17deg);
+  }
+}
+@media (max-width: 860px) {
+  #home {
+    grid-template: "brand" auto "card" auto "list" 1fr "extra" auto / 100%;
+  }
+  #setup {
+    justify-self: start;
+  }
+  #choices {
+    width: min(430px, 100%);
+  }
+  .rig {
+    left: calc(100% - 62px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #home,
+  #setup,
+  .eight,
+  .stick {
+    animation: none;
+  }
+  .option {
+    transition: none;
+  }
+}

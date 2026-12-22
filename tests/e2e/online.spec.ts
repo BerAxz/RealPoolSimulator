@@ -57,9 +57,8 @@ test("T-11/12/15/19 dos invitados, rack legal, recuperación y revancha", async 
   }
   await a.goto("/");
   await a.selectOption("#quality", "Bajo", { force: true });
-  await a.click("#menu");
-  await a.click("#net summary");
-  await a.click("#createRoom");
+  await a.click("[data-go=online]");
+  await a.click("#homeCreate");
   await expect(a.locator("#link")).toHaveValue(/#join=/);
   await b.goto(await a.inputValue("#link"));
   await b.selectOption("#quality", "Bajo", { force: true });

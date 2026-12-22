@@ -4,6 +4,7 @@ import * as T from "three";
 // ball can pass behind the lip or below the cloth without a special mask.
 export function backdrop(gpu: T.WebGLRenderer) {
   const target = new T.WebGLRenderTarget(1, 1, {
+    samples: 4,
     type: gpu.extensions.has("EXT_color_buffer_float")
       ? T.HalfFloatType
       : T.UnsignedByteType,

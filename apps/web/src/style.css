@@ -54,19 +54,22 @@ footer > *,
 nav {
   pointer-events: auto;
 }
-h1 {
-  display: flex;
-  gap: 11px;
-  align-items: center;
-  margin: 0;
-  font:
-    italic 1000 24px / 0.95 Arial,
-    sans-serif;
-  letter-spacing: -1.3px;
-  text-shadow: 0 1px 5px #0009;
+nav {
+  margin-left: auto;
 }
-h1 svg {
-  color: var(--mint);
+h1 {
+  position: relative;
+  margin: 0;
+  color: #fdfcf6;
+}
+.defs {
+  position: absolute;
+}
+.wordmark {
+  display: block;
+  width: 184px;
+  aspect-ratio: 440 / 96;
+  filter: drop-shadow(0 2px 5px #000a);
 }
 small {
   display: block;
@@ -77,7 +80,7 @@ h1 small {
     700 10px / 1 Arial,
     sans-serif;
   letter-spacing: 5.1px;
-  margin: 6px 0 0 2px;
+  margin: 3px 0 0 9px;
   color: var(--mint);
 }
 nav,
@@ -327,16 +330,12 @@ pre {
   }
 }
 @media (max-width: 690px) {
-  h1 {
-    font-size: 17px;
-    gap: 5px;
+  .wordmark {
+    width: 132px;
   }
   h1 small {
     font-size: 8px;
     letter-spacing: 3px;
-  }
-  h1 svg {
-    width: 34px;
   }
   nav {
     gap: 4px;

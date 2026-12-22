@@ -24,6 +24,26 @@ export function sounds(volume: HTMLInputElement) {
   window.addEventListener("blur", silent);
   return {
     silent,
+    // Same transient as a ball collision, for the menu.
+    knock(speed: number) {
+      const level = volume.valueAsNumber / 100;
+      if (!context || !level) return;
+      const t = context.currentTime;
+      for (const [hz, gain] of [
+        [620, 0.12],
+        [1570 + speed * 10, 0.18],
+      ] as const) {
+        const tone = context.createOscillator(),
+          fade = context.createGain();
+        tone.frequency.value = hz;
+        tone.type = "triangle";
+        fade.gain.setValueAtTime(level * gain, t);
+        fade.gain.exponentialRampToValueAtTime(0.00001, t + 0.07);
+        tone.connect(fade).connect(context.destination);
+        tone.start();
+        tone.stop(t + 0.1);
+      }
+    },
     play(frame: Frame) {
       if (!context || !roll) return;
       const t = context.currentTime,

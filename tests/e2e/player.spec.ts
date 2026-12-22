@@ -7,6 +7,7 @@ test("T-09 Pointer Lock cancela al soltar, perder foco o captura y permite otro 
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
+  await page.click("[data-go=train]");
   const view = page.locator("#view");
   async function enter() {
     await page.click("#enter");

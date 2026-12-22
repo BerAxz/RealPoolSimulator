@@ -1,11 +1,12 @@
 import { network } from "./network.js";
 import { opponent } from "./opponent.js";
-import { environment, angles, type Quality } from "./scene.js";
+import { environment, angles, type Look, type Quality } from "./scene.js";
 import { hz, scenarios, type Frame, type Request } from "./playback.js";
 import { bindPlayer } from "./player/input.js";
 import { game } from "./game.js";
 import { guides } from "./guides.js";
 import { sounds } from "./sound.js";
+import { home } from "./home.js";
 import { type Ball, type Strike, PhysicsWorld, norm } from "@rps/physics";
 
 function find<T extends HTMLElement = HTMLElement>(selector: string) {
@@ -17,6 +18,8 @@ const select = (id: string) => find<HTMLSelectElement>(id);
 const canvas = find<HTMLCanvasElement>("#view");
 const notice = find("#notice");
 function error(text: string) {
+  document.body.classList.remove("home");
+  find("#home").hidden = true;
   notice.textContent = text;
   notice.hidden = false;
   find<HTMLButtonElement>("#play").disabled = true;
@@ -111,6 +114,9 @@ function mount(context: WebGL2RenderingContext) {
     release: () => player.release(),
     clear: () => prediction.clear(),
   });
+  // An invitation or a room in progress goes straight to the table.
+  const direct =
+    !!sessionStorage.getItem("room") || location.hash.startsWith("#join=");
   let online = false;
   const connection = network(
     (s, send, data) => {
@@ -153,6 +159,39 @@ function mount(context: WebGL2RenderingContext) {
     },
   );
   find("#newRack").onclick = () => session.setup();
+  const menu = home({
+    playing: () => session.playing,
+    knock: (speed) => audio.knock(speed),
+    lab: () => find("#lab").click(),
+    go(section, { level, breaker }) {
+      if (section === "settings") {
+        if (options.hidden) panels(options);
+        return;
+      }
+      renderer.view(0);
+      dirty = true;
+      if (section === "resume") {
+        session.panel(!session.botTurn);
+        return;
+      }
+      if (session.playing) session.setup();
+      if (section === "online") {
+        session.panel(true);
+        find<HTMLDetailsElement>("#net").open = true;
+        return;
+      }
+      if (level) select("#difficulty").value = level;
+      select("#breaker").selectedIndex = breaker === 2 ? 1 : 0;
+      find(`#${section}`).click();
+    },
+  });
+  if (direct) menu.hide();
+  else menu.show();
+  find("#exit").onclick = () => {
+    session.panel(false);
+    metrics.hidden = options.hidden = true;
+    menu.show();
+  };
   document.addEventListener("pointerlockchange", () => {
     if (lab) return;
     paused = !!running && !session.botTurn && !document.pointerLockElement;
@@ -188,7 +227,11 @@ function mount(context: WebGL2RenderingContext) {
     fps = 0,
     id = 0;
   let history: string[] = [];
-  let lost = false;
+  let lost = false,
+    drawn = 0,
+    turned = 0,
+    strained = 0;
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
   for (const [name] of scenarios) scenario.add(new Option(name));
   for (const [i, name] of angles.entries())
     camera.add(new Option(i ? name : "Vista general"));
@@ -325,7 +368,7 @@ function mount(context: WebGL2RenderingContext) {
       previous = now;
       request();
     }
-    const search = session.search;
+    const search = menu.open ? undefined : session.search;
     if (
       !lab &&
       !lost &&
@@ -352,6 +395,16 @@ function mount(context: WebGL2RenderingContext) {
         : undefined;
     if (step) dirty = true;
     const view = lab ? undefined : player.update(now);
+    if (menu.open && !view && !document.hidden) {
+      const reduced = player.current.settings.reduced || calm.matches;
+      // Slow machines keep a still table so the menu itself stays fluid.
+      if (turned && now - turned > 40) strained++;
+      if (!reduced && !menu.shooting && strained < 6) {
+        renderer.orbit(Math.min(50, now - turned) * 0.012, 0);
+        dirty = true;
+      }
+    }
+    turned = now;
     if (!lab && frame) {
       session.tutorial(player.current);
       enter.disabled = lost || session.blocked;
@@ -366,6 +419,8 @@ function mount(context: WebGL2RenderingContext) {
       );
     }
     if (!lost && frame && dirty) {
+      if (drawn && !menu.open) renderer.pace(now - drawn);
+      drawn = now;
       const visible = renderer.draw(frame, !metrics.hidden, view, step?.view);
       canvas.dataset.opponent = step
         ? "preparing"
@@ -397,6 +452,7 @@ function mount(context: WebGL2RenderingContext) {
       lastStat = now;
       info(frame);
     }
+    if (drawn !== now) drawn = 0;
     id = requestAnimationFrame(render);
   }
   subject.onchange = () => {
@@ -432,10 +488,60 @@ function mount(context: WebGL2RenderingContext) {
   }
   debug.onclick = () => panels(metrics);
   settings.onclick = () => panels(options);
-  select("#quality").onchange = () => {
-    renderer.graphics(select("#quality").value as Quality);
+  // Presentation choices survive a reload. They never reach the engine.
+  const visual = "rps-visual-v1";
+  const look = select("#look"),
+    quality = select("#quality"),
+    homeLook = select("#homeLook"),
+    homePhysics = select("#homePhysics"),
+    advanced = find<HTMLInputElement>("#advanced");
+  function restyle() {
+    homeLook.value = look.value;
+    renderer.style(look.value as Look);
     dirty = true;
+  }
+  function remember() {
+    try {
+      localStorage.setItem(
+        visual,
+        JSON.stringify({ look: look.value, quality: quality.value }),
+      );
+    } catch {
+      /* Local storage may be disabled. */
+    }
+  }
+  quality.onchange = () => {
+    renderer.graphics(quality.value as Quality);
+    dirty = true;
+    remember();
   };
+  look.onchange = () => {
+    restyle();
+    remember();
+  };
+  homeLook.onchange = () => {
+    look.value = homeLook.value;
+    restyle();
+    remember();
+  };
+  homePhysics.onchange = () => {
+    advanced.checked = homePhysics.selectedIndex === 1;
+  };
+  advanced.onchange = () => {
+    homePhysics.selectedIndex = Number(advanced.checked);
+  };
+  try {
+    const saved = JSON.parse(localStorage.getItem(visual) ?? "{}") ?? {};
+    for (const [box, value] of [
+      [look, saved.look],
+      [quality, saved.quality],
+    ] as const)
+      if ([...box.options].some((o) => o.value === value)) box.value = value;
+  } catch {
+    /* Use the defaults. */
+  }
+  if (quality.value !== "Auto") renderer.graphics(quality.value as Quality);
+  if (look.value !== "Realista") restyle();
   select("#rate").onchange = () => {
     rate = Number(select("#rate").value);
   };

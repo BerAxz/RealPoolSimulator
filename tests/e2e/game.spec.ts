@@ -31,10 +31,18 @@ async function soft(page: Page) {
 test.beforeEach(async ({ page }) => {
   test.setTimeout(120000);
   await page.setViewportSize({ width: 880, height: 630 });
+  // The scripted gestures assume one millimetre of cue per mouse unit.
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "rps-controls-v1",
+      JSON.stringify({ gain: 0.001, revision: 2 }),
+    ),
+  );
   await page.goto("/");
   await page.click("#settings");
   await page.selectOption("#quality", "Bajo");
   await page.click("#settings");
+  await page.click("[data-go=train]");
   await page.click("#menu");
 });
 test("T-19/25 práctica edita, recupera, invalida guías y repite sin alterar historial", async ({
