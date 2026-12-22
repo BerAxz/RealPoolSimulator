@@ -12,6 +12,7 @@ import {
   obstruction,
   cuePose,
   projectAxis,
+  reach,
   reachable,
   referencePose,
   walk,
@@ -43,7 +44,7 @@ export interface Settings {
 }
 export const defaults: Settings = {
   sensitivity: 1,
-  gain: 0.001,
+  gain: 0.0004,
   deadZone: 0.001,
   eye: 1.64,
   fov: 62,
@@ -63,9 +64,12 @@ export type PlayerView = {
   fov: number;
   cue?: CuePose;
   line?: [Vec, Vec];
+  bridge?: boolean;
   overhead: boolean;
 };
 const level = (5 * Math.PI) / 180;
+// The follow-through keeps pushing the mouse. The head stays down meanwhile.
+export const holdSeconds = 0.7;
 function describe(o: Obstacle) {
   if (o.kind === "ball") return `la bola ${o.id}`;
   return o.kind === "rail" ? "la banda" : "el paño";
@@ -105,6 +109,8 @@ export class Player {
   private inspectFromAim = false;
   private free: { yaw: number; pitch: number } | undefined;
   private activeShot = false;
+  private hold = 0;
+  private rise = 0;
   private eye: Vec = [this.body.x, this.body.y, this.settings.eye - 0.762];
   private pitch = this.body.pitch;
   private yaw = this.body.yaw;
@@ -123,6 +129,9 @@ export class Player {
   get moving() {
     return this.activeShot;
   }
+  get holding() {
+    return this.hold > 0;
+  }
   get adjusting() {
     return this.aiming && this.keys.has("KeyQ");
   }
@@ -138,6 +147,7 @@ export class Player {
     this.keys.clear();
     this.free = undefined;
     this.overhead = false;
+    this.hold = 0;
     if (this.manual) {
       this.mode = "EXPLORING";
       this.line = false;
@@ -199,7 +209,7 @@ export class Player {
       this.saved = false;
       return;
     }
-    if (this.preparing || this.mode === "IMPACT") return;
+    if (this.preparing || this.mode === "IMPACT" || this.holding) return;
     if (code === "KeyO") {
       if (!this.policy.overheadCameraEnabled) {
         this.message = "Vista cenital desactivada";
@@ -338,8 +348,11 @@ export class Player {
       this.activeShot = true;
       this.saved = false;
       this.body.yaw = this.aim.azimuthRad;
+      this.body.pitch = -0.45;
+      this.hold = holdSeconds;
       return { ...this.aim, cueSpeedMps: hit.speed };
     }
+    if (this.holding) return;
     const k = 0.002 * this.settings.sensitivity * (this.fine ? 0.2 : 1);
     if (this.free || (!this.aiming && !this.manual)) {
       const look = this.free ?? this.body;
@@ -381,13 +394,18 @@ export class Player {
   }
   update(seconds: number, balls: readonly Ball[]): PlayerView {
     const dt = clamp(seconds, 0, 0.1);
+    const held = this.holding;
+    if (held) {
+      this.hold = Math.max(0, this.hold - dt);
+      this.rise = 0.8;
+    } else this.rise = Math.max(0, this.rise - dt);
     const axis = (a: string, b: string) =>
       Number(this.keys.has(a)) - Number(this.keys.has(b));
     const f = axis("KeyW", "KeyS"),
       r = axis("KeyD", "KeyA");
     const vertical = axis("Space", "ControlLeft");
     const scale = (dt * (this.fine ? 0.32 : 1)) / Math.max(1, Math.hypot(f, r));
-    if (!this.preparing && !this.overhead) {
+    if (!this.preparing && !this.overhead && !held) {
       this.height = clamp(this.height + vertical * dt * 0.65, -1.2, 0.32);
       if (this.manual && !this.looking) {
         const ref = this.reference,
@@ -432,7 +450,9 @@ export class Player {
       const side = this.lateral + (this.settings.left ? -0.017 : 0.017);
       const tx = b.p[0] - behind * c + side * s,
         ty = b.p[1] - behind * s - side * c;
-      const limit = Math.max(1, Math.hypot(tx - x, ty - y) / 0.49);
+      // The mechanical bridge lets the head follow the line from further away.
+      const lean = reach(this.body, b.p, yaw) === "bridge" ? 1 : 0.49;
+      const limit = Math.max(1, Math.hypot(tx - x, ty - y) / lean);
       x += (tx - x) / limit;
       y += (ty - y) / limit;
       z = clamp(
@@ -448,6 +468,7 @@ export class Player {
       if (!reason) {
         if (this.obstructed) this.message = "";
         this.obstructed = false;
+        view.bridge = reach(this.body, b.p, yaw) === "bridge";
         view.cue = cuePose(
           b.p,
           this.aim,
@@ -466,7 +487,11 @@ export class Player {
       yaw = this.free.yaw;
       pitch = this.free.pitch;
     }
-    const mix = 1 - Math.exp(-dt * (this.settings.reduced ? 26 : 15));
+    if (held)
+      return { ...view, eye: this.eye, yaw: this.yaw, pitch: this.pitch };
+    // Stand up calmly after a shot instead of jumping to eye level.
+    const rate = this.settings.reduced ? 26 : this.rise > 0 ? 5 : 15;
+    const mix = 1 - Math.exp(-dt * rate);
     // Smooth transitions without moving the collision body.
     this.eye = [
       this.eye[0] + (x - this.eye[0]) * mix,

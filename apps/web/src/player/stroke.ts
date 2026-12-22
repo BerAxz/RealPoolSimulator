@@ -98,5 +98,5 @@ export function calibratedGain(current: number, speeds: number[]) {
   const ratios = speeds
     .map((v, i) => (targets[i] ?? 1) / v)
     .sort((a, b) => a - b);
-  return clamp(current * (ratios[1] ?? 1), 0.00025, 0.004);
+  return clamp(current * (ratios[1] ?? 1), 0.0001, 0.004);
 }

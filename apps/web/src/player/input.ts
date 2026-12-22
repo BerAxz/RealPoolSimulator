@@ -65,7 +65,7 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
     try {
       localStorage.setItem(
         "rps-controls-v1",
-        JSON.stringify({ ...setting, ...policy }),
+        JSON.stringify({ ...setting, ...policy, revision: 2 }),
       );
     } catch {
       /* Local storage may be disabled. */
@@ -77,6 +77,8 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
   } catch {
     /* Use defaults. */
   }
+  // Settings saved before the lower initial gain keep every other choice.
+  if (saved.revision !== 2 && saved.gain === 0.001) delete saved.gain;
   for (const key of [
     "sensitivity",
     "gain",
@@ -322,7 +324,8 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
       point.style.top = `${50 - (50 * z) / 0.028575}%`;
       element("degrees").textContent =
         `${((e * 180) / Math.PI).toFixed(1)}°` +
-        (player.raised ? ` · libra ${player.raised}` : "");
+        (player.raised ? ` · libra ${player.raised}` : "") +
+        (lastView?.bridge ? " · puente" : "");
     }
   }
   function reset() {

@@ -1,6 +1,10 @@
 import { test, expect } from "vitest";
 import { ball, PhysicsWorld, type Strike } from "@rps/physics";
-import { Player } from "../../apps/web/src/player/control.js";
+import {
+  defaults,
+  holdSeconds,
+  Player,
+} from "../../apps/web/src/player/control.js";
 import { walkable, walk, cuePose } from "../../apps/web/src/player/geometry.js";
 import { calibratedGain, Stroke } from "../../apps/web/src/player/stroke.js";
 import { simulation } from "../../apps/web/src/playback.js";
@@ -30,6 +34,8 @@ function gesture(p: Player, fps = 60, back = 30, forward = 15) {
 }
 function ready() {
   const p = new Player();
+  // One millimetre per unit keeps the expected speeds legible.
+  p.settings.gain = 0.001;
   tap(p, "KeyE");
   return p;
 }
@@ -225,4 +231,39 @@ test("T-22 inspección y cambios de cámara preservan comando", () => {
     if (code === "KeyC") tap(p, code);
   }
   expect(gesture(p)).toEqual(gesture(ready()));
+});
+test("CAM-05 the view stays still while the follow-through moves the mouse", () => {
+  const p = ready();
+  for (let i = 0; i < 30; i++) p.update(0.016, balls);
+  p.press(0, balls);
+  p.mouse(0, 30, 10, balls);
+  expect(p.mouse(0, -90, 40, balls)).toBeDefined();
+  const before = p.update(0, balls),
+    { yaw, pitch } = p.body;
+  let elapsed = 0;
+  while (elapsed + 0.016 < holdSeconds) {
+    p.mouse(35, -60, 1000 + elapsed * 1000, balls);
+    p.acknowledge(false);
+    const view = p.update(0.016, balls);
+    expect([view.eye, view.yaw, view.pitch]).toEqual([
+      before.eye,
+      before.yaw,
+      before.pitch,
+    ]);
+    elapsed += 0.016;
+  }
+  expect([p.body.yaw, p.body.pitch]).toEqual([yaw, pitch]);
+  p.update(0.02, balls);
+  expect(p.holding).toBe(false);
+  p.mouse(100, 0, 3000, balls);
+  expect(p.body.yaw).toBeLessThan(yaw);
+  const later = p.update(0.016, balls);
+  expect(Math.abs(later.pitch - before.pitch)).toBeLessThan(0.08);
+});
+test("T-09 the initial gain gives ordinary speeds to ordinary hand movements", () => {
+  expect(defaults.gain).toBe(0.0004);
+  const p = new Player();
+  tap(p, "KeyE");
+  // 800 counts per inch: 0.12 m/s of hand speed gives about 1.5 m/s of cue.
+  expect(gesture(p, 60, 60, 19).cueSpeedMps).toBeCloseTo(1.52, 5);
 });

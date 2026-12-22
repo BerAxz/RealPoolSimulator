@@ -39,14 +39,26 @@ export function walkable(x: number, y: number) {
     (cx) => Math.hypot(cx - x, Math.abs(y) - 2.91) >= bodyRadius + 0.185,
   );
 }
-export function reachable(body: Planar, white: Vec, yaw: number) {
+// Where the cue can be held from. Beyond the open hand, the mechanical bridge
+// supports the shaft and the player leans over the rail to hold only the butt.
+// The strike is the same.
+export function reach(
+  body: Planar,
+  white: Vec,
+  yaw: number,
+): "hand" | "bridge" | undefined {
   const dx = white[0] - body.x,
     dy = white[1] - body.y;
   const c = Math.cos(yaw),
     s = Math.sin(yaw);
-  const along = dx * c + dy * s;
-  return along >= 0.32 && along <= 1.46 && Math.abs(dx * s - dy * c) <= 0.37;
+  const along = dx * c + dy * s,
+    side = Math.abs(dx * s - dy * c);
+  if (along < 0.32) return;
+  if (along <= 1.46 && side <= 0.37) return "hand";
+  if (along >= 0.9 && along <= 1.85 && side <= 1.02) return "bridge";
 }
+export const reachable = (body: Planar, white: Vec, yaw: number) =>
+  !!reach(body, white, yaw);
 
 export function cuePose(white: Vec, aim: Aim, s: number): CuePose {
   const { tip, d } = cueContact(aim);

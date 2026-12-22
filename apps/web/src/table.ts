@@ -296,6 +296,28 @@ export function table(s: Shapes) {
   ).rotation.x = Math.PI / 2;
 }
 
+// Notched head and stick that hold the shaft when the open hand cannot reach.
+export function bridge(s: Shapes) {
+  const group = new T.Group();
+  const brass = s.box(s.m.brass, 0, 0, 0, 0.014, 0.1, 0.012, 0.003);
+  const stick = s.cylinder(s.m.oak, 0, 0, 0, 0.0075, 1.3);
+  const prongs = [-1, 1].map((n) =>
+    s.box(s.m.brass, 0, n * 0.018, 0.01, 0.01, 0.01, 0.026, 0.002),
+  );
+  stick.rotation.y = -Math.PI / 2 + 0.05;
+  stick.position.set(-0.65, 0, 0.026);
+  group.add(brass, stick, ...prongs);
+  s.root.add(group);
+  return (pose?: CuePose) => {
+    group.visible = !!pose;
+    if (!pose) return;
+    const [x, y, z] = pose.center,
+      [u, v, w] = pose.direction;
+    const back = 0.3;
+    group.position.set(x - u * back, y - v * back, z - w * back - 0.022);
+    group.rotation.z = Math.atan2(v, u) + 0.2;
+  };
+}
 export function cue(s: Shapes) {
   const group = new T.Group();
   const maple = pbr(0xe6b779, 0.34),

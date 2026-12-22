@@ -11,6 +11,7 @@ import {
   clearElevation,
   clearStroke,
   obstruction,
+  reach,
 } from "../../packages/shared/src/index.js";
 import { Player } from "../../apps/web/src/player/control.js";
 
@@ -82,6 +83,7 @@ test("RF-19 the player shoots over a ball and recovers the chosen elevation", ()
   const white = ball(0, -0.635, 0),
     blocker = ball(3, -0.8, 0);
   const p = new Player();
+  p.settings.gain = 0.001;
   p.key("KeyE", true, [white]);
   p.update(0.016, [white]);
   expect(degrees(p.aim.elevationRad)).toBeCloseTo(5);
@@ -116,4 +118,28 @@ test("RF-04 an unreachable line is not reported as a blocked cue", () => {
   p.mouse(-2600, 0, 1, [white]);
   expect(p.update(0.016, [white]).cue).toBeUndefined();
   expect(p.message).toMatch(/^Fuera de alcance/);
+});
+test("RF-13 the mechanical bridge extends the reach without changing the strike", () => {
+  const white = ball(0, 0, 0);
+  const from = (along: number, side: number) =>
+    reach({ x: -along, y: side, yaw: 0 }, white.p, 0);
+  expect(from(1.46, 0)).toBe("hand");
+  expect(from(1.2, 0.37)).toBe("hand");
+  expect(from(1.7, 0)).toBe("bridge");
+  expect(from(1.2, -0.6)).toBe("bridge");
+  expect(from(1.2, 1)).toBe("bridge");
+  expect(from(0.6, 0.5)).toBeUndefined();
+  expect(from(1.9, 0)).toBeUndefined();
+  expect(from(-1, 0)).toBeUndefined();
+
+  const p = new Player();
+  p.settings.gain = 0.001;
+  Object.assign(p.body, { x: -1.7, y: 0, yaw: 0 });
+  p.key("KeyE", true, [white]);
+  const view = p.update(0.016, [white]);
+  expect(view.bridge).toBe(true);
+  p.press(0, [white]);
+  p.mouse(0, 30, 10, [white]);
+  const hit = p.mouse(0, -80, 40, [white]);
+  expect(hit).toMatchObject({ azimuthRad: 0, tipOffsetXMeter: 0 });
 });
