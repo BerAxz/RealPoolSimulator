@@ -244,3 +244,13 @@ Ver [informe](TEST_REPORT.md), [ADR 0008](adr/0008-advanced.md) y [protocolo de 
 | RF-08, RF-19 | tests/unit/clearance.test.ts, validación compartida con servidor y bot | Puente mecánico, evaluación humana |
 | FIS-02, FIS-07, FIS-11 | tests/unit/cluster.test.ts, T-07 y mil saques | Comparación con vídeo de un saque real |
 | FIS-06 | tests/integration/advanced.test.ts, semillas 241, 699 y 1440 | Captura medida |
+
+## Corrección 09
+
+| Requisito | Evidencia | Pendiente |
+|---|---|---|
+| CAM-05, RF-09 | tests/unit/player.test.ts, vista inmóvil tras el impacto | Evaluación con usuarios |
+| RF-13 | tests/unit/clearance.test.ts, reach compartido con servidor y bot | Límites medidos con personas |
+| BOT-05 | tests/unit/bot.test.ts, concesión sin salida legal | Partidas 3D completas |
+| UX, RNF-07 | tests/e2e/menu.spec.ts, ratón, teclado y movimiento reducido | Lector de pantalla y otros navegadores |
+| VIS-07, RNF-12 | benchmarks/frames.mjs, menu.spec.ts | Treinta minutos y equipos de referencia |

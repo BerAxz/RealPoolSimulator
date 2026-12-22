@@ -71,8 +71,13 @@ La previsión se oculta mientras cambia la pose si el worker no alcanza a respon
 ## Corrección 08 · taco y rack
 
 - Resueltos la restricción conservadora del taco junto a banda o bolas (entregas 03 y 04) y el reparto irreal del saque.
-- En 312 líneas directas tras el saque, el 6 % no tiene una posición de pie con el alcance lateral de 0,37 m. Falta el puente mecánico de RF-13 (P1). El aviso indica falta de alcance.
-- La ganancia inicial de 1 mm por unidad es alta para un ratón de 800 ppp sin ajustar, 1 cm de mano equivale a 31 cm de taco. Usar el calibrador. Decidir un valor inicial con pruebas de usuarios.
 - El perfil ordinario mantiene fricción entre bolas constante y sin squirt. El experimental incluye ambos efectos.
-- El bot fácil se quedó sin jugada en 5 de 18 partidas (16 de 18 antes del cambio).
 - Bandas, fricción y rodadura siguen sin medirse en una mesa real.
+
+## Corrección 09 · menú, cámara y render
+
+- La ganancia de 0,4 mm por unidad y la pausa de 0,7 s son valores de diseño. No se han probado con un ratón físico ni con usuarios.
+- El puente es visual. Puede atravesar bolas cercanas y el maniquí del bot lo sustituye por el brazo estirado.
+- En Bajo, Auto y Cartoon las bolas y el taco no proyectan sombra dinámica, solo la de contacto. Alto y Ultra la conservan.
+- FPS medidos en una gráfica integrada y tramos de segundos. Faltan la prueba de 30 minutos, otros equipos y navegadores.
+- El bot puede cometer una falta deliberada si no halla salida legal con su presupuesto. No demuestra que no exista.

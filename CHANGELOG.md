@@ -1,5 +1,13 @@
 # Historial de cambios
 
+## Sin publicar · corrección 09 · 2026-12-22
+
+- Menú principal con bola 8 y taco animados, teclado, acceso directo a salas y nuevo logotipo.
+- La cámara queda fija 0,7 s tras el golpe. Ganancia inicial del taco de 0,4 mm por unidad.
+- Puente mecánico para las posiciones fuera del alcance de la mano.
+- El bot concede una falta cuando no encuentra salida legal, en lugar de detener la partida.
+- Estilo Cartoon optativo, fusión de mallas, sombra estática y resolución adaptativa en Auto. Estilo y calidad se recuerdan.
+
 ## Sin publicar · corrección 08 · 2026-12-22
 
 - El taco se eleva lo mínimo necesario según la banda o la bola que tenga detrás. Los avisos distinguen obstáculo y falta de alcance.

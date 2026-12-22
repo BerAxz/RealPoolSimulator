@@ -272,3 +272,20 @@ Linux x64, i5-11400H, Node 22.22.2, Chromium con SwiftShader. Instalación exist
 | Bot | Fácil 47, medio 30 y difícil 6 terminan con 8 legal. 24 de 24 cortes en difícil |
 
 Sin hardware objetivo, otros navegadores, evaluación humana ni mesa real.
+
+# Corrección 09 · 22 de diciembre de 2026
+
+Linux x64, i5-11400H, Node 22.22.2. FPS con Intel UHD (TGL GT1) y Chromium. Playwright con SwiftShader. Instalación existente, sin repetir npm ci. packages/physics no cambia, por lo que no se repitió el estrés.
+
+| Verificación | Resultado |
+|---|---|
+| Vitest y Playwright | 86/86 y 12/12 |
+| FPS sin límite a 1080p, cámara en movimiento | Bajo de 81 a 110, Auto de 43 a 61, Cartoon 170 |
+| Primera persona a 60 Hz, 1080p, Auto | 60 FPS en Realista y Cartoon. Ningún fotograma sobre 25 ms en 201 |
+| Llamadas de dibujo | De 298 a 71 en Auto, 87 en Cartoon |
+| Vista tras el golpe con el ratón en movimiento | Se desplaza a los 728 ms, antes a los 39 ms |
+| Alcance | 230 líneas directas con postura. En una malla de 3744, la mano cubre el 77 % y el puente añade el 18 % |
+| Bot | Fácil 40 a 57 terminan las 18, medio 30 y difícil 6 terminan. Cortes en difícil sin faltas |
+| Física entre estilos | Mismos tick final y eventos recientes en Cartoon y Realista (menu.spec.ts) |
+
+Las pruebas de gestos fijan 1 mm por unidad porque ese era su supuesto. Repetir con `node benchmarks/frames.mjs`.

@@ -22,3 +22,7 @@ Desde etapa 1 medir tiempo de tick y convergencia. En T-17/23/24 comparar hashes
 ## Entrega 04
 
 Tras npm run build, ejecutar `node benchmarks/guides.mjs` sin otros navegadores de prueba en el puerto 4187. El script prueba cuatro calidades con las tres políticas, mueve la vista, toma el comando de la frontera del worker y compara SHA-256 de comando, tick de reposo, cuerpos y eventos. El temporizador de ida y vuelta incluye espera del hilo web al recibir mensajes. La segunda serie mide predict de forma aislada en Node. Ni la duración de Node ni el límite de 60 ms entre envíos acreditan latencia visual en el equipo del jugador. Ver [informe](TEST_REPORT.md).
+
+## Corrección 09
+
+`npm run build && node benchmarks/frames.mjs` mide en la GPU del equipo con la cámara en movimiento. Acepta compilación, ancho, alto y calidades, por ejemplo `dist 1920 1080 Auto,Auto+Cartoon`. Resultados en el [informe](TEST_REPORT.md).

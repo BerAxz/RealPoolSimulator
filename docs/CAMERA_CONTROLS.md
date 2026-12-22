@@ -16,7 +16,7 @@ En escritorio abre **Jugar en primera persona**. Empiezas detrás de la blanca, 
 
 Abre ajustes con el ratón libre. FOV vertical de 42 a 85°, altura ocular de 1,40 a 1,95 m, lateralidad, giro de 0,2 a 3×, inversión de ejes, transición corta y zona muerta de 0,2 a 1,8 mm. Cenital y prolongación son permisos locales independientes, inicialmente apagados. Las preferencias se guardan en el navegador cuando hay almacenamiento disponible. Recalibra al cambiar de ratón o de aceleración del sistema.
 
-En el asistente haz un gesto suave, uno medio y uno fuerte, soltando entre ellos. Ninguno llega al worker. Para velocidades estimadas vᵢ, la ganancia se multiplica por la mediana de 0,5/v₁, 1,5/v₂ y 4/v₃, limitada finalmente a 0,25–4 mm virtuales por unidad. Son referencias de diseño. No se infieren centímetros físicos del ratón.
+En el asistente haz un gesto suave, uno medio y uno fuerte, soltando entre ellos. Ninguno llega al worker. Para velocidades estimadas vᵢ, la ganancia se multiplica por la mediana de 0,5/v₁, 1,5/v₂ y 4/v₃, limitada finalmente a 0,1–4 mm virtuales por unidad. Son referencias de diseño. No se infieren centímetros físicos del ratón.
 
 ## Modelo de entrada
 
@@ -24,7 +24,7 @@ El adaptador solicita [Pointer Lock con movimiento sin ajustar](https://develope
 
 Desde s = −0,045 m integrar s' = clamp(s − k Δy, −0,35, 0) con signo invertible. Agrupar deltas con igual tiempo, ignorar tiempos anteriores y reiniciar la ventana al retroceder o tras una pausa superior a 60 ms. Para avance Δs que alcanza la esfera, interpolar t* = t₀ + Δt (−s₀/Δs). En los últimos 40 ms del avance calcular la mediana de las pendientes hasta t*, interpolando el extremo inicial. Exigir recorrido superior o igual a la zona muerta y velocidad mínima de 0,05 m/s. Saturar a 8 m/s. El impacto requiere blanca en reposo, alcance y barrido libre. Tras un contacto demasiado lento hay que volver atrás.
 
-El cuerpo de radio 0,19 m se desplaza a 1,55 m/s con subpasos de hasta 2 cm y deslizamiento por ejes. La mesa usa un contorno rectangular conservador. La postura admite distancia longitudinal de 0,32 a 1,46 m y lateral de hasta 0,37 m. Inclinar la cabeza desplaza la vista hasta 0,49 m sin trasladar los pies. La interpolación exponencial usa el tiempo del fotograma con límite de 100 ms para evitar saltos tras pausas. Los ensayos y limitaciones están en [el informe](TEST_REPORT.md) y [las incidencias](KNOWN_ISSUES.md).
+El cuerpo de radio 0,19 m se desplaza a 1,55 m/s con subpasos de hasta 2 cm y deslizamiento por ejes. La mesa usa un contorno rectangular conservador. La postura admite distancia longitudinal de 0,32 a 1,46 m y lateral de hasta 0,37 m. Fuera de ese margen el puente mecánico llega a 1,85 m y 1,02 m. Inclinar la cabeza desplaza la vista hasta 0,49 m sin trasladar los pies. La interpolación exponencial usa el tiempo del fotograma con límite de 100 ms para evitar saltos tras pausas. Los ensayos y limitaciones están en [el informe](TEST_REPORT.md) y [las incidencias](KNOWN_ISSUES.md).
 
 ## Entrega 04 · controles de mesa
 
@@ -36,3 +36,7 @@ El cuerpo de radio 0,19 m se desplaza a 1,55 m/s con subpasos de hasta 2 cm y de
 En línea, la prolongación y la cámara cenital quedan sujetas al acuerdo de sala. La exploración es local durante el turno rival. Esc libera el ratón sin detener la física. Ante pérdida de conexión se libera el gesto y al volver se usa el último estado del servidor.
 
 En modalidad experimental la rueda regula elevación en pasos de 0,5° hasta 80°. Se mantienen las restricciones de contacto y espacio del taco. El límite ordinario es de 45°.
+
+## Corrección 09
+
+Tras golpear, la vista queda inmóvil 0,7 s aunque sigas empujando el ratón. La ganancia inicial es de 0,4 mm por unidad y se ajusta en Ajustes o con el calibrador. El indicador muestra «puente» cuando se usa el puente mecánico.

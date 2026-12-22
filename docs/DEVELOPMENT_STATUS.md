@@ -178,3 +178,7 @@ Instalación limpia con npm ci --engine-strict, npm run check completo, cuatro p
 - 1121a3b · contratos y análisis de riesgos
 - d91ef34 · informe y changelog
 - Cierre de esta etapa con el commit «docs: cerrar estado de inicialización». Consultar git log --oneline para su identificador.
+
+## Corrección 09 · 22 de diciembre de 2026
+
+Rama feature/09-menu-camera-performance, creada desde la corrección 08. Sin integrar en develop. Decisiones en [ADR 0010](adr/0010-menu-camera-render.md). Pendientes calibración con mesa real, promoción del perfil 3D y pruebas con ratón físico y usuarios.

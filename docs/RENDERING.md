@@ -36,3 +36,7 @@ Se reutilizan geometrías por dimensiones y materiales por superficie. La salida
 ## Primera persona
 
 El taco dinámico termina en una esfera procedural de radio 6 mm. Su centro en coordenadas físicas es p_blanca + tip + s d. El eje local +Z del modelo apunta hacia la empuñadura, en dirección −d. La transformación del grupo es la misma que la de la mesa. En el cruce se dibuja s=0 antes de solicitar el avance al worker. La cámara invalida la caché al cambiar pose o FOV. La referencia usa una línea procedural a 0,6 mm sobre el paño para evitar parpadeo. Sin recursos externos nuevos.
+
+## Corrección 09
+
+merge.ts funde las mallas fijas por material. En Bajo, Auto y Cartoon la sombra de la sala se calcula una vez y las bolas usan sombra de contacto. Con la cámara quieta se reutiliza el fondo. En movimiento se dibuja directamente. Auto baja la resolución interna hasta el 70 %. cartoon.ts cambia materiales y añade contorno a las bolas. El logotipo y favicon.svg son trazados originales sin tipografías externas.
