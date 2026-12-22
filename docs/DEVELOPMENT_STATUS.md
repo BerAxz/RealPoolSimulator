@@ -2,7 +2,7 @@
 
 ## Corrección 08 · taco y saque
 
-Rama feature/08-cue-clearance-and-rack desde develop 822b946, sin integrar. Corrige el bloqueo del taco y el reparto de energía del rack. Ver [ADR 0009](adr/0009-clearance-rack.md), [resultados](TEST_REPORT.md) y [límites](KNOWN_ISSUES.md). Pendiente de decisión: ganancia inicial del ratón, puente mecánico y perfil físico predeterminado.
+Rama feature/08-cue-clearance-and-rack desde develop 822b946, integrada en develop junto con la corrección 09. Corrige el bloqueo del taco y el reparto de energía del rack. Ver [ADR 0009](adr/0009-clearance-rack.md), [resultados](TEST_REPORT.md) y [límites](KNOWN_ISSUES.md). Pendiente de decisión: ganancia inicial del ratón, puente mecánico y perfil físico predeterminado.
 
 # Estado al 16 de diciembre de 2026
 
@@ -181,4 +181,4 @@ Instalación limpia con npm ci --engine-strict, npm run check completo, cuatro p
 
 ## Corrección 09 · 22 de diciembre de 2026
 
-Rama feature/09-menu-camera-performance, creada desde la corrección 08. Sin integrar en develop. Decisiones en [ADR 0010](adr/0010-menu-camera-render.md). Pendientes calibración con mesa real, promoción del perfil 3D y pruebas con ratón físico y usuarios.
+Rama feature/09-menu-camera-performance, creada desde la corrección 08. Integración local por avance rápido en develop tras la [verificación de cierre](TEST_REPORT.md). Sin publicación ni promoción a main. Decisiones en [ADR 0010](adr/0010-menu-camera-render.md). Pendientes calibración con mesa real, promoción del perfil 3D y pruebas con ratón físico y usuarios.

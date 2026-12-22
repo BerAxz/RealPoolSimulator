@@ -289,3 +289,28 @@ Linux x64, i5-11400H, Node 22.22.2. FPS con Intel UHD (TGL GT1) y Chromium. Play
 | Física entre estilos | Mismos tick final y eventos recientes en Cartoon y Realista (menu.spec.ts) |
 
 Las pruebas de gestos fijan 1 mm por unidad porque ese era su supuesto. Repetir con `node benchmarks/frames.mjs`.
+
+## Integración de las correcciones 08 y 09
+
+22 de diciembre de 2026. Copia limpia con git archive de f35f31c, npm ci --engine-strict (126 paquetes, cero vulnerabilidades notificadas) y Chromium de respaldo para Ubuntu 24.04. SHA-256 del SRS sin cambios.
+
+| Verificación | Resultado |
+|---|---|
+| npm run check | Salida 0. Vitest 86/86 y Playwright 12/12 en 4,4 min |
+| Estrés | 1000 saques ordinarios (ganancia máxima 4,44×10⁻¹⁶ J) y 1500 3D (3,55×10⁻¹⁵ J). Solape máximo 9,61×10⁻¹⁰ m |
+| benchmarks/advanced.mjs y laboratorio cut | Salida 0 |
+| Física a 480 Hz | p95 117 µs, p99 342 µs y pico de 10,6 ms, que supera el intervalo entre ticks |
+| Guías (T-23) | 12 combinaciones con la misma huella, igual a la histórica, tick 1506. p95 de 1468,6 ms en 8 muestras con otra compilación simultánea. No cumple RNF-15 |
+| Salas | 10 saques simultáneos con la misma huella |
+| Bot | Fácil 47, medio 30 y difícil 6 terminan con 8 legal. 24 de 24 cortes en difícil |
+
+En la primera pasada fallaron web.mjs, en Bajo y Auto, y guides.mjs. web.mjs esperaba el tick 4553 y el saque termina en 3484 desde la corrección 08. Ahora calcula el tick de reposo con el motor. guides.mjs suponía 1 mm por unidad y ahora fija esa ganancia, como las pruebas E2E. No cambió el código del juego y ambos pasaron al repetirlos.
+
+Render con SwiftShader, 1280 × 720, dos pasadas alternadas por versión:
+
+| Perfil | develop 822b946 | Correcciones 08 y 09 |
+|---|---|---|
+| Bajo | 24,7 envíos/s, p95 42,5 ms | 19,2 y 19,1 envíos/s, p95 42,5 y 41,7 ms |
+| Auto | 6,3 y 6,0 envíos/s, p95 110,5 y 123 ms | 6,7 envíos/s, p95 100,1 y 101,4 ms |
+
+La media de Bajo baja por software. Los saques duran 4553 y 3484 ticks, por lo que las medias no son directamente comparables y no se ha aislado la causa. Las medidas con GPU real están en la tabla de la corrección 09.
