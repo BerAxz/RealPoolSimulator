@@ -67,3 +67,12 @@ La previsión se oculta mientras cambia la pose si el worker no alcanza a respon
 - Bot y guía prueban el perfil compartido sin buscar exhaustivamente tiros aéreos. Prueba completa de partida en perfil normal y de revancha con un tiro experimental. Pendientes partidas completas experimentales con usuarios y hardware objetivo.
 - Actualizar simultáneamente cliente y servidor. Los snapshots rps-physics-1 son incompatibles. No se ofrece conversión de replays antiguos.
 - En la entrega 07 el p95 de 8 solicitudes de guías alcanzó 4243,6 ms con SwiftShader y procesos competidores. Supera RNF-15. El valor previo de 1186,6 ms tampoco cumplía. La diferencia de carga impide atribuir el aumento al modelo físico. Repetir en GPU dedicada con perfiles y cargas iguales.
+
+## Corrección 08 · taco y rack
+
+- Resueltos la restricción conservadora del taco junto a banda o bolas (entregas 03 y 04) y el reparto irreal del saque.
+- En 312 líneas directas tras el saque, el 6 % no tiene una posición de pie con el alcance lateral de 0,37 m. Falta el puente mecánico de RF-13 (P1). El aviso indica falta de alcance.
+- La ganancia inicial de 1 mm por unidad es alta para un ratón de 800 ppp sin ajustar, 1 cm de mano equivale a 31 cm de taco. Usar el calibrador. Decidir un valor inicial con pruebas de usuarios.
+- El perfil ordinario mantiene fricción entre bolas constante y sin squirt. El experimental incluye ambos efectos.
+- El bot fácil se quedó sin jugada en 5 de 18 partidas (16 de 18 antes del cambio).
+- Bandas, fricción y rodadura siguen sin medirse en una mesa real.

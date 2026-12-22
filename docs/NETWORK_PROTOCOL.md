@@ -67,6 +67,6 @@ Referencia de diseño para origen, sesión, cuotas y mensajes en la [guía WebSo
 
 ## Entrega 07 · rps-physics-2
 
-En la ruta v1, experimental es obligatorio en room.settings y vale false al crear sala. Un cambio invalida los dos listos. Se congela al comenzar y puede revisarse antes de la revancha. Desplegar ambos extremos juntos. El servidor fija snapshot.profile.dynamic en 0 o 1. Solo el segundo permite contactModel dynamic hasta 80°. El perfil determina los impulsos, incluso si el comando usa la cota supported de 12°. El cliente no envía perfiles ni eventos físicos.
+En la ruta v1, experimental es obligatorio en room.settings y vale false al crear sala. Un cambio invalida los dos listos. Se congela al comenzar y puede revisarse antes de la revancha. Desplegar ambos extremos juntos. El servidor fija snapshot.profile.dynamic en 0 o 1. Solo el segundo permite contactModel dynamic hasta 80°. El perfil determina los impulsos, incluso si el comando usa la cota supported, de 45° desde rps-physics-3. El cliente no envía perfiles ni eventos físicos.
 
 AIRBORNE identifica vuelo y OFF_TABLE la baja definitiva. Los eventos jump y bed documentan despegue inicial y reacciones del paño. liner marca el revestimiento y off alimenta al árbitro. Las alturas z y otherZ permiten localizar el contacto 3D. Conservar version, perfil y componentes verticales en restauración y checksum.

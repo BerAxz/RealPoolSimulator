@@ -255,3 +255,20 @@ El benchmark avanzado comprueba que OFF, BASIC y EXTENDED no mutan el snapshot i
 En repetición aislada de difícil 3D se obtuvieron los mismos 23 tiros y 237 candidatos con p95 de 1776,5 ms. Los p95 de la última serie estándar fueron 166,95, 341,15 y 564,89 ms.
 
 Cierre local con npm ci --engine-strict, instalación de Chromium y npm run check. Instalación de 126 paquetes sin alertas de npm. Lint, formato, tipos y compilación correctos. Vitest 72/72 en 13 archivos y Playwright 10/10 en 1,8 min en la última pasada. Se repitieron lint, formato y benchmark avanzado al añadir la verificación de restauración completa. Pasaron también laboratorio cut y jump, calibración y benchmarks de física, saques, partidas, guías, web y salas en el alcance indicado. No se ejecutó CI remota.
+
+# Corrección 08 · 22 de diciembre de 2026
+
+Linux x64, i5-11400H, Node 22.22.2, Chromium con SwiftShader. Instalación existente, sin repetir npm ci.
+
+| Verificación | Resultado |
+|---|---|
+| Vitest | 82/82 |
+| Playwright | 10/10. T-11 falló dos veces por la partida de regresión (semilla del servidor y azimut fuera de ±π) y pasó al corregirla |
+| Saque a 6,5 m/s de taco | De 3,2 a 10,3 bolas a banda y de 0,8 a 6,7 cruzan el medio (30 y 20 racks) |
+| Oráculo elástico | Esquinas 4,79 m/s y 11 bolas sobre 1 m/s. El motor anterior movía 2 |
+| Estrés | 1000 saques ordinarios y 1500 3D. Ganancia máxima de energía 3,6×10⁻¹⁵ J en 3D. La primera pasada 3D falló en la semilla 241 y se corrigió |
+| Líneas directas tras el saque | Con inclinación válida, de 64 % a 100 % |
+| Coste | Mediana del tick máximo por saque 9,0 ms antes y 9,1 ms después |
+| Bot | Fácil 47, medio 30 y difícil 6 terminan con 8 legal. 24 de 24 cortes en difícil |
+
+Sin hardware objetivo, otros navegadores, evaluación humana ni mesa real.

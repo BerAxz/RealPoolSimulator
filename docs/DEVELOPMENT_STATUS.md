@@ -1,3 +1,9 @@
+# Estado al 22 de diciembre de 2026
+
+## Corrección 08 · taco y saque
+
+Rama feature/08-cue-clearance-and-rack desde develop 822b946, sin integrar. Corrige el bloqueo del taco y el reparto de energía del rack. Ver [ADR 0009](adr/0009-clearance-rack.md), [resultados](TEST_REPORT.md) y [límites](KNOWN_ISSUES.md). Pendiente de decisión: ganancia inicial del ratón, puente mecánico y perfil físico predeterminado.
+
 # Estado al 16 de diciembre de 2026
 
 ## Entrega 07 · física avanzada experimental

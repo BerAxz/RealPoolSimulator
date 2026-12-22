@@ -236,3 +236,11 @@ El selector dispara pruebas predefinidas. No sustituye el gesto físico de la fu
 | NET-07, GUI-01–03, BOT-01–06 | T-11/12/13/15/19/20/23, online.spec.ts, advanced.test.ts y benchmarks | Consenso del perfil, revancha, simulación aislada e invariancia en el alcance del informe |
 
 Ver [informe](TEST_REPORT.md), [ADR 0008](adr/0008-advanced.md) y [protocolo de medición](CALIBRATION.md). Los resultados de etapas previas conservan su contexto histórico.
+
+## Corrección 08
+
+| Requisito | Evidencia | Pendiente |
+|---|---|---|
+| RF-08, RF-19 | tests/unit/clearance.test.ts, validación compartida con servidor y bot | Puente mecánico, evaluación humana |
+| FIS-02, FIS-07, FIS-11 | tests/unit/cluster.test.ts, T-07 y mil saques | Comparación con vídeo de un saque real |
+| FIS-06 | tests/integration/advanced.test.ts, semillas 241, 699 y 1440 | Captura medida |

@@ -6,7 +6,7 @@ En escritorio abre **Jugar en primera persona**. Empiezas detrás de la blanca, 
 |---|---|
 | Exploración | WASD camina en el plano, ratón gira, Ctrl izquierdo baja y Espacio sube la vista. Mayús afina el movimiento. |
 | Puntería | E adopta la postura si miras hacia una blanca alcanzable. E vuelve a poner al jugador de pie. Ratón horizontal orienta, vertical y W/S cambian altura, A/D desplazan la cabeza. |
-| Contacto | Mantén Q y mueve el ratón para elegir efecto en el disco. La rueda inclina el taco en pasos de 0,5°. Si hay obstrucción, eleva el taco o busca otro ángulo. |
+| Contacto | Mantén Q y mueve el ratón para elegir efecto en el disco. La rueda inclina el taco en pasos de 0,5°. Si hay una banda o una bola detrás, el taco se eleva solo lo necesario y el indicador muestra el motivo. Recupera tu inclinación cuando el obstáculo deja de estorbar. |
 | Preparación y golpe | Mantén el botón izquierdo. Ensaya atrás y adelante sin llegar a la esfera. El cruce hacia delante decide el tiro una vez. La duración del clic y la distancia retirada no fijan la potencia. |
 | Inspección | Mantén Alt para girar la mirada y suelta para volver. C permite levantarse, observar y caminar sin disparar. C recupera la postura solo si hay alcance. O alterna la cenital si está habilitada. |
 | Referencia | Desde exploración o puntería, V muestra el taco sobre la mesa. WASD traslada el centro, ratón orienta, rueda regula altura y L alterna la prolongación autorizada. Alt permite caminar y observar. V sale. Camina hasta la blanca y pulsa E. |
@@ -35,4 +35,4 @@ El cuerpo de radio 0,19 m se desplaza a 1,55 m/s con subpasos de hasta 2 cm y de
 
 En línea, la prolongación y la cámara cenital quedan sujetas al acuerdo de sala. La exploración es local durante el turno rival. Esc libera el ratón sin detener la física. Ante pérdida de conexión se libera el gesto y al volver se usa el último estado del servidor.
 
-En modalidad experimental la rueda regula elevación en pasos de 0,5° hasta 80°. Se mantienen las restricciones de contacto y espacio del taco. El límite ordinario sigue en 12°.
+En modalidad experimental la rueda regula elevación en pasos de 0,5° hasta 80°. Se mantienen las restricciones de contacto y espacio del taco. El límite ordinario es de 45°.

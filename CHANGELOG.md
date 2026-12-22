@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## Sin publicar · corrección 08 · 2026-12-22
+
+- El taco se eleva lo mínimo necesario según la banda o la bola que tenga detrás. Los avisos distinguen obstáculo y falta de alcance.
+- El saque reparte la energía por el rack mediante contacto elástico. Cambio incompatible de snapshots a rps-physics-3.
+- Corregida una excepción del perfil 3D con una bola casi parada en el borde de la tronera.
+
 ## Sin publicar · entrega 07 · 2026-12-16
 
 - Perfil 3D optativo, impactos con giro, vuelo, paño, repisa y salidas integrados con juego local y salas.

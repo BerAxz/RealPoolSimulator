@@ -1,4 +1,12 @@
-# Modelo físico · rps-physics-2
+# Modelo físico · rps-physics-3
+
+## Grupos de bolas en contacto
+
+Vigente para ambos perfiles, en [cluster.ts](../packages/physics/src/cluster.ts). Sustituye la división colectiva W/Q descrita en la base histórica cuando dos o más pares comparten bolas a menos de 0,1 mm y el cierre supera 1 mm/s. Con compresión δ y normal fija, F = K δ^1,5 + c δ^0,25 δ', K = (4/3)E*√(R/2), E* = E/(2(1−ν²)), E = 5,8 GPa, ν = 0,34 y c = √5 β √(mK/2), β = −ln e/√(ln²e+π²). El paso es 1/80 del contacto de Hertz a la velocidad máxima de cierre. La separación inicial se descuenta de δ. El impulso total se escala si el error de integración superase el presupuesto de energía. La fricción de cada par se aplica con su impulso normal acumulado. Residuos menores de 1 mm/s o tras 16 iteraciones usan la división colectiva. Las normales fijas son una aproximación, con diferencias de hasta 0,06 m/s por bola frente a contactos móviles en un saque a 9,2 m/s.
+
+El golpe supported admite hasta 45°. La reacción inelástica del paño elimina la velocidad descendente, por lo que el perfil ordinario no salta aunque un tiro real fuerte e inclinado lo haría. Los tiros altos realistas requieren el perfil experimental.
+
+En el borde de la tronera, si la energía cinética no cubre la proyección, la bola sube solo lo que esa energía permite y termina de librar el borde hacia el hueco.
 
 La entrega 07 conserva el perfil standard como control y añade experimental bajo selección explícita. Ambos usan la geometría de 9 pies descrita abajo y parámetros SI en [model.ts](../packages/physics/src/model.ts). El radio y la geometría son constantes versionadas. Para ambos perfiles m = 0,1701 kg, R = 0,028575 m, I = 2mR²/5, gravedad 9,81 m/s² y 480 Hz. Deslizamiento 0,20, rodadura 0,01, pérdida de giro 10 rad/s². Restitución y fricción nominales de bola 0,95 y 0,05, banda 0,75 y 0,14, mandíbula 0,65 y 0,18. Taco de 0,54 kg con restitución 0,73. Los valores siguientes son hipótesis del perfil experimental. Ninguno certifica una mesa concreta.
 
