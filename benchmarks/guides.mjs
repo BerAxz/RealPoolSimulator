@@ -11,6 +11,11 @@ const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ viewport: { width: 840, height: 580 } });
   await page.addInitScript(() => {
+    // The synthetic gesture assumes 1 mm per unit.
+    localStorage.setItem(
+      "rps-controls-v1",
+      JSON.stringify({ gain: 0.001, revision: 2 }),
+    );
     window.traces = [];
     window.delays = [];
     window.Worker = class extends Worker {
