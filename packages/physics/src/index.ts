@@ -42,7 +42,7 @@ export {
   type Profile,
   type Quat,
 } from "./model.js";
-export { pockets, segments, halfLength, halfWidth } from "./table.js";
+export { pockets, segments, halfLength, halfWidth, railTop } from "./table.js";
 export type { Event, Strike };
 export type Snapshot = {
   version: string;

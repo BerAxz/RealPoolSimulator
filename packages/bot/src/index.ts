@@ -12,6 +12,7 @@ import {
   routes,
   command,
   layouts,
+  lift,
   pose,
   type Route,
   type Level,
@@ -60,7 +61,7 @@ function candidates(match: Match, balls: Ball[], level: Level) {
       route.kind === "defense" ? guards : route.kind === "kick" ? banks : shots;
     if (list.length >= 16) continue;
     const cmd = command(route, 0);
-    if (!pose(balls, cmd)) continue;
+    if (!lift(balls, cmd)) continue;
     list.push({ route, balls, cmd });
   }
   if (match.phase === "break") return shots;
@@ -68,7 +69,7 @@ function candidates(match: Match, balls: Ball[], level: Level) {
   function variant(base: Option | undefined, n: number) {
     if (!base) return;
     const cmd = command(base.route, n);
-    if (pose(base.balls, cmd)) mix.push({ ...base, cmd });
+    if (lift(base.balls, cmd)) mix.push({ ...base, cmd });
   }
   const best = shots[0];
   mix.push(...shots.slice(0, 2), ...guards.slice(0, 1));
@@ -173,7 +174,7 @@ export function selectShot(
             };
             if (retry && cmd.tipOffsetZMeter === 0)
               cmd.tipOffsetXMeter = shift > 0 ? 0.005 : -0.005;
-            if (pose(layout, cmd)) offsets.push({ ...base, cmd });
+            if (lift(layout, cmd)) offsets.push({ ...base, cmd });
           }
         }
         if (retry) queue.push(...offsets, ...rescue.slice(0, 2));
@@ -215,7 +216,7 @@ export function selectShot(
     const continuation =
       settings.position && next.phase === "play"
         ? routes(next, after, false).find(
-            (r) => r.kind === "pot" && pose(after, command(r, 0)),
+            (r) => r.kind === "pot" && lift(after, command(r, 0)),
           )
         : undefined;
     const opportunity = continuation?.quality ?? 0;
@@ -258,7 +259,7 @@ export function selectShot(
     const white = balls.find((b) => !b.id);
     if (white)
       result.plan = {
-        cmd: pose(balls, noisy) ? noisy : cmd,
+        cmd: lift(balls, noisy) ? noisy : cmd,
         kind: route.kind,
         call: route.call,
         placement: match.hand ? [white.p[0], white.p[1]] : null,

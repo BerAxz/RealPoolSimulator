@@ -320,7 +320,9 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
       const point = element("point");
       point.style.left = `${50 + (50 * x) / 0.028575}%`;
       point.style.top = `${50 - (50 * z) / 0.028575}%`;
-      element("degrees").textContent = `${((e * 180) / Math.PI).toFixed(1)}°`;
+      element("degrees").textContent =
+        `${((e * 180) / Math.PI).toFixed(1)}°` +
+        (player.raised ? ` · libra ${player.raised}` : "");
     }
   }
   function reset() {

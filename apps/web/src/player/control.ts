@@ -8,7 +8,8 @@ import {
   type Vec,
 } from "@rps/physics";
 import {
-  clearStroke,
+  clearElevation,
+  obstruction,
   cuePose,
   projectAxis,
   reachable,
@@ -16,6 +17,7 @@ import {
   walk,
   type Reference,
   type CuePose,
+  type Obstacle,
 } from "./geometry.js";
 import { Stroke, clamp, readyDistance } from "./stroke.js";
 
@@ -63,10 +65,15 @@ export type PlayerView = {
   line?: [Vec, Vec];
   overhead: boolean;
 };
+const level = (5 * Math.PI) / 180;
+function describe(o: Obstacle) {
+  if (o.kind === "ball") return `la bola ${o.id}`;
+  return o.kind === "rail" ? "la banda" : "el paño";
+}
 const initialAim = (yaw: number, dynamic = false) =>
   ({
     azimuthRad: yaw,
-    elevationRad: (5 * Math.PI) / 180,
+    elevationRad: level,
     tipOffsetXMeter: 0,
     tipOffsetZMeter: 0,
     contactModel: dynamic ? ("dynamic" as const) : ("supported" as const),
@@ -90,6 +97,10 @@ export class Player {
   lateral = 0;
   lift = 0;
   message = "";
+  // What forces the cue above the elevation chosen by the player, if anything.
+  raised = "";
+  private tilt = level;
+  private obstructed = false;
   private saved = false;
   private inspectFromAim = false;
   private free: { yaw: number; pitch: number } | undefined;
@@ -136,18 +147,37 @@ export class Player {
   private white(balls: readonly Ball[]) {
     return balls.find((b) => b.id === 0 && b.state === "REST");
   }
+  // Raise the cue only as far as the obstacles behind the ball require. The
+  // chosen elevation returns when they no longer interfere. The direction and
+  // the contact point always remain those of the player.
+  private fit(white: Vec, balls: readonly Ball[]) {
+    this.raised = "";
+    const wanted = { ...this.aim, elevationRad: this.tilt };
+    const e = clearElevation(white, wanted, balls);
+    if (e !== undefined && e > this.tilt) {
+      const o = obstruction(white, wanted, balls);
+      if (o) this.raised = describe(o);
+    }
+    this.aim.elevationRad = e ?? this.tilt;
+  }
+  private blocked(white: Vec, balls: readonly Ball[]) {
+    if (!reachable(this.body, white, this.aim.azimuthRad))
+      return "Fuera de alcance · pulsa E y rodea la mesa para esta dirección";
+    const o = obstruction(white, this.aim, balls);
+    if (o)
+      return `Taco bloqueado por ${describe(o)} · sube el punto de contacto con Q o cambia de dirección`;
+    return "";
+  }
   private allowed(balls: readonly Ball[]) {
     const b = this.white(balls);
     if (!b) {
       this.message = "La blanca no está disponible";
       return false;
     }
-    if (!reachable(this.body, b.p, this.aim.azimuthRad)) {
-      this.message = "Acércate y orienta el cuerpo hacia la blanca";
-      return false;
-    }
-    if (!clearStroke(b.p, this.aim, balls)) {
-      this.message = "Taco bloqueado · eleva con la rueda o cambia de posición";
+    if (!this.preparing) this.fit(b.p, balls);
+    const reason = this.blocked(b.p, balls);
+    if (reason) {
+      this.message = reason;
       return false;
     }
     return true;
@@ -243,8 +273,10 @@ export class Player {
         this.dynamic !== (this.aim.contactModel === "dynamic") ||
         !this.saved ||
         !reachable(this.body, b.p, this.aim.azimuthRad)
-      )
+      ) {
         this.aim = initialAim(this.body.yaw, this.dynamic);
+        this.tilt = level;
+      }
       this.mode = "AIMING";
       this.lateral = 0;
       this.lift = 0;
@@ -261,7 +293,7 @@ export class Player {
         0.34,
       );
     if (this.aiming)
-      this.aim.elevationRad = clamp(
+      this.tilt = this.aim.elevationRad = clamp(
         this.aim.elevationRad - (step * Math.PI) / 360,
         0,
         this.dynamic ? steepLimit : maxElevation,
@@ -389,6 +421,7 @@ export class Player {
       }
     } else if ((this.aiming || this.mode === "IMPACT") && b) {
       yaw = this.aim.azimuthRad;
+      if (this.mode === "AIMING") this.fit(b.p, balls);
       const c = Math.cos(yaw),
         s = Math.sin(yaw);
       const behind = clamp(
@@ -411,7 +444,10 @@ export class Player {
         0.92,
       );
       pitch = Math.atan2(b.p[2] - z, behind);
-      if (reachable(this.body, b.p, yaw) && clearStroke(b.p, this.aim, balls)) {
+      const reason = this.blocked(b.p, balls);
+      if (!reason) {
+        if (this.obstructed) this.message = "";
+        this.obstructed = false;
         view.cue = cuePose(
           b.p,
           this.aim,
@@ -421,9 +457,10 @@ export class Player {
               ? this.stroke.s
               : -readyDistance,
         );
-      } else
-        this.message =
-          "Taco bloqueado · ajusta dirección, inclinación o postura";
+      } else {
+        this.message = reason;
+        this.obstructed = true;
+      }
     }
     if (this.free) {
       yaw = this.free.yaw;

@@ -27,7 +27,8 @@ function impulse(b: Ball, j: Vec, r: Vec, p: Profile) {
 export const tipRadius = 0.006;
 export const maxOffset = 0.45 * R;
 export const steepLimit = (80 * Math.PI) / 180;
-export const maxElevation = Math.PI / 15;
+// Supported strikes absorb the downward momentum in the bed up to this angle.
+export const maxElevation = Math.PI / 4;
 export type Aim = Omit<Strike, "cueSpeedMps">;
 
 // Local horizontal right, local up and incoming unit axis. Offsets describe

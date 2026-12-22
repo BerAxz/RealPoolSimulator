@@ -5,12 +5,17 @@ import {
   diameter as D,
   halfLength,
   halfWidth,
-  maxElevation,
   pockets,
   radius,
 } from "@rps/physics";
 import { type Match, type Call, live, place, targets } from "@rps/rules";
-import { walkable, reachable, clearStroke, type Planar } from "@rps/shared";
+import {
+  walkable,
+  reachable,
+  clearElevation,
+  clearStroke,
+  type Planar,
+} from "@rps/shared";
 
 export type Level = "easy" | "medium" | "hard";
 export type Route = {
@@ -65,6 +70,14 @@ export function pose(balls: Ball[], cmd: Strike) {
     return;
   const body = stance(cue.p, cmd.azimuthRad);
   if (body && clearStroke(cue.p, cmd, balls)) return body;
+}
+
+// Raise the cue over whatever lies behind the ball, exactly like a player.
+export function lift(balls: Ball[], cmd: Strike) {
+  const cue = balls.find((b) => !b.id && b.state === "REST");
+  const e = cue && clearElevation(cue.p, cmd, balls);
+  if (e !== undefined) cmd.elevationRad = e;
+  return pose(balls, cmd);
 }
 
 export function layouts(match: Match, balls: Ball[]): Ball[][] {
@@ -195,7 +208,7 @@ export function command(r: Route, variant: number): Strike {
   return {
     azimuthRad: r.angle + (variant === 1 ? r.correction : 0),
     cueSpeedMps: r.speed * ([1, 1.15, 0.9, 1.28, 1.2, 1.1][variant] ?? 1),
-    elevationRad: maxElevation,
+    elevationRad: Math.PI / 15,
     tipOffsetXMeter: lateral,
     tipOffsetZMeter: spin,
     contactModel: "supported",
@@ -222,7 +235,7 @@ export function escapes(match: Match, all: Ball[], dynamic = false) {
       call: "safety",
     };
     const cmd = command(route, 0);
-    if (!pose(all, cmd)) {
+    if (!lift(all, cmd)) {
       cmd.tipOffsetZMeter = 0.011;
       if (dynamic && !pose(all, cmd)) {
         cmd.contactModel = "dynamic";

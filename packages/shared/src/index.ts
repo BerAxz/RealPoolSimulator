@@ -3,6 +3,9 @@ import {
   cueContact,
   halfLength,
   halfWidth,
+  maxElevation,
+  steepLimit,
+  railTop,
   radius,
   tipRadius,
   type Aim,
@@ -56,30 +59,89 @@ export function cuePose(white: Vec, aim: Aim, s: number): CuePose {
     direction: d,
   };
 }
-export function clearStroke(white: Vec, aim: Aim, balls: readonly Ball[]) {
+// Upper bound of the visible taper at a distance from the tip centre.
+const shaft = (t: number) =>
+  t < 0.758
+    ? tipRadius + (0.0045 * t) / 0.758
+    : Math.min(0.0155, 0.0105 + (0.005 * (t - 0.758)) / 0.712);
+const margin = 0.001,
+  cushionTop = 0.635 * 2 * radius + 0.0023,
+  woodStart = 0.048,
+  woodEnd = 0.18;
+export type Obstacle =
+  { kind: "cloth" | "rail" } | { kind: "ball"; id: number };
+
+// First obstacle in the sweep of the shaft plus its maximum withdrawal behind
+// the contact point. The cushion and the higher wood follow the visible table
+// all the way round, which stays conservative over the pocket openings.
+export function obstruction(
+  white: Vec,
+  aim: Aim,
+  balls: readonly Ball[],
+): Obstacle | undefined {
   const {
     center: [x, y, z],
     direction: [u, v, w],
   } = cuePose(white, aim, 0);
-  if (z < tipRadius) return false;
-  // Sweep the full shaft plus maximum withdrawal behind the contact point.
-  // The cushion/wood envelope is conservative, including the pocket openings.
+  if (z < tipRadius) return { kind: "cloth" };
   const span = length + 0.35;
-  const edge = (a: number, d: number, extent: number) =>
-    Math.abs(d) < 1e-10 ? Infinity : (extent + Math.sign(d) * a) / Math.abs(d);
-  const rail = Math.min(
-    edge(x, u, halfLength - 0.016),
-    edge(y, v, halfWidth - 0.016),
-  );
-  if (rail < span && z - Math.max(rail, 0) * w < 0.055 + 0.016) return false;
   for (const b of balls) {
     if (!b.id || inactive(b)) continue;
     const dx = x - b.p[0],
       dy = y - b.p[1],
       dz = z - b.p[2];
     const t = clamp(dx * u + dy * v + dz * w, 0, span);
-    if (Math.hypot(dx - t * u, dy - t * v, dz - t * w) < radius + 0.016)
-      return false;
+    if (
+      Math.hypot(dx - t * u, dy - t * v, dz - t * w) <
+      radius + shaft(t) + margin
+    )
+      return { kind: "ball", id: b.id };
   }
-  return true;
+  // Distance along the axis, away from the ball, to leave a widened table.
+  const exit = (extra: number) => {
+    const edge = (a: number, d: number, extent: number) =>
+      Math.abs(d) < 1e-10
+        ? Infinity
+        : (extent + extra + Math.sign(d) * a) / Math.abs(d);
+    return Math.max(0, Math.min(edge(x, u, halfLength), edge(y, v, halfWidth)));
+  };
+  const level = Math.hypot(u, v);
+  const low = (t: number, top: number) =>
+    t < span && z - t * w - (shaft(t) + margin) / level < top;
+  const nose = exit(0),
+    wood = exit(woodStart);
+  if (
+    low(nose, cushionTop) ||
+    low(wood, railTop) ||
+    low(exit(woodEnd), railTop)
+  )
+    return { kind: "rail" };
+}
+export function clearStroke(white: Vec, aim: Aim, balls: readonly Ball[]) {
+  return !obstruction(white, aim, balls);
+}
+
+// Smallest elevation, not below the requested one, that clears every obstacle.
+// Azimuth and tip contact are never altered.
+export function clearElevation(
+  white: Vec,
+  aim: Aim,
+  balls: readonly Ball[],
+): number | undefined {
+  const start = aim.elevationRad ?? 0;
+  const limit = aim.contactModel === "dynamic" ? steepLimit : maxElevation;
+  const clear = (elevationRad: number) =>
+    clearStroke(white, { ...aim, elevationRad }, balls);
+  if (clear(start)) return start;
+  const step = Math.PI / 360;
+  for (let low = start; low < limit; low += step) {
+    let high = Math.min(limit, low + step);
+    if (!clear(high)) continue;
+    for (let i = 0; i < 6; i++) {
+      const middle = (low + high) / 2;
+      if (clear(middle)) high = middle;
+      else low = middle;
+    }
+    return high;
+  }
 }

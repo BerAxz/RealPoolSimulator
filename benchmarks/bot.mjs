@@ -14,7 +14,7 @@ const dynamic = Number(process.argv.includes("--3d"));
 const level = process.argv[2] ?? "hard",
   seed = Number(
     process.argv.slice(3).find((s) => s !== "--3d") ??
-      { easy: 42, medium: 30, hard: 6 }[level],
+      { easy: 47, medium: 30, hard: 6 }[level],
   );
 let match = start(),
   balls = layout(seed);
