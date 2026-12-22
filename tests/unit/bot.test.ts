@@ -150,3 +150,28 @@ test("BOT-06 una sola entrega al contacto y descarte tras cancelación", () => {
     vi.unstubAllGlobals();
   }
 });
+test("BOT-05 without a legal exit it concedes a foul instead of stopping", () => {
+  // The white is walled in by the opponent's balls.
+  const ring = Array.from({ length: 6 }, (_, i) =>
+    ball(
+      9 + i,
+      0.1 * Math.cos((i * Math.PI) / 3),
+      0.1 * Math.sin((i * Math.PI) / 3),
+    ),
+  );
+  const closed = [ball(0, 0, 0), ball(1, 1, 0.5), ...ring, ball(8, 1, -0.5)];
+  const data = {
+    ...query,
+    level: "easy" as const,
+    state: new PhysicsWorld(closed).snapshot(),
+  };
+  const plan = required(selectShot(data).plan);
+  expect(validCall(match, closed, plan.call)).toBe(true);
+  expect(pose(closed, plan.cmd)).toBeDefined();
+  const w = new PhysicsWorld(closed);
+  w.applyCueStrike(plan.cmd);
+  while (!w.isAtRest()) w.step(32);
+  expect(
+    adjudicate(match, closed, w.drainEvents(), plan.call).winner,
+  ).toBeFalsy();
+});

@@ -50,14 +50,19 @@ export function openLane(balls: Ball[], a: Vec, b: Vec, ignore: number) {
 export function stance(p: Vec, yaw: number): Planar | undefined {
   const c = Math.cos(yaw),
     s = Math.sin(yaw);
-  for (const lateral of [0, 0.18, -0.18, 0.36, -0.36]) {
-    for (const d of [1.08, 0.8, 1.3, 1.459]) {
-      const x = p[0] - d * c - lateral * s,
-        y = p[1] - d * s + lateral * c;
-      const body = { x, y, yaw };
-      if (walkable(x, y) && reachable(body, p, yaw)) return body;
-    }
-  }
+  const open = [0, 0.18, -0.18, 0.36, -0.36],
+    bridge = [0, 0.36, -0.36, 0.6, -0.6, 0.82, -0.82, 1.01, -1.01];
+  for (const [sides, distances] of [
+    [open, [1.08, 0.8, 1.3, 1.459]],
+    [bridge, [1.2, 1.459, 1.65, 1.84]],
+  ] as const)
+    for (const lateral of sides)
+      for (const d of distances) {
+        const x = p[0] - d * c - lateral * s,
+          y = p[1] - d * s + lateral * c;
+        const body = { x, y, yaw };
+        if (walkable(x, y) && reachable(body, p, yaw)) return body;
+      }
 }
 export function pose(balls: Ball[], cmd: Strike) {
   const cue = balls.find((b) => !b.id && b.state === "REST");
@@ -213,6 +218,34 @@ export function command(r: Route, variant: number): Strike {
     tipOffsetZMeter: spin,
     contactModel: "supported",
   };
+}
+
+// When not even a cushion escape exists, push softly towards a legal ball or
+// anywhere the cue fits. The solver still rejects shots that lose the match.
+export function pushes(match: Match, all: Ball[]) {
+  const balls = live(all),
+    white = balls.find((b) => !b.id);
+  if (!white) return [];
+  const ids = targets(match, balls);
+  const angles = balls
+    .filter((b) => ids.includes(b.id))
+    .map((b) => angle(white.p, b.p));
+  for (let i = 0; i < 24; i++) angles.push((i * Math.PI) / 12);
+  const out: { route: Route; cmd: Strike; balls: Ball[] }[] = [];
+  for (const yaw of angles) {
+    const route: Route = {
+      angle: yaw,
+      speed: 1.1,
+      quality: 0,
+      kind: "defense",
+      correction: 0,
+      call: "safety",
+    };
+    const cmd = command(route, 0);
+    if (lift(all, cmd)) out.push({ route, cmd, balls: all });
+    if (out.length === 6) break;
+  }
+  return out;
 }
 
 // For snookers only. Rank reachable escapes by tracing the first few cushion

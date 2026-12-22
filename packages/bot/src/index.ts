@@ -9,6 +9,7 @@ import {
 import { adjudicate, type Call, type Match, validCall } from "@rps/rules";
 import {
   escapes,
+  pushes,
   routes,
   command,
   layouts,
@@ -127,7 +128,8 @@ export function selectShot(
     return result.interrupted;
   };
   if (stop()) return result;
-  let best: Option | undefined;
+  let desperate = false;
+  let best: Option | undefined, concession: Option | undefined;
   const queue = candidates(match, state.balls, level);
   if (state.profile.dynamic) {
     // Prefer a low, legal shaft for the break and sample steeper escapes.
@@ -181,6 +183,18 @@ export function selectShot(
         else queue.push(...rescue, ...offsets);
       }
     }
+    if (
+      i === queue.length &&
+      !best &&
+      !concession &&
+      !desperate &&
+      match.phase === "play" &&
+      budget.limit === undefined
+    ) {
+      desperate = true;
+      const layout = queue[0]?.balls ?? layouts(match, state.balls)[0];
+      if (layout) queue.push(...pushes(match, layout));
+    }
     const option = queue[i];
     if (!option) break;
     const { route, balls, cmd } = option;
@@ -204,6 +218,15 @@ export function selectShot(
     const miss = events.some(
       (e) => e.type === "off" || (e.type === "pocket" && e.id === 0),
     );
+    // Nobody runs out of shots. When every sampled escape fouls, play the first
+    // one that does not lose the match and give the ball in hand away.
+    if (
+      match.phase === "play" &&
+      next.phase === "play" &&
+      !next.winner &&
+      !events.some((e) => e.type === "off")
+    )
+      concession ??= option;
     if (
       next.hand ||
       miss ||
@@ -246,6 +269,7 @@ export function selectShot(
     }
     if (next.winner || match.phase === "break" || i >= regular) break;
   }
+  if (budget.limit === undefined && !result.interrupted) best ??= concession;
   if (best) {
     const { cmd, route, balls } = best;
     const rnd = random(seed);
