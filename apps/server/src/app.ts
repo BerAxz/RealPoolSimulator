@@ -1,6 +1,6 @@
 import Fastify, { type FastifyRequest } from "fastify";
 import websocket from "@fastify/websocket";
-import { packet, guest, join } from "@rps/protocol";
+import { packet, guest, join, presence } from "@rps/protocol";
 import { Guest, Room, token } from "./room.js";
 export function createServer(
   origin = process.env.ORIGIN ?? "http://127.0.0.1:5173",
@@ -177,17 +177,38 @@ export function createServer(
         });
         ws.on("message", (raw, binary) => {
           if (p.socket !== ws || ws.readyState !== 1) return;
-          if (
-            binary ||
-            !allow(`ws${key(req)}`, 180) ||
-            !allow(`frames${req.ip}`, 720)
-          ) {
+          if (binary || !allow(`raw${key(req)}`, 2400)) {
+            ws.terminate();
+            return;
+          }
+          let data: unknown;
+          try {
+            data = JSON.parse(raw.toString());
+          } catch {
+            /* Answered below as an invalid message. */
+          }
+          // Poses have their own quota. The excess is dropped, never queued.
+          const seen = presence.safeParse(data);
+          if (seen.success) {
+            if (
+              allow(`pose${key(req)}`, 1200) &&
+              allow(`poses${req.ip}`, 4800) &&
+              !r.closed
+            )
+              try {
+                r.pose(p, seen.data.pose);
+              } catch {
+                /* An impossible place is not shown. */
+              }
+            return;
+          }
+          if (!allow(`ws${key(req)}`, 180) || !allow(`frames${req.ip}`, 720)) {
             ws.terminate();
             return;
           }
           let parsed = false;
           try {
-            const msg = packet.parse(JSON.parse(raw.toString()));
+            const msg = packet.parse(data);
             parsed = true;
             r.handle(p, msg);
           } catch {

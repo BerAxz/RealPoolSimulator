@@ -1,8 +1,15 @@
 import { randomBytes, randomInt } from "node:crypto";
 import { Worker } from "node:worker_threads";
 import { type Event, inactive, PhysicsWorld } from "@rps/physics";
-import type { Packet, Settings, Shot, State, Update } from "@rps/protocol";
-import { checksum } from "@rps/protocol";
+import type {
+  Packet,
+  Pose,
+  Settings,
+  Shot,
+  State,
+  Update,
+} from "@rps/protocol";
+import { checksum, protocolVersion } from "@rps/protocol";
 import {
   adjudicate,
   choose,
@@ -88,7 +95,7 @@ export class Room {
   state(p: Guest): State {
     return {
       type: "room.state",
-      protocolVersion: 2,
+      protocolVersion,
       invitation:
         this.members.length === 1 && p === this.members[0]
           ? { token: this.invite, code: this.code }
@@ -151,6 +158,13 @@ export class Room {
       now - this.touched > (this.match?.winner ? 300000 : 3600000)
     )
       this.close();
+  }
+  // Shown to the other player as it arrives. The match never reads it.
+  pose(p: Guest, pose: Pose) {
+    check(!this.closed && this.members.includes(p) && walkable(pose.x, pose.y));
+    for (const m of this.members)
+      if (m !== p && (m.socket?.bufferedAmount ?? 0) < 65536)
+        m.send({ type: "player.pose", pose });
   }
   private resign(seat: Seat) {
     if (this.worker) {
@@ -311,7 +325,7 @@ export class Room {
         for (const p of this.members)
           p.send({
             type: "physics.snapshot",
-            protocolVersion: 2,
+            protocolVersion,
             turnId: this.turnId,
             shotId: a.shotId,
             matchId: this.matchId,

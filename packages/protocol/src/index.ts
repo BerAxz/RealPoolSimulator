@@ -2,6 +2,7 @@ import type { Event, Snapshot, Strike } from "@rps/physics";
 import type { Match, Seat } from "@rps/rules";
 import { z } from "zod";
 
+export const protocolVersion = 3;
 const n = z.number(),
   index = z.int().nonnegative();
 export const guest = z.strictObject({
@@ -59,7 +60,7 @@ const action = z.discriminatedUnion("type", [
   }),
 ]);
 export const packet = z.strictObject({
-  protocolVersion: z.literal(2),
+  protocolVersion: z.literal(protocolVersion),
   roomId: z.string().regex(/^[0-9a-f]{32}$/),
   matchId: z
     .string()
@@ -70,6 +71,34 @@ export const packet = z.strictObject({
   turnId: index,
   action,
 });
+// Where a player stands and how they hold the cue. It is only drawn: it has no
+// revision, is never stored and cannot reach a ball or a decision.
+const turn = n.min(-Math.PI).max(Math.PI);
+export const presence = z.strictObject({
+  type: z.literal("player.pose"),
+  pose: z.strictObject({
+    x: n.min(-4.1).max(4.1),
+    y: n.min(-3.1).max(3.1),
+    yaw: turn,
+    pitch: n.min(-1.6).max(1.6),
+    crouch: n.min(0).max(1),
+    aim: z
+      .strictObject({
+        azimuthRad: turn,
+        elevationRad: n.min(0).max(1.5),
+        tipOffsetXMeter: n.min(-0.03).max(0.03),
+        tipOffsetZMeter: n.min(-0.03).max(0.03),
+        stroke: n.min(-0.6).max(0.1),
+        rest: z.boolean(),
+      })
+      .nullable(),
+    grip: z.enum(["open", "closed"]),
+    left: z.boolean(),
+    outfit: z.int().min(0).max(15),
+  }),
+});
+export type Presence = z.infer<typeof presence>;
+export type Pose = Presence["pose"];
 export type Packet = z.infer<typeof packet>;
 export type Action = Packet["action"];
 export interface State extends Omit<Packet, "action"> {
@@ -88,6 +117,7 @@ export interface State extends Omit<Packet, "action"> {
 }
 export type Update =
   | State
+  | Presence
   | {
       type: "error";
       code: "INVALID_MESSAGE" | "ACTION_REJECTED";
@@ -95,7 +125,7 @@ export type Update =
     }
   | {
       type: "physics.snapshot";
-      protocolVersion: 2;
+      protocolVersion: typeof protocolVersion;
       matchId: string | null;
       turnId: number;
       shotId: string;
@@ -109,7 +139,7 @@ export function envelope(
   action: Action,
 ): Packet {
   return {
-    protocolVersion: 2,
+    protocolVersion,
     roomId,
     matchId,
     revision,

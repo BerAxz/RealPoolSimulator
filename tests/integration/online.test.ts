@@ -1,8 +1,16 @@
-import { test, expect } from "vitest";
+import { test, expect, vi } from "vitest";
 import { randomUUID } from "node:crypto";
 import { createServer } from "../../apps/server/src/app.js";
 import { Guest, Room } from "../../apps/server/src/room.js";
-import { packet, envelope, type Action, type Shot } from "@rps/protocol";
+import {
+  packet,
+  envelope,
+  type Action,
+  type Pose,
+  type Shot,
+  type State,
+  type Update,
+} from "@rps/protocol";
 import type { WebSocket } from "ws";
 
 test("T-15 origen, cookie HTTPS, acceso ajeno, aforo y abuso de código", async ({
@@ -132,4 +140,86 @@ test("T-15/19 revisión, identidad, turno, límites, posición y expiración", (
   lobby.add(new Guest("A"));
   lobby.expire(lobby.expires);
   expect(lobby.closed).toBe(true);
+});
+test("NET-08 la postura llega solo al rival y no toca la partida", async ({
+  onTestFinished,
+}) => {
+  const origin = "http://127.0.0.1:5173",
+    app = createServer(origin);
+  onTestFinished(async () => {
+    await app.close();
+  });
+  await app.ready();
+  const post = (path: string, payload: object, cookie = "") =>
+    app.inject({
+      method: "POST",
+      url: `/api/v1/${path}`,
+      payload,
+      headers: { origin, cookie },
+    });
+  const seen: Update[][] = [[], []],
+    sockets: WebSocket[] = [];
+  let invite = "";
+  for (const [i, name] of ["A", "B"].entries()) {
+    const res = await post("sessions", { name });
+    const cookie = String(res.headers["set-cookie"]).split(";")[0] ?? "";
+    if (i) await post("rooms/join", { invite }, cookie);
+    else invite = (await post("rooms", {}, cookie)).json().invite;
+    const ws = await app.injectWS("/ws/v1", { headers: { origin, cookie } });
+    ws.on("message", (raw) => seen[i]?.push(JSON.parse(raw.toString())));
+    sockets.push(ws);
+  }
+  const [a, b] = sockets;
+  if (!a || !b) throw Error();
+  const pose: Pose = {
+    x: -1.7,
+    y: 0.2,
+    yaw: 0.1,
+    pitch: -0.3,
+    crouch: 0,
+    aim: null,
+    grip: "closed",
+    left: false,
+    outfit: 1,
+  };
+  const say = (change: object) =>
+    a.send(
+      JSON.stringify({ type: "player.pose", pose: { ...pose, ...change } }),
+    );
+  const poses = (i: number) =>
+    (seen[i] ?? []).filter((m) => m.type === "player.pose");
+  await vi.waitFor(() =>
+    expect(seen[0]?.at(-1)).toMatchObject({ players: [{}, { online: true }] }),
+  );
+  const revision = (seen[0]?.at(-1) as State | undefined)?.revision ?? NaN;
+  // Inside the table, then a good one. Order is kept, so one arrival is enough.
+  say({ x: 0, y: 0 });
+  say({});
+  await vi.waitFor(() => expect(poses(1)).toHaveLength(1));
+  expect(poses(1)[0]).toEqual({ type: "player.pose", pose });
+  expect(poses(0)).toHaveLength(0);
+  // A malformed pose is refused like any other invalid message.
+  say({ winner: 1 });
+  await vi.waitFor(() =>
+    expect(seen[0]?.some((m) => m.type === "error")).toBe(true),
+  );
+  expect(seen[0]?.at(-1)).toMatchObject({ revision });
+  // The excess is dropped without closing the connection or using its quota.
+  for (let i = 0; i < 1300; i++) say({ y: i / 2000 });
+  a.send(
+    JSON.stringify(
+      envelope(seen[0]?.at(-1) as State, { type: "room.ready", ready: true }),
+    ),
+  );
+  await vi.waitFor(
+    () =>
+      expect(seen[1]?.at(-1)).toMatchObject({
+        revision: revision + 1,
+        players: [{ ready: true }, {}],
+      }),
+    { timeout: 5000 },
+  );
+  expect(poses(1).length).toBeLessThanOrEqual(1200);
+  expect(a.readyState).toBe(1);
+  b.terminate();
 });
