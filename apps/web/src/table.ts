@@ -1,3 +1,9 @@
+import {
+  bridgeBack,
+  bridgeLength,
+  bridgeSlope,
+  bridgeTurn,
+} from "./figure/stance.js";
 import * as T from "three";
 import {
   segments,
@@ -300,22 +306,23 @@ export function table(s: Shapes) {
 export function bridge(s: Shapes) {
   const group = new T.Group();
   const brass = s.box(s.m.brass, 0, 0, 0, 0.014, 0.1, 0.012, 0.003);
-  const stick = s.cylinder(s.m.oak, 0, 0, 0, 0.0075, 1.3);
+  const stick = s.cylinder(s.m.oak, 0, 0, 0, 0.0075, bridgeLength);
   const prongs = [-1, 1].map((n) =>
     s.box(s.m.brass, 0, n * 0.018, 0.01, 0.01, 0.01, 0.026, 0.002),
   );
-  stick.rotation.y = -Math.PI / 2 + 0.05;
-  stick.position.set(-0.65, 0, 0.026);
+  stick.rotation.y = -Math.PI / 2 + bridgeSlope;
+  stick.position.set(-bridgeLength / 2, 0, 0.026);
   group.add(brass, stick, ...prongs);
   s.root.add(group);
-  return (pose?: CuePose) => {
+  // `turn` brings the stick to the side of the hand that holds it.
+  return (pose?: CuePose, turn = -bridgeTurn) => {
     group.visible = !!pose;
     if (!pose) return;
     const [x, y, z] = pose.center,
       [u, v, w] = pose.direction;
-    const back = 0.3;
+    const back = bridgeBack;
     group.position.set(x - u * back, y - v * back, z - w * back - 0.022);
-    group.rotation.z = Math.atan2(v, u) + 0.2;
+    group.rotation.z = Math.atan2(v, u) + turn;
   };
 }
 export function cue(s: Shapes) {

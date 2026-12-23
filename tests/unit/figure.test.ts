@@ -1,12 +1,13 @@
 import { ball, type Strike } from "@rps/physics";
 import { presence } from "@rps/protocol";
-import { cuePose, walkable } from "@rps/shared";
+import { cuePose, reach, walkable } from "@rps/shared";
 import * as T from "three";
 import { expect, test } from "vitest";
 import {
   bodyParts,
   bones,
   outfits,
+  size,
   sleeveBones,
   sleeveParts,
 } from "../../apps/web/src/figure/body.js";
@@ -214,6 +215,79 @@ test("VIS-04 la postura une manos y taco sin estirar brazos ni piernas", () => {
   );
   expect(middle.length()).toBeCloseTo(0.29, 6);
   expect(middle.distanceTo(new T.Vector3(0.4, 0, 0))).toBeCloseTo(0.265, 6);
+});
+test("VIS-04 ningún tiro permitido alarga las extremidades, tampoco con el puente", () => {
+  const seen = { hand: 0, bridge: 0 };
+  let loose = 0;
+  for (const spot of [
+    [-1.2, -0.58],
+    [-0.4, 0],
+    [0.8, 0.58],
+  ] as const)
+    for (let turn = 0; turn < 12; turn++)
+      for (let along = 0.35; along < 1.86; along += 0.25)
+        for (const side of [-1, -0.35, 0, 0.35, 1])
+          for (const left of [false, true]) {
+            const az = (turn * Math.PI) / 6 - Math.PI,
+              c = Math.cos(az),
+              s = Math.sin(az),
+              p = ball(0, spot[0], spot[1]).p,
+              x = p[0] - c * along - s * side,
+              y = p[1] - s * along + c * side;
+            const how = reach({ x, y, yaw: az }, p, az);
+            if (!how || !walkable(x, y)) continue;
+            seen[how]++;
+            const cue = cuePose(
+              p,
+              { azimuthRad: az, elevationRad: 0.08, contactModel: "dynamic" },
+              -0.15,
+            );
+            for (const lean of [0.15, 0.5, 0.85, 1]) {
+              const g = { lean, closed: 0, phase: 1, pace: 0.5, heading: 0 };
+              const q = stance(
+                {
+                  ...{ x, y, yaw: az + 0.4, pitch: 0, crouch: 0, cue, left },
+                  ...{ stroke: -0.15, rest: how === "bridge" },
+                  ...{ grip: "open", outfit: 0 },
+                },
+                g,
+              );
+              const where = `${how} ${spot} ${turn} ${along} ${side} ${lean}`;
+              for (const role of ["front", "back"] as const) {
+                const elbow = q.elbows[role];
+                expect(
+                  Math.abs(elbow.distanceTo(q.shoulders[role]) - size.upperArm),
+                  where,
+                ).toBeLessThan(1e-3);
+                expect(
+                  Math.abs(elbow.distanceTo(q.wrists[role]) - size.forearm),
+                  where,
+                ).toBeLessThan(1e-3);
+              }
+              for (const leg of q.legs) {
+                expect(
+                  Math.abs(leg.hip.distanceTo(leg.knee) - size.thigh),
+                  where,
+                ).toBeLessThan(1e-3);
+                expect(
+                  Math.abs(leg.knee.distanceTo(leg.ankle) - size.shin),
+                  where,
+                ).toBeLessThan(1e-3);
+              }
+              if (lean < 1) continue;
+              expect(q.cue.center).toEqual(cue.center);
+              const off = q.hands.back.place.origin
+                .clone()
+                .sub(new T.Vector3(...cue.center))
+                .cross(new T.Vector3(...cue.direction))
+                .length();
+              if (off > 0.03) loose++;
+            }
+          }
+  expect(seen.hand).toBeGreaterThan(100);
+  expect(seen.bridge).toBeGreaterThan(100);
+  // Only in a corner with seats behind may the hand fall short of the butt.
+  expect(loose / (seen.hand + seen.bridge)).toBeLessThan(0.02);
 });
 test("VIS-09 la mano no se mueve con el vaivén y evita apoyarse en una bola", () => {
   const aim = {

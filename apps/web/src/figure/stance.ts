@@ -49,6 +49,11 @@ export interface HandPose {
   wrist: T.Vector3;
 }
 export const floor = -0.762;
+// Mechanical bridge: distance of its head to the tip, stick and inclination.
+export const bridgeBack = 0.3,
+  bridgeLength = 1.3,
+  bridgeSlope = 0.05,
+  bridgeTurn = 0.2;
 export const up = new T.Vector3(0, 0, 1);
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const plus = (p: T.Vector3, ...terms: [T.Vector3, number][]) =>
@@ -138,17 +143,45 @@ export function stance(v: FigureView, g: Gait, balls: readonly Ball[] = []) {
     : plus(feet, [own, 1]);
   const behind = contact.clone().sub(feet).dot(aim);
 
-  // Hips beside the cue line, but never inside the table.
+  // Hips beside the cue line, but never inside the table. The mechanical
+  // bridge leaves the butt further away and takes a few steps towards it.
   const across = up.clone().cross(aim);
   const offset = feet.clone().sub(contact).dot(across);
-  const wanted = v.rest ? 0 : clamp(front * 0.17 - offset, -0.3, 0.3);
-  const shift =
-    [1, 0.66, 0.33].find((k) => {
-      const p = plus(feet, [across, wanted * k]);
-      return walkable(p.x, p.y);
-    }) ?? 0;
-  const ground = plus(feet, [across, wanted * shift * lean]);
-  const walk = g.pace * (1 - lean);
+  const wanted = clamp(front * 0.17 - offset, -0.3, 0.3);
+  let step = V();
+  if (v.cue && v.rest) {
+    const goal = plus(
+      V(...v.cue.center),
+      [V(...v.cue.direction), -1.3],
+      [aim, -0.12],
+      [across, front * 0.17],
+    ).setZ(floor);
+    let best = goal.distanceTo(feet);
+    for (let i = 1; i <= 8; i++)
+      for (const drift of [0, 0.15, -0.15, 0.3, -0.3]) {
+        const move = goal
+          .clone()
+          .sub(feet)
+          .multiplyScalar(i / 8);
+        if (move.length() > 1) continue;
+        move.addScaledVector(aim, drift);
+        const p = plus(feet, [move, 1]),
+          miss = p.distanceTo(goal);
+        if (miss < best - 0.02 && walkable(p.x, p.y)) {
+          best = miss;
+          step = move;
+        }
+      }
+  } else {
+    const shift =
+      [1, 0.66, 0.33].find((k) => {
+        const p = plus(feet, [across, wanted * k]);
+        return walkable(p.x, p.y);
+      }) ?? 0;
+    step = across.clone().multiplyScalar(wanted * shift);
+  }
+  const ground = plus(feet, [step, lean]);
+  const walk = g.pace;
   const squat = Math.min(v.crouch, 0.6) * (1 - lean);
   const pelvis = plus(ground, [
     up,
@@ -187,16 +220,18 @@ export function stance(v: FigureView, g: Gait, balls: readonly Ball[] = []) {
 
   // The cue goes from upright beside the body to the line of the shot.
   const upright = plus(
-    feet,
+    ground,
     [own, 0.17],
     [up.clone().cross(own), -front * 0.34],
     [up, 1.485 + 0.05 * walk],
   );
-  const axis = plus(up, [own, 0.05]).normalize();
-  if (v.cue) {
-    upright.lerp(V(...v.cue.center), lean);
-    axis.lerp(V(...v.cue.direction), lean).normalize();
-  }
+  const vertical = plus(up, [own, 0.05]).normalize();
+  const axis = v.cue
+    ? vertical
+        .clone()
+        .lerp(V(...v.cue.direction), lean)
+        .normalize()
+    : vertical;
   const bridge =
     v.cue && !v.rest
       ? bridgeHand(v.cue, v.stroke, g.closed, front, balls)
@@ -213,17 +248,63 @@ export function stance(v: FigureView, g: Gait, balls: readonly Ball[] = []) {
       [torso, size.shoulderHeight - size.neck],
       [line, sign * size.shoulder],
     );
-  const reach = size.upperArm + size.forearm - 0.012;
-  if (bridge) {
-    const gap = bridge.wrist.clone().sub(joint(1)),
-      excess = clamp(gap.length() - reach, 0, 0.17) * lean;
-    if (excess) {
+  const reach = size.upperArm + size.forearm - 0.005;
+  // Where the back hand holds the butt: under the elbow when the tip reaches
+  // the ball, or as near to that as the arm allows.
+  const butt = (distance: number, center: T.Vector3, line: T.Vector3) => ({
+    grasp: wrap,
+    place: {
+      origin: plus(center, [line, -distance]),
+      axes: frame(line, ahead.clone().negate().lerp(up, lean).cross(line)),
+      sign: -front,
+    },
+  });
+  const held = () => {
+    if (!v.cue) return;
+    const center = V(...v.cue.center),
+      line = V(...v.cue.direction);
+    const ideal = v.rest
+      ? 1.38
+      : clamp(contact.clone().sub(joint(-1)).dot(aim) + 0.2, 0.62, 1.34);
+    let best = { distance: ideal, miss: Infinity };
+    for (let i = 0; i <= 16; i++) {
+      const distance = lerp(ideal, v.rest ? 0.8 : 0.6, i / 16);
+      const { grasp, place } = butt(distance, center, line);
+      const miss = wristOf(grasp, place).distanceTo(joint(-1)) - reach;
+      if (miss < best.miss - 1e-6) best = { distance, miss };
+      if (miss <= 0) break;
+    }
+    return { ...best, ...butt(best.distance, center, line) };
+  };
+  // The body follows a hand that would not get there. Limbs keep their length.
+  for (let i = 0; i < 6 && v.cue && lean; i++) {
+    const back = held();
+    for (const [wrist, sign] of [
+      [bridge?.wrist, 1],
+      [back && wristOf(back.grasp, back.place), -1],
+    ] as const) {
+      if (!wrist) continue;
+      const gap = wrist.clone().sub(joint(sign)),
+        excess = clamp(gap.length() - reach, 0, 0.12) * lean;
+      if (!excess) continue;
       const pull = gap.setZ(0).normalize();
-      pelvis.addScaledVector(pull, excess * 0.75);
+      pelvis.addScaledVector(pull, excess * 0.7);
       waist.addScaledVector(pull, excess);
-      neck.addScaledVector(pull, excess * 1.15);
+      neck.addScaledVector(pull, excess * 1.2);
     }
   }
+  // Keep the trunk rigid and the hips where the legs hold them.
+  const settle = plus(pelvis, [ground, -1]).setZ(0);
+  if (settle.length() > 0.22)
+    pelvis.sub(settle.setLength(settle.length() - 0.22));
+  waist
+    .sub(pelvis)
+    .setLength(size.waist - size.pelvis)
+    .add(pelvis);
+  neck
+    .sub(waist)
+    .setLength(size.neck - size.waist)
+    .add(waist);
 
   const shoulders = { front: joint(1), back: joint(-1) };
   const swing = 0.13 * walk * Math.cos(g.phase + (front > 0 ? Math.PI : 0));
@@ -241,16 +322,28 @@ export function stance(v: FigureView, g: Gait, balls: readonly Ball[] = []) {
     sign: front,
   };
   let hold: Pick<HandPose, "grasp" | "place"> | undefined = bridge;
+  let turn = -front * bridgeTurn;
   if (v.cue && v.rest) {
-    // Follows the stick of the mechanical bridge drawn on the table.
-    const turn = Math.atan2(aim.y, aim.x) + 0.2;
-    const stick = V(Math.cos(turn), Math.sin(turn));
-    const origin = plus(
-      V(...v.cue.center),
-      [V(...v.cue.direction), -0.3],
-      [stick, -clamp(behind - 0.62, 0.3, 1.2)],
-      [up, 0.02],
-    );
+    // The stick of the mechanical bridge comes back to this hand.
+    const head = plus(V(...v.cue.center), [V(...v.cue.direction), -bridgeBack]);
+    const near = plus(shoulders.front, [aim, 0.3], [across, front * 0.06]);
+    const line = near.sub(head).setZ(0);
+    turn =
+      front *
+      clamp(front * Math.atan2(-line.dot(across), -line.dot(aim)), -0.5, -0.08);
+    const stick = aim.clone().applyAxisAngle(up, turn);
+    const at = (d: number) =>
+      plus(head, [stick, -d], [up, 0.004 + d * bridgeSlope]);
+    let origin = at(bridgeLength - 0.06),
+      best = Infinity;
+    for (let d = bridgeLength - 0.06; d > 0.4; d -= 0.03) {
+      const p = at(d),
+        miss = Math.abs(p.distanceTo(shoulders.front) - 0.46);
+      if (miss < best) {
+        best = miss;
+        origin = p;
+      }
+    }
     hold = {
       grasp: wrap,
       place: {
@@ -271,22 +364,26 @@ export function stance(v: FigureView, g: Gait, balls: readonly Ball[] = []) {
       }
     : { grasp: loose, place: idle };
 
-  // The back forearm hangs over the butt when the tip reaches the ball.
-  const depth = contact.clone().sub(shoulders.back).dot(aim);
-  const distance = lerp(
-    0.52 + 0.5 * squat,
-    v.rest ? 1.38 : clamp(depth + 0.2, 0.62, 1.34),
-    lean,
-  );
-  const hint = ahead.clone().negate().lerp(up, lean);
-  const backHand = {
-    grasp: wrap,
-    place: {
-      origin: plus(upright, [axis, -distance]),
-      axes: frame(axis, hint.cross(axis)),
-      sign: -front,
-    },
+  // Both ends of the way are within reach, so the hand leads and the cue
+  // follows it. On the shot itself the cue keeps the exact line.
+  const standing = 0.52 + 0.5 * squat;
+  const aimed = held();
+  const distance = aimed ? lerp(standing, aimed.distance, lean) : standing;
+  const rising = plus(upright, [vertical, -standing]);
+  if (aimed) rising.lerp(aimed.place.origin, lean);
+  const backHand = butt(0, rising, axis);
+  // A hand never leaves its arm.
+  const within = (h: Pick<HandPose, "grasp" | "place">, from: T.Vector3) => {
+    const gap = wristOf(h.grasp, h.place).sub(from),
+      excess = gap.length() - reach;
+    if (excess > 0) h.place.origin.addScaledVector(gap.normalize(), -excess);
   };
+  within(frontHand, shoulders.front);
+  within(backHand, shoulders.back);
+  const drawn =
+    v.cue && lean === 1
+      ? V(...v.cue.center)
+      : plus(backHand.place.origin, [axis, distance]);
   const outward = left.clone().multiplyScalar(front);
   const wrists = {
     front: wristOf(frontHand.grasp, frontHand.place),
@@ -330,6 +427,14 @@ export function stance(v: FigureView, g: Gait, balls: readonly Ball[] = []) {
       [way, 0.25 * walk * Math.cos(phase)],
       [ahead, lean * (lead ? 0.12 : -0.25) + squat * (lead ? 0.12 : -0.12)],
     );
+    // The heel gives way before the leg gets longer.
+    const span = ankle.clone().sub(hip),
+      most = size.thigh + size.shin - 0.004;
+    if (span.length() > most) {
+      const flat = Math.hypot(span.x, span.y);
+      const k = Math.sqrt(Math.max(0, most ** 2 - span.z ** 2)) / (flat || 1);
+      ankle.set(hip.x + span.x * k, hip.y + span.y * k, ankle.z);
+    }
     const knee = bend(
       hip,
       ankle,
@@ -357,8 +462,12 @@ export function stance(v: FigureView, g: Gait, balls: readonly Ball[] = []) {
     wrists,
     legs,
     hands: { front: frontHand, back: backHand },
+    ground,
+    // Length of the way to the place where the body stands for the shot.
+    detour: step.length(),
+    turn,
     cue: {
-      center: upright.toArray() as CuePose["center"],
+      center: drawn.toArray() as CuePose["center"],
       direction: axis.toArray() as CuePose["direction"],
     },
   };

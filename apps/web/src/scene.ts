@@ -15,6 +15,7 @@ import type { PlayerView } from "./player/control.js";
 import { interpolate, position } from "./transform.js";
 import { diagnostics } from "./diagnostics.js";
 import type { Frame } from "./playback.js";
+import { bridgeTurn } from "./figure/stance.js";
 import { queue } from "./queue.js";
 
 const presets = {
@@ -332,7 +333,10 @@ export function environment(
       player ? undefined : frame.strike,
       player?.cue,
     );
-    rest(player?.bridge ? player.cue : undefined);
+    rest(
+      player?.bridge ? player.cue : undefined,
+      player?.left ? bridgeTurn : -bridgeTurn,
+    );
     debug(inspect, frame.to, balls);
     if (sun.castShadow) {
       if (light()) {

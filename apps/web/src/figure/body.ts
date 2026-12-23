@@ -295,16 +295,20 @@ export function bodyParts(index: number): Part[] {
   return parts;
 }
 // Sleeve of the player's own front arm, seen from the first person.
-export const sleeveBones: Bone[] = [{ a: [0, 0, 0], b: [size.forearm, 0, 0] }];
+export const sleeveBones: Bone[] = [
+  { a: [-size.upperArm, 0, 0], b: [0, 0, 0] },
+  { a: [0, 0, 0], b: [size.forearm, 0, 0] },
+];
 export function sleeveParts(index: number): Part[] {
   const o = outfits[index] ?? outfits[0];
   return [
     {
       color: o.shirt,
-      bones: [0],
+      bones: [0, 1],
       soft: 0.05,
       mold: {
         cones: [
+          cone([-size.upperArm, 0, 0], [0, 0, 0], 0.054, 0.043),
           cone([0, 0, 0], [size.forearm - 0.03, 0, 0], 0.043, 0.034),
           cone(
             [size.forearm - 0.045, 0, 0],

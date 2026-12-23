@@ -5,6 +5,7 @@ import { frame, rig, type Rig } from "./figure/rig.js";
 import type { Workshop } from "./figure/workshop.js";
 import { hand, pose } from "./figure/hand.js";
 import {
+  bend,
   bridgeHand,
   type FigureView,
   floor,
@@ -63,7 +64,11 @@ export function avatar(
     finish(root);
   }
   const gait: Gait = { lean: 0, closed: 0, phase: 0, pace: 0, heading: 0 };
-  let progress = 0,
+  // Steps taken beside the player's own position to reach the cue.
+  const aside = new T.Vector3(),
+    drift = new T.Vector3();
+  let detour = 0,
+    progress = 0,
     before: FigureView | undefined,
     aimed: FigureView | undefined;
   return {
@@ -77,7 +82,9 @@ export function avatar(
       root.visible = !!view;
       if (!view) {
         before = aimed = undefined;
-        progress = 0;
+        progress = detour = 0;
+        aside.set(0, 0, 0);
+        drift.set(0, 0, 0);
         return false;
       }
       dress(view.outfit);
@@ -86,8 +93,8 @@ export function avatar(
         return !shop.failed;
       }
       const dt = Math.min(0.1, seconds);
-      const dx = view.x - (before?.x ?? view.x),
-        dy = view.y - (before?.y ?? view.y);
+      const dx = view.x - (before?.x ?? view.x) + drift.x,
+        dy = view.y - (before?.y ?? view.y) + drift.y;
       const moved = Math.hypot(dx, dy);
       // A long jump is a reconnection, not a stride.
       if (moved > 1e-5 && moved < 0.5) {
@@ -97,7 +104,11 @@ export function avatar(
       const pace = dt && moved < 0.5 ? Math.min(1, moved / dt / 1.1) : 0;
       gait.pace += (pace - gait.pace) * (1 - Math.exp(-dt * 9));
       if (view.cue) aimed = view;
-      progress = approach(progress, view.cue ? 1 : 0, dt / 0.5);
+      progress = approach(
+        progress,
+        view.cue ? 1 : 0,
+        dt / (0.5 + 0.4 * Math.min(1, detour)),
+      );
       gait.lean = ease(progress);
       gait.closed = approach(
         gait.closed,
@@ -113,6 +124,10 @@ export function avatar(
         gait,
         balls,
       );
+      detour = p.detour;
+      const now = new T.Vector3(p.ground.x - view.x, p.ground.y - view.y, 0);
+      drift.subVectors(now, aside);
+      aside.copy(now);
       const { body: figure } = built;
       figure.set(limb.pelvis, p.pelvis, p.waist, p.left);
       figure.set(limb.chest, p.waist, p.neck, p.shoulderLine);
@@ -152,7 +167,7 @@ export function avatar(
         pose(sign === 1 ? built.left : built.right, grasp, place, elbow);
       }
       stick(undefined, undefined, p.cue);
-      rest(aimed?.rest && progress > 0.6 ? aimed.cue : undefined);
+      rest(aimed?.rest && progress > 0.6 ? aimed.cue : undefined, p.turn);
       spot.position.set(p.pelvis.x, p.pelvis.y, floor + 0.004);
       spot.rotation.z = view.yaw + Math.PI / 2;
       // Never fill the screen from inside another body.
@@ -198,7 +213,10 @@ export function ownHand(parent: T.Group, shop: Workshop, finish: Finish) {
           for (const { mesh } of [parts.palm, parts.sleeve]) discard(mesh);
         parts = {
           palm: hand(skin, sign < 0),
-          sleeve: rig(cloth, sleeveBones, [[0, 1, 0]]),
+          sleeve: rig(cloth, sleeveBones, [
+            [0, 1, 0],
+            [0, 1, 0],
+          ]),
         };
         root.add(parts.palm.mesh, parts.sleeve.mesh);
         finish(root);
@@ -221,15 +239,23 @@ export function ownHand(parent: T.Group, shop: Workshop, finish: Finish) {
     const [u, v] = axis.direction,
       ahead = new T.Vector3(u, v, 0).normalize(),
       side = up.clone().cross(ahead).multiplyScalar(sign);
-    // The arm leaves the view under the head, always clear of the cloth.
-    const elbow = new T.Vector3(...view.eye)
-      .addScaledVector(ahead, -0.12)
-      .addScaledVector(side, 0.17);
-    elbow.z = Math.max(0.06, wrist.z + 0.02, elbow.z - 0.14);
-    const arm = elbow.sub(wrist);
-    elbow.setLength(Math.max(size.forearm, arm.length())).add(wrist);
+    // The shoulder stays under the head, out of view and clear of the cloth.
+    // The elbow opens to the side, so that the forearm keeps its length.
+    const eye = new T.Vector3(...view.eye);
+    const far = wrist.clone().sub(eye).dot(ahead);
+    const shoulder = eye
+      .addScaledVector(ahead, Math.max(-0.12, Math.min(0.14, far - 0.485)))
+      .addScaledVector(side, 0.2);
+    shoulder.z = Math.max(0.07, wrist.z + 0.03, shoulder.z - 0.12);
+    const upper = Math.max(
+      size.upperArm,
+      wrist.distanceTo(shoulder) - size.forearm + 0.015,
+    );
+    const pole = side.clone().addScaledVector(up, 0.25);
+    const elbow = bend(shoulder, wrist, upper, size.forearm, pole);
     pose(parts.palm, grasp, place, elbow);
-    parts.sleeve.set(0, elbow, wrist, side);
+    parts.sleeve.set(0, shoulder, elbow, side);
+    parts.sleeve.set(1, elbow, wrist, side);
     return closed !== goal;
   };
 }
