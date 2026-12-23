@@ -351,3 +351,19 @@ Alto queda algo por debajo de 60 FPS en esta gráfica integrada. No hubo pruebas
 | advanced, physics, online y laboratorio cut | Salida 0. 10 salas con la misma huella |
 | Guías (T-23) | Salida 0, p95 de 738,5 ms en 8 muestras |
 | Render con SwiftShader, Bajo | 47,8 envíos/s, p95 19,9 ms, tick 3484 |
+
+## Etapa 11 · despliegue continuo
+
+23 de diciembre de 2026. GitHub Actions y servidor ARM de dos núcleos con Ubuntu 22.04.
+
+| Verificación | Resultado |
+|---|---|
+| CI de 7d36551 | Todas las partes correctas, incluida la imagen ARM |
+| Primer despliegue | Versión servida con certificado de Let's Encrypt y redirección desde HTTP |
+| Puerta de calidad | Dos commits con CI en rojo (e6f5189 y 21440e6) no se desplegaron |
+| Partida pública | Sala por enlace, saque y cambio de turno en dos navegadores del mismo equipo. Estados idénticos, 160 instantáneas y sin errores |
+| Respuesta de /health/ready | 71 a 75 ms |
+
+CI falló dos veces por las pruebas, no por el juego. start.spec.ts agotaba 30 s sin GPU y ahora usa el margen común. player.spec.ts empujaba el taco con un solo evento, que en una máquina lenta duraba casi 4 s y quedaba por debajo de la velocidad mínima. Ahora reparte 47 eventos en 0,4 s y pasó 8 de 8 con la CPU limitada a un tercio.
+
+Sin probar: dos conexiones domésticas distintas, carga real y la restauración automática tras un despliegue fallido.
