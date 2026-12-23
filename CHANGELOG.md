@@ -1,5 +1,13 @@
 # Historial de cambios
 
+## Sin publicar · etapa 12 · 2026-12-23
+
+- El otro jugador se ve en la sala: camina, mira, se agacha, apunta y golpea. Protocolo 3.
+- Nuevos personajes con cuatro aspectos a elegir en Ajustes. El bot usa el mismo modelo y camina hasta su tiro.
+- Tu mano aparece al apuntar y sigue en la mesa tras el golpe.
+- Agarre normal o cerrado, con la tecla T o en Ajustes. Se recuerda y no cambia el tiro.
+- Quien no saca empieza junto a la banda, de cara a quien saca.
+
 ## Sin publicar · etapa 11 · 2026-12-23
 
 - Despliegue automático de develop en el servidor cuando pasan todas las comprobaciones. ADR 0012.

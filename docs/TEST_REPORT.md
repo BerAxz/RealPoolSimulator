@@ -367,3 +367,22 @@ Alto queda algo por debajo de 60 FPS en esta gráfica integrada. No hubo pruebas
 CI falló dos veces por las pruebas, no por el juego. start.spec.ts agotaba 30 s sin GPU y ahora usa el margen común. player.spec.ts empujaba el taco con un solo evento, que en una máquina lenta duraba casi 4 s y quedaba por debajo de la velocidad mínima. Ahora reparte 47 eventos en 0,4 s y pasó 8 de 8 con la CPU limitada a un tercio.
 
 Sin probar: dos conexiones domésticas distintas, carga real y la restauración automática tras un despliegue fallido.
+
+## Etapa 12 · personajes y agarre
+
+23 de diciembre de 2026. Fedora 43, Node 22.22.2, Chromium de Playwright e Intel UHD. Copia limpia con npm ci.
+
+| Verificación | Resultado |
+|---|---|
+| Lint, formato, tipos y compilación | Salida 0 |
+| Pruebas | Vitest 96/96 y Playwright 12/12 en 3,2 min |
+| Tras colocar a un lado a quien no saca contra el bot | bot.spec.ts y menu.spec.ts 3/3. El resto no se repitió |
+| benchmarks/online.mjs | Salida 0, una sola huella |
+| Sala con dos navegadores en la GPU | Rival visible de pie, apuntando, tras el golpe y desplazado. Sin errores de página |
+| Coste del personaje a 1920×1080 | Mediana por cuadro con espera de GPU: Medio 22,4 a 25,1 ms y Alto 23,2 a 25,7 ms |
+
+La misma medida en develop ea4371d, sin personaje, da 21,7 a 21,9 ms en Medio y 22,8 a 24,4 ms en Alto. Esperar a la GPU impide solapar cuadros, por lo que estas cifras no equivalen a los FPS de juego. Con sincronía vertical, la sala a 1280×720 mantuvo 60 FPS en las cuatro calidades, en un tramo donde no consta que el rival estuviera a la vista. El chaleco se afinó después de medir.
+
+La primera versión de la postura remota fallaba con geometría imposible. Ahora se ignora y tiene prueba. packages/physics no cambia, por lo que no se repitieron el estrés ni las partidas de bot en local.
+
+Sin probar: dos conexiones domésticas, usuarios, ratón físico y equipos sin gráfica integrada equivalente.

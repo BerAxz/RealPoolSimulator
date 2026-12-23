@@ -40,3 +40,7 @@ El taco dinámico termina en una esfera procedural de radio 6 mm. Su centro en c
 ## Corrección 09
 
 merge.ts funde las mallas fijas por material. En Bajo, Auto y Cartoon la sombra de la sala se calcula una vez y las bolas usan sombra de contacto. Con la cámara quieta se reutiliza el fondo. En movimiento se dibuja directamente. Auto baja la resolución interna hasta el 70 %. cartoon.ts cambia materiales y añade contorno a las bolas. El logotipo y favicon.svg son trazados originales sin tipografías externas.
+
+## Personajes y manos
+
+figure/sculpt.ts convierte conos redondeados en mallas cerradas. body.ts y hand-model.ts definen las piezas y figure.worker.ts las crea fuera del hilo principal. stance.ts coloca las articulaciones de cada postura y rig.ts mueve los huesos. Cada personaje usa tres mallas con piel. Las manos vistas de lejos tienen menos detalle que la propia. avatar.ts solo lee vistas de presentación. Ver [ADR 0013](adr/0013-characters.md).

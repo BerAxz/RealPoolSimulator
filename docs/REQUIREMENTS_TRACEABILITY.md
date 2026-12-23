@@ -251,6 +251,8 @@ Ver [informe](TEST_REPORT.md), [ADR 0008](adr/0008-advanced.md) y [protocolo de 
 |---|---|---|
 | CAM-05, RF-09 | tests/unit/player.test.ts, vista inmóvil tras el impacto | Evaluación con usuarios |
 | RF-13 | tests/unit/clearance.test.ts, reach compartido con servidor y bot | Límites medidos con personas |
+| VIS-04/09, manos y avatar | tests/unit/figure.test.ts, tests/e2e/player.spec.ts y benchmarks/figure.mjs | Desgaste del paño, tiza y revisión con usuarios |
+| NET-08, postura remota | tests/integration/online.test.ts y tests/e2e/online.spec.ts | Dos conexiones domésticas |
 | BOT-05 | tests/unit/bot.test.ts, concesión sin salida legal | Partidas 3D completas |
 | UX, RNF-07 | tests/e2e/menu.spec.ts, ratón, teclado y movimiento reducido | Lector de pantalla y otros navegadores |
 | VIS-07, RNF-12 | benchmarks/frames.mjs, menu.spec.ts | Treinta minutos y equipos de referencia |

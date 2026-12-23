@@ -20,7 +20,7 @@ Mensajes de texto JSON. Ejemplo de comando de saque con datos ilustrativos.
 
 ```json
 {
-  "protocolVersion": 2,
+  "protocolVersion": 3,
   "roomId": "00000000000000000000000000000001",
   "matchId": "00000000000000000000000000000002",
   "turnId": 1, "revision": 7, "settingsRevision": 1,
@@ -60,7 +60,7 @@ X longitudinal, Y transversal, Z arriba. Metros, segundos y radianes. Azimut des
 
 Cuerpos HTTP hasta 1024 bytes, entrada WS hasta 2048 bytes sin compresión. Se termina el socket con cola saliente superior a 512 KiB. Ventanas de un minuto con 180 solicitudes API por IP, 30 altas por IP, 12 intentos de entrada por IP y 6 por sesión, 180 mensajes por sesión y 720 por IP. Límites de 10 salas, 2048 sesiones y 10000 contadores. Tras 4096 entradas del diario se bloquean nuevas jugadas. Un fallo del hilo, más de 65536 eventos o más de 120 s simulados cierra la sala.
 
-Sesiones libres caducan en 15 minutos. Salas inactivas caducan en una hora o cinco minutos tras el resultado. El diario de semilla, perfil, configuración, comandos y decisiones vive en RAM hasta revancha o cierre. No se recoge movimiento crudo. Los límites son locales a la instancia y pueden afectar a redes NAT. Una persona con la invitación puede ocupar el asiento libre. Un cliente modificado puede fabricar un gesto plausible o calcular ayudas propias. La autoridad garantiza la validación del comando y la adjudicación oficial dentro del modelo implementado.
+Sesiones libres caducan en 15 minutos. Salas inactivas caducan en una hora o cinco minutos tras el resultado. El diario de semilla, perfil, configuración, comandos y decisiones vive en RAM hasta revancha o cierre. No se recoge movimiento crudo y las posturas no se guardan. Los límites son locales a la instancia y pueden afectar a redes NAT. Una persona con la invitación puede ocupar el asiento libre. Un cliente modificado puede fabricar un gesto plausible o calcular ayudas propias. La autoridad garantiza la validación del comando y la adjudicación oficial dentro del modelo implementado.
 
 Referencia de diseño para origen, sesión, cuotas y mensajes en la [guía WebSocket de OWASP](https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html).
 
@@ -71,3 +71,5 @@ En la ruta v1, experimental es obligatorio en room.settings y vale false al crea
 AIRBORNE identifica vuelo y OFF_TABLE la baja definitiva. Los eventos jump y bed documentan despegue inicial y reacciones del paño. liner marca el revestimiento y off alimenta al árbitro. Las alturas z y otherZ permiten localizar el contacto 3D. Conservar version, perfil y componentes verticales en restauración y checksum.
 
 Protocolo 2, 23 de diciembre de 2026. Se retira call y ball.place se admite de nuevo hasta el tiro. Ante ACTION_REJECTED el cliente pide match.resume, como máximo cada 2 s. Ver [ADR 0011](adr/0011-uncalled-shots.md).
+
+Protocolo 3, 23 de diciembre de 2026. Se añade player.pose en ambos sentidos, con type y pose y sin sobre de acción. pose contiene x, y, yaw, pitch, crouch de 0 a 1, aim o null (azimuthRad, elevationRad, tipOffsetXMeter, tipOffsetZMeter, stroke y rest), grip open o closed, left y outfit. El servidor exige una posición caminable y lo reenvía al otro miembro sin revisión, diario ni respuesta. Cuotas por minuto de 1200 posturas por sesión y 4800 por IP, cuyo exceso se descarta, y 2400 mensajes totales por sesión, cuyo exceso cierra el socket. No se reenvía si la cola del receptor supera 64 KiB. Ver [ADR 0013](adr/0013-characters.md).

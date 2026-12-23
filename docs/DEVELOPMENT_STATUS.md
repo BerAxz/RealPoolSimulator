@@ -190,3 +190,7 @@ Rama feature/10-game-interface desde develop 7e8266e. Integración local por ava
 ## Etapa 11 · 23 de diciembre de 2026
 
 Rama feature/11-deploy-pipeline desde develop. Repositorio publicado en GitHub por petición del propietario, con el correo de autor sustituido por la dirección noreply, lo que cambió los identificadores de los commits. Despliegue continuo de develop en [ADR 0012](adr/0012-continuous-deployment.md). Pendientes dos conexiones domésticas distintas y carga real.
+
+## Etapa 12 · 23 de diciembre de 2026
+
+Rama feature/12-characters desde develop ea4371d. Personaje del rival en salas, mano propia y dos agarres. Decisiones en [ADR 0013](adr/0013-characters.md), [resultados](TEST_REPORT.md) y [límites](KNOWN_ISSUES.md). packages/physics no cambia. Pendientes dos conexiones domésticas, usuarios y ratón físico.

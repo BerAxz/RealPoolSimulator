@@ -37,3 +37,5 @@ En el perfil experimental el bot comprueba poses para elevación de 0,09 rad. En
 Para reproducir partidas experimentales ejecutar `node benchmarks/bot.mjs hard --3d` después de compilar. También se admiten easy y medium. Si la postura de escape ordinaria queda bloqueada se comprueban elevaciones desde 0,32 a 1,28 rad y se estima rapidez axial para conservar componente horizontal, limitada a 4 m/s. Para la ocho en la boca de una tronera se ensaya como embocada en lugar de seguridad. El motor y el árbitro siguen evaluando el resultado antes de aceptar el candidato.
 
 Desde la revisión 1.2 el plan no lleva canto. La adjudicación simulada cuenta cualquier bola del grupo. Si la primera búsqueda falla, se repite sola con otras salidas antes de preguntar.
+
+La figura del bot camina alrededor de la mesa hasta su tiro. El recorrido empieza con la orden ya aceptada y no la modifica.

@@ -95,3 +95,12 @@ La previsión se oculta mientras cambia la pose si el worker no alcanza a respon
 - Un solo servidor y un máximo de 10 salas. Un reinicio termina las partidas en curso.
 - La construcción comparte los dos núcleos del servidor con las partidas abiertas.
 - sslip.io es un servicio ajeno. Si deja de responder, la dirección no resuelve.
+
+## Etapa 12 · personajes
+
+- Los personajes no chocan entre sí. Si uno ocupa el sitio del otro, deja de dibujarse a menos de 0,36 m de la vista.
+- El rival se ve con el retraso de la red más un intervalo de envío, hasta 180 ms. Un golpe rápido llega con pocas posturas intermedias.
+- Al bajar la vista solo se dobla el cuerpo hasta un límite. Los dedos no se adaptan a cada bola cercana, la mano solo busca un hueco.
+- El personaje añade unos 2,5 ms por cuadro a 1920×1080 en la gráfica integrada de referencia.
+- El agarre no influye en el tiro. No hay modelo validado para ello.
+- El laboratorio y la partida de dos en un mismo equipo no muestran un segundo personaje.
