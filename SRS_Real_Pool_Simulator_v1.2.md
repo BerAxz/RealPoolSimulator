@@ -1,10 +1,10 @@
 # Real Pool Simulator
 ## Especificación de requisitos de software (SRS)
 
-**Versión:** 1.1 — 14 de diciembre de 2026  
+**Versión:** 1.2 — 23 de diciembre de 2026  
 **Estado:** requisitos ampliados para implementación y validación
 
-**Historial 1.1:** incorpora configuración de asistencia por partida, alineación manual con el taco, cámara de inspección realista, predicción física de guías y presupuestos de rendimiento web. Mantiene los requisitos anteriores salvo los cambios explícitos de política de ayudas y cámara.  
+**Historial 1.2:** a petición del propietario del producto, el tiro no se canta y la interfaz de partida es de juego (RF-10, RF-11, REG-01, REG-03, REG-04, UX-01, CU-02 y T-10). La física no cambia. **Historial 1.1:** incorpora configuración de asistencia por partida, alineación manual con el taco, cámara de inspección realista, predicción física de guías y presupuestos de rendimiento web. Mantiene los requisitos anteriores salvo los cambios explícitos de política de ayudas y cámara.  
 **Plataforma:** web de escritorio, teclado y mouse  
 **Referencia de estructura:** ISO/IEC/IEEE 29148 (sin afirmar certificación ni conformidad auditada)  
 **Destinatario:** agente de desarrollo Astra 6.3
@@ -40,8 +40,8 @@ Blanca: bola golpeada por el taco. Lisa/rayada: grupos 1–7 y 9–15. Draw: ret
 | RF-07 | P0 | Golpe automático al cruzar el punto de contacto hacia adelante con velocidad positiva suficiente. | Un avance lento genera un tiro suave; uno rápido genera un tiro más potente; soltar botón sin impacto jamás dispara. |
 | RF-08 | P0 | Q activa ajuste de punto de impacto sobre la blanca; selección bidimensional mediante mouse; rueda ajusta elevación dentro del rango permitido. | El punto de impacto afecta la rotación y trayectoria física, y no un multiplicador arcade. |
 | RF-09 | P0 | Esc o pérdida de foco cancela preparación y libera puntero; recuperar foco exige acción explícita. | Nunca se produce un golpe por soltar mouse, cambiar pestaña o recuperar foco. |
-| RF-10 | P0 | Colocación de bola en mano con cursor/proyección sobre paño y confirmación explícita. | No se coloca superpuesta, fuera de región autorizada ni dentro de tronera. |
-| RF-11 | P0 | HUD discreto: turno, grupo, bolas restantes, tronera cantada, faltas y estado de red. | Información legible sin cubrir línea de tiro. |
+| RF-10 | P0 | Colocación de bola en mano directamente sobre el paño, siguiendo la mirada o el cursor, con un clic como confirmación explícita y sin introducir coordenadas. | No se coloca superpuesta, fuera de región autorizada ni dentro de tronera. |
+| RF-11 | P0 | HUD discreto: jugadores, turno, grupo, bolas embocadas y en mesa de cada uno, faltas y estado de red. Ayuda de teclas lateral que se puede ocultar. | Información legible sin cubrir línea de tiro. |
 | RF-12 | P0 | Seleccionar asistencia automática (ninguna, básica o extendida) y permiso de prolongación manual del taco al configurar partida; en práctica cambiar durante reposo. Cámara cenital artificial opcional solo en práctica o cuando se acuerde en sala. | Sin asistencia no hay predicción automática, bola fantasma ni autoaim. Las cámaras naturales y el taco como referencia física permanecen disponibles. |
 | RF-13 | P0/P1 | P0: postura zurda/diestra, altura ocular, FOV y reducción de movimiento; P1: puente mecánico. | Ajustes modifican percepción y alcance, no física de bolas. |
 | RF-14 | P0 | Tutorial interactivo: caminar, apuntar, ensayar, golpear, aplicar efecto y colocar blanca. | Se puede terminar sin usar instrucciones externas. |
@@ -193,13 +193,13 @@ Comenzar con motor de esferas especializado, no delegar todo a un rigid body gen
 
 ## 4. Reglas de juego y máquina de partida
 
-**REG-01 (P0).** Implementar bola 8 conforme a edición WPA identificada y congelada en documentación [2]. El motor de reglas será puro y separado de física; recibe eventos de un tiro, estado inicial, grupo, tronera cantada y adjudica faltas/turno/resultado. No incorporar reglas de 8 Ball Pool por defecto.
+**REG-01 (P0).** Implementar bola 8 conforme a edición WPA identificada y congelada en documentación [2]. El motor de reglas será puro y separado de física; recibe eventos de un tiro, estado inicial y grupo, y adjudica faltas/turno/resultado. Excepción aprobada en 1.2: no se cantan bola ni tronera. No incorporar otras reglas de 8 Ball Pool por defecto.
 
 **REG-02 (P0).** Preparar rack: 8 al centro, una lisa y una rayada en esquinas posteriores, resto aleatorio mediante semilla y disposición válida, blanca en región de saque reglamentaria. Implementar saque válido, opciones posteriores a saque ilegal, embocar 8 en saque y faltas de saque conforme al reglamento elegido; no tratar automáticamente la 8 en saque como victoria.
 
-**REG-03 (P0).** Mantener mesa abierta y asignar grupos cuando corresponda mediante tiro legal cantado después del saque. Implementar contacto inicial con bola legal, requisitos de embocada o banda después de contacto, scratch, bolas fuera de mesa, ausencia de contacto y tiro incorrecto. Implementar canto de bola/tronera para tiros no obvios y opción de seguridad. Una falta prevalece sobre continuación del turno.
+**REG-03 (P0).** Mantener mesa abierta y asignar grupos cuando corresponda mediante la primera bola embocada en un tiro legal después del saque. Implementar contacto inicial con bola legal, requisitos de embocada o banda después de contacto, scratch, bolas fuera de mesa, ausencia de contacto y tiro incorrecto. No se exige cantar bola, tronera ni seguridad: embocar cualquier bola del propio grupo en cualquier tronera conserva el turno. Una falta prevalece sobre continuación del turno.
 
-**REG-04 (P0).** Bola en mano para faltas según situación y región de colocación reglamentaria. Ganar únicamente al embocar legalmente la 8 en tronera designada tras completar grupo. Implementar condiciones de pérdida, empate/reinicio por estancamiento y casos especiales de saque. Las excepciones específicas se verifican con tabla de decisiones WPA antes de liberar v1. Las faltas físicas imposibles por restricciones de interfaz (p. ej., doble golpe si interfaz lo impide) se documentan explícitamente y no se anuncian como simuladas.
+**REG-04 (P0).** Bola en mano para faltas según situación y región de colocación reglamentaria. Ganar únicamente al embocar legalmente la 8, en cualquier tronera, tras completar grupo. Implementar condiciones de pérdida, empate/reinicio por estancamiento y casos especiales de saque. Las excepciones específicas se verifican con tabla de decisiones WPA antes de liberar v1. Las faltas físicas imposibles por restricciones de interfaz (p. ej., doble golpe si interfaz lo impide) se documentan explícitamente y no se anuncian como simuladas.
 
 **REG-05 (P0).** Máquina autoritativa: `LOBBY → RACKING → BREAK/AIMING → SIMULATING → ADJUDICATING → AIMING/BALL_IN_HAND/ENDED`; `SUSPENDED` para reconexión entre tiros y `ABANDONED` según timeout. La pérdida de conexión durante un tiro no revierte ni pausa el resultado autoritativo de ese tiro. No iniciar el siguiente hasta adjudicar.
 
@@ -285,7 +285,7 @@ Snapshots incluyen `matchId`, `turnId`, `shotId`, `serverTick`, `physicsVersion`
 | VIS-04 | P1 | Modelos de manos/taco y avatar rival, IK opcional, reflejos, texturas de paño y desgaste visual sutil, LOD y escalado de calidad. No alterar fricción por textura visual. |
 | AUD-01 | P0 | Audio distinto para golpe de taco, choque bola-bola, banda, rodadura y caída en tronera. Volumen/timbre responden a magnitud de eventos físicos. |
 | AUD-02 | P1 | Audio espacial y sonidos ambiente discretos; controlar volumen maestro, efectos y ambiente. |
-| UX-01 | P0 | Estética sobria de simulación, HUD mínimo y sin efectos exagerados, monedas ni barras de potencia obligatorias. |
+| UX-01 | P0 | Presentación de juego, clara y amigable, sin vocabulario técnico ni de simulador, HUD que no tape el tiro y sin efectos exagerados, monedas ni barras de potencia obligatorias. |
 | UX-02 | P0 | Ajustes gráficos, sensibilidad, controles, idioma inicial español, volumen y modo de ayudas. |
 
 ### 7.1 Calidad visual realista y escalable
@@ -369,7 +369,7 @@ benchmarks/               # rendimiento, convergencia y calibración
 
 **CU-01 Crear partida privada:** anfitrión elige jugar con amigo, crea sala, comparte enlace, invitado abre web, anfitrión selecciona guía y permisos de referencia/cenital, ambos aceptan revisión y se marcan listos, servidor inicia rack. Alternativas: invitación expirada, sala llena, versión incompatible, desconexión.
 
-**CU-02 Ejecutar tiro:** jugador activo camina, inspecciona la mesa y opcionalmente alinea manualmente el taco, adopta postura, canta si corresponde, ajusta puntería/efecto/elevación, sostiene botón, retrocede y avanza mouse. Al contacto se crea comando. Servidor valida, simula, informa snapshots, adjudica y asigna turno. Si cancela antes de impacto no cambia partida; si comando inválido se vuelve a postura sin aplicar impulso.
+**CU-02 Ejecutar tiro:** jugador activo camina, inspecciona la mesa y opcionalmente alinea manualmente el taco, adopta postura, ajusta puntería/efecto/elevación, sostiene botón, retrocede y avanza mouse. Al contacto se crea comando. Servidor valida, simula, informa snapshots, adjudica y asigna turno. Si cancela antes de impacto no cambia partida; si comando inválido se vuelve a postura sin aplicar impulso.
 
 **CU-03 Practicar:** jugador elige escenario o configura bolas, selecciona o cambia guías en reposo, inspecciona mesa, ejecuta tiro, observa eventos, repite desde snapshot o cambia disposición. Sin necesidad de servidor de partida si assets están cargados.
 
@@ -398,7 +398,7 @@ Los valores numéricos siguientes son metas de ingeniería propuestas, no result
 | T-07 Rack/CCD | FIS-01/07/11 | 1000 saques y tiros de estrés dentro de límites admitidos sin atravesar objetos, NaN ni solapamiento persistente > 0.1 mm en contactos estabilizados. |
 | T-08 FPS independiente | RF-15/16/FIS-01 | Reproducir input temporizado a 30/60/144 FPS; mismo número de impactos, velocidad estimada dentro de 2%, resultado del comando idéntico en servidor. |
 | T-09 Control gestual | RF-06/07/09/17 | Comparar retroceso largo lento vs corto rápido; rápido produce mayor velocidad. Cero tiros al soltar botón, perder foco o repetir comando. |
-| T-10 Reglas | REG-01–06 | Tabla de casos de WPA: saque, mesa abierta, canto, scratch, banda, 8 legal/ilegal, bola en mano, estancamiento. Cada regla soportada con test positivo y negativo. |
+| T-10 Reglas | REG-01–06 | Tabla de casos de WPA: saque, mesa abierta, grupos sin canto, scratch, banda, 8 legal/ilegal, bola en mano, estancamiento. Cada regla soportada con test positivo y negativo. |
 | T-11 Multijugador | NET-01–07 | Dos contextos de navegador crean sala por enlace; partida completa, coincidencia del estado final, reintentos idempotentes y reconexión antes/después de tiro. |
 | T-12 Red adversa | NET-04/05/06 | Emular RTT 150 ms, jitter 30 ms y 2% pérdida a nivel de red; no tiros duplicados ni divergencia final tras reconexión. |
 | T-13 Bot | BOT-01–06 | Partidas completas sin tiros ilegales por construcción ni cambios de física; errores de ejecución permitidos, dificultad superior mejora éxito en conjunto reproducible. |
