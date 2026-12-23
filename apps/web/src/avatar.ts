@@ -1,111 +1,235 @@
+import type { Ball } from "@rps/physics";
 import * as T from "three";
-import type { BotView } from "./opponent.js";
+import { bones, limb, references, size, sleeveBones } from "./figure/body.js";
+import { frame, rig, type Rig } from "./figure/rig.js";
+import type { Workshop } from "./figure/workshop.js";
+import { hand, pose } from "./figure/hand.js";
+import {
+  bridgeHand,
+  type FigureView,
+  floor,
+  type Gait,
+  stance,
+  up,
+} from "./figure/stance.js";
+import type { PlayerView } from "./player/control.js";
+import type { Shapes } from "./shapes.js";
+import { bridge, cue } from "./table.js";
 
-// Articulated, unnumbered practice mannequin in the table's Z-up space.
-export function avatar(parent: T.Group) {
+const ease = (t: number) => t * t * (3 - 2 * t);
+const approach = (from: number, to: number, step: number) =>
+  from + Math.max(-step, Math.min(step, to - from));
+type Finish = (group: T.Object3D) => void;
+function discard(mesh: Rig["mesh"]) {
+  mesh.removeFromParent();
+  mesh.geometry.dispose();
+  mesh.skeleton.dispose();
+  mesh.material.dispose();
+}
+
+// The other player or the bot: walks, looks, bends over the cue and strikes.
+export function avatar(
+  s: Shapes,
+  shop: Workshop,
+  shadow: T.Material,
+  finish: Finish,
+) {
+  const root = new T.Group();
+  root.visible = false;
+  s.root.add(root);
+  const shapes = Object.create(s) as Shapes;
+  shapes.root = root;
+  const stick = cue(shapes),
+    rest = bridge(shapes);
+  const spot = s.plane(shadow, 0, 0, floor + 0.004, 0.95, 0.75);
+  root.add(spot);
+  let built: { body: Rig; left: Rig; right: Rig } | undefined,
+    worn = -1;
+  // Keeps the previous figure until every piece of the new one is ready.
+  function dress(outfit: number) {
+    if (built && worn === outfit) return;
+    const figure = shop.get("body", outfit),
+      left = shop.get("far-left", outfit),
+      right = shop.get("far-right", outfit);
+    if (!figure || !left || !right) return;
+    for (const { mesh } of Object.values(built ?? {})) discard(mesh);
+    built = {
+      body: rig(figure, bones, references),
+      left: hand(left, false),
+      right: hand(right, true),
+    };
+    worn = outfit;
+    for (const { mesh } of Object.values(built)) root.add(mesh);
+    finish(root);
+  }
+  const gait: Gait = { lean: 0, closed: 0, phase: 0, pace: 0, heading: 0 };
+  let progress = 0,
+    before: FigureView | undefined,
+    aimed: FigureView | undefined;
+  return {
+    // Returns whether the figure still has to move without new data.
+    update(
+      view: FigureView | undefined,
+      seconds: number,
+      eye: readonly [number, number, number] | undefined,
+      balls: readonly Ball[],
+    ) {
+      root.visible = !!view;
+      if (!view) {
+        before = aimed = undefined;
+        progress = 0;
+        return false;
+      }
+      dress(view.outfit);
+      if (!built) {
+        root.visible = false;
+        return !shop.failed;
+      }
+      const dt = Math.min(0.1, seconds);
+      const dx = view.x - (before?.x ?? view.x),
+        dy = view.y - (before?.y ?? view.y);
+      const moved = Math.hypot(dx, dy);
+      // A long jump is a reconnection, not a stride.
+      if (moved > 1e-5 && moved < 0.5) {
+        gait.phase = (gait.phase + (moved * 2 * Math.PI) / 1.3) % (2 * Math.PI);
+        gait.heading = Math.atan2(dy, dx);
+      }
+      const pace = dt && moved < 0.5 ? Math.min(1, moved / dt / 1.1) : 0;
+      gait.pace += (pace - gait.pace) * (1 - Math.exp(-dt * 9));
+      if (view.cue) aimed = view;
+      progress = approach(progress, view.cue ? 1 : 0, dt / 0.5);
+      gait.lean = ease(progress);
+      gait.closed = approach(
+        gait.closed,
+        view.grip === "closed" ? 1 : 0,
+        dt / 0.25,
+      );
+      if (!progress) aimed = undefined;
+      before = view;
+      const p = stance(
+        aimed
+          ? { ...view, cue: aimed.cue, stroke: aimed.stroke, rest: aimed.rest }
+          : view,
+        gait,
+        balls,
+      );
+      const { body: figure } = built;
+      figure.set(limb.pelvis, p.pelvis, p.waist, p.left);
+      figure.set(limb.chest, p.waist, p.neck, p.shoulderLine);
+      figure.set(limb.head, p.neck, p.crown, p.left);
+      for (const [i, { hip, knee, ankle, toe }] of p.legs.entries()) {
+        figure.set(limb.thigh + i, hip, knee, p.left);
+        figure.set(limb.shin + i, knee, ankle, p.left);
+        figure.set(limb.foot + i, ankle, toe, p.left);
+      }
+      const spine = new T.Vector3(),
+        across = new T.Vector3(),
+        chest = new T.Vector3();
+      frame(p.neck.clone().sub(p.waist), p.shoulderLine).extractBasis(
+        spine,
+        across,
+        chest,
+      );
+      // The basis is spine, left and the back of the body.
+      chest.negate();
+      for (const [i, sign] of [1, -1].entries()) {
+        const role = (sign === 1) !== view.left ? "front" : "back";
+        const elbow = p.elbows[role],
+          shoulder = p.shoulders[role];
+        // The sleeve swings from its rest position without twisting.
+        const down = across.clone().multiplyScalar(sign).sub(spine).normalize();
+        const upper = elbow.clone().sub(shoulder).normalize(),
+          lower = p.wrists[role].clone().sub(elbow).normalize();
+        const side = chest
+          .clone()
+          .applyQuaternion(new T.Quaternion().setFromUnitVectors(down, upper));
+        figure.set(limb.upperArm + i, shoulder, elbow, side);
+        side.applyQuaternion(
+          new T.Quaternion().setFromUnitVectors(upper, lower),
+        );
+        figure.set(limb.forearm + i, elbow, p.wrists[role], side);
+        const { grasp, place } = p.hands[role];
+        pose(sign === 1 ? built.left : built.right, grasp, place, elbow);
+      }
+      stick(undefined, undefined, p.cue);
+      rest(aimed?.rest && progress > 0.6 ? aimed.cue : undefined);
+      spot.position.set(p.pelvis.x, p.pelvis.y, floor + 0.004);
+      spot.rotation.z = view.yaw + Math.PI / 2;
+      // Never fill the screen from inside another body.
+      if (eye)
+        root.visible =
+          Math.hypot(p.neck.x - eye[0], p.neck.y - eye[1]) > 0.36 &&
+          Math.hypot(view.x - eye[0], view.y - eye[1]) > 0.36;
+      return (
+        (worn !== view.outfit && !shop.failed) ||
+        progress !== (view.cue ? 1 : 0) ||
+        gait.pace > 0.01 ||
+        gait.closed !== (view.grip === "closed" ? 1 : 0)
+      );
+    },
+  };
+}
+
+// The player's own front hand under the cue.
+export function ownHand(parent: T.Group, shop: Workshop, finish: Finish) {
   const root = new T.Group();
   parent.add(root);
-  const shirt = new T.MeshStandardMaterial({ color: 0x244c57, roughness: 0.8 });
-  const dark = new T.MeshStandardMaterial({ color: 0x182128 });
-  const skin = new T.MeshStandardMaterial({ color: 0xb88c73 });
-  const sphere = new T.SphereGeometry(1, 20, 16);
-  function part(material: T.Material) {
-    const mesh = new T.Mesh(sphere, material);
-    root.add(mesh);
-    return mesh;
-  }
-  const head = part(skin),
-    torso = part(shirt);
-  const cap = part(dark),
-    visor = part(dark);
-  const shoes = [part(dark), part(dark)],
-    hands = [part(skin), part(skin)];
-  const limbs = [
-    part(dark),
-    part(dark),
-    part(shirt),
-    part(skin),
-    part(shirt),
-    part(skin),
-    part(skin),
-    part(dark),
-    part(dark),
-  ];
-  const z = new T.Vector3(0, 0, 1);
-  function link(i: number, a: T.Vector3, b: T.Vector3, r: number) {
-    const mesh = limbs[i];
-    if (!mesh) return;
-    mesh.position.lerpVectors(a, b, 0.5);
-    mesh.scale.set(r, r, a.distanceTo(b) / 2 + r * 0.5);
-    mesh.quaternion.setFromUnitVectors(z, b.clone().sub(a).normalize());
-  }
-  return (view?: BotView) => {
-    root.visible = !!view;
-    if (!view) return;
-    const { body, cue, lean } = view;
-    const axis = new T.Vector3(...cue.direction);
-    const tip = new T.Vector3(...cue.center);
-    const side = new T.Vector3(-Math.sin(body.yaw), Math.cos(body.yaw), 0);
-    const hip = new T.Vector3(body.x, body.y, 0.19);
-    const shoulder = hip.clone().addScaledVector(axis, 0.43 * lean);
-    shoulder.z = 0.74 - 0.24 * lean;
-    torso.position.lerpVectors(hip, shoulder, 0.5);
-    torso.scale.set(0.21, 0.15, hip.distanceTo(shoulder) / 2 + 0.07);
-    torso.quaternion.setFromUnitVectors(
-      z,
-      shoulder.clone().sub(hip).normalize(),
-    );
-    head.position.copy(shoulder).addScaledVector(axis, 0.19 * lean);
-    head.position.z += 0.17 - 0.1 * lean;
-    head.scale.set(0.093, 0.091, 0.12);
-    link(6, shoulder, head.position, 0.07);
-    cap.position.copy(head.position);
-    cap.position.z += 0.065;
-    cap.scale.set(0.105, 0.103, 0.076);
-    visor.position.copy(cap.position).addScaledVector(axis, 0.094);
-    visor.rotation.z = body.yaw;
-    visor.scale.set(0.082, 0.096, 0.013);
-    for (const sign of [-1, 1]) {
-      const base = hip.clone().addScaledVector(side, sign * 0.105);
-      const foot = base.clone().addScaledVector(side, sign * 0.08);
-      foot.z = -0.72;
-      const index = sign < 0 ? 0 : 1;
-      const knee = base
-        .clone()
-        .lerp(foot, 0.5)
-        .addScaledVector(axis, 0.09 * lean);
-      link(index, base, knee, 0.097);
-      link(7 + index, knee, foot, 0.074);
-      const shoe = shoes[index];
-      if (shoe) {
-        shoe.position.copy(foot).addScaledVector(axis, 0.042);
-        shoe.scale.set(0.136, 0.06, 0.045);
-        shoe.rotation.z = body.yaw;
+  let key = "",
+    closed = 0,
+    parts: { palm: Rig; sleeve: Rig } | undefined;
+  return (
+    view: PlayerView | undefined,
+    seconds: number,
+    balls: readonly Ball[],
+  ) => {
+    root.visible = false;
+    if (!view) return false;
+    const { cue: axis, stroke, outfit } = view,
+      sign = view.left ? -1 : 1,
+      goal = view.grip === "closed" ? 1 : 0,
+      next = `${sign}/${outfit}`;
+    if (key !== next) {
+      // Asked for on entering the table, well before the first shot.
+      const skin = shop.get(sign < 0 ? "right" : "left", outfit),
+        cloth = shop.get("sleeve", outfit);
+      if (skin && cloth) {
+        key = next;
+        if (parts)
+          for (const { mesh } of [parts.palm, parts.sleeve]) discard(mesh);
+        parts = {
+          palm: hand(skin, sign < 0),
+          sleeve: rig(cloth, sleeveBones, [[0, 1, 0]]),
+        };
+        root.add(parts.palm.mesh, parts.sleeve.mesh);
+        finish(root);
       }
-      const joint = shoulder.clone().addScaledVector(side, sign * 0.17);
-      // The bridge stays fixed as the grip travels along the shaft.
-      const grip = Math.min(
-        1.26,
-        hip.distanceTo(tip) + Math.max(view.stroke, -0.16),
-      );
-      const hand = tip
-        .clone()
-        .addScaledVector(axis, sign > 0 ? -0.34 - view.stroke : -grip);
-      const palm = hands[index];
-      if (palm) {
-        palm.position.copy(hand);
-        palm.position.z += sign > 0 ? -0.018 : 0;
-        palm.scale.set(0.067, 0.041, 0.038);
-        palm.rotation.z = body.yaw;
-      }
-      const elbow = joint
-        .clone()
-        .lerp(hand, 0.5)
-        .addScaledVector(side, sign * 0.12);
-      elbow.z += sign > 0 ? -0.08 : 0.12;
-      const n = sign > 0 ? 2 : 4;
-      link(n, joint, elbow, 0.057);
-      link(n + 1, elbow, hand, 0.039);
     }
+    const held = axis && stroke !== undefined && !view.overhead;
+    closed = held
+      ? approach(closed, goal, Math.min(0.1, seconds) / 0.25)
+      : goal;
+    if (!held) return false;
+    if (key !== next || !parts) return !shop.failed;
+    root.visible = true;
+    const { grasp, place, wrist } = bridgeHand(
+      axis,
+      stroke,
+      ease(closed),
+      sign,
+      balls,
+    );
+    const [u, v] = axis.direction,
+      ahead = new T.Vector3(u, v, 0).normalize(),
+      side = up.clone().cross(ahead).multiplyScalar(sign);
+    // The arm leaves the view under the head, always clear of the cloth.
+    const elbow = new T.Vector3(...view.eye)
+      .addScaledVector(ahead, -0.12)
+      .addScaledVector(side, 0.17);
+    elbow.z = Math.max(0.06, wrist.z + 0.02, elbow.z - 0.14);
+    const arm = elbow.sub(wrist);
+    elbow.setLength(Math.max(size.forearm, arm.length())).add(wrist);
+    pose(parts.palm, grasp, place, elbow);
+    parts.sleeve.set(0, elbow, wrist, side);
+    return closed !== goal;
   };
 }

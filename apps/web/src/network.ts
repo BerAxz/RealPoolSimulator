@@ -2,6 +2,8 @@ import { version } from "@rps/physics";
 import {
   checksum,
   envelope,
+  protocolVersion,
+  type Pose,
   type State,
   type Action,
   type Update,
@@ -30,6 +32,7 @@ export function network(
   apply: (s: State, send: (a: Action) => void, frame: Frame) => void,
   draw: (frame: Frame) => void,
   stop: () => void,
+  watch: (pose: Pose) => void,
 ) {
   let socket: WebSocket | undefined,
     state: State | undefined,
@@ -114,8 +117,15 @@ export function network(
         }
         return;
       }
+      if (data.type === "player.pose") {
+        watch(data.pose);
+        return;
+      }
       const { snapshot } = data;
-      if (data.protocolVersion !== 2 || snapshot.version !== version) {
+      if (
+        data.protocolVersion !== protocolVersion ||
+        snapshot.version !== version
+      ) {
         status.textContent =
           "Hay una versión nueva del juego. Actualiza la página.";
         ws.onclose = null;
@@ -155,7 +165,7 @@ export function network(
         return;
       }
       if (
-        data.protocolVersion !== 2 ||
+        data.protocolVersion !== protocolVersion ||
         (state && data.revision < state.revision)
       )
         return;
@@ -268,7 +278,25 @@ export function network(
     history.replaceState(null, "", location.pathname);
     el("desk").hidden = false;
   }
+  let shown = "",
+    sent = 0;
   return {
+    // The other player sees where this one stands. A still pose is repeated
+    // once a second so that it also reaches whoever has just come back.
+    pose(now: number, create: () => Pose) {
+      if (
+        now - sent < 66 ||
+        socket?.readyState !== 1 ||
+        !state?.players.every((p) => p.online) ||
+        state.players.length < 2
+      )
+        return;
+      const data = JSON.stringify({ type: "player.pose", pose: create() });
+      if (data === shown && now - sent < 1000) return;
+      shown = data;
+      sent = now;
+      socket.send(data);
+    },
     interpolate(now: number) {
       if (!frame || frame.alpha === 1) return false;
       frame.alpha = Math.max(0, Math.min(1, (now - started) / duration));

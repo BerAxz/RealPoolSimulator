@@ -621,6 +621,9 @@ export function game(host: Host) {
     get placing() {
       return !!held;
     },
+    get versus() {
+      return !!difficulty && !!match;
+    },
     get botTurn() {
       return robot();
     },

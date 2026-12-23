@@ -1,5 +1,8 @@
 import { type Ball, norm, PhysicsWorld, type Strike } from "@rps/physics";
 import { start } from "@rps/rules";
+import { outfits } from "./figure/body.js";
+import type { FigureView } from "./figure/stance.js";
+import { remote } from "./figure/remote.js";
 import { game } from "./game.js";
 import { guides } from "./guides.js";
 import { home } from "./home.js";
@@ -15,6 +18,8 @@ function find<T extends HTMLElement = HTMLElement>(selector: string) {
   if (!node) throw Error(selector);
   return node;
 }
+// Along the side of the table, facing whoever breaks.
+const aside = { x: 0.85, y: -1.5, yaw: 2.35 };
 const select = (id: string) => find<HTMLSelectElement>(id);
 const canvas = find<HTMLCanvasElement>("#view");
 const notice = find("#notice");
@@ -110,6 +115,7 @@ function mount(context: WebGL2RenderingContext) {
     (plan) => session.accept(plan),
     () => session.fail(),
   );
+  const guest = remote();
   const session = game({
     cancelBot: () => {
       rival.cancel();
@@ -134,7 +140,8 @@ function mount(context: WebGL2RenderingContext) {
   // An invitation or a room in progress goes straight to the table.
   const direct =
     !!sessionStorage.getItem("room") || location.hash.startsWith("#join=");
-  let online = false;
+  let online = false,
+    seated = false;
   const connection = network(
     (s, send, data) => {
       if (!online) {
@@ -154,6 +161,11 @@ function mount(context: WebGL2RenderingContext) {
         overheadCameraEnabled: s.settings.overheadCameraEnabled,
       };
       session.online(s, send);
+      if (!s.players.every((p) => p.online)) guest.clear();
+      // Whoever does not break waits beside the table, not on the same spot.
+      if (s.match && !seated && s.match.turn !== s.seat)
+        Object.assign(player.current.body, aside);
+      seated = !!s.match;
       player.current.dynamic = session.dynamic;
       if (session.watching) player.current.observe();
       else player.acknowledge(true);
@@ -173,6 +185,12 @@ function mount(context: WebGL2RenderingContext) {
       session.panel(true);
       audio.silent();
       prediction.clear();
+      guest.clear();
+      dirty = true;
+    },
+    (pose) => {
+      guest.receive(pose, performance.now());
+      dirty = true;
     },
   );
   const menu = home({
@@ -191,6 +209,7 @@ function mount(context: WebGL2RenderingContext) {
         const versus = section === "bot" || section === "local";
         if (versus) select("#guide").value = aid;
         else select("#exercise").selectedIndex = 0;
+        if (section === "bot") rival.stand({ ...aside });
         session.setup({
           match: versus ? start(breaker) : undefined,
           tutorial: section === "tutorial",
@@ -250,6 +269,7 @@ function mount(context: WebGL2RenderingContext) {
   let lost = false,
     drawn = 0,
     turned = 0,
+    seen: string | undefined,
     strained = 0;
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   for (const [name] of scenarios) scenario.add(new Option(name));
@@ -414,6 +434,22 @@ function mount(context: WebGL2RenderingContext) {
         : undefined;
     if (step) dirty = true;
     const view = lab ? undefined : player.update(now);
+    if (online && !document.hidden)
+      connection.pose(now, () => player.current.pose(frame?.to ?? []));
+    // The other player, or the bot during its match. Never on the menu table.
+    let other: FigureView | undefined;
+    if (!lab && !menu.open && frame) {
+      if (guest.walking) dirty = true;
+      if (online) other = guest.view(now, frame.to);
+      else if (session.versus)
+        other = rival.figure(
+          now,
+          (player.current.settings.outfit + 1) % outfits.length,
+        );
+      const key = JSON.stringify(other);
+      if (key !== seen) dirty = true;
+      seen = key;
+    }
     if (menu.open && !view && !document.hidden) {
       const reduced = player.current.settings.reduced || calm.matches;
       // Slow machines keep a still table so the menu itself stays fluid.
@@ -442,7 +478,8 @@ function mount(context: WebGL2RenderingContext) {
     if (!lost && frame && dirty) {
       if (drawn && !menu.open) renderer.pace(now - drawn);
       drawn = now;
-      const visible = renderer.draw(frame, !metrics.hidden, view, step?.view);
+      const visible = renderer.draw(frame, !metrics.hidden, view, other);
+      canvas.dataset.figure = other ? (other.cue ? "aiming" : "standing") : "";
       canvas.dataset.opponent = step
         ? "preparing"
         : session.botTurn
@@ -459,7 +496,7 @@ function mount(context: WebGL2RenderingContext) {
       }
       canvas.dataset.tick = String(frame.tick);
       canvas.dataset.balls = String(visible);
-      dirty = false;
+      dirty = renderer.animating;
       count++;
       if (now - lastStat > 600) {
         fps = Math.round((count * 1000) / (now - lastStat));

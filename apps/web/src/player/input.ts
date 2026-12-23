@@ -1,4 +1,5 @@
 import type { Ball, Strike } from "@rps/physics";
+import { outfits } from "../figure/body.js";
 import type { Hint } from "../hud.js";
 import { Player, type PlayerView } from "./control.js";
 import { calibratedGain, Stroke } from "./stroke.js";
@@ -54,6 +55,7 @@ function hints(p: Player, placing: boolean, movable: boolean): Hint[] {
       ["Clic", "Mantener y golpear"],
       ["Q", "Efecto"],
       ["Rueda", "Inclinar el taco"],
+      ["T", "Cambiar agarre"],
       ["Alt", "Mirar alrededor"],
       ["E", "Levantarse"],
     ];
@@ -103,6 +105,22 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
     /* Use defaults. */
   }
   help = saved.hints !== false;
+  const grip = element<HTMLSelectElement>("grip"),
+    outfit = element<HTMLSelectElement>("outfit");
+  for (const [i, { name }] of outfits.entries())
+    outfit.add(new Option(name, String(i)));
+  setting.grip = saved.grip === "closed" ? "closed" : "open";
+  setting.outfit = outfits[saved.outfit as number]
+    ? (saved.outfit as number)
+    : 0;
+  grip.value = setting.grip;
+  outfit.value = String(setting.outfit);
+  grip.onchange = outfit.onchange = () => {
+    setting.grip = grip.value === "closed" ? "closed" : "open";
+    setting.outfit = outfit.selectedIndex;
+    store();
+    hooks.redraw();
+  };
   // Settings saved before the lower initial gain keep every other choice.
   if (saved.revision !== 2 && saved.gain === 0.001) delete saved.gain;
   for (const key of [
@@ -310,6 +328,16 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
       hooks.redraw();
       return;
     }
+    if (e.code === "KeyT") {
+      if (player.preparing || player.manual || player.overhead) return;
+      grip.value = setting.grip === "open" ? "closed" : "open";
+      grip.dispatchEvent(new Event("change"));
+      player.message =
+        setting.grip === "open"
+          ? "Agarre normal: el taco se apoya sobre el pulgar"
+          : "Agarre cerrado: el índice rodea el taco";
+      return;
+    }
     if (!player.preparing && !player.aiming && hooks.command(e.code)) {
       hooks.redraw();
       return;
@@ -410,6 +438,8 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
         !lastView ||
         (player.manual && player.keys.size > 0) ||
         lastView.overhead !== view.overhead ||
+        lastView.stroke !== view.stroke ||
+        !lastView.cue !== !view.cue ||
         Math.abs(view.pitch - lastView.pitch) > 1e-6 ||
         Math.abs(view.yaw - lastView.yaw) > 1e-6 ||
         view.eye.some((n, i) => Math.abs(n - (lastView?.eye[i] ?? 0)) > 1e-6)

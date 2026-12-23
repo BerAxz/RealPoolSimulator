@@ -20,6 +20,8 @@ import {
   type CuePose,
   type Obstacle,
 } from "./geometry.js";
+import type { Grip } from "../figure/hand.js";
+import type { Pose } from "@rps/protocol";
 import { Stroke, clamp, readyDistance } from "./stroke.js";
 
 export type Mode =
@@ -41,6 +43,9 @@ export interface Settings {
   invertY: boolean;
   reverse: boolean;
   reduced: boolean;
+  // Only the look of the figure and its hand. The strike ignores them.
+  grip: Grip;
+  outfit: number;
 }
 export const defaults: Settings = {
   sensitivity: 1,
@@ -52,6 +57,8 @@ export const defaults: Settings = {
   invertY: false,
   reverse: false,
   reduced: false,
+  grip: "open",
+  outfit: 0,
 };
 export type Policy = {
   manualAxisExtensionEnabled: boolean;
@@ -65,6 +72,11 @@ export type PlayerView = {
   cue?: CuePose;
   line?: [Vec, Vec];
   bridge?: boolean;
+  // Distance of the tip to the contact point while the hand holds the shaft.
+  stroke?: number;
+  grip: Grip;
+  left: boolean;
+  outfit: number;
   overhead: boolean;
 };
 const level = (5 * Math.PI) / 180;
@@ -109,6 +121,9 @@ export class Player {
   private inspectFromAim = false;
   private free: { yaw: number; pitch: number } | undefined;
   private activeShot = false;
+  private struck:
+    | { white: Vec; aim: Aim; bridge: boolean; s: number }
+    | undefined;
   private hold = 0;
   private rise = 0;
   private eye: Vec = [this.body.x, this.body.y, this.settings.eye - 0.762];
@@ -148,6 +163,7 @@ export class Player {
     this.free = undefined;
     this.overhead = false;
     this.hold = 0;
+    this.struck = undefined;
     if (this.manual) {
       this.mode = "EXPLORING";
       this.line = false;
@@ -355,6 +371,14 @@ export class Player {
       this.body.yaw = this.aim.azimuthRad;
       this.body.pitch = -0.45;
       this.hold = holdSeconds;
+      const b = this.white(balls);
+      if (b)
+        this.struck = {
+          white: [...b.p],
+          aim: { ...this.aim },
+          bridge: reach(this.body, b.p, this.aim.azimuthRad) === "bridge",
+          s: 0,
+        };
       return { ...this.aim, cueSpeedMps: hit.speed };
     }
     if (this.holding) return;
@@ -385,6 +409,44 @@ export class Player {
       this.lift = clamp(this.lift - y * k * 0.15, -0.04, 0.5);
     }
     this.message = "";
+  }
+  // What the other player may see. Reads the state and changes nothing.
+  pose(balls: readonly Ball[]): Pose {
+    const { x, y, yaw, pitch } = this.body,
+      b = this.white(balls),
+      held = this.struck,
+      aiming = this.aiming && !this.obstructed && b;
+    const aim = held?.aim ?? this.aim;
+    return {
+      x,
+      y,
+      yaw: Math.atan2(Math.sin(yaw), Math.cos(yaw)),
+      pitch,
+      crouch: clamp(-this.height / 0.62, 0, 1),
+      aim:
+        held || aiming
+          ? {
+              azimuthRad: Math.atan2(
+                Math.sin(aim.azimuthRad),
+                Math.cos(aim.azimuthRad),
+              ),
+              elevationRad: aim.elevationRad ?? 0,
+              tipOffsetXMeter: aim.tipOffsetXMeter ?? 0,
+              tipOffsetZMeter: aim.tipOffsetZMeter ?? 0,
+              stroke: clamp(
+                held ? held.s : this.preparing ? this.stroke.s : -readyDistance,
+                -0.6,
+                0.1,
+              ),
+              rest: held
+                ? held.bridge
+                : !!b && reach(this.body, b.p, aim.azimuthRad) === "bridge",
+            }
+          : null,
+      grip: this.settings.grip,
+      left: this.settings.left,
+      outfit: this.settings.outfit,
+    };
   }
   observe() {
     this.activeShot = true;
@@ -434,6 +496,9 @@ export class Player {
       pitch,
       fov: this.settings.fov,
       overhead: this.overhead && this.policy.overheadCameraEnabled,
+      grip: this.settings.grip,
+      left: this.settings.left,
+      outfit: this.settings.outfit,
     };
     if (this.manual) {
       z = Math.max(z, this.reference.height + 0.09);
@@ -474,19 +539,32 @@ export class Player {
         if (this.obstructed) this.message = "";
         this.obstructed = false;
         view.bridge = reach(this.body, b.p, yaw) === "bridge";
-        view.cue = cuePose(
-          b.p,
-          this.aim,
+        const s =
           this.mode === "IMPACT"
             ? 0
             : this.preparing
               ? this.stroke.s
-              : -readyDistance,
-        );
+              : -readyDistance;
+        view.cue = cuePose(b.p, this.aim, s);
+        if (!view.bridge) view.stroke = s;
       } else {
         this.message = reason;
         this.obstructed = true;
       }
+    }
+    if (!held) this.struck = undefined;
+    else if (this.struck && !view.cue) {
+      // The cue stays down while the head does. It draws back if the white
+      // stops or returns, so that they are never seen crossing.
+      const { white, aim, bridge } = this.struck,
+        ball = balls.find((x) => !x.id);
+      const { direction } = cuePose(white, aim, 0);
+      const away = ball?.v.reduce((n, v, i) => n + v * (direction[i] ?? 0), 0);
+      if (away !== undefined && away < 0.05)
+        this.struck.s = Math.max(-0.25, this.struck.s - dt * 0.9);
+      view.cue = cuePose(white, aim, this.struck.s);
+      view.bridge = bridge;
+      if (!bridge) view.stroke = this.struck.s;
     }
     if (this.free) {
       yaw = this.free.yaw;

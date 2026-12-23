@@ -42,6 +42,7 @@ export function cartoon(m: Palette) {
         color: flat ?? source.color,
         map: flat === undefined ? source.map : null,
         gradientMap: steps,
+        vertexColors: source.vertexColors,
         polygonOffset: source.polygonOffset,
         polygonOffsetFactor: source.polygonOffsetFactor,
         polygonOffsetUnits: source.polygonOffsetUnits,
@@ -52,7 +53,7 @@ export function cartoon(m: Palette) {
   }
   return {
     outline,
-    apply(scene: T.Scene, on: boolean) {
+    apply(scene: T.Object3D, on: boolean) {
       scene.traverse((o) => {
         if (!(o instanceof T.Mesh) || Array.isArray(o.material)) return;
         const source = originals.get(o) ?? o.material;

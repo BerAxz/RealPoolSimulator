@@ -1,6 +1,7 @@
 import type { Path } from "@rps/prediction";
-import { avatar } from "./avatar.js";
-import type { BotView } from "./opponent.js";
+import { avatar, ownHand } from "./avatar.js";
+import { workshop } from "./figure/workshop.js";
+import type { FigureView } from "./figure/stance.js";
 import { backdrop } from "./backdrop.js";
 import * as T from "three";
 import { radius, halfLength } from "@rps/physics";
@@ -61,7 +62,6 @@ export function environment(
   const sconces = root.children.filter((o) => o instanceof T.PointLight);
   const comic = cartoon(m);
   let look: Look = "Realista";
-  const rival = avatar(shadowRoot);
   const displayCue = cue(new Shapes(shadowRoot, m));
   const rest = bridge(new Shapes(shadowRoot, m));
   const guide = new T.Line(
@@ -178,6 +178,12 @@ export function environment(
     s.plane(contact, 0, 0, 0.00012, 0.112, 0.112),
   );
   shadowRoot.add(...shadows);
+  const dress = (group: T.Object3D) => comic.apply(group, look === "Cartoon");
+  const shop = workshop();
+  const figure = avatar(new Shapes(shadowRoot, m), shop, contact, dress),
+    palm = ownHand(shadowRoot, shop, dress);
+  let clock = 0,
+    animating = false;
   const hemi = new T.HemisphereLight(0xffe6ce, 0x9592a9, 0.5);
   scene.add(hemi);
   const sun = new T.SpotLight(0xfff4df, 10, 3.4, 0.96, 0.82, 2);
@@ -273,7 +279,7 @@ export function environment(
     frame: Frame,
     inspect: boolean,
     player?: PlayerView,
-    bot?: BotView,
+    rival?: FigureView,
   ) {
     if (player) playerCamera(player);
     else if (previousView) cameraPose();
@@ -308,11 +314,16 @@ export function environment(
         mesh.visible = shadow.visible = true;
       }
     }
-    rival(bot);
+    const now = performance.now(),
+      seconds = Math.min(0.1, (now - clock) / 1000);
+    clock = now;
+    const eye = player && !player.overhead ? player.eye : undefined;
+    const walking = figure.update(rival, seconds, eye, frame.to);
+    animating = palm(player, seconds, frame.to) || walking;
     displayCue(
       player ? undefined : frame.to[0],
       player ? undefined : frame.strike,
-      bot?.cue ?? player?.cue,
+      player?.cue,
     );
     rest(player?.bridge ? player.cue : undefined);
     debug(inspect, frame.to, balls);
@@ -326,9 +337,9 @@ export function environment(
           baked = true;
         }
       } else {
-        const tip = bot?.cue ?? player?.cue;
-        const key = `${frame.tick}/${frame.alpha}/${tip?.center}/${tip?.direction}`;
-        if (key !== shadowKey) sun.shadow.needsUpdate = true;
+        const pose = JSON.stringify([player?.cue, player?.grip, rival]);
+        const key = `${frame.tick}/${frame.alpha}/${pose}`;
+        if (key !== shadowKey || animating) sun.shadow.needsUpdate = true;
         shadowKey = key;
       }
     }
@@ -353,6 +364,7 @@ export function environment(
       }
     });
     for (const obj of resources) obj.dispose();
+    shop.dispose();
     studio.dispose();
     comic.dispose();
     sun.shadow.dispose();
@@ -361,6 +373,10 @@ export function environment(
   }
   return {
     draw,
+    // A step or a change of hand is still under way.
+    get animating() {
+      return animating;
+    },
     forecast,
     carry(ball?: { id: number; x: number; y: number; ok: boolean }) {
       carried = ball;

@@ -1,5 +1,7 @@
 import type { Plan, Result, Request } from "@rps/bot";
-import { cuePose, type CuePose, type Planar } from "@rps/shared";
+import { cuePose, reach, type CuePose, type Planar } from "@rps/shared";
+import type { FigureView } from "./figure/stance.js";
+import { Walker } from "./figure/walker.js";
 import type { Vec } from "@rps/physics";
 
 export interface BotView {
@@ -35,6 +37,12 @@ export function opponent(
   let worker: Worker | undefined,
     timer = 0,
     waiting = false;
+  // Its figure walks to the shot. The command is already decided and fixed.
+  const walker = new Walker();
+  let clock = 0,
+    held:
+      | { view: BotView; rest: boolean; power: boolean; until: number }
+      | undefined;
   let ready: { plan: Plan; body: Planar; start?: number } | undefined;
   function cancel() {
     window.clearTimeout(timer);
@@ -78,8 +86,36 @@ export function opponent(
         const body = accept(plan);
         if (!body) return error("Tiro descartado");
         ready = { body, plan };
+        walker.go(body);
       };
       current.postMessage(data);
+    },
+    // Where the match finds it standing.
+    stand(body: Planar) {
+      held = undefined;
+      walker.rest();
+      walker.body = body;
+    },
+    // What is seen of it, also while the other player has the turn.
+    figure(now: number, outfit: number): FigureView | undefined {
+      const dt = Math.min(0.1, Math.max(0, now - clock) / 1000);
+      clock = now;
+      if (!ready) walker.rest();
+      walker.step(dt);
+      const { body } = walker;
+      if (!body) return;
+      if (held && now > held.until) held = undefined;
+      return {
+        ...body,
+        pitch: -0.35,
+        crouch: 0,
+        cue: held?.view.cue,
+        stroke: held?.view.stroke ?? 0,
+        rest: !!held?.rest,
+        grip: held?.power ? "closed" : "open",
+        left: false,
+        outfit,
+      };
     },
     get waiting() {
       return waiting;
@@ -87,8 +123,15 @@ export function opponent(
     update(now: number, p: Vec) {
       if (!ready) return;
       const { plan, body } = ready;
-      ready.start ??= now;
-      const step = prepare(plan, body, p, now - ready.start);
+      if (walker.arrived) ready.start ??= now;
+      const step = prepare(plan, body, p, now - (ready.start ?? now));
+      if (ready.start === undefined) return { ...step, cmd: plan.cmd };
+      held = {
+        view: step.view,
+        rest: reach(body, p, plan.cmd.azimuthRad) === "bridge",
+        power: plan.cmd.cueSpeedMps > 2.5,
+        until: now + (step.contact ? 600 : 100),
+      };
       if (step.contact) cancel();
       return { ...step, cmd: plan.cmd };
     },
