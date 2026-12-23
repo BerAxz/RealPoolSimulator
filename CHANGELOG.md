@@ -1,5 +1,16 @@
 # Historial de cambios
 
+## Sin publicar · corrección 10 · 2026-12-23
+
+- El tiro ya no se canta. Cualquier bola del grupo en cualquier tronera conserva el turno. SRS 1.2 y protocolo 2.
+- La blanca en mano sigue la mirada y se deja con un clic. Sin coordenadas.
+- La pausa de cámara tras el golpe ya no descarta una tecla si las bolas se detuvieron.
+- El ratón no se libera entre turnos. Pausa sencilla con Esc.
+- Marcador con las bolas de cada jugador, metidas y en mesa, y aviso de lisas o rayadas.
+- Teclas a la izquierda, ocultables con H.
+- Corregido un tiro que se abortaba cuando una bola quedaba encajada entre otra y la boca de una tronera.
+- Menús y textos sin vocabulario de simulador. Laboratorio y diagnóstico solo en la dirección con ?lab.
+
 ## Sin publicar · corrección 09 · 2026-12-22
 
 - Menú principal con bola 8 y taco animados, teclado, acceso directo a salas y nuevo logotipo.

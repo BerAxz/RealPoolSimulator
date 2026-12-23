@@ -314,3 +314,26 @@ Render con SwiftShader, 1280 × 720, dos pasadas alternadas por versión:
 | Auto | 6,3 y 6,0 envíos/s, p95 110,5 y 123 ms | 6,7 envíos/s, p95 100,1 y 101,4 ms |
 
 La media de Bajo baja por software. Los saques duran 4553 y 3484 ticks, por lo que las medias no son directamente comparables y no se ha aislado la causa. Las medidas con GPU real están en la tabla de la corrección 09.
+
+## Corrección 10 · interfaz de juego y tiro sin canto
+
+23 de diciembre de 2026, rama feature/10-game-interface, sobre el árbol de trabajo. Falta repetir npm ci en copia limpia antes de integrar.
+
+| Verificación | Resultado |
+|---|---|
+| Lint, formato, tipos y compilación | Sin avisos |
+| Vitest | 88/88, con dos pruebas de regresión nuevas |
+| Playwright | 12/12 con tres workers en 2,6 min. Partida completa en sala con dos navegadores |
+| Bot | 23 partidas completas. Fácil 40 a 55, medio 30 a 32, difícil 6 y 7, y 3D con difícil 6 y fácil 3 |
+| Estrés | 1000 saques ordinarios (ganancia máxima 4,44×10⁻¹⁶ J) y 500 3D (3,55×10⁻¹⁵ J). Solape máximo 9,61×10⁻¹⁰ m |
+| Guías (T-23) | 12 combinaciones con la huella histórica, tick 1506. p95 de 737 ms en 8 muestras por software |
+| Salas | 10 saques simultáneos con la misma huella |
+| FPS, Intel UHD, dos pasadas | Bajo 153 y 152, Medio 71 y 111, Alto 58 y 53, Auto 79 y 75 |
+
+Fallos encontrados y corregidos durante la etapa:
+
+- Las invitaciones fallaban al abrir el enlace por usar la mesa antes de crearla.
+- El bot fácil 43 abortaba con Contact convergence en el tick 1642. La blanca empujaba la 13 contra una boca. El estado está en fixtures/wedged-pair.json.
+- La prueba del saque flojo fallaba de forma intermitente. La pausa de cámara descartaba la tecla E con las bolas ya quietas. Tras corregirlo, 8 repeticiones seguidas correctas.
+
+Alto queda algo por debajo de 60 FPS en esta gráfica integrada. No hubo pruebas con ratón físico ni con usuarios.

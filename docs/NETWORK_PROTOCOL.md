@@ -42,7 +42,7 @@ Cada acción cita el último estado. revision es la secuencia global de mutacion
 | room.ready | Cada miembro envía ready booleano. Dos confirmaciones vigentes y conectadas inician el rack con [reglas fijas](WPA_RULES_MATRIX.md) |
 | ball.place, ball.spot | Jugador activo coloca blanca una vez con x,y en la región adjudicada o solicita reposición previa de id habilitado |
 | match.choose | choice de las opciones adjudicadas accept, head, again o pass |
-| shot.commit | Solo en turno y reposo, con ambos conectados. call null en saque, safety o par ball 1–15 y pocket 0–5 en juego. El canto y la postura se validan atómicamente con el golpe |
+| shot.commit | Solo en turno y reposo, con ambos conectados. Sin canto desde el protocolo 2. La postura se valida atómicamente con el golpe |
 | match.resume | Cualquier miembro solicita estado completo aun con revisión antigua. La apertura del socket ya lo envía |
 | match.resign, room.leave | Rendición, diferida si hay tiro. En espera o al final room.leave cierra la sala |
 | match.rematch | Tras el resultado abre negociación de nuevo. Ambos deben confirmar para jugar |
@@ -70,3 +70,5 @@ Referencia de diseño para origen, sesión, cuotas y mensajes en la [guía WebSo
 En la ruta v1, experimental es obligatorio en room.settings y vale false al crear sala. Un cambio invalida los dos listos. Se congela al comenzar y puede revisarse antes de la revancha. Desplegar ambos extremos juntos. El servidor fija snapshot.profile.dynamic en 0 o 1. Solo el segundo permite contactModel dynamic hasta 80°. El perfil determina los impulsos, incluso si el comando usa la cota supported, de 45° desde rps-physics-3. El cliente no envía perfiles ni eventos físicos.
 
 AIRBORNE identifica vuelo y OFF_TABLE la baja definitiva. Los eventos jump y bed documentan despegue inicial y reacciones del paño. liner marca el revestimiento y off alimenta al árbitro. Las alturas z y otherZ permiten localizar el contacto 3D. Conservar version, perfil y componentes verticales en restauración y checksum.
+
+Protocolo 2, 23 de diciembre de 2026. Se retira call y ball.place se admite de nuevo hasta el tiro. Ante ACTION_REJECTED el cliente pide match.resume, como máximo cada 2 s. Ver [ADR 0011](adr/0011-uncalled-shots.md).

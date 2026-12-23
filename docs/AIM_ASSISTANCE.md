@@ -16,7 +16,7 @@ GUI usa worker, copia inmutable, mismo motor y velocidad de referencia explícit
 
 ## Entrega 04 · comportamiento local
 
-G recorre OFF, BASIC y EXTENDED en práctica al estar en reposo sin preparación. En partida local se fija la política al iniciar el rack. El eje activable con L y el permiso de cenital siguen separados. Sin captura, fuera de puntería, al mirar libremente, en cenital, sin canto válido, durante el gesto, en movimiento y en las decisiones de turno se ocultan las guías.
+G recorre OFF, BASIC y EXTENDED en práctica al estar en reposo sin preparación. En partida local se fija la política al iniciar el rack. El eje activable con L y el permiso de cenital siguen separados. Sin captura, fuera de puntería, al mirar libremente, en cenital, con la blanca en mano, durante el gesto, en movimiento y en las decisiones de turno se ocultan las guías.
 
 La referencia es 2 m/s en partida. En práctica se admite de 0,1 a 8 m/s. La velocidad real se conoce al cruzar la superficie. La fricción, el giro y la transición a rodadura pueden cambiar antes de un choque si cambia esa velocidad. Las líneas aproximadas no prometen una embocada. Ninguna modifica el comando.
 

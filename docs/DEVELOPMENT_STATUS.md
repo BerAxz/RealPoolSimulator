@@ -182,3 +182,7 @@ Instalación limpia con npm ci --engine-strict, npm run check completo, cuatro p
 ## Corrección 09 · 22 de diciembre de 2026
 
 Rama feature/09-menu-camera-performance, creada desde la corrección 08. Integración local por avance rápido en develop tras la [verificación de cierre](TEST_REPORT.md). Sin publicación ni promoción a main. Decisiones en [ADR 0010](adr/0010-menu-camera-render.md). Pendientes calibración con mesa real, promoción del perfil 3D y pruebas con ratón físico y usuarios.
+
+## Corrección 10 · 23 de diciembre de 2026
+
+Rama feature/10-game-interface desde develop 20e35bf. Sin integrar. Tiro sin canto, blanca en mano con la mirada, marcador y menús de juego. Revisión 1.2 del SRS por petición del propietario. Decisiones en [ADR 0011](adr/0011-uncalled-shots.md). En packages/physics solo cambia el cierre de contactos que antes abortaba el tiro. Pendientes las pruebas con ratón físico y usuarios.

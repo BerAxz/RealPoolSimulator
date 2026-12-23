@@ -12,7 +12,7 @@ La IA de la entrega 05 juega en el asiento 2. La sesión web decide cuándo le c
 
 ## Elección y ejecución
 
-Cada intento crea un PhysicsWorld sobre copias y el perfil original. Se procesan bloques de 32 ticks hasta reposo, abandono o un horizonte de 24 segundos simulados. Se drenan eventos en cada bloque y se descartan trayectorias incompletas o con más de 2048 eventos. Se rechazan los cantos inválidos, faltas, scratches y derrotas detectados en la simulación nominal.
+Cada intento crea un PhysicsWorld sobre copias y el perfil original. Se procesan bloques de 32 ticks hasta reposo, abandono o un horizonte de 24 segundos simulados. Se drenan eventos en cada bloque y se descartan trayectorias incompletas o con más de 2048 eventos. Se rechazan las faltas, scratches y derrotas detectados en la simulación nominal.
 
 Adjudicar una victoria vale 1000 puntos, conservar turno 100 y declarar seguridad 10 si se cede turno. Se suma siete veces la calidad geométrica y se descuentan 70 por dejar la blanca a menos de 125 mm de una boca o a menos de 100 mm de otra bola. En medio y difícil se proyecta la mejor ruta directa accesible para el siguiente jugador desde la disposición final. Si sigue el bot añade la calidad de esa opción y una preferencia moderada por el centro. Si sigue el contrario resta su oportunidad. El peso de posición escala ambos términos. Es una estimación geométrica de una jugada posterior. No hay árbol exhaustivo de partidas, probabilidad calibrada ni simulación de la respuesta completa del oponente.
 
@@ -34,4 +34,6 @@ Ejecutar `npm run benchmark:bot` para los 24 cortes por nivel y tres partidas de
 
 En el perfil experimental el bot comprueba poses para elevación de 0,09 rad. En juego difícil añade hasta tres alternativas de 0,55 rad a la cola limitada y conserva el criterio de simulación aislada. No hay planificación exhaustiva de massé.
 
-Para reproducir partidas experimentales ejecutar `node benchmarks/bot.mjs hard --3d` después de compilar. También se admiten easy y medium. Si la postura de escape ordinaria queda bloqueada se comprueban elevaciones desde 0,32 a 1,28 rad y se estima rapidez axial para conservar componente horizontal, limitada a 4 m/s. Para la ocho en la boca de una tronera se ensaya su canto en lugar de declarar seguridad. El motor y el árbitro siguen evaluando el resultado antes de aceptar el candidato.
+Para reproducir partidas experimentales ejecutar `node benchmarks/bot.mjs hard --3d` después de compilar. También se admiten easy y medium. Si la postura de escape ordinaria queda bloqueada se comprueban elevaciones desde 0,32 a 1,28 rad y se estima rapidez axial para conservar componente horizontal, limitada a 4 m/s. Para la ocho en la boca de una tronera se ensaya como embocada en lugar de seguridad. El motor y el árbitro siguen evaluando el resultado antes de aceptar el candidato.
+
+Desde la revisión 1.2 el plan no lleva canto. La adjudicación simulada cuenta cualquier bola del grupo. Si la primera búsqueda falla, se repite sola con otras salidas antes de preguntar.

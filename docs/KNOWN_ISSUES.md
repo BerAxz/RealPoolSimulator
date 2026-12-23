@@ -81,3 +81,11 @@ La previsión se oculta mientras cambia la pose si el worker no alcanza a respon
 - En Bajo, Auto y Cartoon las bolas y el taco no proyectan sombra dinámica, solo la de contacto. Alto y Ultra la conservan.
 - FPS medidos en una gráfica integrada y tramos de segundos. Faltan la prueba de 30 minutos, otros equipos y navegadores.
 - El bot puede cometer una falta deliberada si no halla salida legal con su presupuesto. No demuestra que no exista.
+
+## Corrección 10 · interfaz de juego
+
+- La regla sin canto se aparta de WPA por decisión del propietario. Una bola del grupo embocada por suerte conserva el turno.
+- Los niveles del bot se ajustaron con canto y no se han recalibrado.
+- En salas, los nombres repetidos se distinguen solo por el lado del marcador. El propio aparece como Tú.
+- La interfaz no se ha probado con usuarios ni con un ratón físico.
+- Una bola encajada entre otra y una boca podía abortar el tiro con Contact convergence. Desde la pasada 128, un par en contacto con ambas bolas por debajo de 1 mm/s se detiene. El umbral es de diseño, no medido. Ese tick excepcional tardó 0,39 s en Node. Con más velocidad aún puede agotarse el nuevo límite de 512 pasadas.

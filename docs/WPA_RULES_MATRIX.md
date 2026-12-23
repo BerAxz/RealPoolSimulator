@@ -7,9 +7,9 @@
 | 4.1–2 | Ganador del lag decide fuera de la aplicación | Elegir sacador, semilla para el triángulo, blanca estrictamente detrás de la línea |
 | 4.3 a–d | Sin canto ni grupo. Embocada o cuatro numeradas distintas a banda | Continúa si emboca legalmente. Si insuficiente, rival acepta o rearma con cualquiera |
 | 4.3 e–f | Cae la 8 | Sacador elige reponer o repetir. Con falta decide y juega el rival con blanca detrás o nuevo saque |
-| 4.3 g–h | Salida o falta en saque | Reponer solo la 8. Rival acepta posición si existe blanca o toma mano detrás |
-| 4.4–6 | Mesa abierta, luego grupo | Canto explícito incluso para tiros obvios. Seguridad cede turno. Si un grupo ya está vacío se permite reclamarlo temporalmente al cantar la 8 |
-| 4.7–10 | Ocho fuera, anticipada, con falta o en otra boca | Pierde salvo saque. Ocho legal gana. Otras faltas dan mano libre |
+| 4.3 g–h | Salida o falta en saque | Reponer solo la 8. Rival acepta posición o toma mano detrás. Sin blanca pasa directamente a mano |
+| 4.4–6 | Mesa abierta, luego grupo | Desviación aprobada en [ADR 0011](adr/0011-uncalled-shots.md). Sin canto. La primera numerada embocada en tiro legal decide el grupo y cualquiera del grupo conserva el turno |
+| 4.7–10 | Ocho fuera, anticipada o con falta | Pierde salvo saque. Ocho legal gana en cualquier tronera. Otras faltas dan mano libre |
 | 1.13 y 4.11 | Estancamiento aceptado por ambos | Rearmar con sacador original |
 
 ## Aplicación y límites
@@ -18,9 +18,9 @@
 - §2.7 y 3.1–3.3. Cuenta numeradas distintas a banda o mandíbula. Se presume que ninguna está declarada pegada a banda. El solver aporta el orden por tick y segundos dentro del tick. En igualdad se admite el contacto legal y la banda simultánea. La salida se admite como hecho reglamentario off. El perfil físico actual la impide. Se prueban esos casos mediante eventos sintéticos.
 - §3.11. Para la mano restringida, se comprueba la posición previa de la primera objetivo y si la blanca alcanzó la línea en un contacto anterior o en ese instante. El perfil P0 solo admite apoyo y trayectoria plana entre contactos. Revisar la detección al añadir curvas o salto.
 - §4.3. Si coinciden saque insuficiente y otra falta, se reúnen las opciones aplicables. Se omite aceptar posición cuando la blanca ya no existe en el paño. La 8 caída se repone provisionalmente antes de elegir. Rearmar reemplaza esa disposición. Al faltar contacto se informa también del fallo.
-- §4.4. Cantar la 8 con mesa abierta y un grupo agotado representa la reclamación temporal de ese grupo. Sin tal canto se juega la mesa abierta normal. Se evalúa la habilitación antes del tiro, incluso si se emboca la última propia junto a la 8.
+- §4.4. Con mesa abierta y un grupo agotado, tocar primero la 8 reclama ese grupo. Se evalúa la habilitación antes del tiro, incluso si se emboca la última propia junto a la 8.
 - §1.13, 4.9–11. Sin árbitro presencial se admite la vía de acuerdo inmediato de ambos para estancamiento. No se arbitran falta de progreso tras advertencia, conducta, tiempo de juego, pie, ropa, tiza ni plantilla. El sistema excluye tocar bolas durante el tiro, empujar o aplicar un segundo impulso. No modela contacto prolongado de la suela ni faltas arbitrales por dobles contactos muy próximos.
-- El jugador que gana el lag se determina fuera del juego. Los dos asientos comparten teclado y ratón. La revancha local pide dos confirmaciones y alterna saque por defecto. Se confía en los usuarios del equipo.
+- El jugador que gana el lag se determina fuera del juego. Los dos asientos comparten teclado y ratón. La revancha local alterna el saque. Se entiende que ambos la aceptan al pulsarla. Se confía en los usuarios del equipo.
 
 La tabla es una interpretación implementada con pruebas en tests/unit/rules.test.ts y tests/integration/game.test.ts. No constituye certificación de la WPA.
 

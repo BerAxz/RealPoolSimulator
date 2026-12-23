@@ -254,3 +254,12 @@ Ver [informe](TEST_REPORT.md), [ADR 0008](adr/0008-advanced.md) y [protocolo de 
 | BOT-05 | tests/unit/bot.test.ts, concesión sin salida legal | Partidas 3D completas |
 | UX, RNF-07 | tests/e2e/menu.spec.ts, ratón, teclado y movimiento reducido | Lector de pantalla y otros navegadores |
 | VIS-07, RNF-12 | benchmarks/frames.mjs, menu.spec.ts | Treinta minutos y equipos de referencia |
+
+## Corrección 10 · revisión 1.2
+
+| Requisitos | Evidencia | Pendiente |
+|---|---|---|
+| REG-01/03/04, T-10 | rules.test.ts, game.test.ts y game.spec.ts. Grupo por la primera embocada, cualquier tronera, 8 anticipada y falta | Arbitraje humano |
+| RF-10 | game.spec.ts, colocación con la mirada en local, tutorial y sala, bola que no cabe, toma con el cursor en práctica | Ratón físico |
+| RF-11, UX-01, REG-06 | hud.ts, menu.spec.ts comprueba que no aparece vocabulario de simulador | Evaluación con usuarios |
+| NET-02 | online.test.ts, protocolo 1 rechazado y recolocación antes del tiro | Internet pública |

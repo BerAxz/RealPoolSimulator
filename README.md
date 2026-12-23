@@ -29,43 +29,37 @@ En Linux compatible sin bibliotecas del navegador usar `npx playwright install -
 
 En un servidor ya publicado basta el navegador de escritorio con WebGL 2, teclado y ratón. Para probar en el mismo equipo ejecuta `npm run dev:server` y `npm run dev` en terminales distintas y abre http://127.0.0.1:5173 en dos perfiles de navegador. El enlace local solo funciona en el propio equipo. Para Internet consulta el [despliegue HTTPS/WSS](docs/DEPLOYMENT.md).
 
-1. Abre **Menú → Sala privada · En línea**, escribe tu nombre y pulsa **Crear sala**. Comparte el enlace o el código antes de 15 minutos.
-2. Tu rival abre el enlace, elige nombre y pulsa **Entrar con invitación**. También puede pegar el código en el menú.
-3. El anfitrión elige guía, prolongación, cenital y sacador. Los dos pulsan **Aceptar y estar listo**. Cada cambio requiere renovar las confirmaciones.
-4. Confirma la blanca y entra en primera persona. Usa los controles habituales y canta desde el menú. El rival puede observar. Esc libera el ratón y la partida sigue.
+1. Elige **Jugar online**, escribe tu nombre y pulsa **Crear sala**. Comparte el enlace o el código antes de 15 minutos.
+2. Tu rival abre el enlace, o pega el código en **Jugar online**, y pulsa **Entrar en la sala**.
+3. El anfitrión elige quién saca, la línea de puntería y las opciones. Los dos pulsan **¡Estoy listo!**. Cada cambio requiere volver a confirmar.
+4. Pulsa **Jugar** para tomar el control. Mientras tira tu rival puedes caminar y mirar.
 5. Si pierdes conexión, conserva el perfil de navegador. El asiento se recupera automáticamente. Por defecto hay 90 segundos desde que el servidor detecta la ausencia. Puedes rendirte en la sala o proponer revancha tras el resultado.
 
 ## Jugar en local
 
-Al abrir la mesa puedes entrar directamente a practicar o abrir **Menú → Elegir modalidad**. En **Tutorial** confirma la posición inicial y sigue las indicaciones. En **Ajustes** configura el ratón, volumen, calidad, cenital y prolongación del taco.
+Elige en el menú **Contra el bot**, **Dos jugadores**, **Práctica libre** o **Tutorial**. En las partidas decides quién saca y la línea de puntería. El ratón queda capturado durante toda la partida y Esc abre la pausa.
+
+- **Blanca en mano.** Sigue el centro de tu vista. Un clic la deja. Con el anillo rojo no cabe ahí. B vuelve a tomarla antes de tirar.
+- **Reglas.** Bola 8 sin cantar. La primera bola que metas en un tiro legal tras el saque decide si juegas con lisas o rayadas. Sigues tirando mientras metas alguna de las tuyas. Al terminar tu grupo, mete la 8 en cualquier tronera. La 8 antes de tiempo o con falta pierde. Detalle en la [matriz de reglas](docs/WPA_RULES_MATRIX.md).
+- **Marcador.** Arriba aparecen las bolas de cada jugador, con las metidas marcadas, y de quién es el turno.
+- **Saque irregular.** El juego ofrece las opciones con las teclas 1, 2 y 3.
+- **Ayuda.** Las teclas del momento salen a la izquierda. H las oculta.
 
 ### Práctica libre
 
-Selecciona un ejercicio o coloca bolas marcando el paño, eligiendo un número y confirmando. Retirar elimina una numerada. Si cae la blanca, vuelve a colocarla. Hay tres espacios locales para guardar disposiciones. Cambiar de ejercicio o recuperar una disposición inicia un historial nuevo. Deshacer vuelve al instante anterior al golpe. Repetir ejecuta el mismo comando desde ese estado. El botón circular reinicia el ejercicio.
+Elige un ejercicio. Haz clic en una bola para tomarla y otra vez para dejarla. Puedes agregar, quitar, deshacer, repetir el tiro y guardar tres mesas. G cambia la línea de puntería.
 
-Pulsa G en reposo para alternar entre sin guía, primer contacto y salida de las dos bolas. En el menú puedes cambiar la velocidad de referencia. La ayuda estima el recorrido. El golpe real depende del gesto. Tras el tiro se muestran las velocidades del taco y de la blanca al impacto y el impulso transmitido.
-
-### Bola 8 local
-
-Configura las ayudas antes de iniciar, elige quién saca y pulsa **Bola 8 · Dos jugadores locales**. Confirma la blanca detrás de la línea, con X menor que −0,635 m. En caso de saque irregular el menú muestra las decisiones disponibles. Al terminar cada tiro, lee el turno y el grupo, entrega el ratón si corresponde y canta bola y tronera o elige seguridad. Cabecera y pie son los extremos iniciales de blanca y triángulo, respectivamente. Norte es el lado lejano de la vista general. Para cambiar el canto antes del gesto, pulsa Esc.
-
-En una falta ordinaria el rival coloca la blanca en cualquier posición válida. Completa el grupo y canta la 8 en un tiro posterior. Una 8 anticipada, en otra tronera o con falta pierde el rack salvo las excepciones del saque. Para el detalle consulta la [matriz WPA](docs/WPA_RULES_MATRIX.md). La revancha y el estancamiento requieren dos confirmaciones locales.
-
-### Jugar contra la computadora
-
-Abre **Menú → Elegir modalidad**, selecciona quién saca y el nivel Fácil, Medio o Difícil. Configura la guía en Ayudas de mesa y los permisos de eje y cenital en Ajustes antes de pulsar **Jugar contra el bot · J2**. Tú juegas como J1. Las ayudas permanecen fijas durante el rack y solo se muestran en tu turno.
-
-Durante el turno del rival puedes ver la mesa o entrar a observar en primera persona. El marcador muestra preparación, canto y decisión. Al volver tu turno elige bola y tronera o seguridad. Si el bot no confirma una salida, el menú ofrece reintentar y la opción reglamentaria de estancamiento por acuerdo. Para salir del modo entre tiros selecciona Práctica libre.
+### El bot
 
 El rival se ejecuta localmente sin servicios de IA externos. Consulta [algoritmo y límites](docs/BOT_AI.md). Para reproducir T-13 ejecuta `npm run benchmark:bot`. La comparación usa los mismos 24 cortes en cada nivel y tres partidas completas seleccionadas.
 
 ## Tiro manual
 
-Con `npm run dev` elige **Jugar en primera persona**. Usa WASD y ratón para caminar y mirar. Pulsa E para apuntar, mantén el botón izquierdo y mueve el ratón hacia atrás y hacia delante. La velocidad al tocar la blanca determina el tiro. Suelta antes del contacto para cancelar. Esc libera el ratón. Usa Q para efecto, rueda para elevación, Alt para mirar, C para inspección y V para alineación manual. Los permisos de cenital y prolongación se activan en ajustes. Consulta [controles y calibración](docs/CAMERA_CONTROLS.md).
+Usa WASD y ratón para caminar y mirar. Pulsa E para apuntar, mantén el botón izquierdo y mueve el ratón hacia atrás y hacia delante. La velocidad al tocar la blanca determina el tiro. Suelta antes del contacto para cancelar. Esc libera el ratón. Usa Q para efecto, rueda para elevación, Alt para mirar, C para inspección y V para alineación manual. Los permisos de cenital y prolongación se activan en ajustes. Consulta [controles y calibración](docs/CAMERA_CONTROLS.md).
 
 ## Laboratorio 3D
 
-Ejecutar `npm run dev`, abrir la dirección de Vite en un navegador de escritorio con WebGL 2 y pulsar **Laboratorio** para elegir un escenario. El selector ofrece saque inicial, retroceso, corte, tronera lateral y rechazo de mandíbula. Cada prueba comienza con el comando o las condiciones iniciales del fixture.
+Ejecutar `npm run dev`, abrir la dirección de Vite en un navegador de escritorio con WebGL 2 y añadir `?lab` a la dirección y pulsar **Laboratorio** para elegir un escenario. El selector ofrece saque inicial, retroceso, corte, tronera lateral y rechazo de mandíbula. Cada prueba comienza con el comando o las condiciones iniciales del fixture.
 
 | Control | Función |
 |---|---|
