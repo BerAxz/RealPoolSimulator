@@ -292,7 +292,7 @@ Las pruebas de gestos fijan 1 mm por unidad porque ese era su supuesto. Repetir 
 
 ## Integración de las correcciones 08 y 09
 
-22 de diciembre de 2026. Copia limpia con git archive de f35f31c, npm ci --engine-strict (126 paquetes, cero vulnerabilidades notificadas) y Chromium de respaldo para Ubuntu 24.04. SHA-256 del SRS sin cambios.
+22 de diciembre de 2026. Copia limpia con git archive de 31ec9c7, npm ci --engine-strict (126 paquetes, cero vulnerabilidades notificadas) y Chromium de respaldo para Ubuntu 24.04. SHA-256 del SRS sin cambios.
 
 | Verificación | Resultado |
 |---|---|
@@ -308,7 +308,7 @@ En la primera pasada fallaron web.mjs, en Bajo y Auto, y guides.mjs. web.mjs esp
 
 Render con SwiftShader, 1280 × 720, dos pasadas alternadas por versión:
 
-| Perfil | develop 822b946 | Correcciones 08 y 09 |
+| Perfil | develop 20c2f52 | Correcciones 08 y 09 |
 |---|---|---|
 | Bajo | 24,7 envíos/s, p95 42,5 ms | 19,2 y 19,1 envíos/s, p95 42,5 y 41,7 ms |
 | Auto | 6,3 y 6,0 envíos/s, p95 110,5 y 123 ms | 6,7 envíos/s, p95 100,1 y 101,4 ms |
@@ -340,7 +340,7 @@ Alto queda algo por debajo de 60 FPS en esta gráfica integrada. No hubo pruebas
 
 ### Integración de la corrección 10
 
-23 de diciembre de 2026. Copia limpia con git archive de 507eb68, npm ci --engine-strict sin vulnerabilidades notificadas. SHA-256 del SRS 1.2 verificado en ambas copias. Las partes de npm run check se ejecutaron por separado y en paralelo.
+23 de diciembre de 2026. Copia limpia con git archive de f65d29c, npm ci --engine-strict sin vulnerabilidades notificadas. SHA-256 del SRS 1.2 verificado en ambas copias. Las partes de npm run check se ejecutaron por separado y en paralelo.
 
 | Verificación | Resultado |
 |---|---|

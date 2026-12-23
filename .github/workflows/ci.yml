@@ -1,24 +1,100 @@
 name: CI
-on: [push, pull_request]
+on:
+  push:
+    branches: [main, develop, "feature/**"]
+  pull_request:
 permissions:
   contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  SITE: https://148-116-105-83.sslip.io
 jobs:
-  verify:
+  codigo:
+    name: Código y pruebas unitarias
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - &checkout
+        uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - &node
+        uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci --engine-strict
-      - run: npx playwright install --with-deps chromium --only-shell
-      - run: npm run check
+      - &install
+        run: npm ci --engine-strict
+      - run: npm run lint && npm run format:check && npm run typecheck
+      - run: npm test
+      - run: npm run build
       - run: node tools/lab.mjs fixtures/cut.json
-      - run: node benchmarks/stress.mjs
-      - run: npm run benchmark:bot
       - run: node benchmarks/advanced.mjs
-      - run: node benchmarks/stress.mjs 1000 3d
+  navegador:
+    name: Navegador ${{ matrix.parte }}/3
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [1, 2, 3]
+    steps:
+      - *checkout
+      - *node
+      - *install
+      - run: npx playwright install --with-deps chromium --only-shell
+      - run: npm run build
+      - run: npx playwright test --shard=${{ matrix.parte }}/3
+  resistencia:
+    name: Resistencia · ${{ matrix.orden }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        orden:
+          - node benchmarks/stress.mjs
+          - node benchmarks/stress.mjs 1000 3d
+          - npm run benchmark:bot
+    steps:
+      - *checkout
+      - *node
+      - *install
+      - run: npm run build:ts
+      - run: ${{ matrix.orden }}
+  imagen:
+    name: Imagen del servidor (arm64)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - *checkout
+      - run: docker compose build
+        env:
+          DOMAIN: localhost
+  # The server only deploys commits where this job has succeeded.
+  verificado:
+    name: verificado
+    needs: [codigo, navegador, resistencia, imagen]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: echo "Todas las comprobaciones han pasado"
+  desplegado:
+    name: Publicado en el servidor
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    needs: verificado
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      # Up to half an hour of courtesy for open rooms, plus the build.
+      - name: Esperar a que el servidor sirva esta versión
+        run: |
+          for _ in $(seq 270); do
+            if curl -fsS --max-time 8 "$SITE/health/ready" 2>/dev/null | grep -q "$GITHUB_SHA"; then
+              echo "Jugable en $SITE"; exit 0
+            fi
+            sleep 10
+          done
+          echo "El servidor no ha publicado $GITHUB_SHA"; exit 1

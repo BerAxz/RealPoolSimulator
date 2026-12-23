@@ -1,11 +1,13 @@
 services:
   server:
+    image: realpoolsimulator-server:${VERSION:-latest}
     build:
       context: .
       target: server
     environment:
       ORIGIN: https://${DOMAIN:?define DOMAIN}
       GRACE_SECONDS: ${GRACE_SECONDS:-90}
+      VERSION: ${VERSION:-latest}
     restart: unless-stopped
     read_only: true
     healthcheck:
@@ -20,6 +22,7 @@ services:
       timeout: 5s
       retries: 3
   edge:
+    image: realpoolsimulator-edge:${VERSION:-latest}
     build:
       context: .
       target: edge

@@ -2,7 +2,7 @@
 
 ## Corrección 08 · taco y saque
 
-Rama feature/08-cue-clearance-and-rack desde develop 822b946, integrada en develop junto con la corrección 09. Corrige el bloqueo del taco y el reparto de energía del rack. Ver [ADR 0009](adr/0009-clearance-rack.md), [resultados](TEST_REPORT.md) y [límites](KNOWN_ISSUES.md). Pendiente de decisión: ganancia inicial del ratón, puente mecánico y perfil físico predeterminado.
+Rama feature/08-cue-clearance-and-rack desde develop 20c2f52, integrada en develop junto con la corrección 09. Corrige el bloqueo del taco y el reparto de energía del rack. Ver [ADR 0009](adr/0009-clearance-rack.md), [resultados](TEST_REPORT.md) y [límites](KNOWN_ISSUES.md). Pendiente de decisión: ganancia inicial del ratón, puente mecánico y perfil físico predeterminado.
 
 # Estado al 16 de diciembre de 2026
 
@@ -185,4 +185,4 @@ Rama feature/09-menu-camera-performance, creada desde la corrección 08. Integra
 
 ## Corrección 10 · 23 de diciembre de 2026
 
-Rama feature/10-game-interface desde develop 20e35bf. Integración local por avance rápido en develop tras la [verificación de cierre](TEST_REPORT.md). Sin publicación ni promoción a main. Tiro sin canto, blanca en mano con la mirada, marcador y menús de juego. Revisión 1.2 del SRS por petición del propietario. Decisiones en [ADR 0011](adr/0011-uncalled-shots.md). En packages/physics solo cambia el cierre de contactos que antes abortaba el tiro. Pendientes las pruebas con ratón físico y usuarios.
+Rama feature/10-game-interface desde develop 7e8266e. Integración local por avance rápido en develop tras la [verificación de cierre](TEST_REPORT.md). Sin publicación ni promoción a main. Tiro sin canto, blanca en mano con la mirada, marcador y menús de juego. Revisión 1.2 del SRS por petición del propietario. Decisiones en [ADR 0011](adr/0011-uncalled-shots.md). En packages/physics solo cambia el cierre de contactos que antes abortaba el tiro. Pendientes las pruebas con ratón físico y usuarios.

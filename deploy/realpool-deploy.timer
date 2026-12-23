@@ -1,0 +1,9 @@
+[Unit]
+Description=Buscar versiones nuevas de Real Pool
+
+[Timer]
+OnBootSec=1min
+OnUnitInactiveSec=2min
+
+[Install]
+WantedBy=timers.target

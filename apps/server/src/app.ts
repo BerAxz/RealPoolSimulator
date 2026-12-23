@@ -76,7 +76,12 @@ export function createServer(
     for (const r of rooms.values()) r.close();
   });
   app.get("/health/live", async () => ({ status: "ok" }));
-  app.get("/health/ready", async () => ({ status: "ok" }));
+  // The deployment waits for open rooms and checks which version is running.
+  app.get("/health/ready", async () => ({
+    status: "ok",
+    version: process.env.VERSION ?? "local",
+    rooms: rooms.size,
+  }));
   app.register(websocket, {
     options: { maxPayload: 2048, perMessageDeflate: false },
   });
