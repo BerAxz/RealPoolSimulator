@@ -5,11 +5,14 @@ import * as T from "three";
 export function backdrop(gpu: T.WebGLRenderer) {
   const target = new T.WebGLRenderTarget(1, 1, {
     samples: 4,
-    type: gpu.extensions.has("EXT_color_buffer_float")
-      ? T.HalfFloatType
-      : T.UnsignedByteType,
+    colorSpace: T.SRGBColorSpace,
+    internalFormat: "RGBA8",
     depthTexture: new T.DepthTexture(1, 1, T.UnsignedIntType),
   });
+  // Store exactly what the screen would show. Halos and shadows blend in the
+  // encoded colour there, so a linear copy made every light change each time
+  // the camera stopped or moved. Three.js only offers this for XR targets.
+  Object.assign(target, { isXRRenderTarget: true });
   const quad = new T.Mesh(
     new T.PlaneGeometry(2, 2),
     new T.ShaderMaterial({
@@ -26,8 +29,6 @@ export function backdrop(gpu: T.WebGLRenderer) {
  void main(){
  gl_FragDepth=texture2D(depth,point).x;
  gl_FragColor=texture2D(image,point);
- #include <tonemapping_fragment>
- #include <colorspace_fragment>
  }`,
     }),
   );

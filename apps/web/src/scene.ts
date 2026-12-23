@@ -173,6 +173,11 @@ export function environment(
     transparent: true,
     depthWrite: false,
     opacity: 0.87,
+    // The stored depth has one value per pixel. Without this margin parts of a
+    // shadow lying on the cloth came and went.
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -8,
   });
   const shadows = balls.map(() =>
     s.plane(contact, 0, 0, 0.00012, 0.112, 0.112),
