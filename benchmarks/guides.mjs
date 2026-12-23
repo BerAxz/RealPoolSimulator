@@ -47,8 +47,7 @@ try {
   });
   await page.goto("http://127.0.0.1:4187");
   await page.click("[data-go=train]");
-  await page.click("#menu");
-  await page.selectOption("#exercise", { label: "Recto · posición" });
+  await page.selectOption("#exercise", { label: "Tiro recto" });
   const hashes = new Set();
   for (const quality of ["Bajo", "Medio", "Alto", "Ultra"]) {
     for (const level of ["OFF", "BASIC", "EXTENDED"]) {

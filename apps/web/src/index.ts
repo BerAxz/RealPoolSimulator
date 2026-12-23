@@ -1,13 +1,14 @@
-import { network } from "./network.js";
-import { opponent } from "./opponent.js";
-import { environment, angles, type Look, type Quality } from "./scene.js";
-import { hz, scenarios, type Frame, type Request } from "./playback.js";
-import { bindPlayer } from "./player/input.js";
+import { type Ball, norm, PhysicsWorld, type Strike } from "@rps/physics";
+import { start } from "@rps/rules";
 import { game } from "./game.js";
 import { guides } from "./guides.js";
-import { sounds } from "./sound.js";
 import { home } from "./home.js";
-import { type Ball, type Strike, PhysicsWorld, norm } from "@rps/physics";
+import { network } from "./network.js";
+import { opponent } from "./opponent.js";
+import { type Frame, hz, type Request, scenarios } from "./playback.js";
+import { bindPlayer } from "./player/input.js";
+import { angles, environment, type Look, type Quality } from "./scene.js";
+import { sounds } from "./sound.js";
 
 function find<T extends HTMLElement = HTMLElement>(selector: string) {
   const node = document.querySelector<T>(selector);
@@ -32,6 +33,11 @@ else
   );
 
 function mount(context: WebGL2RenderingContext) {
+  // Development tools stay out of the game. Open the page with ?lab for them.
+  document.body.classList.toggle(
+    "tools",
+    new URLSearchParams(location.search).has("lab"),
+  );
   const renderer = environment(canvas, context);
   const worker = new Worker(
     new URL("./simulation.worker.ts", import.meta.url),
@@ -59,10 +65,18 @@ function mount(context: WebGL2RenderingContext) {
     dirty = true;
   });
   const player = bindPlayer(canvas, {
-    cycle: () => session.cycle(),
+    command: (code) => session.command(code),
+    placing: () => session.placing,
+    movable: () => session.movable,
+    drop: () => {
+      session.drop();
+      dirty = true;
+    },
+    hints: (items) => session.hints(items),
+    denied: () => session.panel(true),
     observeGesture: (p) => session.tutorial(p),
     canShoot: () => !busy && !running && session.canShoot(),
-    balls: () => frame?.to ?? [],
+    balls: () => frame?.to ?? initial ?? [],
     fire(cmd) {
       if (lab || !frame || busy || running) return;
       if (session.commit(cmd, player.current.body)) {
@@ -94,7 +108,7 @@ function mount(context: WebGL2RenderingContext) {
   });
   const rival = opponent(
     (plan) => session.accept(plan),
-    (message) => session.fail(message),
+    () => session.fail(),
   );
   const session = game({
     cancelBot: () => {
@@ -102,15 +116,18 @@ function mount(context: WebGL2RenderingContext) {
       dirty = true;
     },
     balls: () => frame?.to ?? initial ?? [],
-    load(balls, cmd) {
+    load(balls, cmd, fresh) {
       initial = balls;
       replay = cmd;
-      player.reset();
+      // Between shots the player stays where they are standing.
+      if (fresh) player.reset();
+      else reset();
     },
-    mark(x, y) {
-      renderer.mark(x, y);
+    carry(ball) {
+      renderer.carry(ball);
       dirty = true;
     },
+    enter: () => player.enter(),
     release: () => player.release(),
     clear: () => prediction.clear(),
   });
@@ -158,31 +175,31 @@ function mount(context: WebGL2RenderingContext) {
       prediction.clear();
     },
   );
-  find("#newRack").onclick = () => session.setup();
   const menu = home({
     playing: () => session.playing,
     knock: (speed) => audio.knock(speed),
     lab: () => find("#lab").click(),
-    go(section, { level, breaker }) {
+    go(section, { level, breaker, aid }) {
       if (section === "settings") {
         if (options.hidden) panels(options);
         return;
       }
       renderer.view(0);
       dirty = true;
-      if (section === "resume") {
-        session.panel(!session.botTurn);
-        return;
+      if (section === "online") return session.lobby();
+      if (section !== "resume") {
+        const versus = section === "bot" || section === "local";
+        if (versus) select("#guide").value = aid;
+        else select("#exercise").selectedIndex = 0;
+        session.setup({
+          match: versus ? start(breaker) : undefined,
+          tutorial: section === "tutorial",
+          level: section === "bot" ? level : undefined,
+        });
       }
-      if (session.playing) session.setup();
-      if (section === "online") {
-        session.panel(true);
-        find<HTMLDetailsElement>("#net").open = true;
-        return;
-      }
-      if (level) select("#difficulty").value = level;
-      select("#breaker").selectedIndex = breaker === 2 ? 1 : 0;
-      find(`#${section}`).click();
+      // The panel stays open if the browser refuses the mouse.
+      session.panel(true);
+      if (section !== "train") player.enter();
     },
   });
   if (direct) menu.hide();
@@ -199,21 +216,24 @@ function mount(context: WebGL2RenderingContext) {
     if (!document.pointerLockElement) {
       prediction.clear();
       audio.silent();
-      if (!session.botTurn) session.panel(true);
+      if (!menu.open) session.panel(true);
     }
   });
   find("#lab").onclick = () => {
     session.panel(false);
     lab = !lab;
     document.body.classList.toggle("laboratory", lab);
-    find("#lab span").textContent = lab ? "Primera persona" : "Laboratorio";
+    find("#lab span").textContent = lab ? "Volver" : "Laboratorio";
     if (!options.hidden) panels(options);
     rate = lab ? Number(select("#rate").value) : 1;
     renderer.view(0);
     camera.selectedIndex = 0;
     find("#angle").textContent = camera.value;
     if (lab) player.reset();
-    else session.setup();
+    else {
+      session.setup();
+      session.panel(true);
+    }
   };
   let revision = 0,
     busy = false,
@@ -368,7 +388,7 @@ function mount(context: WebGL2RenderingContext) {
       previous = now;
       request();
     }
-    const search = menu.open ? undefined : session.search;
+    const search = menu.open || session.paused ? undefined : session.search;
     if (
       !lab &&
       !lost &&
@@ -378,7 +398,6 @@ function mount(context: WebGL2RenderingContext) {
       search &&
       !rival.waiting
     ) {
-      session.panel(false);
       rival.start({
         ...search,
         state: new PhysicsWorld(frame.to, {
@@ -405,6 +424,8 @@ function mount(context: WebGL2RenderingContext) {
       }
     }
     turned = now;
+    if (session.placing && player.captured)
+      session.hover(renderer.cloth(0.5, 0.5));
     if (!lab && frame) {
       session.tutorial(player.current);
       enter.disabled = lost || session.blocked;
@@ -413,7 +434,7 @@ function mount(context: WebGL2RenderingContext) {
         session.level(),
         frame.to,
         player.aiming && view?.cue && !running && session.canShoot()
-          ? { ...player.current.aim, cueSpeedMps: session.reference() }
+          ? { ...player.current.aim, cueSpeedMps: session.reference }
           : undefined,
         session.dynamic,
       );
@@ -492,9 +513,7 @@ function mount(context: WebGL2RenderingContext) {
   const visual = "rps-visual-v1";
   const look = select("#look"),
     quality = select("#quality"),
-    homeLook = select("#homeLook"),
-    homePhysics = select("#homePhysics"),
-    advanced = find<HTMLInputElement>("#advanced");
+    homeLook = select("#homeLook");
   function restyle() {
     homeLook.value = look.value;
     renderer.style(look.value as Look);
@@ -524,12 +543,6 @@ function mount(context: WebGL2RenderingContext) {
     restyle();
     remember();
   };
-  homePhysics.onchange = () => {
-    advanced.checked = homePhysics.selectedIndex === 1;
-  };
-  advanced.onchange = () => {
-    homePhysics.selectedIndex = Number(advanced.checked);
-  };
   try {
     const saved = JSON.parse(localStorage.getItem(visual) ?? "{}") ?? {};
     for (const [box, value] of [
@@ -549,18 +562,18 @@ function mount(context: WebGL2RenderingContext) {
     if (document.fullscreenElement) document.exitFullscreen();
     else document.documentElement.requestFullscreen();
   };
+  const pointer = (e: PointerEvent) =>
+    renderer.cloth(
+      e.clientX / canvas.clientWidth,
+      e.clientY / canvas.clientHeight,
+    );
   canvas.onpointerdown = (e) => {
-    if (!lab && !player.captured)
-      session.pick(
-        renderer.cloth(
-          e.clientX / canvas.clientWidth,
-          e.clientY / canvas.clientHeight,
-        ),
-      );
+    if (!lab && !player.captured) session.grab(pointer(e));
     if (lab) canvas.setPointerCapture(e.pointerId);
     if (!options.hidden) panels(options);
   };
   canvas.onpointermove = (e) => {
+    if (!lab && !player.captured) session.hover(pointer(e));
     if (!lab || !canvas.hasPointerCapture(e.pointerId)) return;
     renderer.orbit(e.movementX, e.movementY);
     camera.selectedIndex = -1;
@@ -583,7 +596,8 @@ function mount(context: WebGL2RenderingContext) {
       e.altKey
     )
       return;
-    if (e.code === "KeyD") panels(metrics);
+    if (e.code === "KeyD" && lab) panels(metrics);
+    if (!lab && !menu.open) session.command(e.code);
     if (e.code === "KeyR" && lab) reset();
     if (e.code === "Escape" && (!metrics.hidden || !options.hidden))
       panels(metrics.hidden ? options : metrics);
@@ -623,6 +637,7 @@ function mount(context: WebGL2RenderingContext) {
       renderer.dispose();
     }
   };
-  reset();
+  if (direct) session.lobby();
+  else reset();
   id = requestAnimationFrame(render);
 }

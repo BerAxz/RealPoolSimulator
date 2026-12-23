@@ -91,12 +91,13 @@ export function environment(
     return line;
   });
   const marker = new T.Mesh(
-    new T.RingGeometry(0.012, 0.015, 32),
-    new T.MeshBasicMaterial({ color: 0xffe6ac, side: T.DoubleSide }),
+    new T.RingGeometry(0.036, 0.043, 48),
+    new T.MeshBasicMaterial({ transparent: true, opacity: 0.85 }),
   );
   marker.rotation.x = -Math.PI / 2;
   marker.visible = false;
   moving.add(marker);
+  let carried: { id: number; x: number; y: number } | undefined;
   function forecast(lines: Path[]) {
     for (const [i, line] of paths.entries()) {
       const path = lines[i];
@@ -296,6 +297,17 @@ export function environment(
       shadow.visible =
         mesh.visible && b.state !== "FALLING" && b.state !== "POCKETED";
     }
+    // A ball held by the player is only drawn. The engine gets it once left.
+    if (carried) {
+      const { id, x, y } = carried,
+        mesh = balls[id],
+        shadow = shadows[id];
+      if (mesh && shadow) {
+        mesh.position.set(x, 0.045, -y);
+        shadow.position.set(x, y, 0.00012);
+        mesh.visible = shadow.visible = true;
+      }
+    }
     rival(bot);
     displayCue(
       player ? undefined : frame.to[0],
@@ -350,9 +362,12 @@ export function environment(
   return {
     draw,
     forecast,
-    mark(x?: number, y?: number) {
-      marker.visible = x !== undefined && y !== undefined;
-      if (marker.visible) marker.position.set(x ?? 0, 0.002, -(y ?? 0));
+    carry(ball?: { id: number; x: number; y: number; ok: boolean }) {
+      carried = ball;
+      marker.visible = !!ball;
+      if (!ball) return;
+      marker.position.set(ball.x, 0.002, -ball.y);
+      marker.material.color.set(ball.ok ? 0x71efd0 : 0xff5a4d);
     },
     cloth(x: number, y: number) {
       const ray = new T.Raycaster();
@@ -361,7 +376,9 @@ export function environment(
         new T.Plane(new T.Vector3(0, 1, 0), 0),
         new T.Vector3(),
       );
-      return point ? ([point.x, -point.z] as const) : null;
+      return point && ray.ray.direction.y < -0.02
+        ? ([point.x, -point.z] as const)
+        : null;
     },
     dispose,
     resize,

@@ -1,9 +1,13 @@
 // Main menu. The shot over the buttons is decoration only: it never touches
 // the simulation, and reduced motion skips it.
+import type { Level } from "@rps/bot";
+import type { Seat } from "@rps/rules";
+
 export type Section =
   "resume" | "online" | "bot" | "local" | "train" | "tutorial" | "settings";
+type Choice = { level: Level; breaker: Seat; aid: string };
 type Host = {
-  go: (section: Section, options: { level?: string; breaker?: number }) => void;
+  go: (section: Section, options: Choice) => void;
   lab: () => void;
   knock: (speed: number) => void;
   playing: () => boolean;
@@ -115,6 +119,8 @@ export function home(host: Host) {
     current = current === section ? "" : section;
     card.hidden = !current;
     card.dataset.section = current;
+    el("rivalFirst").textContent = current === "bot" ? "El bot" : "Jugador 2";
+    el("ownFirst").textContent = current === "bot" ? "Tú" : "Jugador 1";
     el("setupTitle").textContent =
       current === "bot"
         ? "Contra el bot"
@@ -147,7 +153,11 @@ export function home(host: Host) {
       root.querySelector<HTMLInputElement>(`[name=${name}]:checked`)?.value ??
       "";
     hide();
-    host.go(section, { level: pick("rival"), breaker: Number(pick("first")) });
+    host.go(section, {
+      level: pick("rival") as Level,
+      breaker: pick("first") === "2" ? 2 : 1,
+      aid: pick("aid"),
+    });
   }
   for (const button of buttons) {
     const label = button.querySelector("b");
@@ -170,7 +180,8 @@ export function home(host: Host) {
     button.onclick = () =>
       shoot(button, () => {
         const section = button.dataset.go as Section;
-        if (section === "settings") host.go(section, {});
+        if (section === "settings")
+          host.go(section, { level: "medium", breaker: 1, aid: "OFF" });
         else if (["online", "bot", "local"].includes(section)) {
           configure(section);
           if (!card.hidden)

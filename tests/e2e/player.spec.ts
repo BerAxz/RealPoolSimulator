@@ -39,6 +39,8 @@ test("T-09 Pointer Lock cancela al soltar, perder foco o captura y permite otro 
     await aim();
     await expect(view).toHaveAttribute("data-tick", "0");
   }
+  // The button left the pointer high on the page. Give the stroke full travel.
+  await page.mouse.move(480, 320);
   await page.mouse.down();
   await page.mouse.move(480, 580);
   await page.mouse.move(480, 110);

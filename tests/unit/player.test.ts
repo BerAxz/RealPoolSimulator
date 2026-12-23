@@ -267,3 +267,15 @@ test("T-09 the initial gain gives ordinary speeds to ordinary hand movements", (
   // 800 counts per inch: 0.12 m/s of hand speed gives about 1.5 m/s of cue.
   expect(gesture(p, 60, 60, 19).cueSpeedMps).toBeCloseTo(1.52, 5);
 });
+test("T-09 a key is not lost when the balls stop during the camera pause", () => {
+  const p = new Player();
+  tap(p, "KeyE");
+  gesture(p);
+  p.acknowledge(false);
+  tap(p, "KeyE");
+  expect(p.aiming).toBe(false);
+  p.acknowledge(true);
+  tap(p, "KeyE");
+  expect(p.aiming).toBe(true);
+  expect(p.holding).toBe(false);
+});

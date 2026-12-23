@@ -8,8 +8,16 @@ async function capture(page: Page) {
       document.body.classList.contains("locked"),
   );
 }
-async function enter(page: Page) {
-  await capture(page);
+// The held ball follows the gaze and a click leaves it on the cloth.
+async function leave(page: Page) {
+  await expect(page.locator("#instructions")).toContainText("Dejarla ahí");
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect(page.locator("#instructions")).toContainText("Apuntar", {
+    timeout: 15000,
+  });
+}
+async function aim(page: Page) {
   await page.keyboard.press("e");
   await expect(page.locator("body")).toHaveAttribute("data-mode", "AIMING", {
     timeout: 10000,
@@ -42,8 +50,6 @@ test.beforeEach(async ({ page }) => {
   await page.click("#settings");
   await page.selectOption("#quality", "Bajo");
   await page.click("#settings");
-  await page.click("[data-go=train]");
-  await page.click("#menu");
 });
 test("T-19/25 práctica edita, recupera, invalida guías y repite sin alterar historial", async ({
   page,
@@ -51,17 +57,31 @@ test("T-19/25 práctica edita, recupera, invalida guías y repite sin alterar hi
   const view = page.locator("#view");
   const paths = (n: number) =>
     expect(view).toHaveAttribute("data-guides", String(n), { timeout: 10000 });
-  await page.selectOption("#exercise", { label: "Recto · posición" });
+  const balls = (n: number) =>
+    expect(view).toHaveAttribute("data-balls", String(n), { timeout: 10000 });
+  await page.click("[data-go=train]");
+  await expect(page.locator("#desk input[type=number]")).toHaveCount(0);
+  await page.selectOption("#exercise", { label: "Tiro recto" });
+  await balls(2);
   await page.click("#save");
-  await page.selectOption("#piece", "1");
-  await page.click("#remove");
-  await expect(view).toHaveAttribute("data-balls", "1");
+  // Take a ball from the rack, leave it on the cloth, lift it and remove it.
+  const spot = { position: { x: 560, y: 330 } };
+  await page.click("#add");
+  await view.click(spot);
+  await balls(3);
+  await page.click("#add");
+  await view.click(spot);
+  await expect(page.locator("#toast")).toContainText("Ahí no cabe");
   await page.click("#load");
-  await expect(view).toHaveAttribute("data-balls", "2");
-  await page.fill("#px", "-.68");
-  await page.click("#place");
-  await expect(page.locator("#feedback")).toContainText("inválida");
-  await enter(page);
+  await balls(2);
+  await page.click("#add");
+  await view.click(spot);
+  await balls(3);
+  await view.click(spot);
+  await page.click("#remove");
+  await balls(2);
+  await capture(page);
+  await aim(page);
   await page.keyboard.press("g");
   await paths(1);
   await page.keyboard.press("g");
@@ -86,54 +106,61 @@ test("T-19/25 práctica edita, recupera, invalida guías y repite sin alterar hi
   await paths(1);
   await soft(page);
   await paths(0);
-  await expect(page.locator("#score")).toContainText("0.10 m/s", {
+  await expect(view).toHaveAttribute("data-speed", "0.10", {
     timeout: 15000,
   });
   await page.evaluate(() => document.exitPointerLock());
   await page.selectOption("#guide", "EXTENDED");
   await page.click("#undo");
   await expect(view).toHaveAttribute("data-tick", "0");
+  await expect(view).toHaveAttribute("data-speed", "0.10");
   await page.click("#repeat");
+  await expect(view).not.toHaveAttribute("data-speed");
   await expect(view).toHaveAttribute("data-tick", /^[1-9]/);
-  await expect(page.locator("#score")).toContainText("0.10 m/s", {
+  await expect(view).toHaveAttribute("data-speed", "0.10", {
     timeout: 15000,
   });
 });
-test("T-10/19 mano de saque, política fija, saque insuficiente y seguridad", async ({
+test("T-10/19 saque sin menús, saque flojo, falta y bola en mano con el ratón capturado", async ({
   page,
 }) => {
-  await page.selectOption("#guide", "BASIC");
-  await page.click("#local");
-  await expect(page.locator("#guide")).toBeDisabled();
-  await page.fill("#px", "0");
-  await page.click("#place");
-  await expect(page.locator("#enter")).toBeDisabled();
-  await page.fill("#px", "-0.68");
-  await page.click("#place");
-  await enter(page);
+  const score = page.locator("#score"),
+    toast = page.locator("#toast"),
+    prompt = page.locator("#prompt");
+  await page.click("[data-go=local]");
+  await page.locator("#setup label", { hasText: "Corta" }).click();
+  await page.click("#begin");
+  await page.waitForFunction(() => document.body.classList.contains("locked"));
+  await expect(score.locator(".seat").first()).toHaveClass(/active/);
+  await expect(score.locator(".chip.empty")).toHaveCount(14);
+  await expect(page.locator("#desk")).toBeHidden();
+  await leave(page);
+  await aim(page);
   await page.keyboard.press("g");
-  await expect(page.locator("#score")).toContainText("BASIC");
+  await expect(page.locator("#guide")).toHaveValue("BASIC");
   await soft(page);
-  await expect(page.locator("#score")).toContainText("Saque ilegal", {
+  await expect(prompt).toContainText("Saque flojo", { timeout: 15000 });
+  await page.keyboard.press("1");
+  await expect(prompt).toBeHidden();
+  await expect(score.locator(".seat").last()).toHaveClass(/active/);
+  await aim(page);
+  await soft(page);
+  await expect(toast).toContainText("No tocó ninguna bola", {
     timeout: 15000,
   });
-  await page.click("#decisions button:first-child");
-  await expect(page.locator("#score")).toContainText("J2");
-  await page.selectOption("#called", "safety");
-  await enter(page);
-  await soft(page);
-  await expect(page.locator("#score")).toContainText("Sin contacto", {
-    timeout: 15000,
-  });
-  await expect(page.locator("#enter")).toBeDisabled();
+  await expect(score).toContainText("Bola en mano");
+  await expect(score.locator(".seat").first()).toHaveClass(/active/);
+  // The whole exchange happened without releasing the mouse.
+  expect(await page.evaluate(() => !!document.pointerLockElement)).toBe(true);
+  await leave(page);
 });
 
 test("RF-14 tutorial avanza por acciones de colocación, postura, efecto y gesto", async ({
   page,
 }) => {
-  await page.click("#tutorial");
-  await page.click("#place");
-  await capture(page);
+  await page.click("[data-go=tutorial]");
+  await page.waitForFunction(() => document.body.classList.contains("locked"));
+  await leave(page);
   const lesson = page.locator("#lesson");
   await page.keyboard.down("w");
   await expect(lesson).toContainText("pulsa E");
@@ -145,19 +172,19 @@ test("RF-14 tutorial avanza por acciones de colocación, postura, efecto y gesto
     document.dispatchEvent(new MouseEvent("mousemove", { movementY: -15 })),
   );
   await page.keyboard.up("q");
-  await expect(lesson).toContainText("retira");
+  await expect(lesson).toContainText("retirar");
   await page.mouse.down();
   await page.evaluate(() =>
     document.dispatchEvent(
       new MouseEvent("mousemove", { buttons: 1, movementY: 40 }),
     ),
   );
-  await expect(lesson).toContainText("Avanza");
+  await expect(lesson).toContainText("empuja");
   await page.evaluate(() =>
     document.dispatchEvent(
       new MouseEvent("mousemove", { buttons: 1, movementY: -110 }),
     ),
   );
   await page.mouse.up();
-  await expect(lesson).toContainText("Tiro completado");
+  await expect(lesson).toContainText("primer tiro");
 });

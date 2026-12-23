@@ -21,18 +21,16 @@ test("T-13/19 el bot prepara el saque sin guías y entrega un solo comando al wo
   await page.click("#settings");
   await page.selectOption("#quality", "Bajo");
   await page.click("#settings");
-  await page.click("[data-go=train]");
-  await page.click("#menu");
-  await page.selectOption("#guide", "EXTENDED");
-  await page.selectOption("#breaker", { index: 1 });
-  await page.selectOption("#difficulty", "hard");
-  await page.click("#bot");
+  await page.click("[data-go=bot]");
+  for (const label of ["Difícil", "El bot", "Larga"])
+    await page.locator("#setup label", { hasText: label }).click();
+  await page.click("#begin");
   const canvas = page.locator("#view");
   await expect(canvas).toHaveAttribute("data-opponent", "preparing", {
     timeout: 15000,
   });
   await expect(page.locator("#guide")).toBeDisabled();
-  await expect(page.locator("#difficulty")).toBeDisabled();
+  await expect(page.locator("#score")).toContainText("Bot difícil");
   await expect(canvas).not.toHaveAttribute("data-guides", /^[1-9]/);
   await expect(canvas).toHaveAttribute("data-opponent", "moving", {
     timeout: 15000,

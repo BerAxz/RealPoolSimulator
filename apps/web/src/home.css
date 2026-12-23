@@ -1,6 +1,6 @@
 /* Main menu */
 .home
-  :is(header h1, #lab, #debug, #menu, #join, #desk, #score, #lesson, footer),
+  :is(header h1, #lab, #debug, #desk, #score, #toast, #prompt, #lesson, footer),
 .home #notice {
   display: none;
 }
@@ -40,13 +40,6 @@ header {
   margin: 12px 0 0 14px;
   font-size: 14px;
   color: #c9dad5;
-}
-#brand .tag {
-  margin-right: 12px;
-  font-weight: 700;
-  letter-spacing: 5px;
-  text-transform: uppercase;
-  color: var(--mint);
 }
 #choices {
   grid-area: list;
@@ -284,9 +277,6 @@ header {
 #extras button {
   height: 34px;
   font-weight: 400;
-}
-#exit {
-  width: 100%;
 }
 @keyframes arrive {
   from {

@@ -23,7 +23,7 @@ const browser = await chromium.launch();
 try {
   const viewport = { width: 1280, height: 720 };
   const page = await browser.newPage({ viewport });
-  await page.goto("http://127.0.0.1:4186");
+  await page.goto("http://127.0.0.1:4186/?lab");
   await page.click("#homeLab");
   await page.waitForSelector('#view[data-balls="16"]');
   const result = await page.evaluate(

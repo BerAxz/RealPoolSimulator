@@ -1,57 +1,72 @@
-import type { State, Action } from "@rps/protocol";
-import { pose, type Plan, type Level } from "@rps/bot";
+import { type Level, type Plan, pose } from "@rps/bot";
 import {
-  inactive,
   type Ball,
   ball,
-  PhysicsWorld,
-  type Strike,
+  halfLength,
+  halfWidth,
+  inactive,
   type Event as PhysicsEvent,
-  pockets,
+  PhysicsWorld,
+  radius,
+  type Strike,
 } from "@rps/physics";
+import type { Guide } from "@rps/prediction";
+import type { Action, State } from "@rps/protocol";
 import {
-  type Choice,
-  type Call,
-  type Match,
-  start,
   adjudicate,
+  type Choice,
   choose,
   group,
+  head,
   headOptions,
   layout,
   live,
+  type Match,
+  other,
   place,
+  playable,
+  type Seat,
   spot,
   stalemate,
+  start,
   targets,
-  validCall,
 } from "@rps/rules";
-import type { Guide } from "@rps/prediction";
+import { hud, ids, type Option } from "./hud.js";
 import type { Player } from "./player/control.js";
 
-type Shot = { before: Ball[]; cmd: Strike; events: PhysicsEvent[]; call: Call };
+type Shot = { before: Ball[]; cmd: Strike; events: PhysicsEvent[] };
 type Host = {
   cancelBot: () => void;
-  load: (balls: Ball[], repeat?: Strike) => void;
+  // A fresh table sends the player back to the head rail.
+  load: (balls: Ball[], repeat?: Strike, fresh?: boolean) => void;
   balls: () => Ball[];
   release: () => void;
-  mark: (x?: number, y?: number) => void;
+  enter: () => void;
+  carry: (ball?: { id: number; x: number; y: number; ok: boolean }) => void;
   clear: () => void;
+};
+export type Setup = {
+  match?: Match | undefined;
+  tutorial?: boolean;
+  level?: Level | undefined;
 };
 const el = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 const select = (id: string) => el<HTMLSelectElement>(id);
 const input = (id: string) => el<HTMLInputElement>(id);
 const button = (id: string) => el<HTMLButtonElement>(id);
+// Speed used to draw the aiming line. The gesture always decides the real one.
+const reference = 2;
+const levels = { easy: "fácil", medium: "medio", hard: "difícil" };
 const exercises = [
-  "Practica el saque con el rack completo.",
-  "Explora el paño y controla dónde queda la blanca.",
-  "Busca un contacto frontal y controla la parada.",
+  "Practica el saque con la mesa completa.",
+  "Pasea la blanca y controla dónde queda.",
+  "Golpea de lleno y controla la parada.",
   "Roza la bola por un lado para cambiar su dirección.",
-  "Q · Baja la punta y golpea antes de perder el giro.",
-  "Q · Sube la punta para que la blanca siga avanzando.",
-  "Q · Desplaza la punta a un lado y observa el rebote.",
-  "V · Compara el eje del taco con una tronera y vuelve a la blanca.",
+  "Baja el punto de golpe con Q para que la blanca retroceda.",
+  "Sube el punto de golpe con Q para que la blanca siga avanzando.",
+  "Lleva el punto de golpe a un lado con Q y mira el rebote.",
+  "Con V usa el taco como regla y busca la línea a la tronera.",
 ];
 function exercise(i: number) {
   const white = ball(0, -0.68, 0);
@@ -60,412 +75,411 @@ function exercise(i: number) {
   return [white, ball(1, i === 3 ? -0.25 : -0.34, i === 3 ? 0.035 : 0)];
 }
 const lessons = [
-  "Coloca la blanca con Confirmar posición y entra en primera persona.",
-  "Camina con W, A, S o D cerca de la blanca.",
+  "Mira hacia la mesa: la blanca sigue tu vista. Haz clic para dejarla.",
+  "Camina con W, A, S y D hasta quedar detrás de la blanca.",
   "Mira hacia la blanca y pulsa E para apuntar.",
-  "Mantén Q y mueve el ratón para dar efecto. Suelta Q.",
-  "Mantén clic izquierdo y retira el taco hacia ti unos centímetros.",
-  "Avanza el ratón manteniendo el clic hasta golpear.",
-  "Tiro completado · Esc para volver al menú.",
+  "Mantén Q y mueve el ratón para elegir dónde golpear. Suelta Q.",
+  "Mantén el clic izquierdo y lleva el ratón hacia ti para retirar el taco.",
+  "Sin soltar el clic, empuja el ratón hacia delante para golpear.",
+  "¡Tu primer tiro! Pulsa Esc para volver al menú.",
 ];
 export function game(host: Host) {
   const desk = el("desk"),
-    score = el("score"),
     feedback = el("feedback"),
-    menu = button("menu"),
-    mode = el<HTMLDetailsElement>("modes");
-  const guide = select("guide"),
-    speed = input("speed"),
-    piece = select("piece"),
-    x = input("px"),
-    y = input("py"),
-    called = select("called"),
-    mouth = select("mouth");
+    guide = select("guide"),
+    view = hud();
   let match: Match | undefined,
     hand = false,
+    held: { id: number; x: number; y: number; ok: boolean } | undefined,
     active: Shot | undefined,
     last: Shot | undefined,
     lesson = -1,
-    metric = "",
+    lobby = false,
     lockedGuide: Guide = "OFF";
   let remote: State | undefined, send: ((a: Action) => void) | undefined;
+  let dynamic = false,
+    retry = false,
+    stuck = false,
+    difficulty: Level | undefined,
+    seed = 0;
+  const history: Shot[] = [];
+  const absent = () => !!remote?.players.some((p) => !p.online);
   const observer = () =>
     !!remote &&
-    (!match ||
-      match.turn !== remote.seat ||
-      remote.moving ||
-      remote.players.some((p) => !p.online));
-  let dynamic = false;
-  let retry = false;
-  let difficulty: Level | undefined,
-    botCall: Call = null,
-    botStatus = "",
-    seed = 0;
+    (!match || match.turn !== remote.seat || remote.moving || absent());
   const robot = () => !!difficulty && match?.turn === 2 && !match.winner;
-  const history: Shot[] = [];
-  for (let i = 0; i <= 15; i++)
-    piece.add(new Option(i ? String(i) : "Blanca", String(i)));
-  mouth.add(new Option("Elige tronera", ""));
-  for (const p of pockets)
-    mouth.add(
-      new Option(
-        (p.center[0] === 0 ? "Centro" : p.center[0] < 0 ? "Cabecera" : "Pie") +
-          (p.center[1] > 0 ? " · norte" : " · sur"),
-        String(p.id),
-      ),
-    );
+  // The seat of whoever sits here, or none when two people share the table.
+  const mine = (): Seat | undefined =>
+    remote?.seat ?? (difficulty ? 1 : undefined);
+  function name(seat: Seat) {
+    if (seat === mine()) return "Tú";
+    if (remote) return remote.players[seat - 1]?.name ?? "Rival";
+    if (difficulty) return `Bot ${levels[difficulty]}`;
+    return `Jugador ${seat}`;
+  }
+  const turn = (seat: Seat) =>
+    seat === mine()
+      ? "Tu turno"
+      : difficulty
+        ? "Turno del bot"
+        : `Turno de ${name(seat)}`;
   function hint() {
     el("lesson").hidden = lesson < 0;
     el("lesson").textContent = lessons[lesson] ?? "";
   }
-  function call(): Call {
-    if (remote?.moving) return remote.call;
-    if (observer()) return null;
-    if (robot()) return botCall;
-    if (
-      match?.phase !== "play" ||
-      !called.value ||
-      (called.value !== "safety" && !mouth.value)
-    )
-      return null;
-    return called.value === "safety"
-      ? "safety"
-      : { ball: Number(called.value), pocket: Number(mouth.value) };
-  }
   function level() {
     return match ? lockedGuide : (guide.value as Guide);
   }
-  function reference() {
-    return match
-      ? 2
-      : speed.validity.valid && speed.valueAsNumber > 0
-        ? speed.valueAsNumber
-        : 2;
-  }
   function show() {
-    let text = "Práctica libre";
-    if (match) {
-      const g = group(match),
-        c = call();
-      const rest = targets(match, host.balls());
-      text = match.winner
-        ? `Gana J${match.winner}`
-        : (remote ? "En línea · J" : "Local · J") +
-          match.turn +
-          " · " +
-          (g ? `${g} · ${rest.join(", ")}` : "Mesa abierta");
-      if (match.message !== "Mesa abierta") text += ` · ${match.message}`;
-      if (robot()) {
-        text +=
-          " · Bot " +
-          select("difficulty").selectedOptions[0]?.text +
-          " · " +
-          botStatus;
-        if (c)
-          text +=
-            c === "safety"
-              ? " · Seguridad"
-              : ` · ${c.ball} → ${mouth.options[c.pocket + 1]?.text}`;
-      } else if (hand) text += " · Blanca en mano";
-      else if (c)
-        text +=
-          c === "safety"
-            ? " · Seguridad"
-            : ` · ${c.ball} → ${mouth.options[c.pocket + 1]?.text}`;
-      else if (!observer() && match.phase === "play")
-        text += " · Canta en Menú";
-    } else if (metric) text += ` · ${metric}`;
-    if (!observer() && level() !== "OFF" && !active && !robot())
-      text += `\n${level()} ≈ ${reference()} m/s`;
-    if (dynamic) text += " · Física 3D experimental";
-    score.textContent = remote
-      ? "Tú J" +
-        remote.seat +
-        " · " +
-        (match ? text : "Sala privada") +
-        (remote.players.some((p) => !p.online) ? " · Rival ausente" : "")
-      : text;
+    if (!match) return view.seats(undefined);
+    const m = match;
+    const left = live(host.balls()).map((b) => b.id);
+    const seat = (n: Seat) => {
+      const g = group({ ...m, turn: n });
+      return {
+        name: name(n),
+        active: !m.winner && m.turn === n,
+        group: g,
+        left,
+        onEight: !!g && !ids(g).some((id) => left.includes(id)),
+      };
+    };
+    const status = m.winner
+      ? "Fin de la partida"
+      : absent()
+        ? "Esperando a tu rival…"
+        : active || remote?.moving
+          ? "Bolas en juego"
+          : m.phase === "break"
+            ? "Saque"
+            : hand || (m.hand && m.turn !== mine())
+              ? "Bola en mano"
+              : m.turn === mine()
+                ? "Tu turno"
+                : mine()
+                  ? "Turno rival"
+                  : name(m.turn);
+    view.seats([seat(1), seat(2)], status);
+  }
+  // Tell what the last shot changed, from the point of view of this screen.
+  function announce(before: Match | undefined, after: Match) {
+    view.quiet();
+    const me = mine();
+    if (after.winner) return;
+    if (after.phase === "break") {
+      view.say({
+        title: after.turn === me ? "Sacas tú" : `Saca ${name(after.turn)}`,
+        text: "Bola 8 · mete tu grupo y después la 8",
+      });
+      return;
+    }
+    // Whoever has to choose already reads the reason next to the options.
+    if (after.phase === "choice" && (!me || after.turn === me)) return;
+    if (after.message.startsWith("Falta") || after.phase === "choice")
+      view.say({
+        kind: "bad",
+        title: after.message.startsWith("Falta") ? "Falta" : "Saque",
+        text: after.message.replace(/^Falta · /, ""),
+      });
+    if (after.solids && !before?.solids) {
+      const seat = me ?? before?.turn ?? after.turn;
+      const g = group({ ...after, turn: seat }) ?? "lisas";
+      view.say({
+        title: me ? `Juegas con ${g}` : `${name(seat)} juega con ${g}`,
+        text: `${name(other(seat))} va con ${g === "lisas" ? "rayadas" : "lisas"}`,
+        balls: ids(g),
+      });
+    }
+    if (after.phase !== "play") return;
+    const stays = before?.turn === after.turn && before.phase === "play";
+    const g = group(after);
+    const eight = !!g && targets(after, host.balls()).every((id) => id === 8);
+    view.say({
+      title: stays ? "¡Buena!" : turn(after.turn),
+      text: after.hand
+        ? after.turn === me || !me
+          ? "Bola en mano · coloca la blanca"
+          : "Coloca la blanca"
+        : eight
+          ? "Solo queda la 8"
+          : stays
+            ? "Sigue tirando"
+            : g
+              ? g === "lisas"
+                ? "Lisas"
+                : "Rayadas"
+              : "Mesa abierta",
+      kind: stays ? "good" : "",
+    });
   }
   function permissions() {
-    el("net").hidden = !remote && (!!active || (!!match && !match.winner));
-    const freeze = !!remote || (!!match && !match.winner) || !!active;
-    for (const id of ["manualAxisExtensionEnabled", "overheadCameraEnabled"])
+    const playing = !!match && !match.winner;
+    const freeze = !!remote || playing || !!active;
+    for (const id of [
+      "manualAxisExtensionEnabled",
+      "overheadCameraEnabled",
+      "advanced",
+    ])
       input(id).disabled = freeze;
-    input("advanced").disabled = freeze;
-    guide.disabled = speed.disabled = freeze;
-    if (speed.parentElement)
-      speed.parentElement.hidden = !!match && !match.winner;
-    button("lab").disabled = freeze;
-    button("newRack").hidden = !!match || !!active;
-    select("difficulty").disabled = freeze;
-    button("bot").disabled = freeze;
-    button("local").disabled = !!match && !match.winner;
-    button("undo").disabled = !history.length;
-    button("repeat").disabled = !last;
-    el("practice").hidden = !!match || !!active;
-    el("match").hidden = !match || !!active;
-    el("editor").hidden = robot() || !!active || (!!match && !hand);
-    el("remove").hidden = !!match;
-    piece.disabled = !!match;
-    el("calls").hidden = robot() || match?.phase !== "play";
-    button("draw").hidden = match?.phase !== "play";
-    button("rematch").hidden = !match?.winner;
-    mode.hidden = !!active;
-    button("exit").hidden = !!active || !!remote;
-    el("assistance").hidden = !!active;
-    el("title").textContent = active
-      ? "Pausa"
+    guide.disabled = freeze;
+    button("undo").disabled = !history.length || !!active;
+    button("repeat").disabled = !last || !!active;
+    el("net").hidden = !remote && !lobby;
+    el("practice").hidden = !!match || !!remote || lobby;
+    button("draw").hidden = !!remote || match?.phase !== "play" || !!active;
+    button("rematch").hidden = !!remote || !match?.winner;
+    button("exit").hidden = !!remote;
+    button("enter").hidden = !!match?.winner || lobby || (!!remote && !match);
+    desk.dataset.kind = match || remote || lobby ? "match" : "practice";
+    const me = mine();
+    el("title").textContent = match?.winner
+      ? me
+        ? match.winner === me
+          ? "¡Ganaste!"
+          : "Esta vez no"
+        : `¡Gana ${name(match.winner)}!`
       : match
-        ? "Bola 8 · Local"
-        : "Mesa de práctica";
-    el("region").textContent = hand
-      ? match?.hand === "head"
-        ? "Mano · X menor que −0,635"
-        : "Mano · Toda la mesa"
-      : "Colocación libre";
-    if (match) piece.value = "0";
-    if (robot())
-      el("playerInfo").textContent =
-        "Turno del bot · Puedes entrar para observar";
-    else if (hand)
-      el("playerInfo").textContent = "Menú · Confirma la posición de la blanca";
-    else if (match?.phase === "choice")
-      el("playerInfo").textContent = "Menú · Elige cómo continuar";
-    else if (match?.winner) el("playerInfo").textContent = "Partida finalizada";
-    else if (match)
-      el("playerInfo").textContent = "Esc para abrir el menú y cantar";
-
-    if (remote) {
-      mode.hidden =
-        el("practice").hidden =
-        el("assistance").hidden =
-        button("draw").hidden =
-        button("rematch").hidden =
-        button("newRack").hidden =
-          true;
-      if (observer()) {
-        el("calls").hidden = el("editor").hidden = true;
-        el("playerInfo").textContent = "En línea · Observación";
-      }
-      el("title").textContent = "Bola 8 · Sala privada";
-    }
+        ? "Pausa"
+        : lobby || remote
+          ? "Partida online"
+          : lesson >= 0
+            ? "Tutorial"
+            : "Práctica";
+    el("result").hidden = !match?.winner;
+    el("result").textContent = !match?.winner
+      ? ""
+      : match.message === "8 legal"
+        ? match.winner === me
+          ? "Metiste la 8 y cerraste la mesa."
+          : `${name(match.winner)} metió la 8 y cerró la mesa.`
+        : `${other(match.winner) === me ? "Perdiste" : `${name(other(match.winner))} perdió`} la mesa. ${match.message}.`;
     show();
   }
   function panel(open: boolean) {
     desk.hidden = !open;
-    menu.textContent = open ? "Cerrar" : "Menú";
-    if (!open) host.mark();
-    else desk.scrollTop = 0;
+    if (open) desk.scrollTop = 0;
   }
-  menu.onclick = () => {
-    mode.open = !match;
-    panel(!!desk.hidden);
-  };
-  called.onchange = mouth.onchange = () => {
+  function load(balls: Ball[], repeat?: Strike, fresh = false) {
     host.clear();
-    show();
-  };
-  guide.onchange = speed.oninput = () => {
-    host.clear();
-    show();
-  };
-  function load(balls: Ball[], repeat?: Strike) {
-    host.mark();
-    host.clear();
-    host.load(balls, repeat);
+    host.load(balls, repeat, fresh);
     permissions();
   }
-  function votes(action: string) {
-    return (
-      confirm(`Jugador 1 · ¿Aceptar ${action}?`) &&
-      (!!difficulty || confirm(`Jugador 2 · ¿Aceptar ${action}?`))
-    );
+  // Ball in hand. It follows the gaze over the cloth and a click leaves it.
+  function lay(id: number, x: number, y: number) {
+    return place(host.balls(), id, x, y, match?.hand ?? "any");
   }
-  function setup(s?: Match, tutorial = false, ai?: Level) {
+  function hover(p: readonly [number, number] | null) {
+    if (!held || !p) return;
+    const limit = (v: number, a: number, b: number) =>
+      Math.min(b, Math.max(a, v));
+    const edge = 1e-4;
+    const x = limit(
+        p[0],
+        radius + edge - halfLength,
+        (match?.hand === "head" ? head : halfLength - radius) - edge,
+      ),
+      y = limit(p[1], radius + edge - halfWidth, halfWidth - radius - edge);
+    if (x === held.x && y === held.y) return;
+    let ok = true;
+    try {
+      lay(held.id, x, y);
+    } catch {
+      ok = false;
+    }
+    held = { id: held.id, x, y, ok };
+    host.carry(held);
+  }
+  function lift(id: number) {
+    const b = host.balls().find((b) => b.id === id && !inactive(b));
+    held = { id, x: NaN, y: NaN, ok: false };
+    hover(b && !match ? [b.p[0], b.p[1]] : [-0.7, 0]);
+    host.clear();
+  }
+  function drop() {
+    if (!held) return;
+    if (!held.ok) {
+      view.say({ kind: "bad", title: "Ahí no cabe", text: "Prueba al lado" });
+      return;
+    }
+    const { id, x, y } = held;
+    if (send) {
+      // The ball stays where it was left until the server answers.
+      send({ type: "ball.place", x, y });
+      held = undefined;
+      return;
+    }
+    const next = lay(id, x, y);
+    held = undefined;
+    hand = false;
+    host.carry();
+    if (lesson === 0) {
+      lesson++;
+      hint();
+    }
+    if (!match) last = undefined;
+    load(next);
+    ask();
+  }
+  function setup({ match: s, tutorial = false, level: ai }: Setup = {}) {
     host.cancelBot();
-    button("retryBot").hidden = true;
-    retry = false;
+    retry = stuck = false;
     dynamic = input("advanced").checked;
     difficulty = ai;
     seed = crypto.getRandomValues(new Uint32Array(1))[0] ?? 42;
-    botCall = null;
-    botStatus = "Pensando…";
-
-    host.release();
     match = s;
     active = last = undefined;
     history.length = 0;
-    metric = feedback.textContent = "";
+    feedback.textContent = "";
     lesson = tutorial ? 0 : -1;
     hint();
-    hand = !!s;
-    if (s) {
-      lockedGuide = guide.value as Guide;
-      x.value = "-0.7";
-      y.value = "0";
-    }
-    const i = select("exercise").selectedIndex;
-    el("task").textContent = exercises[i] ?? "";
-    mode.open = false;
-    if (tutorial) {
-      x.value = "-.68";
-      y.value = "0";
-      piece.value = "0";
-    }
-    panel(!robot() && (!!s || tutorial || !desk.hidden));
-    load(s ? layout(seed) : exercise(i));
+    view.quiet();
+    held = undefined;
+    host.carry();
+    hand = !!s || tutorial;
+    if (s) lockedGuide = guide.value as Guide;
+    const box = select("exercise");
+    if (tutorial) box.selectedIndex = 1;
+    el("task").textContent = exercises[box.selectedIndex] ?? "";
+    load(s ? layout(seed) : exercise(box.selectedIndex), undefined, true);
     seed = Math.imul(seed, 1879) >>> 0;
-    decisions();
+    if (hand && !robot()) lift(0);
+    if (s) announce(undefined, s);
+    ask();
   }
-  function decisions() {
-    const area = el("decisions");
-    area.replaceChildren();
-    if (!match || robot() || observer()) return;
-    mouth.value = "";
-    if (hand)
-      for (const id of headOptions(match, host.balls())) {
-        const b = document.createElement("button");
-        b.textContent = `Reponer la ${id} en el punto de pie`;
-        b.onclick = () => {
-          if (send) return send({ type: "ball.spot", id });
-          load(spot(host.balls(), id));
-          decisions();
-        };
-        area.append(b);
-      }
-    const labels: Record<Choice, string> = {
-      accept: "Aceptar posición",
-      head: "Mano detrás de línea",
-      again: "Rearmar y sacar",
-      pass: "Rearmar · repite rival",
-    };
-    for (const choice of match.choices) {
-      const b = document.createElement("button");
-      b.textContent = labels[choice];
-      b.onclick = () => {
-        if (!match) return;
-        if (send) return send({ type: "match.choose", choice });
-        match = choose(match, choice);
-        if (match.phase === "break") {
-          setup(match, false, difficulty);
-          return;
+  // Rearm after the break without letting go of the mouse.
+  function rack(s: Match) {
+    match = s;
+    hand = true;
+    load(layout(seed));
+    seed = Math.imul(seed, 1879) >>> 0;
+    if (!robot()) lift(0);
+    announce(undefined, s);
+    ask();
+  }
+  function ask() {
+    const options: Option[] = [];
+    let title = "";
+    if (stuck) {
+      title = "El bot no encuentra un tiro";
+      options.push(
+        {
+          label: "Que lo intente otra vez",
+          run: () => {
+            stuck = false;
+            host.cancelBot();
+            ask();
+          },
+        },
+        { label: "Rearmar la mesa", run: draw },
+      );
+    } else if (match && !active && !robot() && !observer()) {
+      if (hand)
+        for (const id of headOptions(match, host.balls())) {
+          title = "Tus bolas están detrás de la línea";
+          options.push({
+            label: `Llevar la ${id} al punto`,
+            run: () => {
+              if (send) return send({ type: "ball.spot", id });
+              load(spot(host.balls(), id));
+              ask();
+            },
+          });
         }
-        hand = !!match.hand;
-        decisions();
-        permissions();
+      const labels: Record<Choice, string> = {
+        accept: "Jugar así",
+        head: "Bola en mano",
+        again: "Sacar yo",
+        pass: "Que saque el rival",
       };
-      area.append(b);
+      for (const choice of match.choices) {
+        title = `${match.message} · ¿Qué hacemos?`;
+        options.push({
+          label: labels[choice],
+          run: () => {
+            if (!match) return;
+            if (send) return send({ type: "match.choose", choice });
+            match = choose(match, choice);
+            if (match.phase === "break") return rack(match);
+            hand = !!match.hand;
+            if (hand) lift(0);
+            ask();
+            permissions();
+          },
+        });
+      }
     }
-    called.replaceChildren(
-      new Option("Elige bola", ""),
-      new Option("Seguridad", "safety"),
-    );
-    for (const id of targets(match, host.balls()))
-      called.add(new Option(String(id), String(id)));
+    view.ask(title, options);
     show();
   }
-  button("train").onclick = () => {
-    select("exercise").selectedIndex = 0;
-    setup();
-  };
-  button("tutorial").onclick = () => {
-    select("exercise").selectedIndex = 1;
-    setup(undefined, true);
-  };
-  button("bot").onclick = () => {
-    if (!match || match.winner)
-      setup(
-        start(select("breaker").selectedIndex ? 2 : 1),
-        false,
-        select("difficulty").value as Level,
-      );
-  };
-  button("retryBot").onclick = () => {
-    retry = true;
-    feedback.textContent = "";
-    botStatus = "Pensando…";
-    button("retryBot").hidden = true;
-    host.cancelBot();
-    panel(false);
-    permissions();
-  };
-  button("local").onclick = () => {
-    if (!match || (match.winner && votes("revancha")))
-      setup(start(select("breaker").selectedIndex ? 2 : 1));
-  };
-  button("draw").onclick = () => {
-    if (match && votes("estancamiento"))
-      setup(stalemate(match, true, true), false, difficulty);
-  };
+  function draw() {
+    if (match?.phase !== "play") return;
+    if (!confirm("¿Rearmar la mesa y empezar de nuevo sin ganador?")) return;
+    setup({ match: stalemate(match, true, true), level: difficulty });
+    host.enter();
+  }
+  button("draw").onclick = draw;
   button("rematch").onclick = () => {
-    if (match && votes("revancha"))
-      setup(start(match.breaker === 1 ? 2 : 1), false, difficulty);
+    if (!match?.winner) return;
+    setup({ match: start(match.breaker === 1 ? 2 : 1), level: difficulty });
+    host.enter();
   };
-  select("exercise").onchange = () => setup();
+  select("exercise").onchange = () => {
+    setup();
+    panel(true);
+  };
+  guide.onchange = () => host.clear();
   function tool(id: string, fn: () => void) {
     button(id).onclick = () => {
-      if (active || (match && (!hand || id !== "place"))) return;
+      if (active || match || remote) return;
       try {
         feedback.textContent = "";
         fn();
       } catch {
-        feedback.textContent =
-          "Operación inválida. Revisa la posición, las bolas o el archivo local.";
+        feedback.textContent = "No se pudo hacer. Revisa la mesa guardada.";
       }
     };
   }
   function edit(balls: Ball[]) {
     last = undefined;
-    metric = "";
+    held = undefined;
+    hand = false;
+    host.carry();
     load(balls);
   }
-  tool("place", () => {
-    const next = place(
-      host.balls(),
-      Number(piece.value),
-      x.valueAsNumber,
-      y.valueAsNumber,
-      match?.hand,
-    );
-    if (send)
-      return send({
-        type: "ball.place",
-        x: x.valueAsNumber,
-        y: y.valueAsNumber,
-      });
-    hand = false;
-    if (lesson === 0 && !Number(piece.value)) {
-      lesson++;
-      hint();
-    }
-    edit(next);
-    if (match) {
-      decisions();
-      if (match.phase === "break") panel(false);
-    }
-    feedback.textContent = "Posición confirmada";
-  });
   tool("remove", () => {
-    if (!Number(piece.value)) throw Error();
+    if (!held?.id) {
+      feedback.textContent = "Primero haz clic en la bola que quieras quitar.";
+      return;
+    }
+    const { id } = held;
     edit(
-      new PhysicsWorld(
-        host.balls().filter((b) => b.id !== Number(piece.value)),
-      ).snapshot().balls,
+      new PhysicsWorld(host.balls().filter((b) => b.id !== id)).snapshot()
+        .balls,
     );
+  });
+  tool("add", () => {
+    const used = live(host.balls()).map((b) => b.id);
+    const id = Array.from({ length: 16 }, (_, i) => i).find(
+      (i) => !used.includes(i) && i !== held?.id,
+    );
+    if (id === undefined) {
+      feedback.textContent = "Ya están todas las bolas en la mesa.";
+      return;
+    }
+    lift(id);
+    feedback.textContent = "Haz clic en la mesa para dejarla.";
   });
   tool("undo", () => {
     const shot = history.pop();
-    if (shot) {
-      edit(shot.before);
-      last = shot;
-      permissions();
-    }
+    if (!shot) return;
+    edit(shot.before);
+    last = shot;
+    permissions();
   });
   tool("repeat", () => {
-    if (last) {
-      panel(false);
-      load(last.before, last.cmd);
-    }
+    if (!last) return;
+    load(last.before, last.cmd);
+    host.enter();
   });
   const slot = () => `rps-layout-v1-${select("slot").value}`;
   tool("save", () => {
@@ -475,7 +489,7 @@ export function game(host: Host) {
       slot(),
       JSON.stringify(balls.map((b) => [b.id, b.p[0], b.p[1], b.q])),
     );
-    feedback.textContent = "Escenario guardado";
+    feedback.textContent = "Mesa guardada";
   });
   tool("load", () => {
     const raw = JSON.parse(localStorage.getItem(slot()) ?? "null");
@@ -487,71 +501,62 @@ export function game(host: Host) {
     history.length = 0;
     edit(balls);
   });
-  function mark() {
-    if (Number.isFinite(x.valueAsNumber + y.valueAsNumber))
-      host.mark(x.valueAsNumber, y.valueAsNumber);
-    else host.mark();
-  }
-  x.oninput = y.oninput = mark;
   function finish(after: Ball[]) {
     if (!active) return;
     const shot = active;
     active = undefined;
     if (match) {
-      const wasBreak = match.phase === "break";
-      match = adjudicate(match, shot.before, shot.events, shot.call);
-      botCall = null;
-      botStatus = "Pensando…";
-      retry = false;
+      const before = match;
+      match = adjudicate(match, shot.before, shot.events);
+      retry = stuck = false;
       seed = (seed + 11743) >>> 0;
-      host.release();
-      const respot = wasBreak && after.some((b) => b.id === 8 && inactive(b));
+      const respot =
+        before.phase === "break" &&
+        after.some((b) => b.id === 8 && inactive(b));
       if (respot) after = spot(after, 8);
-      if (robot() && match.phase === "choice") {
+      announce(before, match);
+      if (robot() && match.phase === "choice")
         match = choose(
           match,
           match.choices.includes("head") ? "head" : "accept",
         );
-      }
       hand = !!match.hand;
-      panel(!robot());
       if (robot() && hand) {
         const id = headOptions(match, after)[0];
         if (id !== undefined) after = spot(after, id);
       }
       if (respot || hand || robot()) load(after);
-      decisions();
+      if (hand && !robot()) lift(0);
+      ask();
+      if (match.winner) {
+        host.release();
+        panel(true);
+      }
     } else {
       last = shot;
       history.push(shot);
       if (history.length > 32) history.shift();
-      const strike = shot.events.find((e) => e.type === "strike");
-      metric =
-        "Taco " +
-        shot.cmd.cueSpeedMps.toFixed(2) +
-        " m/s · Blanca " +
-        strike?.speedMps.toFixed(2) +
-        " m/s · " +
-        strike?.impulseNs.toFixed(3) +
-        " N·s";
+      el("view").dataset.speed = shot.cmd.cueSpeedMps.toFixed(2);
       if (after.some((b) => !b.id && inactive(b))) {
-        host.release();
-        panel(true);
-        piece.value = "0";
-        feedback.textContent = "Repón la blanca";
+        hand = true;
+        lift(0);
+        view.say({ title: "Blanca dentro", text: "Vuelve a colocarla" });
       }
+      if (!document.pointerLockElement) panel(true);
     }
     permissions();
   }
   permissions();
   return {
     online(s: State, transmit: (a: Action) => void) {
-      const previous = remote;
+      const previous = remote,
+        before = match;
       if (!previous || s.revision > previous.revision)
         feedback.textContent = "";
       dynamic = s.settings.experimental;
       remote = s;
       send = transmit;
+      lobby = false;
       match = s.match ?? undefined;
       difficulty = undefined;
       lesson = -1;
@@ -564,30 +569,25 @@ export function game(host: Host) {
         "overheadCameraEnabled",
       ] as const)
         input(key).checked = s.settings[key];
-      hand = !!match?.hand && !s.placed && !match.winner;
-      if (hand) {
-        x.value = "-0.7";
-        y.value = "0";
-      }
+      held = undefined;
+      hand = !!match?.hand && !s.placed && !observer();
       host.clear();
-      host.mark();
-      if (
-        !previous ||
-        !match ||
-        match.winner ||
-        (previous.moving && !s.moving) ||
-        s.players.some((p) => !p.online)
-      ) {
+      host.carry();
+      if (hand) lift(0);
+      if (match && (!before || s.turnId !== previous?.turnId))
+        announce(before, match);
+      if (!previous || !match || match.winner || absent()) {
         host.release();
         panel(true);
       }
-      if (
-        s.moving ||
-        (s.placed && !previous?.placed && match?.phase === "break")
-      )
-        panel(false);
-      decisions();
+      ask();
       permissions();
+    },
+    lobby() {
+      setup();
+      lobby = true;
+      permissions();
+      panel(true);
     },
     get dynamic() {
       return dynamic;
@@ -602,7 +602,6 @@ export function game(host: Host) {
         type: "shot.commit",
         body: { x: body.x, y: body.y },
         cmd: { ...cmd, azimuthRad: Math.atan2(Math.sin(a), Math.cos(a)) },
-        call: call(),
         shotId: crypto.randomUUID(),
       });
       return true;
@@ -610,17 +609,23 @@ export function game(host: Host) {
     setup,
     panel,
     finish,
-    show,
     level,
     reference,
+    hints: view.hints,
     get playing() {
       return !!match && !match.winner;
+    },
+    get paused() {
+      return !desk.hidden;
+    },
+    get placing() {
+      return !!held;
     },
     get botTurn() {
       return robot();
     },
     get search() {
-      return robot() && match && difficulty && !active
+      return robot() && match && difficulty && !active && !stuck
         ? { level: difficulty, seed, match, retry }
         : undefined;
     },
@@ -630,31 +635,24 @@ export function game(host: Host) {
         ? place(host.balls(), 0, ...plan.placement, match.hand)
         : host.balls();
       const body = pose(balls, plan.cmd);
-      if (!body || !validCall(match, balls, plan.call)) return;
+      if (!body || !playable(match)) return;
       hand = false;
-      botCall = plan.call;
-      botStatus = "Preparando";
-      if (plan.placement) {
-        host.release();
-        load(balls);
-      }
+      if (plan.placement) load(balls);
       permissions();
       return body;
     },
-    fail(message: string) {
-      botStatus = message;
-      feedback.textContent = retry
-        ? "Puedes acordar estancamiento o cambiar de modalidad."
-        : "Prueba otras salidas por banda o acuerda un estancamiento.";
-      host.release();
-      panel(true);
-      button("retryBot").hidden = false;
-      permissions();
+    // The first failure searches again with other escapes on its own.
+    fail() {
+      if (retry) stuck = true;
+      else {
+        retry = true;
+        host.cancelBot();
+      }
+      ask();
     },
     get blocked() {
-      if (remote && observer()) return !match;
-      if (robot()) return false;
-      return hand || match?.phase === "ended" || match?.phase === "choice";
+      if (lobby || (remote && !match)) return true;
+      return !!match?.winner;
     },
     canShoot() {
       return (
@@ -662,31 +660,65 @@ export function game(host: Host) {
         !robot() &&
         !active &&
         !hand &&
-        (!match || validCall(match, host.balls(), call()))
+        !held &&
+        (!match || playable(match))
       );
     },
-    cycle() {
-      if (!remote && !match && !active) {
+    // Keys that belong to the match rather than to the body of the player.
+    command(code: string) {
+      if (view.pick(code)) return true;
+      if (code === "KeyG" && !remote && !match && !active) {
         guide.selectedIndex = (guide.selectedIndex + 1) % 3;
         host.clear();
-        show();
+        view.quiet();
+        view.say({
+          title: "Línea de puntería",
+          text: guide.selectedOptions[0]?.text ?? "",
+        });
+        return true;
       }
+      if (code === "KeyB" && !held && !active) {
+        if (match ? match.hand && !robot() && !observer() : !remote) {
+          hand = true;
+          lift(0);
+        }
+        return true;
+      }
+      return false;
     },
-    pick(p: readonly [number, number] | null) {
-      if (!p || desk.hidden || el("editor").hidden) return;
-      x.value = p[0].toFixed(3);
-      y.value = p[1].toFixed(3);
-      mark();
+    get movable() {
+      return (
+        !held &&
+        !active &&
+        (match ? !!match.hand && !robot() && !observer() : !remote)
+      );
+    },
+    hover,
+    drop,
+    // Free practice with the pointer over the table.
+    grab(p: readonly [number, number] | null) {
+      if (!p || match || remote || active || desk.hidden) return;
+      if (held) {
+        hover(p);
+        drop();
+        return;
+      }
+      const near = live(host.balls())
+        .map((b) => ({ b, d: Math.hypot(b.p[0] - p[0], b.p[1] - p[1]) }))
+        .sort((a, b) => a.d - b.d)[0];
+      if (near && near.d < 0.06) lift(near.b.id);
     },
     begin(cmd: Strike) {
-      if (robot()) botStatus = "Tiro en curso";
-      active = { before: host.balls(), events: [], cmd, call: call() };
+      active = { before: host.balls(), events: [], cmd };
       if (lesson === 5) {
         lesson = 6;
         hint();
       }
       feedback.textContent = "";
-      panel(false);
+      delete el("view").dataset.speed;
+      view.quiet();
+      if (!robot()) panel(false);
+      ask();
       permissions();
       host.clear();
     },

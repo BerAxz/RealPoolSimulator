@@ -42,20 +42,27 @@ test("UX el menú muestra la bola y el taco, golpea y abre la partida elegida", 
   await page.locator(".forBot label", { hasText: "Difícil" }).click();
   await page.click("#begin");
   await expect(page.locator("#home")).toBeHidden();
-  await expect(page.locator("#difficulty")).toHaveValue("hard");
-  await expect(page.locator("#score")).toContainText("J1");
+  await expect(page.locator("#score")).toContainText("Bot difícil");
+  await page.waitForFunction(() => !!document.pointerLockElement);
+  await page.evaluate(() => document.exitPointerLock());
   // The match waits behind the menu and can be resumed.
   await page.click("#exit");
   await expect(page.locator("#home")).toBeVisible();
   await page.click("#resume");
-  await expect(page.locator("#score")).toContainText("J1");
+  await expect(page.locator("#score")).toContainText("Bot difícil");
+  // Nothing in the game speaks of a simulator or a laboratory.
+  await expect(page.locator("#lab")).toBeHidden();
+  await expect(page.locator("#homeLab")).toBeHidden();
+  expect(await page.locator("body").innerText()).not.toMatch(
+    /simula|laboratorio|diagn|m\/s/i,
+  );
   expect(errors).toEqual([]);
 });
 test("RNF-07 teclado, movimiento reducido y estilo recordado sin tocar la física", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await page.goto("/?lab");
   await page.focus("[data-go=online]");
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowDown");

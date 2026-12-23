@@ -4,10 +4,8 @@ test("el cliente compilado arranca con las 16 bolas y un worker operativo", asyn
 }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("/");
-  await expect(
-    page.getByRole("heading", { name: "Real Pool Simulator" }),
-  ).toBeVisible();
+  await page.goto("/?lab");
+  await expect(page.getByRole("heading", { name: "Real Pool" })).toBeVisible();
   const view = page.locator("#view");
   await expect(view).toHaveAttribute("data-balls", "16", { timeout: 15000 });
   await expect(view).toHaveAttribute("data-tick", "0");
@@ -35,7 +33,7 @@ test("el escenario lateral cae, registra la captura y se restaura", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 900, height: 600 });
-  await page.goto("/");
+  await page.goto("/?lab");
   await page.locator("#homeLab").click();
   await expect(page.locator("#play")).toBeEnabled({ timeout: 15000 });
   await page.selectOption("#camera", "Tronera");
@@ -60,7 +58,7 @@ test("sin WebGL 2 se informa el requisito y el tiro queda bloqueado", async ({
       value: () => null,
     });
   });
-  await page.goto("/");
+  await page.goto("/?lab");
   await expect(page.locator("#notice")).toContainText("WebGL 2");
   await expect(page.locator("#play")).toBeDisabled();
 });

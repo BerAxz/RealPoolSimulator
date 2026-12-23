@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0c1414">
-<title>Real Pool Simulator</title>
+<title>Real Pool</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/src/style.css">
+<link rel="stylesheet" href="/src/hud.css">
 <link rel="stylesheet" href="/src/home.css">
 </head>
 <body class="home">
@@ -30,119 +31,99 @@
 <canvas id="view" aria-label="Mesa de billar 3D. Arrastra para girar y usa la rueda para ampliar."></canvas>
 <div id="shade"></div>
 <header>
-<h1 aria-label="Real Pool Simulator"><svg class="wordmark" viewBox="0 0 440 96" aria-hidden="true"><use href="#logo"/></svg><small>SIMULATOR</small></h1>
-<nav><button type="button" class="playerOnly" id="menu">Menú</button>
-<button type="button" id="lab" title="Cambiar de modo y reiniciar la mesa"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3h8m-6 0v6L4 19q-1 2 2 2h12q3 0 2-2L14 9V3M8 14h8"/></svg><span>Laboratorio</span></button>
-<button type="button" id="debug" aria-pressed="false" aria-label="Diagnóstico" title="Diagnóstico (D)"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg><span>Diagnóstico</span></button>
+<h1 aria-label="Real Pool"><svg class="wordmark" viewBox="0 0 440 96" aria-hidden="true"><use href="#logo"/></svg></h1>
+<nav><button type="button" id="lab" class="toolsOnly" title="Cambiar de modo y reiniciar la mesa"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3h8m-6 0v6L4 19q-1 2 2 2h12q3 0 2-2L14 9V3M8 14h8"/></svg><span>Laboratorio</span></button>
+<button type="button" id="debug" class="toolsOnly" aria-pressed="false" aria-label="Diagnóstico" title="Diagnóstico (D)"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg><span>Diagnóstico</span></button>
 <button type="button" id="settings" aria-label="Ajustes" aria-expanded="false" title="Ajustes"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 4 10 2h4l1 2 2 1 2 .2 2.1 3.5-1.3 2.2v2.2l1.3 2.2-2.1 3.5-2 .2-2 1-1 2h-4l-1-2-2-1-2-.2-2.1-3.5 1.3-2.2v-2.2L2.9 8.7 5 5.2 7 5Z"/><circle cx="12" cy="12" r="3.4"/></svg></button>
 <button type="button" id="full" aria-label="Pantalla completa" title="Pantalla completa"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
 </nav>
 </header>
 <div id="home">
-<div id="brand"><h1 aria-label="Real Pool Simulator"><svg class="wordmark" viewBox="0 0 440 96" aria-hidden="true"><use href="#logo"/></svg></h1><p class="lead"><span class="tag">Simulator</span> Física real. Tu pulso decide.</p></div>
+<div id="brand"><h1 aria-label="Real Pool"><svg class="wordmark" viewBox="0 0 440 96" aria-hidden="true"><use href="#logo"/></svg></h1><p class="lead">Toma el taco. Tu pulso decide.</p></div>
 <div id="choices"><button type="button" class="option" data-go="resume" id="resume" hidden><em style="--ball:#15191c">8</em><span><b>Continuar partida</b><small>Vuelve a la mesa tal como quedó</small></span></button>
 <button type="button" class="option" data-go="online" aria-expanded="false" aria-controls="setup"><em style="--ball:#ffbc04">1</em><span><b>Jugar online</b><small>Crea una sala o entra con un código</small></span></button>
-<button type="button" class="option" data-go="bot" aria-expanded="false" aria-controls="setup"><em style="--ball:#2458dc">2</em><span><b>Contra el bot</b><small>Tres niveles, bola 8</small></span></button>
+<button type="button" class="option" data-go="bot" aria-expanded="false" aria-controls="setup"><em style="--ball:#2458dc">2</em><span><b>Contra el bot</b><small>Fácil, medio o difícil</small></span></button>
 <button type="button" class="option" data-go="local" aria-expanded="false" aria-controls="setup"><em style="--ball:#d62019">3</em><span><b>Dos jugadores</b><small>Por turnos en este equipo</small></span></button>
-<button type="button" class="option" data-go="train"><em style="--ball:#7a45b5">4</em><span><b>Práctica libre</b><small>Ejercicios, deshacer y repetir</small></span></button>
-<button type="button" class="option" data-go="tutorial"><em style="--ball:#f7610a">5</em><span><b>Tutorial</b><small>Tu primer tiro en siete pasos</small></span></button>
+<button type="button" class="option" data-go="train"><em style="--ball:#7a45b5">4</em><span><b>Práctica libre</b><small>Sin rival y sin prisa</small></span></button>
+<button type="button" class="option" data-go="tutorial"><em style="--ball:#f7610a">5</em><span><b>Tutorial</b><small>Aprende a tirar en un minuto</small></span></button>
 <button type="button" class="option" data-go="settings"><em style="--ball:#0b9a5b">6</em><span><b>Ajustes</b><small>Controles, gráficos y sonido</small></span></button>
 </div>
 <fieldset id="setup" aria-labelledby="setupTitle" hidden>
 <h2 id="setupTitle">Partida</h2>
 <div class="forBot"><h3>Nivel</h3><div class="segment"><label><input type="radio" name="rival" value="easy"><span>Fácil</span></label><label><input type="radio" name="rival" value="medium" checked><span>Medio</span></label><label><input type="radio" name="rival" value="hard"><span>Difícil</span></label></div></div>
-<div class="forMatch"><h3>Saca</h3><div class="segment"><label><input type="radio" name="first" value="1" checked><span>Tú / J1</span></label><label><input type="radio" name="first" value="2"><span>Rival / J2</span></label></div>
+<div class="forMatch"><h3>¿Quién saca?</h3><div class="segment"><label><input type="radio" name="first" value="1" checked><span id="ownFirst">Tú</span></label><label><input type="radio" name="first" value="2"><span id="rivalFirst">El bot</span></label></div>
+<h3>Línea de puntería</h3><div class="segment"><label><input type="radio" name="aid" value="OFF" checked><span>Sin línea</span></label><label><input type="radio" name="aid" value="BASIC"><span>Corta</span></label><label><input type="radio" name="aid" value="EXTENDED"><span>Larga</span></label></div>
 <button type="button" id="begin" class="start">Empezar partida</button></div>
 <div class="forOnline"><label>Tu nombre<input id="homeAlias" maxlength="24" value="Invitado"></label>
-<button type="button" id="homeCreate" class="start">Crear sala privada</button>
+<button type="button" id="homeCreate" class="start">Crear sala</button>
 <p class="note">Comparte el enlace o el código con tu rival.</p>
 <label>Código o enlace<input id="homeInvite" autocomplete="off" spellcheck="false"></label>
 <button type="button" id="homeJoin">Entrar en la sala</button></div>
 </fieldset>
 <div id="extras"><label>Estilo visual<select id="homeLook"><option>Realista</option><option>Cartoon</option></select></label>
-<label title="Añade salto, massé y desvío por efecto lateral. Sin calibrar con una mesa real.">Física<select id="homePhysics"><option>Estándar</option><option>3D con salto y massé · experimental</option></select></label>
-<button type="button" id="homeLab">Laboratorio</button></div>
+<button type="button" id="homeLab" class="toolsOnly">Laboratorio</button></div>
 </div>
-<div class="playerOnly" id="score" aria-live="polite"></div>
+<div class="playerOnly" id="score" aria-live="polite" hidden></div>
+<div class="playerOnly" id="toast" role="status" hidden></div>
+<div class="playerOnly" id="prompt" hidden></div>
 <div class="playerOnly" id="lesson" hidden></div>
-<section class="playerOnly" id="desk" hidden>
-<h2 id="title">Mesa de práctica</h2>
-<button type="button" id="exit">Menú principal</button>
-<output id="feedback" ></output>
-<details id="net"><summary>Sala privada · En línea</summary>
+<section class="playerOnly" id="desk" data-kind="practice" hidden>
+<h2 id="title">Práctica</h2>
+<p id="result" hidden></p>
+<output id="feedback"></output>
+<button type="button" id="enter" class="main" disabled>Jugar</button>
+<span id="playerInfo"></span>
+<div id="net" hidden>
 <output id="network" aria-live="polite"></output>
 <div id="guest">
-<label>Nombre<input id="alias" maxlength="24" value="Invitado"></label>
-<button type="button" id="createRoom">Crear sala</button>
-<label>Código o enlace<input id="invite" autocomplete="off"></label>
-<button type="button" id="joinRoom">Entrar con invitación</button></div>
+<label>Tu nombre<input id="alias" maxlength="24" value="Invitado"></label>
+<label>Código o enlace<input id="invite" autocomplete="off" spellcheck="false"></label>
+<button type="button" id="joinRoom" class="main">Entrar en la sala</button>
+<button type="button" id="createRoom">Crear una sala nueva</button></div>
 <div id="lobby" hidden>
-<div id="sharing"><label>Enlace<input id="link" readonly></label><button type="button" id="copyLink">Copiar enlace</button> · <strong id="code"></strong><p>Invitación válida 15 minutos</p></div>
+<div id="sharing"><strong id="code"></strong><label>Enlace<input id="link" readonly></label><button type="button" id="copyLink">Copiar enlace</button><p>La invitación dura 15 minutos.</p></div>
 <p id="roster"></p>
 <div id="agreement">
-<label>Física 3D experimental<input id="netPhysics" type="checkbox"></label>
-<label>Guía<select id="netGuide"><option>OFF</option><option>BASIC</option><option>EXTENDED</option></select></label>
-<label>Prolongación manual<input type="checkbox" id="netAxis"></label>
-<label>Cámara cenital<input type="checkbox" id="netCamera"></label>
-<label>Saque<select id="netBreak"><option>J1</option><option>J2</option></select></label>
-<p>Bola 8 WPA · El segundo listo inicia la partida.</p>
-<button type="button" id="ready">Aceptar y estar listo</button></div>
-<button type="button" id="again">Proponer revancha</button>
-<button type="button" id="leave">Cerrar sala</button></div>
-</details>
-<details id="modes"><summary>Elegir modalidad</summary>
-<div class="row"><button type="button" id="train">Práctica libre</button><button type="button" id="tutorial">Tutorial</button></div>
-<label>Física 3D experimental<input id="advanced" type="checkbox"></label>
-<p>Se aplica al iniciar mesa. Incluye salto y massé. Pendiente de calibración real.</p>
-<label>Saca<select id="breaker"><option>Jugador 1</option><option>Jugador 2</option></select></label>
-<button type="button" id="local">Bola 8 · Dos jugadores locales</button>
-<label>Rival<select id="difficulty"><option value="easy">Fácil</option><option value="medium" selected>Medio</option><option value="hard">Difícil</option></select></label>
-<button type="button" id="bot">Jugar contra el bot · J2</button>
-<p>Los permisos y la guía se fijan al empezar. Referencia de partida de 2 m/s. Cambiar de modalidad reinicia la mesa.</p>
-</details>
-<button type="button" id="retryBot" hidden>Reintentar búsqueda</button>
-<div id="match" hidden>
-<div id="decisions"></div>
-<div id="calls">
-<label>Canto<select id="called"></select></label>
-<label>Tronera<select id="mouth"></select></label>
-</div>
-<div class="row"><button type="button" id="draw">Estancamiento</button><button type="button" id="rematch">Revancha</button></div>
+<label>¿Quién saca?<select id="netBreak"><option>Anfitrión</option><option>Invitado</option></select></label>
+<label>Línea de puntería<select id="netGuide"><option value="OFF">Sin línea</option><option value="BASIC">Corta</option><option value="EXTENDED">Larga</option></select></label>
+<label>Saltos y tiros curvos<input id="netPhysics" type="checkbox"></label>
+<label>Taco como regla con línea<input type="checkbox" id="netAxis"></label>
+<label>Vista desde arriba<input type="checkbox" id="netCamera"></label>
+<button type="button" id="ready" class="main">¡Estoy listo!</button></div>
+<button type="button" id="again" class="main">Jugar la revancha</button>
+<button type="button" id="leave">Salir de la sala</button></div>
 </div>
 <div id="practice">
-<label>Ejercicio<select id="exercise"><option>Rack completo</option><option>Solo blanca</option><option>Recto · posición</option><option>Corte</option><option>Retroceso</option><option>Avance</option><option>Lateral y bandas</option><option>Alineación</option></select></label>
+<label>Ejercicio<select id="exercise"><option>Mesa completa</option><option>Solo la blanca</option><option>Tiro recto</option><option>Tiro de corte</option><option>Retroceso</option><option>Avance</option><option>Bandas y efecto</option><option>Encontrar la línea</option></select></label>
 <p id="task"></p>
+<label>Línea de puntería · G<select id="guide"><option value="OFF">Sin línea</option><option value="BASIC">Corta</option><option value="EXTENDED">Larga</option></select></label>
 <div class="row"><button type="button" id="undo">Deshacer</button><button type="button" id="repeat">Repetir tiro</button></div>
-<div class="row"><button type="button" id="save">Guardar</button><button type="button" id="load">Recuperar</button><select id="slot" aria-label="Escenario guardado"><option>1</option><option>2</option><option>3</option></select></div>
+<p>Haz clic en una bola para tomarla y otra vez para dejarla.</p>
+<div class="row"><button type="button" id="add">Agregar bola</button><button type="button" id="remove">Quitar bola</button></div>
+<div class="row"><button type="button" id="save">Guardar mesa</button><button type="button" id="load">Abrir</button><select id="slot" aria-label="Mesa guardada"><option>1</option><option>2</option><option>3</option></select></div>
 </div>
-<div id="editor">
-<h3 id="region">Colocación</h3>
-<p>Marca el paño con un clic o escribe las coordenadas en metros. El origen está en el centro.</p>
-<label>Bola<select id="piece"></select></label>
-<div class="row"><label>X<input type="number" step=".001" id="px" value="-0.7"></label><label>Y<input type="number" step=".001" id="py" value="0"></label></div>
-<div class="row"><button type="button" id="place">Confirmar posición</button><button type="button" id="remove">Retirar</button></div>
-</div>
-<details open id="assistance"><summary>Ayudas de mesa</summary>
-<label>Guía · G<select id="guide"><option value="OFF">OFF · Sin guía</option><option value="BASIC">BASIC · Contacto</option><option value="EXTENDED">EXTENDED · Salida</option></select></label>
-<label>Referencia en m/s<input type="number" id="speed" value="2" min=".1" max="8" step=".1"></label>
-<p>La previsión es aproximada. Tu gesto determina la velocidad real. Configura el eje manual y la vista cenital en Ajustes.</p>
-</details>
-
+<button type="button" id="rematch" class="main">Jugar la revancha</button>
+<button type="button" id="draw">Rearmar la mesa</button>
+<button type="button" id="exit">Menú principal</button>
 </section>
 <section id="options" hidden>
 <h2>Ajustes</h2><label>Sonido<input id="volume" type="range" min="0" max="100" value="35"></label>
 <label>Estilo visual<select id="look"><option>Realista</option><option>Cartoon</option></select></label>
 <label>Calidad gráfica<select id="quality"><option>Auto</option><option>Bajo</option><option>Medio</option><option>Alto</option><option>Ultra</option></select></label>
 <label class="labOnly">Velocidad de reproducción<select id="rate"><option value="1">1×</option><option value="0.5">0,5×</option><option value="0.25">0,25×</option><option value="0.1">0,1×</option></select></label>
-<div class="playerOnly"><h3>Jugador</h3><label class="adjust">Sensibilidad<output id="sensitivityValue"></output><input id="sensitivity" type="range" min="0.2" max="3" step="0.1" data-scale="1" data-unit="×"></label>
-<label class="adjust">Campo visual<output id="fovValue"></output><input id="fov" type="range" min="42" max="85" step="1" data-scale="1" data-unit="°"></label>
-<label class="adjust">Altura ocular<output id="eyeValue"></output><input id="eye" type="range" min="140" max="195" step="1" data-scale="100" data-unit=" cm"></label>
-<label class="adjust">Ganancia del taco<output id="gainValue"></output><input id="gain" type="range" min="0.1" max="4" step="0.05" data-scale="1000" data-unit=" mm/u"></label>
-<label class="adjust">Zona muerta<output id="deadZoneValue"></output><input id="deadZone" type="range" min="0.2" max="1.8" step="0.1" data-scale="1000" data-unit=" mm"></label>
-<label>Postura zurda<input id="left" type="checkbox"></label><label>Invertir mirada vertical<input id="invertY" type="checkbox"></label><label>Invertir gesto de tiro<input id="reverse" type="checkbox"></label><label>Reducir movimiento<input id="reduced" type="checkbox"></label><button type="button" id="calibrate">Calibrar tres gestos</button>
-<h3>Permisos de esta mesa</h3>
-<label>Prolongación manual · L<input id="manualAxisExtensionEnabled" type="checkbox"></label>
-<label>Cenital · O<input id="overheadCameraEnabled" type="checkbox"></label></div>
+<div class="playerOnly"><h3>Taco y ratón</h3><label class="adjust">Sensibilidad al mirar<output id="sensitivityValue"></output><input id="sensitivity" type="range" min="0.2" max="3" step="0.1" data-scale="1" data-unit="×"></label>
+<label class="adjust">Fuerza del golpe<output id="gainValue"></output><input id="gain" type="range" min="25" max="1000" step="5" data-scale="250000" data-unit=" %"></label>
+<label class="adjust">Firmeza del pulso<output id="deadZoneValue"></output><input id="deadZone" type="range" min="20" max="180" step="10" data-scale="100000" data-unit=" %"></label>
+<button type="button" id="calibrate">Ajustar a mi ratón en 3 golpes</button>
+<h3>Tu jugador</h3>
+<label class="adjust">Campo de visión<output id="fovValue"></output><input id="fov" type="range" min="42" max="85" step="1" data-scale="1" data-unit="°"></label>
+<label class="adjust">Altura<output id="eyeValue"></output><input id="eye" type="range" min="140" max="195" step="1" data-scale="100" data-unit=" cm"></label>
+<label>Soy zurdo<input id="left" type="checkbox"></label><label>Invertir mirada vertical<input id="invertY" type="checkbox"></label><label>Invertir gesto de tiro<input id="reverse" type="checkbox"></label><label>Reducir movimiento<input id="reduced" type="checkbox"></label>
+<h3>Opciones de mesa</h3>
+<label>Saltos y tiros curvos<input id="advanced" type="checkbox"></label>
+<label>Taco como regla con línea · L<input id="manualAxisExtensionEnabled" type="checkbox"></label>
+<label>Vista desde arriba · O<input id="overheadCameraEnabled" type="checkbox"></label>
+<p class="note">Se eligen antes de empezar la partida.</p></div>
 </section>
 <section id="metrics" hidden>
 <h2>Diagnóstico</h2>
@@ -155,14 +136,9 @@
 </section>
 <div id="notice" role="status">Preparando la mesa…</div>
 <div id="overlay">
-<div id="state"><b id="mode"></b><span id="inputStatus"></span><span>Esc · Liberar ratón</span></div>
-<div id="contact" hidden><div id="white"><i id="point"></i></div><b id="degrees"></b></div>
 <div id="instructions"></div>
-</div>
-<div id="join" class="playerOnly">
-<div class="startrow"><button type="button" id="enter" disabled>Jugar en primera persona</button>
-<button type="button" id="newRack" title="Reiniciar mesa" aria-label="Reiniciar mesa"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4v6h6M4 10a8.4 8.4 0 1 1 1.5 7"/></svg></button></div>
-<span id="playerInfo">Ratón y teclado · Esc para liberar</span>
+<div id="contact" hidden><div id="white"><i id="point"></i></div><b id="degrees"></b></div>
+<div id="tip" hidden></div>
 </div>
 <footer>
 <label class="choose camera" title="Vista de cámara"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4a1 1 0 0 1 1 1v11H2V8Z"/><circle cx="12" cy="13" r="3.5"/></svg><span id="angle">Vista general</span><select id="camera" aria-label="Vista de cámara"></select></label>

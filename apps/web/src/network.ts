@@ -12,8 +12,7 @@ const el = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 const field = (id: string) => el<HTMLInputElement>(id);
 const select = (id: string) => el<HTMLSelectElement>(id);
-const net = el<HTMLDetailsElement>("net"),
-  status = el("network");
+const status = el("network");
 async function post(path: string, body: object) {
   const res = await fetch(`/api/v1/${path}`, {
     method: "POST",
@@ -37,7 +36,8 @@ export function network(
     started = 0,
     frame: Frame | undefined,
     joining = false,
-    retries = 0;
+    retries = 0,
+    again = 0;
   const guide = select("netGuide"),
     physics = field("netPhysics"),
     axis = field("netAxis"),
@@ -65,16 +65,17 @@ export function network(
       s.players
         .map(
           (p, i) =>
-            `J${i + 1} · ${p.name} · ${!p.online ? "Ausente" : p.ready ? "Listo" : "En línea"}`,
+            `${p.name}${i + 1 === s.seat ? " (tú)" : ""} · ${!p.online ? "Ausente" : p.ready ? "Listo" : "Sin confirmar"}`,
         )
         .join("\n") +
-      `\nAusencia de ${s.grace} s durante el juego implica abandono.`;
+      `\nSi alguien se va más de ${s.grace} segundos, pierde la partida.`;
+    el("roster").hidden = !!m;
     el("agreement").hidden = !!m;
     el("again").hidden = !m?.winner;
-    el("leave").textContent = m && !m.winner ? "Rendirse" : "Cerrar sala";
+    el("leave").textContent = m && !m.winner ? "Rendirse" : "Salir de la sala";
     el("ready").textContent = s.players[s.seat - 1]?.ready
       ? "Cancelar listo"
-      : "Aceptar y estar listo";
+      : "¡Estoy listo!";
     guide.value = s.settings.aimGuide;
     camera.checked = s.settings.overheadCameraEnabled;
     physics.checked = s.settings.experimental;
@@ -86,7 +87,14 @@ export function network(
       axis.disabled =
       breaker.disabled =
         !host || !!m;
-    status.textContent = `Eres J${s.seat} · ${s.players.length === 1 ? "Esperando rival" : s.players.some((p) => !p.online) ? "Esperando reconexión" : "Conectado"} · r${s.settingsRevision}`;
+    status.textContent =
+      s.players.length === 1
+        ? "Esperando a tu rival. Comparte el enlace o el código."
+        : s.players.some((p) => !p.online)
+          ? `Tu rival perdió la conexión. Tiene ${s.grace} segundos para volver.`
+          : m
+            ? ""
+            : "Ya están los dos. Confirmen para empezar.";
   }
   function connect() {
     const ws = new WebSocket(
@@ -99,11 +107,17 @@ export function network(
       const data: Update = JSON.parse(e.data);
       if (data.type === "error") {
         el("feedback").textContent = data.message;
+        // Ask for the real state so that a refused move can be tried again.
+        if (data.code === "ACTION_REJECTED" && performance.now() > again) {
+          again = performance.now() + 2000;
+          send({ type: "match.resume" });
+        }
         return;
       }
       const { snapshot } = data;
-      if (data.protocolVersion !== 1 || snapshot.version !== version) {
-        status.textContent = "Versión incompatible. Actualiza la página.";
+      if (data.protocolVersion !== 2 || snapshot.version !== version) {
+        status.textContent =
+          "Hay una versión nueva del juego. Actualiza la página.";
         ws.onclose = null;
         ws.close();
         stop();
@@ -141,7 +155,7 @@ export function network(
         return;
       }
       if (
-        data.protocolVersion !== 1 ||
+        data.protocolVersion !== 2 ||
         (state && data.revision < state.revision)
       )
         return;
@@ -166,10 +180,9 @@ export function network(
         location.reload();
         return;
       }
-      net.open = true;
       status.textContent =
         e.code === 4001
-          ? "Asiento en uso. Cierra la otra pestaña. Reintentando…"
+          ? "Ya tienes la partida abierta en otra pestaña. Ciérrala para seguir aquí."
           : "Reconectando…";
       setTimeout(connect, Math.min(2500, 400 * retries));
     };
@@ -177,7 +190,6 @@ export function network(
   let duration = 0;
   function resume(id: string) {
     sessionStorage.setItem("room", id);
-    net.open = true;
     el("desk").hidden = false;
     status.textContent = "Conectando…";
     connect();
@@ -186,7 +198,6 @@ export function network(
     if (joining) return;
     joining = true;
     try {
-      el("modes").hidden = true;
       el<HTMLButtonElement>("lab").disabled = true;
       const old = await post("sessions", { name: field("alias").value });
       if (old.roomId) return resume(old.roomId);
@@ -198,7 +209,6 @@ export function network(
           });
       if (room.roomId) resume(room.roomId);
     } catch {
-      el("modes").hidden = false;
       el<HTMLButtonElement>("lab").disabled = false;
       joining = false;
       status.textContent =
@@ -223,7 +233,13 @@ export function network(
     });
   el("again").onclick = () => send({ type: "match.rematch" });
   el("leave").onclick = () => {
-    if (confirm("¿Rendirse o cerrar la sala para ambos?"))
+    if (
+      confirm(
+        state?.match && !state.match.winner
+          ? "¿Seguro que quieres rendirte?"
+          : "¿Salir y cerrar la sala?",
+      )
+    )
       send({
         type:
           state?.match && !state.match.winner ? "match.resign" : "room.leave",
@@ -251,7 +267,6 @@ export function network(
     field("invite").value = location.hash.slice(6);
     history.replaceState(null, "", location.pathname);
     el("desk").hidden = false;
-    net.open = true;
   }
   return {
     interpolate(now: number) {

@@ -209,7 +209,12 @@ export class Player {
       this.saved = false;
       return;
     }
-    if (this.preparing || this.mode === "IMPACT" || this.holding) return;
+    if (this.preparing || this.mode === "IMPACT") return;
+    if (this.holding) {
+      if (this.activeShot) return;
+      // The balls already stopped: a key ends the pause instead of being lost.
+      this.hold = 0;
+    }
     if (code === "KeyO") {
       if (!this.policy.overheadCameraEnabled) {
         this.message = "Vista cenital desactivada";

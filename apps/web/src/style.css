@@ -75,14 +75,6 @@ small {
   display: block;
   text-transform: uppercase;
 }
-h1 small {
-  font:
-    700 10px / 1 Arial,
-    sans-serif;
-  letter-spacing: 5.1px;
-  margin: 3px 0 0 9px;
-  color: var(--mint);
-}
 nav,
 button,
 .choose,
@@ -333,10 +325,6 @@ pre {
   .wordmark {
     width: 132px;
   }
-  h1 small {
-    font-size: 8px;
-    letter-spacing: 3px;
-  }
   nav {
     gap: 4px;
   }
@@ -397,91 +385,12 @@ pre {
 body:not(.laboratory) :is(footer, .labOnly, #step),
 .laboratory .playerOnly,
 body:not(.locked) #overlay,
-.locked :is(#join, nav, section) {
+.locked :is(header, section),
+body:not(.tools) .toolsOnly {
   display: none;
 }
 body:not(.laboratory) canvas {
   cursor: default;
-}
-#join {
-  position: absolute;
-  bottom: 4.4vh;
-  left: 50%;
-  transform: translateX(-50%);
-  text-align: center;
-  min-width: min(95vw, 360px);
-}
-.startrow {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-}
-#enter,
-#calibrate {
-  background: var(--mint);
-  color: #07231d;
-  box-shadow: 0 5px 20px #0005;
-  padding: 0 24px;
-  font-weight: bold;
-}
-#enter,
-#newRack {
-  height: 50px;
-  font-size: 16px;
-}
-#enter:hover,
-#calibrate:hover {
-  background: #a5ffe8;
-}
-#playerInfo {
-  display: block;
-  font-size: 13px;
-  margin-top: 11px;
-  color: #e7f0ed;
-  text-shadow: 0 1px 5px black;
-}
-#state,
-#instructions,
-#contact {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  gap: 15px;
-  padding: 11px 17px;
-  border: var(--line);
-  background: #081513ce;
-  border-radius: 13px;
-  font-size: 13px;
-  line-height: 1.6;
-  text-shadow: 0 1px 4px #0009;
-}
-#state {
-  top: 4vh;
-  right: 3vw;
-  color: #d8e6e3;
-}
-#mode,
-#degrees {
-  color: var(--mint);
-}
-#instructions {
-  bottom: 4.5vh;
-  left: 50%;
-  transform: translateX(-50%);
-  white-space: pre-wrap;
-  text-align: center;
-  width: max-content;
-  max-width: 93vw;
-}
-#contact {
-  top: calc(4vh + 60px);
-  right: 3vw;
-  flex-direction: column;
-  gap: 5px;
-  padding: 10px 12px;
-}
-#contact[hidden] {
-  display: none;
 }
 #white {
   position: relative;
@@ -535,140 +444,105 @@ body:not(.laboratory) canvas {
   color: var(--mint);
   font-variant-numeric: tabular-nums;
 }
-@media (max-width: 760px) {
-  #lab span,
-  #inputStatus {
-    display: none;
-  }
-  #state {
-    gap: 8px;
-    padding: 6px 9px;
-    font-size: 11px;
-  }
-  #enter {
-    font-size: 14px;
-  }
-}
-[hidden] {
+[hidden]:not(#_) {
   display: none;
 }
+#calibrate,
+.main {
+  color: #07231d;
+  background: var(--mint);
+}
+:is(#calibrate, .main):hover {
+  background: #a5ffe8;
+}
+
+/* Pause, practice and online card */
 #desk {
   left: 3vw;
-  width: 300px;
-  max-height: calc(96vh - 165px);
+  width: 306px;
+  max-height: calc(96vh - 90px);
+  padding: 22px;
   z-index: 2;
-  background: #0b1919f7;
+  border-radius: 20px;
+  background: #0b1f1df2;
+}
+#desk[data-kind="match"] {
+  left: 50%;
+  top: 54%;
+  width: min(370px, 94vw);
+  max-height: 80vh;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  box-shadow: 0 0 0 200vmax #04100f7a;
+}
+#desk h2 {
+  font-size: 23px;
 }
 #desk p,
-#feedback {
+#desk output,
+#playerInfo {
+  display: block;
+  margin: 8px 0;
   font-size: 13px;
-  line-height: 1.45;
-  color: #c4d8d3;
+  line-height: 1.5;
+  color: #bed3cd;
 }
-#feedback {
+#desk output {
   color: var(--mint);
+}
+#desk :is(output, span):empty {
+  display: none;
 }
 #desk button {
-  height: 36px;
-  font-size: 13px;
-  flex: auto;
-  margin-top: 8px;
+  width: 100%;
+  height: 40px;
+  margin-top: 10px;
+  font-size: 14px;
 }
-#desk input {
-  width: 85px;
-  padding: 6px;
-}
-#desk select {
-  max-width: 180px;
-}
-#desk details {
-  margin-top: 14px;
-  border-top: var(--line);
-  padding-top: 12px;
-}
-summary {
-  cursor: pointer;
-  color: var(--mint);
-  font-weight: bold;
+#desk button.main {
+  height: 48px;
+  font-size: 16px;
 }
 #desk .row {
   display: flex;
-  gap: 6px;
-  align-items: baseline;
+  gap: 8px;
+  align-items: end;
 }
-#local {
-  width: 100%;
-  color: var(--mint);
-}
-#score,
-#lesson {
-  position: absolute;
-  pointer-events: none;
-  text-align: center;
-  white-space: pre-line;
-  background: #071312da;
-  border: var(--line);
-  border-radius: 10px;
-  line-height: 1.55;
-  padding: 7px 13px;
-  text-shadow: 0 1px 3px black;
+#desk .row button {
+  padding: 0 6px;
   font-size: 13px;
-  left: 50%;
-  transform: translateX(-50%);
-  top: 3vh;
-  max-width: 43vw;
 }
-#score:empty {
-  display: none;
+#desk select {
+  max-width: 170px;
 }
-#lesson {
-  top: auto;
-  bottom: 16vh;
-  color: var(--mint);
+#desk :is(#practice, #net) {
+  margin: 14px 0;
+  text-align: left;
 }
-body:not(.locked) #score {
-  top: auto;
-  bottom: calc(4.4vh + 87px);
-  max-width: 42vw;
-}
-body:has(#desk:not([hidden])) #score {
-  left: 65%;
-}
-body:has(#editor:not([hidden])):has(#desk:not([hidden])) #view {
-  cursor: crosshair;
-}
-@media (max-width: 1050px) {
-  .locked #score {
-    top: 14vh;
-  }
-  #desk {
-    width: 280px;
-  }
-}
-body:not(.locked):has(#lesson:not([hidden])) #score {
-  display: none;
-}
-body:not(.locked) #lesson {
-  left: 65%;
-  bottom: calc(4.4vh + 87px);
-}
-
 #net input:not([type="checkbox"]) {
-  width: 55%;
+  width: 58%;
   min-width: 0;
-  background: #102626;
+  padding: 8px;
   color: inherit;
+  background: #102b28;
   border: 1px solid #52726a;
-  border-radius: 5px;
-  padding: 6px;
+  border-radius: 8px;
 }
-#net p,
-#network {
+#roster {
   white-space: pre-line;
   overflow-wrap: anywhere;
-  line-height: 1.45;
 }
 #code {
-  letter-spacing: 1px;
-  color: #94e9be;
+  display: block;
+  font-size: 25px;
+  letter-spacing: 4px;
+  text-align: center;
+  color: var(--mint);
+}
+body:has(#desk[data-kind="practice"]:not([hidden])) #view {
+  cursor: pointer;
+}
+#options .note {
+  font-size: 12px;
+  color: #a2b4b1;
 }

@@ -91,27 +91,21 @@ test("T-11/12/15/19 dos invitados, rack legal, recuperación y revancha", async 
   await expect(b.locator("#overheadCameraEnabled")).toBeChecked();
   await expect(a.locator("#manualAxisExtensionEnabled")).toBeDisabled();
   const fixture: {
-    shots: (Pick<Shot, "cmd" | "body" | "call"> & {
+    shots: (Pick<Shot, "cmd" | "body"> & {
       xy: null | [number, number];
     })[];
   } = JSON.parse(readFileSync("fixtures/local-match.json", "utf8"));
   let fouls = 0;
-  for (const [i, { cmd, body, call, xy }] of fixture.shots.entries()) {
+  for (const [i, { cmd, body, xy }] of fixture.shots.entries()) {
     const s = await read(a);
     const p = s.match?.turn === 1 ? a : b;
-    if (xy) {
-      if (i === 0) {
-        await p.click("#place");
-        await wait(p, s.revision);
-      } else await send(p, { type: "ball.place", x: xy[0], y: xy[1] });
-    }
+    if (xy) await send(p, { type: "ball.place", x: xy[0], y: xy[1] });
     const before = await read(p);
     const packet = envelope(before, {
       type: "shot.commit",
       shotId: randomUUID(),
       cmd,
       body,
-      call,
     });
     await p.evaluate(
       ({ packet, i }) => {
@@ -153,7 +147,9 @@ test("T-11/12/15/19 dos invitados, rack legal, recuperación y revancha", async 
     winner: 1,
     message: "8 legal",
   });
-  await expect(b.locator("#score")).toContainText("Gana J1");
+  await expect(b.locator("#title")).toHaveText("Esta vez no");
+  await expect(a.locator("#title")).toHaveText("¡Ganaste!");
+  await expect(b.locator("#score .chip.down")).not.toHaveCount(0);
   await b.click("#again");
   await a.waitForFunction(() => !window.room.match);
   await a.selectOption("#netGuide", "OFF");
@@ -165,10 +161,12 @@ test("T-11/12/15/19 dos invitados, rack legal, recuperación y revancha", async 
   await send(a, { type: "room.ready", ready: true });
   const restart = await read(a);
   expect(restart.snapshot.profile.dynamic).toBe(1);
-  await a.click("#place");
-  await wait(a, restart.revision);
   await a.click("#enter");
   await a.waitForFunction(() => !!document.pointerLockElement);
+  await expect(a.locator("#instructions")).toContainText("Dejarla ahí");
+  await a.mouse.down();
+  await a.mouse.up();
+  await wait(a, restart.revision);
   await a.waitForFunction(() => document.body.dataset.mode === "EXPLORING");
   await a.keyboard.press("e");
   await a.waitForFunction(
@@ -189,7 +187,7 @@ test("T-11/12/15/19 dos invitados, rack legal, recuperación y revancha", async 
   await b.evaluate(() =>
     window.wire.send(
       JSON.stringify({
-        protocolVersion: 1,
+        protocolVersion: 2,
         roomId: window.room.roomId,
         matchId: window.room.matchId,
         revision: window.room.revision,
