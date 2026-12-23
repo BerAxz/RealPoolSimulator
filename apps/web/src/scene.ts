@@ -15,6 +15,7 @@ import type { PlayerView } from "./player/control.js";
 import { interpolate, position } from "./transform.js";
 import { diagnostics } from "./diagnostics.js";
 import type { Frame } from "./playback.js";
+import { queue } from "./queue.js";
 
 const presets = {
   Bajo: [0.75, 0, 20],
@@ -38,6 +39,7 @@ export function environment(
   gpu.shadowMap.type = T.PCFShadowMap;
   gpu.toneMapping = T.ACESFilmicToneMapping;
   gpu.toneMappingExposure = 1.05;
+  const work = queue(context);
   const scene = new T.Scene();
   scene.background = new T.Color(0x101616);
   const studio = reflections();
@@ -352,6 +354,7 @@ export function environment(
     if (light() && ++still > 2) cache.draw(scene, camera, root, moving);
     else gpu.render(scene, camera);
 
+    work.push(now);
     return balls.reduce((total, mesh) => total + Number(mesh.visible), 0);
   }
   function dispose() {
@@ -378,6 +381,10 @@ export function environment(
   }
   return {
     draw,
+    // The GPU is still busy with earlier frames.
+    get late() {
+      return work.full(performance.now());
+    },
     // A step or a change of hand is still under way.
     get animating() {
       return animating;
@@ -449,8 +456,8 @@ export function environment(
     pace(ms: number) {
       if (quality !== "Auto" || ms > 250) return;
       average += (Math.min(ms, 50) - average) * 0.05;
-      if (++paced < 75 || average < 18.8 || detail <= 0.7) return;
-      detail = Math.max(0.7, detail * 0.88);
+      if (++paced < 75 || average < 18.8 || detail <= 0.6) return;
+      detail = Math.max(0.6, detail * 0.88);
       average = 16;
       paced = 0;
       resize();

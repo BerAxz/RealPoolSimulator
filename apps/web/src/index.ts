@@ -480,7 +480,7 @@ function mount(context: WebGL2RenderingContext) {
         session.dynamic,
       );
     }
-    if (!lost && frame && dirty) {
+    if (!lost && frame && dirty && (step?.contact || !renderer.late)) {
       if (drawn && !menu.open) renderer.pace(now - drawn);
       drawn = now;
       const visible = renderer.draw(frame, !metrics.hidden, view, other);
@@ -515,7 +515,8 @@ function mount(context: WebGL2RenderingContext) {
       lastStat = now;
       info(frame);
     }
-    if (drawn !== now) drawn = 0;
+    // A frame that waits for the GPU counts as slow, an idle table does not.
+    if (drawn !== now && !dirty) drawn = 0;
     id = requestAnimationFrame(render);
   }
   subject.onchange = () => {
