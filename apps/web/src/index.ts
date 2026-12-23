@@ -209,12 +209,17 @@ function mount(context: WebGL2RenderingContext) {
         const versus = section === "bot" || section === "local";
         if (versus) select("#guide").value = aid;
         else select("#exercise").selectedIndex = 0;
-        if (section === "bot") rival.stand({ ...aside });
         session.setup({
           match: versus ? start(breaker) : undefined,
           tutorial: section === "tutorial",
           level: section === "bot" ? level : undefined,
         });
+        if (section === "bot") {
+          rival.stand(
+            breaker === 2 ? { x: -1.74, y: 0.8, yaw: -0.5 } : { ...aside },
+          );
+          if (breaker === 2) Object.assign(player.current.body, aside);
+        }
       }
       // The panel stays open if the browser refuses the mouse.
       session.panel(true);

@@ -29,6 +29,8 @@ test("T-13/19 el bot prepara el saque sin guías y entrega un solo comando al wo
   await expect(canvas).toHaveAttribute("data-opponent", "preparing", {
     timeout: 15000,
   });
+  // It bends over the cue in sight of the player, who waits beside the table.
+  await expect(canvas).toHaveAttribute("data-figure", "aiming");
   await expect(page.locator("#guide")).toBeDisabled();
   await expect(page.locator("#score")).toContainText("Bot difícil");
   await expect(canvas).not.toHaveAttribute("data-guides", /^[1-9]/);
