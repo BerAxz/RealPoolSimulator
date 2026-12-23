@@ -416,7 +416,7 @@ function collide(links: Link[], p: Profile, emit: Emit, iteration: number) {
 }
 
 function resolve(balls: Ball[], p: Profile, emit: Emit) {
-  for (let iteration = 0; iteration < 128; iteration++) {
+  for (let iteration = 0; iteration < 512; iteration++) {
     let changed = false;
     const links: Link[] = [];
     let closing = false;
@@ -461,6 +461,19 @@ function resolve(balls: Ball[], p: Profile, emit: Emit) {
         links.push({ a, b, n, gap, closing: 0 });
       }
     }
+    // A ball wedged between another one and a jaw sheds its last speed over
+    // thousands of ever weaker bounces. Below 1 mm/s the pair has stopped.
+    if (iteration >= 128)
+      for (const { a, b, n, gap } of links)
+        if (
+          gap <= 0 &&
+          closingSpeed(a, b, n) > 1e-10 &&
+          norm(a.v) < 0.001 &&
+          norm(b.v) < 0.001
+        ) {
+          a.v = zero();
+          b.v = zero();
+        }
     // Boundary impulses may have changed velocities after a pair was listed.
     for (const c of links) {
       c.closing = closingSpeed(c.a, c.b, c.n);
