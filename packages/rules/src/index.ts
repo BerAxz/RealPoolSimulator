@@ -14,7 +14,6 @@ import {
 
 export type Seat = 1 | 2;
 export type Group = "lisas" | "rayadas";
-export type Call = { ball: number; pocket: number } | "safety" | null;
 export type Choice = "accept" | "head" | "again" | "pass";
 export interface Match {
   turn: Seat;
@@ -45,7 +44,7 @@ export function group(s: Match): Group | null {
 }
 export const live = (balls: readonly Ball[]) =>
   balls.filter((b) => !inactive(b));
-const belongs = (id: number, g: Group) =>
+export const belongs = (id: number, g: Group) =>
   g === "lisas" ? id > 0 && id < 8 : id > 8;
 export function targets(s: Match, balls: readonly Ball[]) {
   const ids = live(balls)
@@ -61,18 +60,8 @@ export function targets(s: Match, balls: readonly Ball[]) {
     !ids.some((i) => belongs(i, "rayadas"));
   return ids.filter((i) => i !== 8 || empty);
 }
-export function validCall(s: Match, balls: readonly Ball[], call: Call) {
-  if (s.phase === "break") return call === null;
-  return (
-    s.phase === "play" &&
-    (call === "safety" ||
-      (!!call &&
-        Number.isInteger(call.pocket) &&
-        call.pocket >= 0 &&
-        call.pocket < 6 &&
-        targets(s, balls).includes(call.ball)))
-  );
-}
+// Shots are never called: any ball of the group counts in any pocket.
+export const playable = (s: Match) => s.phase === "break" || s.phase === "play";
 export function layout(seed: number) {
   return [ball(0, -0.7, 0), ...rack(seed).slice(1)];
 }
@@ -162,10 +151,8 @@ export function adjudicate(
   s: Match,
   before: readonly Ball[],
   events: readonly Fact[],
-  call: Call,
 ): Match {
-  if (!validCall(s, before, call))
-    throw Error("Canto inválido o tiro fuera de turno");
+  if (!playable(s)) throw Error("Tiro fuera de turno");
   const rival = other(s.turn);
   const next: Match = {
     ...s,
@@ -188,8 +175,8 @@ export function adjudicate(
     faults.push(
       out.some((e) => !e.id) ? "Blanca fuera de mesa" : "Blanca embocada",
     );
-  if (out.some((e) => e.id)) faults.push("Numerada fuera de mesa");
-  if (!first) faults.push("Sin contacto");
+  if (out.some((e) => e.id)) faults.push("Bola fuera de mesa");
+  if (!first) faults.push("No tocó ninguna bola");
   const foul = () => `Falta · ${faults.join(" · ")}`;
   if (s.phase === "break") {
     const rails = new Set(
@@ -198,19 +185,20 @@ export function adjudicate(
     next.phase = "choice";
     if (eight) {
       if (!faults.length) next.turn = s.turn;
-      next.message =
-        (faults.length ? `${foul()} · ` : "") +
-        "8 embocada · reponer o rearmar";
+      next.message = `${faults.length ? `${foul()} · ` : ""}Entró la 8 en el saque`;
       next.choices = [faults.length ? "head" : "accept", "again"];
     } else if (!pots.some((e) => e.id) && rails.size < 4) {
       next.message =
-        "Saque ilegal · menos de cuatro numeradas a banda" +
+        "Saque flojo · menos de cuatro bolas a banda" +
         (faults.length ? ` · ${foul()}` : "");
       next.choices = [scratch ? "head" : "accept", "again", "pass"];
       if (faults.length && !scratch) next.choices.push("head");
     } else if (faults.length) {
       next.message = foul();
-      next.choices = scratch ? ["head"] : ["accept", "head"];
+      if (scratch) {
+        next.phase = "play";
+        next.hand = "head";
+      } else next.choices = ["accept", "head"];
     } else {
       next.phase = "play";
       if (pots.length) next.turn = s.turn;
@@ -219,20 +207,21 @@ export function adjudicate(
     return next;
   }
   const legal = targets(s, before);
+  const id = (e: Event) => e.id || e.other || 0;
+  const initial = first ? hits.filter((e) => since(first, e)) : [];
+  const g = group(s);
+  // With the table still open, the first contact tells which ball was played.
   const onEight =
-    legal.includes(8) &&
-    (!!s.solids || (!!call && call !== "safety" && call.ball === 8));
+    legal.includes(8) && (!!g || initial.some((e) => id(e) === 8));
   if (first) {
-    const initial = hits.filter((e) => since(first, e));
-    const id = (e: Event) => e.id || e.other || 0;
     if (
       !initial.some((e) =>
         onEight ? id(e) === 8 : id(e) !== 8 && legal.includes(id(e)),
       )
     )
-      faults.push("Primera bola incorrecta");
+      faults.push("Tocó primero otra bola");
     if (!pots.length && !events.some((e) => rail(e) && since(e, first)))
-      faults.push("Sin banda tras contacto");
+      faults.push("Ninguna bola llegó a banda");
     if (
       s.hand === "head" &&
       initial.every(
@@ -246,29 +235,24 @@ export function adjudicate(
             (e.type === "ball" && e.other === 0 && (e.otherX ?? -2) >= head)),
       )
     )
-      faults.push("Sin cruzar línea de saque");
+      faults.push("La blanca no cruzó la línea de saque");
   }
-  const made =
-    call &&
-    call !== "safety" &&
-    pots.some((e) => e.id === call.ball && e.other === call.pocket);
+  const made = pots.find((e) => e.id && e.id !== 8 && (!g || belongs(e.id, g)));
   if (eight || out.some((e) => e.id === 8)) {
     next.phase = "ended";
-    next.winner = eight && made && onEight && !faults.length ? s.turn : rival;
+    next.winner = eight && onEight && !faults.length ? s.turn : rival;
     next.message = faults.length
       ? foul()
       : !onEight
-        ? "8 anticipada"
-        : !made
-          ? "8 sin canto correcto"
-          : "8 legal";
+        ? "8 antes de tiempo"
+        : "8 legal";
   } else if (faults.length) {
     next.hand = "any";
     next.message = foul();
-  } else if (made && call) {
+  } else if (made) {
     next.turn = s.turn;
-    next.solids = s.solids ?? (call.ball < 8 ? s.turn : rival);
-    next.message = "Canto cumplido";
-  } else if (call === "safety") next.message = "Seguridad";
+    next.solids = s.solids ?? (made.id < 8 ? s.turn : rival);
+    next.message = "Buena bola";
+  }
   return next;
 }

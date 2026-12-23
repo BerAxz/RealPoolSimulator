@@ -98,7 +98,7 @@ test("T-18 salida real genera falta, baja reglamentaria y derrota con la ocho", 
     expect(live(w.snapshot().balls)).toEqual([]);
     const ev = w.drainEvents();
     expect(ev.filter((e) => e.type === "off")).toHaveLength(1);
-    const outcome = adjudicate(game, balls, ev, "safety");
+    const outcome = adjudicate(game, balls, ev);
     if (id === 8) expect(outcome.winner).toBe(2);
     else expect(outcome.hand).toBe("any");
   }

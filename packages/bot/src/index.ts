@@ -6,7 +6,7 @@ import {
   type Ball,
   type Event,
 } from "@rps/physics";
-import { adjudicate, type Call, type Match, validCall } from "@rps/rules";
+import { adjudicate, type Match, playable } from "@rps/rules";
 import {
   escapes,
   pushes,
@@ -26,7 +26,6 @@ export const levels = {
 };
 export type Plan = {
   cmd: Strike;
-  call: Call;
   kind: Route["kind"];
   placement: [number, number] | null;
 };
@@ -119,7 +118,7 @@ export function selectShot(
     !Number.isFinite(limit) ||
     !limit ||
     !Number.isSafeInteger(seed) ||
-    !["break", "play"].includes(match.phase) ||
+    !playable(match) ||
     !PhysicsWorld.restore(state).isAtRest()
   )
     return result;
@@ -198,7 +197,6 @@ export function selectShot(
     const option = queue[i];
     if (!option) break;
     const { route, balls, cmd } = option;
-    if (!validCall(match, balls, route.call)) continue;
     const world = new PhysicsWorld(balls, state.profile);
     world.applyCueStrike(cmd);
     result.tested++;
@@ -214,7 +212,7 @@ export function selectShot(
     }
     if (!world.isAtRest() || events.length > 2048 || result.interrupted)
       continue;
-    const next = adjudicate(match, balls, events, route.call);
+    const next = adjudicate(match, balls, events);
     const miss = events.some(
       (e) => e.type === "off" || (e.type === "pocket" && e.id === 0),
     );
@@ -259,7 +257,7 @@ export function selectShot(
         ));
     const score =
       (trapped ? -70 : 0) +
-      (next.winner ? 1000 : stays ? 100 : route.call === "safety" ? 10 : 0) +
+      (next.winner ? 1000 : stays ? 100 : route.kind !== "pot" ? 10 : 0) +
       route.quality * 7 +
       settings.position * (stays ? opportunity + 0.14 * central : -opportunity);
     if (score > result.score) {
@@ -285,7 +283,6 @@ export function selectShot(
       result.plan = {
         cmd: lift(balls, noisy) ? noisy : cmd,
         kind: route.kind,
-        call: route.call,
         placement: match.hand ? [white.p[0], white.p[1]] : null,
       };
   }

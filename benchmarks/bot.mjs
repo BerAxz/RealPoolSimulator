@@ -1,15 +1,8 @@
-import { selectShot, pose } from "@rps/bot";
-import { PhysicsWorld } from "@rps/physics";
-import {
-  layout,
-  adjudicate,
-  place,
-  validCall,
-  start,
-  choose,
-  spot,
-} from "@rps/rules";
 import assert from "node:assert/strict";
+import { pose, selectShot } from "@rps/bot";
+import { PhysicsWorld } from "@rps/physics";
+import { adjudicate, choose, layout, place, spot, start } from "@rps/rules";
+
 const dynamic = Number(process.argv.includes("--3d"));
 const level = process.argv[2] ?? "hard",
   seed = Number(
@@ -49,17 +42,17 @@ for (let i = 0; i < 100 && !match.winner; i++) {
     );
     break;
   }
-  const { cmd, placement, call } = plan;
+  const { cmd, placement } = plan;
   assert.equal(!!placement, !!match.hand);
   if (placement) balls = place(balls, 0, ...placement, match.hand);
-  assert.ok(validCall(match, balls, call) && pose(balls, cmd));
+  assert.ok(pose(balls, cmd));
   const w = new PhysicsWorld(balls, { dynamic });
   w.applyCueStrike(cmd);
   while (!w.isAtRest() && w.tick < 480 * 60) w.step(64);
   assert.ok(w.isAtRest());
   const events = w.drainEvents();
   assert.equal(events.filter((e) => e.type === "strike").length, 1);
-  const next = adjudicate(match, balls, events, call);
+  const next = adjudicate(match, balls, events);
   balls = w.snapshot().balls;
   if (
     match.phase === "break" &&
@@ -70,7 +63,6 @@ for (let i = 0; i < 100 && !match.winner; i++) {
     i,
     match.turn,
     plan.kind,
-    call?.ball ?? "-",
     tested,
     Math.round(times.at(-1)),
     next.message,

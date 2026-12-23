@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { selectShot, pose } from "@rps/bot";
 import { ball, PhysicsWorld } from "@rps/physics";
-import { start, validCall, adjudicate } from "@rps/rules";
+import { adjudicate, start } from "@rps/rules";
+
 const match = { ...start(), phase: "play", solids: 1, hand: null };
 let previous = -1;
 for (const level of ["easy", "medium", "hard"]) {
@@ -25,13 +26,11 @@ for (const level of ["easy", "medium", "hard"]) {
     assert.equal(world.serialize(), JSON.stringify(state));
     tested += result.tested;
     const plan = result.plan;
-    assert.ok(
-      plan && validCall(match, balls, plan.call) && pose(balls, plan.cmd),
-    );
+    assert.ok(plan && pose(balls, plan.cmd));
     world.applyCueStrike(plan.cmd);
     world.step(480 * 24);
     assert.ok(world.isAtRest());
-    const next = adjudicate(match, balls, world.drainEvents(), plan.call);
+    const next = adjudicate(match, balls, world.drainEvents());
     if (next.turn === 1) made++;
     if (next.hand || next.winner === 2) fouls++;
   }

@@ -12,7 +12,6 @@
         "tipOffsetZMeter": 0,
         "contactModel": "supported"
       },
-      "call": null,
       "body": {
         "x": -1.7794802048322136,
         "y": -0.03350354272912548
@@ -27,10 +26,6 @@
         "tipOffsetXMeter": 0,
         "tipOffsetZMeter": 0,
         "contactModel": "supported"
-      },
-      "call": {
-        "ball": 4,
-        "pocket": 4
       },
       "body": {
         "x": 2.0697979653906207,
@@ -47,10 +42,6 @@
         "tipOffsetZMeter": -0.007,
         "contactModel": "supported"
       },
-      "call": {
-        "ball": 7,
-        "pocket": 4
-      },
       "body": {
         "x": 1.719266815659699,
         "y": -0.42161793497594746
@@ -65,10 +56,6 @@
         "tipOffsetXMeter": 0,
         "tipOffsetZMeter": 0,
         "contactModel": "supported"
-      },
-      "call": {
-        "ball": 13,
-        "pocket": 2
       },
       "body": {
         "x": -1.9785026011328002,
@@ -85,10 +72,6 @@
         "tipOffsetZMeter": 0,
         "contactModel": "supported"
       },
-      "call": {
-        "ball": 12,
-        "pocket": 5
-      },
       "body": {
         "x": -1.6419227260844103,
         "y": -0.6752359532850839
@@ -103,10 +86,6 @@
         "tipOffsetXMeter": 0,
         "tipOffsetZMeter": -0.007,
         "contactModel": "supported"
-      },
-      "call": {
-        "ball": 11,
-        "pocket": 3
       },
       "body": {
         "x": 1.482407880745806,
@@ -123,7 +102,6 @@
         "tipOffsetZMeter": 0,
         "contactModel": "supported"
       },
-      "call": "safety",
       "body": {
         "x": 1.8487819017767728,
         "y": -0.005316213774265416
@@ -138,10 +116,6 @@
         "tipOffsetXMeter": 0,
         "tipOffsetZMeter": 0,
         "contactModel": "supported"
-      },
-      "call": {
-        "ball": 1,
-        "pocket": 1
       },
       "body": {
         "x": -1.0114947272905135,
@@ -158,10 +132,6 @@
         "tipOffsetZMeter": -0.007,
         "contactModel": "supported"
       },
-      "call": {
-        "ball": 7,
-        "pocket": 4
-      },
       "body": {
         "x": 1.756566337911361,
         "y": 0.29367205576065436
@@ -176,10 +146,6 @@
         "tipOffsetXMeter": 0,
         "tipOffsetZMeter": 0,
         "contactModel": "supported"
-      },
-      "call": {
-        "ball": 5,
-        "pocket": 2
       },
       "body": {
         "x": -2.1908409133294535,
@@ -196,10 +162,6 @@
         "tipOffsetZMeter": 0,
         "contactModel": "supported"
       },
-      "call": {
-        "ball": 10,
-        "pocket": 5
-      },
       "body": {
         "x": -0.5933519241129196,
         "y": -1.0093255852351455
@@ -214,10 +176,6 @@
         "tipOffsetXMeter": 0,
         "tipOffsetZMeter": 0,
         "contactModel": "supported"
-      },
-      "call": {
-        "ball": 9,
-        "pocket": 0
       },
       "body": {
         "x": 1.2552701523469176,
@@ -234,10 +192,6 @@
         "tipOffsetZMeter": -0.007,
         "contactModel": "supported"
       },
-      "call": {
-        "ball": 15,
-        "pocket": 2
-      },
       "body": {
         "x": 0.2727076362869324,
         "y": 1.1383124468227066
@@ -253,7 +207,6 @@
         "tipOffsetZMeter": 0,
         "contactModel": "supported"
       },
-      "call": "safety",
       "body": {
         "x": 1.726362576636109,
         "y": 0.7704377442505608
@@ -268,10 +221,6 @@
         "tipOffsetXMeter": 0.006,
         "tipOffsetZMeter": 0,
         "contactModel": "supported"
-      },
-      "call": {
-        "ball": 3,
-        "pocket": 3
       },
       "body": {
         "x": -2.250850860690438,
@@ -288,7 +237,6 @@
         "tipOffsetZMeter": 0,
         "contactModel": "supported"
       },
-      "call": "safety",
       "body": {
         "x": 1.048525928592367,
         "y": -1.0840534709090042
@@ -303,10 +251,6 @@
         "tipOffsetXMeter": 0,
         "tipOffsetZMeter": 0,
         "contactModel": "supported"
-      },
-      "call": {
-        "ball": 3,
-        "pocket": 2
       },
       "body": {
         "x": -2.2732266081026067,
@@ -323,10 +267,6 @@
         "tipOffsetZMeter": -0.007,
         "contactModel": "supported"
       },
-      "call": {
-        "ball": 5,
-        "pocket": 2
-      },
       "body": {
         "x": 0.3849694245056681,
         "y": 1.2686557452791964
@@ -341,10 +281,6 @@
         "tipOffsetXMeter": 0,
         "tipOffsetZMeter": 0,
         "contactModel": "supported"
-      },
-      "call": {
-        "ball": 6,
-        "pocket": 4
       },
       "body": {
         "x": 1.7816686478047457,
@@ -361,7 +297,6 @@
         "tipOffsetZMeter": 0,
         "contactModel": "supported"
       },
-      "call": "safety",
       "body": {
         "x": 0.6767034139554884,
         "y": -1.262366080720486
@@ -377,10 +312,6 @@
         "tipOffsetZMeter": -0.007,
         "contactModel": "supported"
       },
-      "call": {
-        "ball": 6,
-        "pocket": 4
-      },
       "body": {
         "x": -0.7356260995039677,
         "y": -1.6053985211708297
@@ -395,10 +326,6 @@
         "tipOffsetXMeter": 0,
         "tipOffsetZMeter": 0,
         "contactModel": "supported"
-      },
-      "call": {
-        "ball": 8,
-        "pocket": 2
       },
       "body": {
         "x": -1.7227210170838179,

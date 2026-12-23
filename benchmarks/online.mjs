@@ -7,7 +7,7 @@ import { cpus } from "node:os";
 import assert from "node:assert/strict";
 const {
   seed,
-  shots: [{ body, cmd, call }],
+  shots: [{ body, cmd }],
 } = JSON.parse(readFileSync("fixtures/local-match.json", "utf8"));
 const start = performance.now(),
   hashes = new Set();
@@ -52,7 +52,7 @@ const rooms = await Promise.all(
           room.handle(p, envelope(room.state(p), action));
         for (const p of [a, b]) send(p, { type: "room.ready", ready: true });
         send(a, { type: "ball.place", x: -0.7, y: 0 });
-        send(a, { type: "shot.commit", body, cmd, call, shotId: randomUUID() });
+        send(a, { type: "shot.commit", body, cmd, shotId: randomUUID() });
       }),
   ),
 );

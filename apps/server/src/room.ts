@@ -1,23 +1,23 @@
-import { checksum } from "@rps/protocol";
 import { randomBytes, randomInt } from "node:crypto";
 import { Worker } from "node:worker_threads";
-import type { WebSocket } from "ws";
-import { inactive, PhysicsWorld, type Event } from "@rps/physics";
+import { type Event, inactive, PhysicsWorld } from "@rps/physics";
+import type { Packet, Settings, Shot, State, Update } from "@rps/protocol";
+import { checksum } from "@rps/protocol";
 import {
   adjudicate,
   choose,
   headOptions,
   layout,
+  type Match,
   other,
   place,
+  playable,
+  type Seat,
   spot,
   start,
-  validCall,
-  type Seat,
-  type Match,
 } from "@rps/rules";
 import { clearStroke, reachable, walkable } from "@rps/shared";
-import type { Packet, Settings, Shot, State, Update } from "@rps/protocol";
+import type { WebSocket } from "ws";
 import type { Frame } from "./shot.js";
 
 export const token = (size: number) => randomBytes(size).toString("hex");
@@ -88,7 +88,7 @@ export class Room {
   state(p: Guest): State {
     return {
       type: "room.state",
-      protocolVersion: 1,
+      protocolVersion: 2,
       invitation:
         this.members.length === 1 && p === this.members[0]
           ? { token: this.invite, code: this.code }
@@ -111,7 +111,6 @@ export class Room {
       })),
       moving: !!this.worker,
       shotId: this.last?.shotId ?? null,
-      call: this.last?.call ?? null,
       grace: this.grace,
     };
   }
@@ -259,7 +258,7 @@ export class Room {
           this.snapshot.profile,
         ).snapshot();
       } else if (a.type === "ball.place") {
-        check(m.hand && !this.placed);
+        check(m.hand);
         this.snapshot = new PhysicsWorld(
           place(balls, 0, a.x, a.y, m.hand),
           this.snapshot.profile,
@@ -270,7 +269,7 @@ export class Room {
           a.type === "shot.commit" &&
             (!m.hand || this.placed) &&
             !this.ids.has(a.shotId) &&
-            validCall(m, balls, a.call),
+            playable(m),
         );
         this.launch(m, a);
       }
@@ -312,7 +311,7 @@ export class Room {
         for (const p of this.members)
           p.send({
             type: "physics.snapshot",
-            protocolVersion: 1,
+            protocolVersion: 2,
             turnId: this.turnId,
             shotId: a.shotId,
             matchId: this.matchId,
@@ -323,7 +322,7 @@ export class Room {
           });
         if (!rest) return;
         this.worker = null;
-        this.match = adjudicate(m, before, events, a.call);
+        this.match = adjudicate(m, before, events);
         if (
           m.phase === "break" &&
           snapshot.balls.some((b) => b.id === 8 && inactive(b))

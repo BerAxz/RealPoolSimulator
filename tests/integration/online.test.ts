@@ -75,11 +75,14 @@ test("T-15/19 revisión, identidad, turno, límites, posición y expiración", (
   expect(() => send(b, place)).toThrow();
   expect(() => send(a, { ...place, x: 0 })).toThrow();
   send(a, place);
+  // Ball in hand can be moved again until the shot.
+  send(a, { ...place, y: 0.1 });
+  expect(room.state(a).snapshot.balls[0]?.p[1]).toBe(0.1);
+  send(a, place);
   const state = room.state(a);
   const shot: Shot = {
     type: "shot.commit",
     body: { x: -1.74, y: 0 },
-    call: null,
     shotId: randomUUID(),
     cmd: {
       cueSpeedMps: 5,
@@ -104,7 +107,7 @@ test("T-15/19 revisión, identidad, turno, límites, posición y expiración", (
       ).success,
     ).toBe(false);
   }
-  expect(packet.safeParse({ ...valid, protocolVersion: 2 }).success).toBe(
+  expect(packet.safeParse({ ...valid, protocolVersion: 1 }).success).toBe(
     false,
   );
   expect(() => room.handle(a, { ...valid, turnId: 0 })).toThrow();

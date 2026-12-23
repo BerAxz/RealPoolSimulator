@@ -1,23 +1,17 @@
-import { expect, test, vi } from "vitest";
-import { PhysicsWorld, ball, maxOffset, maxElevation } from "@rps/physics";
 import {
-  selectShot,
-  pose,
-  routes,
   type Plan,
+  pose,
   type Request,
   type Result,
+  routes,
+  selectShot,
 } from "@rps/bot";
-import {
-  adjudicate,
-  layout,
-  start,
-  place,
-  validCall,
-  type Match,
-} from "@rps/rules";
+import { ball, maxElevation, maxOffset, PhysicsWorld } from "@rps/physics";
+import { adjudicate, layout, type Match, place, start } from "@rps/rules";
 import { cuePose } from "@rps/shared";
+import { expect, test, vi } from "vitest";
 import { opponent, prepare } from "../../apps/web/src/opponent.js";
+
 const match: Match = { ...start(), phase: "play", solids: 1, hand: null };
 const balls = [ball(0, -0.68, 0), ball(1, 0.25, 0.3), ball(8, 0.8, -0.25)];
 const state = new PhysicsWorld(balls).snapshot();
@@ -35,12 +29,12 @@ test("T-13 mismo plan y semilla, aislamiento y control de posición", () => {
   expect(JSON.stringify(query)).toBe(before);
   expect(hard.tested).toBeGreaterThan(medium.tested);
   expect(hard.opportunity).toBeGreaterThan(medium.opportunity);
-  const { cmd, call } = required(hard.plan);
+  const { cmd } = required(hard.plan);
   expect(cmd.tipOffsetZMeter).toBeLessThan(0);
   const w = PhysicsWorld.restore(state);
   w.applyCueStrike(cmd);
   w.step(9000);
-  const next = adjudicate(match, balls, w.drainEvents(), call);
+  const next = adjudicate(match, balls, w.drainEvents());
   expect(next.turn).toBe(1);
   expect(routes(next, w.snapshot().balls).some((r) => r.kind === "pot")).toBe(
     true,
@@ -56,7 +50,6 @@ test("T-13 sin línea directa elige seguridad por banda con contacto legal", () 
   expect(routes(match, blocked).every((r) => r.kind === "kick")).toBe(true);
   const w = new PhysicsWorld(blocked);
   const plan = required(selectShot({ ...query, state: w.snapshot() }).plan);
-  expect(plan.call).toBe("safety");
   expect(plan.kind).toBe("kick");
   w.applyCueStrike(plan.cmd);
   w.step(9000);
@@ -64,22 +57,21 @@ test("T-13 sin línea directa elige seguridad por banda con contacto legal", () 
   expect(events.find((e) => e.type === "rail")?.tick).toBeLessThan(
     events.find((e) => e.type === "ball")?.tick ?? 0,
   );
-  expect(adjudicate(match, blocked, events, plan.call)).toMatchObject({
+  expect(adjudicate(match, blocked, events)).toMatchObject({
     turn: 2,
     hand: null,
-    message: "Seguridad",
+    message: "Cambio de turno",
   });
 });
 test("T-13 mano validada, alcance y límites compartidos", () => {
   const raw = layout(38);
   const s = start(2);
-  const { cmd, placement, call } = required(
+  const { cmd, placement } = required(
     selectShot({ ...query, state: new PhysicsWorld(raw).snapshot(), match: s })
       .plan,
   );
   if (!placement) throw Error();
   const placed = place(raw, 0, ...placement, s.hand);
-  expect(validCall(s, placed, call)).toBe(true);
   expect(pose(placed, cmd)).toBeDefined();
   expect(pose(placed, { ...cmd, cueSpeedMps: 9 })).toBeUndefined();
   expect(
@@ -166,12 +158,9 @@ test("BOT-05 without a legal exit it concedes a foul instead of stopping", () =>
     state: new PhysicsWorld(closed).snapshot(),
   };
   const plan = required(selectShot(data).plan);
-  expect(validCall(match, closed, plan.call)).toBe(true);
   expect(pose(closed, plan.cmd)).toBeDefined();
   const w = new PhysicsWorld(closed);
   w.applyCueStrike(plan.cmd);
   while (!w.isAtRest()) w.step(32);
-  expect(
-    adjudicate(match, closed, w.drainEvents(), plan.call).winner,
-  ).toBeFalsy();
+  expect(adjudicate(match, closed, w.drainEvents()).winner).toBeFalsy();
 });

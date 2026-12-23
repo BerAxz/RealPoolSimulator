@@ -8,7 +8,7 @@ import {
   pockets,
   radius,
 } from "@rps/physics";
-import { type Match, type Call, live, place, targets } from "@rps/rules";
+import { live, type Match, place, targets } from "@rps/rules";
 import {
   walkable,
   reachable,
@@ -21,7 +21,6 @@ export type Level = "easy" | "medium" | "hard";
 export type Route = {
   angle: number;
   speed: number;
-  call: Call;
   kind: "pot" | "break" | "kick" | "defense";
   quality: number;
   correction: number;
@@ -125,7 +124,6 @@ export function routes(match: Match, all: Ball[], kicks = true): Route[] {
       speed: 6.7,
       quality: 1,
       kind: "break",
-      call: null,
       correction: 0,
     }));
   const ids = targets(match, balls);
@@ -139,7 +137,6 @@ export function routes(match: Match, all: Ball[], kicks = true): Route[] {
       out.push({
         angle: line,
         speed: 0.77 + 0.21 * d,
-        call: "safety",
         kind: "defense",
         quality: 1 / (1 + d),
         correction: 0,
@@ -175,7 +172,6 @@ export function routes(match: Match, all: Ball[], kicks = true): Route[] {
         speed,
         quality,
         correction,
-        call: { ball: b.id, pocket: h.id },
         kind: "pot",
       });
     }
@@ -199,7 +195,6 @@ export function routes(match: Match, all: Ball[], kicks = true): Route[] {
           angle: angle(cue, via),
           speed: 1.65,
           quality: 0.3 / (1 + dist(cue, mirror)),
-          call: "safety",
           kind: "kick",
           correction: 0,
         });
@@ -239,7 +234,6 @@ export function pushes(match: Match, all: Ball[]) {
       quality: 0,
       kind: "defense",
       correction: 0,
-      call: "safety",
     };
     const cmd = command(route, 0);
     if (lift(all, cmd)) out.push({ route, cmd, balls: all });
@@ -265,7 +259,6 @@ export function escapes(match: Match, all: Ball[], dynamic = false) {
       quality: 0,
       kind: "kick",
       correction: 0,
-      call: "safety",
     };
     const cmd = command(route, 0);
     if (!lift(all, cmd)) {
@@ -313,10 +306,7 @@ export function escapes(match: Match, all: Ball[], dynamic = false) {
               const mouth =
                 eight &&
                 pockets.find((h) => dist(eight.p, h.center) < h.mouth / 2);
-              if (mouth) {
-                route.call = { ball: id, pocket: mouth.id };
-                route.kind = "pot";
-              }
+              if (mouth) route.kind = "pot";
             }
             route.speed = 1.12 + 0.42 * n;
             route.quality = (1 + margin) / (1 + n);

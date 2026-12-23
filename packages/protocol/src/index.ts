@@ -1,6 +1,7 @@
+import type { Event, Snapshot, Strike } from "@rps/physics";
+import type { Match, Seat } from "@rps/rules";
 import { z } from "zod";
-import type { Match, Seat, Call } from "@rps/rules";
-import type { Snapshot, Event, Strike } from "@rps/physics";
+
 const n = z.number(),
   index = z.int().nonnegative();
 export const guest = z.strictObject({
@@ -26,11 +27,6 @@ const shot = z.strictObject({
   type: z.literal("shot.commit"),
   shotId: z.uuid(),
   body: z.strictObject({ x: n, y: n }),
-  call: z.union([
-    z.null(),
-    z.literal("safety"),
-    z.strictObject({ ball: index, pocket: index }),
-  ]),
   cmd: z
     .strictObject({
       azimuthRad: n.min(-Math.PI).max(Math.PI),
@@ -63,7 +59,7 @@ const action = z.discriminatedUnion("type", [
   }),
 ]);
 export const packet = z.strictObject({
-  protocolVersion: z.literal(1),
+  protocolVersion: z.literal(2),
   roomId: z.string().regex(/^[0-9a-f]{32}$/),
   matchId: z
     .string()
@@ -87,7 +83,6 @@ export interface State extends Omit<Packet, "action"> {
   checksum: string;
   placed: boolean;
   shotId: string | null;
-  call: Call;
   moving: boolean;
   grace: number;
 }
@@ -100,7 +95,7 @@ export type Update =
     }
   | {
       type: "physics.snapshot";
-      protocolVersion: 1;
+      protocolVersion: 2;
       matchId: string | null;
       turnId: number;
       shotId: string;
@@ -114,7 +109,7 @@ export function envelope(
   action: Action,
 ): Packet {
   return {
-    protocolVersion: 1,
+    protocolVersion: 2,
     roomId,
     matchId,
     revision,

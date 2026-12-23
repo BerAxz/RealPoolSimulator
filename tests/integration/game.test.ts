@@ -1,30 +1,29 @@
-import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { expect, test } from "vitest";
-import { PhysicsWorld, ball, type Strike, type Event } from "@rps/physics";
-import { adjudicate, layout, place, start, type Call } from "@rps/rules";
+import { readFileSync } from "node:fs";
+import { ball, type Event, PhysicsWorld, type Strike } from "@rps/physics";
 import { predict } from "@rps/prediction";
+import { adjudicate, layout, place, start } from "@rps/rules";
+import { expect, test } from "vitest";
+import { simulation } from "../../apps/web/src/playback.js";
 import {
-  walkable,
   clearStroke,
   reachable,
+  walkable,
 } from "../../apps/web/src/player/geometry.js";
-import { simulation } from "../../apps/web/src/playback.js";
 
-test("T-10 partida local completa con comandos y eventos del worker hasta la 8 cantada", () => {
+test("T-10 partida local completa con comandos y eventos del worker hasta la 8 legal", () => {
   const fixture: {
     seed: number;
     winner: number;
     shots: {
       xy: [number, number] | null;
       cmd: Strike;
-      call: Call;
       body: { x: number; y: number };
     }[];
   } = JSON.parse(readFileSync("fixtures/local-match.json", "utf8"));
   let s = start(),
     balls = layout(fixture.seed);
-  for (const { cmd, xy, call, body } of fixture.shots) {
+  for (const { cmd, xy, body } of fixture.shots) {
     expect(!!s.hand).toBe(!!xy);
     if (xy) balls = place(balls, 0, ...xy, s.hand);
     const p = balls.find((b) => !b.id)?.p;
@@ -44,7 +43,7 @@ test("T-10 partida local completa con comandos y eventos del worker hasta la 8 c
     }
     expect(frame.rest).toBe(true);
     events.push(...frame.events);
-    s = adjudicate(s, balls, events, call);
+    s = adjudicate(s, balls, events);
     balls = frame.to;
   }
   expect(s).toMatchObject({
