@@ -317,7 +317,7 @@ La media de Bajo baja por software. Los saques duran 4553 y 3484 ticks, por lo q
 
 ## Corrección 10 · interfaz de juego y tiro sin canto
 
-23 de diciembre de 2026, rama feature/10-game-interface, sobre el árbol de trabajo. Falta repetir npm ci en copia limpia antes de integrar.
+23 de diciembre de 2026, rama feature/10-game-interface, sobre el árbol de trabajo. La verificación en copia limpia está al final del apartado.
 
 | Verificación | Resultado |
 |---|---|
@@ -337,3 +337,17 @@ Fallos encontrados y corregidos durante la etapa:
 - La prueba del saque flojo fallaba de forma intermitente. La pausa de cámara descartaba la tecla E con las bolas ya quietas. Tras corregirlo, 8 repeticiones seguidas correctas.
 
 Alto queda algo por debajo de 60 FPS en esta gráfica integrada. No hubo pruebas con ratón físico ni con usuarios.
+
+### Integración de la corrección 10
+
+23 de diciembre de 2026. Copia limpia con git archive de 507eb68, npm ci --engine-strict sin vulnerabilidades notificadas. SHA-256 del SRS 1.2 verificado en ambas copias. Las partes de npm run check se ejecutaron por separado y en paralelo.
+
+| Verificación | Resultado |
+|---|---|
+| Lint, formato, tipos y compilación | Salida 0 |
+| Pruebas | Vitest 88/88 y Playwright 12/12 en 2,9 min |
+| Estrés | 1000 saques ordinarios y 1500 3D. Ganancia máxima 3,55×10⁻¹⁵ J y solape 9,61×10⁻¹⁰ m |
+| Bot | Fácil 43 y 47, medio 30 y difícil 6 terminan. 24 de 24 cortes en difícil sin faltas |
+| advanced, physics, online y laboratorio cut | Salida 0. 10 salas con la misma huella |
+| Guías (T-23) | Salida 0, p95 de 738,5 ms en 8 muestras |
+| Render con SwiftShader, Bajo | 47,8 envíos/s, p95 19,9 ms, tick 3484 |

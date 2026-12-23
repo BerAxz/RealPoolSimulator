@@ -39,7 +39,7 @@ Cada acción cita el último estado. revision es la secuencia global de mutacion
 |---|---|
 | room.settings | J1 en espera envía settings con aimGuide OFF, BASIC o EXTENDED, manualAxisExtensionEnabled, overheadCameraEnabled y experimental booleanos y breaker 1 o 2. Incrementa settingsRevision y borra confirmaciones |
 | room.ready | Cada miembro envía ready booleano. Dos confirmaciones vigentes y conectadas inician el rack con [reglas fijas](WPA_RULES_MATRIX.md) |
-| ball.place, ball.spot | Jugador activo coloca blanca una vez con x,y en la región adjudicada o solicita reposición previa de id habilitado |
+| ball.place, ball.spot | Jugador activo coloca la blanca con x,y, y puede recolocarla hasta el tiro, en la región adjudicada o solicita reposición previa de id habilitado |
 | match.choose | choice de las opciones adjudicadas accept, head, again o pass |
 | shot.commit | Solo en turno y reposo, con ambos conectados. Sin canto desde el protocolo 2. La postura se valida atómicamente con el golpe |
 | match.resume | Cualquier miembro solicita estado completo aun con revisión antigua. La apertura del socket ya lo envía |
