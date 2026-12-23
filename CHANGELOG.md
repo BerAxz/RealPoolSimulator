@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## Sin publicar · etapa 11 · 2026-12-23
+
+- Despliegue automático de develop en el servidor cuando pasan todas las comprobaciones. ADR 0012.
+- CI dividida en partes paralelas, con construcción de la imagen ARM.
+- /health/ready informa de la versión y del número de salas abiertas.
+
 ## Sin publicar · corrección 10 · 2026-12-23
 
 - El tiro ya no se canta. Cualquier bola del grupo en cualquier tronera conserva el turno. SRS 1.2 y protocolo 2.

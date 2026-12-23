@@ -37,3 +37,28 @@ sh tools/tls-smoke.sh
 ```
 
 Las pruebas de red requieren Linux, iproute2, netem, namespaces de usuario sin privilegios y Chromium instalado como en README. La segunda añade pérdida total durante dos segundos en la red aislada. Ejecutar secuencialmente para evitar el bloqueo de Vite. El ensayo TLS usa un Docker local con acceso a las IP de puentes desde el host. Crea tres redes internas temporales y dos contenedores sin publicar puertos. Dos procesos de Chromium resuelven localhost a IP distintas del proxy. Se omite la validación de confianza exclusivamente en el ensayo con la CA local. Quedan por verificar DNS, certificados públicos y dos proveedores de acceso reales.
+
+## Despliegue automático de develop
+
+Decisión en [ADR 0012](adr/0012-continuous-deployment.md). Dirección pública <https://148-116-105-83.sslip.io>.
+
+1. Cada push a develop ejecuta [CI](../.github/workflows/ci.yml): código, navegador, resistencia e imagen ARM.
+2. Si todo pasa, realpool-deploy.timer lo detecta en el servidor en dos minutos y ejecuta [deploy.sh](../deploy/deploy.sh).
+3. El trabajo Publicado en el servidor queda en verde cuando la dirección pública sirve ese commit.
+
+Preparar otro servidor con Docker y Compose, con TCP 443 abierto (80 solo redirige):
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/BerAxz/RealPoolSimulator/develop/deploy/install.sh
+sudo bash install.sh BerAxz/RealPoolSimulator tu.dominio
+```
+
+Consultas en el servidor:
+
+```sh
+systemctl list-timers realpool-deploy.timer
+journalctl -u realpool-deploy -n 50
+cat /opt/realpool/current
+```
+
+Para reintentar un commit fallido, borrar /opt/realpool/failed. Para volver atrás, revertir en develop. Para pausar, sudo systemctl disable --now realpool-deploy.timer.

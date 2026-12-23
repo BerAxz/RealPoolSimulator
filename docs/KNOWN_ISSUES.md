@@ -89,3 +89,9 @@ La previsión se oculta mientras cambia la pose si el worker no alcanza a respon
 - En salas, los nombres repetidos se distinguen solo por el lado del marcador. El propio aparece como Tú.
 - La interfaz no se ha probado con usuarios ni con un ratón físico.
 - Una bola encajada entre otra y una boca podía abortar el tiro con Contact convergence. Desde la pasada 128, un par en contacto con ambas bolas por debajo de 1 mm/s se detiene. El umbral es de diseño, no medido. Ese tick excepcional tardó 0,39 s en Node. Con más velocidad aún puede agotarse el nuevo límite de 512 pasadas.
+
+## Etapa 11 · despliegue
+
+- Un solo servidor y un máximo de 10 salas. Un reinicio termina las partidas en curso.
+- La construcción comparte los dos núcleos del servidor con las partidas abiertas.
+- sslip.io es un servicio ajeno. Si deja de responder, la dirección no resuelve.

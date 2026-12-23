@@ -186,3 +186,7 @@ Rama feature/09-menu-camera-performance, creada desde la corrección 08. Integra
 ## Corrección 10 · 23 de diciembre de 2026
 
 Rama feature/10-game-interface desde develop 7e8266e. Integración local por avance rápido en develop tras la [verificación de cierre](TEST_REPORT.md). Sin publicación ni promoción a main. Tiro sin canto, blanca en mano con la mirada, marcador y menús de juego. Revisión 1.2 del SRS por petición del propietario. Decisiones en [ADR 0011](adr/0011-uncalled-shots.md). En packages/physics solo cambia el cierre de contactos que antes abortaba el tiro. Pendientes las pruebas con ratón físico y usuarios.
+
+## Etapa 11 · 23 de diciembre de 2026
+
+Rama feature/11-deploy-pipeline desde develop. Repositorio publicado en GitHub por petición del propietario, con el correo de autor sustituido por la dirección noreply, lo que cambió los identificadores de los commits. Despliegue continuo de develop en [ADR 0012](adr/0012-continuous-deployment.md). Pendientes dos conexiones domésticas distintas y carga real.
