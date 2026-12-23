@@ -2,7 +2,6 @@ import { test, expect } from "@playwright/test";
 test("T-09 Pointer Lock cancela al soltar, perder foco o captura y permite otro gesto", async ({
   page,
 }) => {
-  test.setTimeout(60000);
   await page.setViewportSize({ width: 960, height: 640 });
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -43,7 +42,16 @@ test("T-09 Pointer Lock cancela al soltar, perder foco o captura y permite otro 
   await page.mouse.move(480, 320);
   await page.mouse.down();
   await page.mouse.move(480, 580);
-  await page.mouse.move(480, 110);
+  // One jump of the scripted mouse can take seconds on a slow machine, which
+  // is rightly too slow to strike. Push like a mouse does: 47 events in 0.4 s.
+  await page.evaluate(() => {
+    const start = performance.now();
+    for (let i = 1; i <= 47; i++) {
+      const e = new MouseEvent("mousemove", { buttons: 1, movementY: -10 });
+      Object.defineProperty(e, "timeStamp", { value: start + 8 * i });
+      document.dispatchEvent(e);
+    }
+  });
   await page.mouse.up();
   await expect(view).toHaveAttribute("data-tick", /^[1-9]/, { timeout: 15000 });
   expect(errors).toEqual([]);
