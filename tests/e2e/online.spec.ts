@@ -174,6 +174,8 @@ test("T-11/12/15/19 dos invitados, rack legal, recuperación y revancha", async 
     undefined,
     { timeout: 10000 },
   );
+  // The other side sees this player bend over the cue.
+  await expect(b.locator("#view")).toHaveAttribute("data-figure", "aiming");
   await a.mouse.down();
   await a.mouse.move(410, 550);
   await a.mouse.move(410, 50);
@@ -187,7 +189,7 @@ test("T-11/12/15/19 dos invitados, rack legal, recuperación y revancha", async 
   await b.evaluate(() =>
     window.wire.send(
       JSON.stringify({
-        protocolVersion: 2,
+        protocolVersion: 3,
         roomId: window.room.roomId,
         matchId: window.room.matchId,
         revision: window.room.revision,

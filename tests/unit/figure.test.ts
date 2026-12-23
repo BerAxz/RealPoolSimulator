@@ -1,0 +1,229 @@
+import { ball, type Strike } from "@rps/physics";
+import { presence } from "@rps/protocol";
+import { cuePose, walkable } from "@rps/shared";
+import * as T from "three";
+import { expect, test } from "vitest";
+import {
+  bodyParts,
+  bones,
+  outfits,
+  sleeveBones,
+  sleeveParts,
+} from "../../apps/web/src/figure/body.js";
+import {
+  handParts,
+  bones as fingers,
+} from "../../apps/web/src/figure/hand-model.js";
+import { assemble } from "../../apps/web/src/figure/model.js";
+import { remote } from "../../apps/web/src/figure/remote.js";
+import {
+  bend,
+  bridgeHand,
+  type FigureView,
+  stance,
+} from "../../apps/web/src/figure/stance.js";
+import { Walker } from "../../apps/web/src/figure/walker.js";
+import { Player } from "../../apps/web/src/player/control.js";
+
+const white = ball(0, -0.635, 0);
+const balls = [white, ball(1, 0.635, 0)];
+const moving = [{ ...white, state: "SLIDING" as const }, ball(1, 0.635, 0)];
+function shoot(grip: "open" | "closed", outfit: number) {
+  const p = new Player();
+  p.settings.gain = 0.001;
+  p.settings.grip = grip;
+  p.settings.outfit = outfit;
+  p.key("KeyE", true, balls);
+  p.key("KeyE", false, balls);
+  p.press(0, balls);
+  let hit: Strike | undefined;
+  for (let t = 5; t <= 400 && !hit; t += 5) {
+    hit = p.mouse(0, t === 5 ? 30 : -15, t, balls);
+    p.update(0.005, balls);
+    const before = JSON.stringify([p.body, p.aim, p.stroke.s, p.mode]);
+    p.pose(balls);
+    expect(JSON.stringify([p.body, p.aim, p.stroke.s, p.mode])).toBe(before);
+  }
+  return { hit, p };
+}
+test("VIS-09 el agarre y la ropa no cambian el golpe ni la vista", () => {
+  const { hit, p } = shoot("open", 0);
+  expect(hit?.cueSpeedMps).toBeGreaterThan(1);
+  for (const outfit of [1, 3]) {
+    const other = shoot("closed", outfit);
+    expect(other.hit).toEqual(hit);
+    const { grip, outfit: _, ...view } = other.p.update(0, balls);
+    expect(p.update(0, balls)).toMatchObject(view);
+    expect(grip).toBe("closed");
+  }
+});
+test("VIS-09 la mano sigue abajo tras el golpe y el taco no cruza la blanca", () => {
+  const { hit, p } = shoot("closed", 0);
+  if (!hit) throw Error();
+  const away = [{ ...white, state: "SLIDING" as const, v: [2, 0, 0] as const }];
+  const seen = p.update(0.1, away as never);
+  expect(seen.cue).toEqual(cuePose(white.p, hit, 0));
+  expect(seen.stroke).toBe(0);
+  expect(p.pose(away as never).aim?.stroke).toBe(0);
+  const back = [
+    { ...white, state: "SLIDING" as const, v: [-1, 0, 0] as const },
+  ];
+  expect(p.update(0.1, back as never).stroke).toBeLessThan(-0.05);
+  for (let i = 0; i < 10; i++) p.update(0.1, back as never);
+  expect(p.update(0.1, back as never).cue).toBeUndefined();
+  expect(p.pose(back as never).aim).toBeNull();
+});
+test("NET-08 la postura enviada cumple el contrato y el rival la reproduce", () => {
+  const { p } = shoot("closed", 2);
+  p.body.yaw = 9;
+  const pose = p.pose(balls);
+  expect(presence.safeParse({ type: "player.pose", pose }).success).toBe(true);
+  for (const change of [{ x: 9 }, { yaw: 4 }, { grip: "fist" }, { ball: 1 }])
+    expect(
+      presence.safeParse({ type: "player.pose", pose: { ...pose, ...change } })
+        .success,
+    ).toBe(false);
+  const rival = remote();
+  expect(rival.view(0, balls)).toBeUndefined();
+  const still = { ...pose, aim: null, x: -1.8, y: 0, yaw: 3.1 };
+  rival.receive(still, 0);
+  rival.view(200, balls);
+  rival.receive({ ...still, x: -1.7, yaw: -3.1 }, 300);
+  const half = rival.view(390, balls);
+  expect(half?.x).toBeCloseTo(-1.75, 6);
+  // The short way round, not a full turn.
+  expect(Math.abs(half?.yaw ?? 0)).toBeGreaterThan(3.1);
+  expect(half?.cue).toBeUndefined();
+  rival.receive(pose, 480);
+  const aimed = rival.view(900, balls)?.cue;
+  const own = cuePose(white.p, p.aim, 0);
+  for (const key of ["center", "direction"] as const)
+    for (let i = 0; i < 3; i++)
+      expect(aimed?.[key][i]).toBeCloseTo(own[key][i] ?? NaN, 9);
+  const elsewhere = [ball(0, 0.3, 0.2)];
+  // A forged contact outside the ball is ignored instead of failing.
+  const forged = remote();
+  if (!pose.aim) throw Error();
+  const far = { ...pose.aim, tipOffsetXMeter: 0.03, tipOffsetZMeter: 0.03 };
+  forged.receive({ ...pose, aim: far }, 0);
+  expect(forged.view(500, balls)).toMatchObject({ x: pose.x, cue: undefined });
+  // The line stays where the shot was made after the white has left.
+  expect(rival.view(910, moving)?.cue).toEqual(aimed);
+  expect(rival.view(920, elsewhere)?.cue).toEqual(aimed);
+});
+test("VIS-04 el bot rodea la mesa sin atravesarla y llega orientado", () => {
+  const spots = [
+    { x: -1.7, y: 0, yaw: 0 },
+    { x: 0.2, y: 1.03, yaw: -1.4 },
+    { x: 1.7, y: -0.3, yaw: 3 },
+    { x: -0.6, y: -1.05, yaw: 1 },
+    { x: 1.66, y: 1.02, yaw: -2.4 },
+  ];
+  for (const from of spots)
+    for (const to of spots) {
+      const w = new Walker();
+      w.body = { ...from };
+      w.go(to);
+      let steps = 0;
+      do {
+        w.step(1 / 60);
+        const { x, y } = w.body;
+        expect(walkable(x, y), `${x} ${y}`).toBe(true);
+      } while (!w.arrived && ++steps < 400);
+      expect(steps).toBeLessThan(300);
+      expect(w.body).toMatchObject({ x: to.x, y: to.y });
+      expect(Math.cos(w.body.yaw - to.yaw)).toBeGreaterThan(0.99);
+    }
+});
+test("VIS-04 las mallas son cerradas, finitas y con pesos completos", () => {
+  const models = [
+    ...outfits.map((_, i) => assemble(bodyParts(i), bones)),
+    assemble(handParts(0xd9a383), fingers),
+    assemble(handParts(0xd9a383), fingers, true),
+    assemble(handParts(0xd9a383, 1.75), fingers),
+    assemble(sleeveParts(0), sleeveBones),
+  ];
+  for (const m of models) {
+    expect(m.index.length / 3).toBeLessThan(60000);
+    expect(m.position.every(Number.isFinite)).toBe(true);
+    expect(m.normal.every(Number.isFinite)).toBe(true);
+    let worst = 0;
+    for (let i = 0; i < m.skinWeight.length; i += 4)
+      worst = Math.max(
+        worst,
+        Math.abs(m.skinWeight.slice(i, i + 4).reduce((s, w) => s + w, 0) - 1),
+      );
+    expect(worst).toBeLessThan(1e-5);
+    // Outward winding gives a positive volume, also in the mirrored hand.
+    let volume = 0;
+    const p = (i: number) =>
+      new T.Vector3().fromArray(m.position, (m.index[i] ?? 0) * 3);
+    for (let i = 0; i < m.index.length; i += 3)
+      volume += p(i).dot(p(i + 1).cross(p(i + 2))) / 6;
+    expect(volume).toBeGreaterThan(0);
+  }
+});
+test("VIS-04 la postura une manos y taco sin estirar brazos ni piernas", () => {
+  for (const left of [false, true])
+    for (const az of [-0.3, 0, 0.25]) {
+      const aim = {
+        azimuthRad: az,
+        elevationRad: 0.09,
+        contactModel: "supported",
+      } as const;
+      const view: FigureView = {
+        x: -1.66,
+        y: 0.1,
+        yaw: 0,
+        pitch: 0,
+        crouch: 0,
+        cue: cuePose(white.p, aim, -0.1),
+        stroke: -0.1,
+        rest: false,
+        grip: "open",
+        left,
+        outfit: 0,
+      };
+      const p = stance(
+        view,
+        { lean: 1, closed: 0, phase: 0, pace: 0, heading: 0 },
+        balls,
+      );
+      const flat = [
+        ...Object.values(p.elbows),
+        ...Object.values(p.wrists),
+        ...p.legs.flatMap((l) => Object.values(l)),
+      ].flatMap((v) => v.toArray());
+      expect(flat.every(Number.isFinite)).toBe(true);
+      for (const side of ["front", "back"] as const)
+        expect(
+          p.elbows[side].distanceTo(p.wrists[side]),
+          `${side} ${left} ${az}`,
+        ).toBeLessThan(0.265 * 1.15);
+      // The hips never enter the table.
+      expect(walkable(p.pelvis.x, p.pelvis.y)).toBe(true);
+      for (const [i, n] of p.cue.center.entries())
+        expect(n).toBeCloseTo(view.cue?.center[i] ?? NaN, 9);
+    }
+  const middle = bend(
+    new T.Vector3(),
+    new T.Vector3(0.4, 0, 0),
+    0.29,
+    0.265,
+    new T.Vector3(0, 1, 0),
+  );
+  expect(middle.length()).toBeCloseTo(0.29, 6);
+  expect(middle.distanceTo(new T.Vector3(0.4, 0, 0))).toBeCloseTo(0.265, 6);
+});
+test("VIS-09 la mano no se mueve con el vaivén y evita apoyarse en una bola", () => {
+  const aim = {
+    azimuthRad: 0,
+    elevationRad: 0.09,
+    contactModel: "supported",
+  } as const;
+  const at = (s: number, world = balls) =>
+    bridgeHand(cuePose(white.p, aim, s), s, 0, 1, world).place.origin;
+  expect(at(-0.15).distanceTo(at(0))).toBeLessThan(1e-9);
+  const near = [white, ball(1, -0.635 - 0.23, 0.05)];
+  expect(at(-0.05, near).distanceTo(at(-0.05))).toBeGreaterThan(0.02);
+});

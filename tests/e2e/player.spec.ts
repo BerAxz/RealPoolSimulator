@@ -21,6 +21,14 @@ test("T-09 Pointer Lock cancela al soltar, perder foco o captura y permite otro 
       timeout: 10000,
     });
   await aim();
+  await page.keyboard.press("t");
+  await expect(page.locator("#tip")).toContainText("Agarre cerrado");
+  await expect(page.locator("#grip")).toHaveValue("closed");
+  expect(
+    await page.evaluate(
+      () => JSON.parse(localStorage.getItem("rps-controls-v1") ?? "{}").grip,
+    ),
+  ).toBe("closed");
   await page.mouse.down();
   await page.mouse.move(480, 580);
   await page.mouse.up();
