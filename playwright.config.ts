@@ -3,6 +3,9 @@ const baseURL = "http://127.0.0.1:4173";
 export default defineConfig({
   testDir: "tests/e2e",
   workers: 2,
+  // Runners without a GPU draw in software. The checks themselves do not change.
+  timeout: 120000,
+  expect: { timeout: 15000 },
   use: { baseURL },
   webServer: [
     {
