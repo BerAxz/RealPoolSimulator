@@ -20,7 +20,7 @@ Mensajes de texto JSON. Ejemplo de comando de saque con datos ilustrativos.
 
 ```json
 {
-  "protocolVersion": 1,
+  "protocolVersion": 2,
   "roomId": "00000000000000000000000000000001",
   "matchId": "00000000000000000000000000000002",
   "turnId": 1, "revision": 7, "settingsRevision": 1,
@@ -28,7 +28,6 @@ Mensajes de texto JSON. Ejemplo de comando de saque con datos ilustrativos.
     "type": "shot.commit",
     "shotId": "d228d77f-174b-46f1-847b-d63ae3c74dc3",
     "body": {"x": -1.74, "y": 0},
-    "call": null,
     "cmd": {"azimuthRad": 0, "cueSpeedMps": 4, "elevationRad": 0.12, "contactModel": "supported"}
   }
 }
