@@ -3,6 +3,7 @@
 ## Sin publicar · dominio propio · 2026-12-24
 
 - El juego está en <https://realpool.baalro.me>. La dirección anterior de sslip.io deja de funcionar.
+- baalro.me y www.baalro.me llevan al juego.
 
 ## Sin publicar · etapa 15 · 2026-12-24
 
