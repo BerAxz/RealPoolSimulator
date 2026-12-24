@@ -10,8 +10,11 @@ test("T-09 Pointer Lock cancela al soltar, perder foco o captura y permite otro 
   const view = page.locator("#view");
   async function enter() {
     await page.click("#enter");
+    // The game takes clicks once it hears of the capture, not before.
     await page.waitForFunction(
-      () => document.pointerLockElement?.id === "view",
+      () =>
+        document.pointerLockElement?.id === "view" &&
+        document.body.classList.contains("locked"),
     );
   }
   await enter();

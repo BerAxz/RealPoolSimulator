@@ -406,3 +406,5 @@ El coste de un cuadro aislado apenas cambia: en Cartoon, 6,0 a 6,2 ms en movimie
 La primera verificación falló en dos puntos. El gesto duraba de más con pocos cuadros por segundo, y ahora cuenta tiempo real desde su primer cuadro. La prueba de mallas superó 5 s con la máquina cargada y se dividió en tres sin quitar comprobaciones. Tras el último ajuste, solo de una prueba unitaria, se repitió Vitest y no Playwright.
 
 packages/physics no cambia, por lo que no se repitieron el estrés ni las partidas de bot. Sin probar: usuarios, ratón físico, otras gráficas y dos conexiones domésticas.
+
+La primera CI de c81c27a falló en dos pruebas de navegador y no se desplegó. T-09 pulsaba antes de que el juego recibiera la captura del ratón, una carrera que con dos núcleos también falla en feedbc0. RNF-07 leía el contador antes del último cuadro, que ahora puede aplazarse si la gráfica va retrasada. La física coincidía. Ambas esperan ya a la señal correcta y no comprueban menos. Con dos núcleos, T-09 pasó 3 de 3 y RNF-07 2 de 2.

@@ -83,6 +83,9 @@ test("RNF-07 teclado, movimiento reducido y estilo recordado sin tocar la físic
     await expect(page.locator("#play")).toContainText("Repetir", {
       timeout: 20000,
     });
+    // The last picture may come after the button on a machine without a GPU.
+    await expect(page.locator("#view")).toHaveAttribute("data-tick", /^[1-9]/);
+    await expect(page.locator("#view")).toHaveAttribute("data-rest", "true");
     const events = await page.locator("#events").textContent();
     const tick = await page.locator("#view").getAttribute("data-tick");
     await page.reload();

@@ -521,6 +521,7 @@ function mount(context: WebGL2RenderingContext) {
         count = 0;
         lastStat = now;
       }
+      canvas.dataset.rest = String(frame.rest);
       if (!metrics.hidden) info(frame);
     } else if (frame && !running && !metrics.hidden && now - lastStat > 600) {
       fps = 0;
