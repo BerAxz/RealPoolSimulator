@@ -1,5 +1,13 @@
 # Historial de cambios
 
+## Sin publicar · etapa 15 · 2026-12-24
+
+- Colores y números empiezan con las bolas junto a las bandas, frente a los diamantes. Las bolas repuestas vuelven a su sitio.
+- Números: cada falta es un pillo y da puntos al rival.
+- Gesto nuevo: tirarse un pedo, con nube y sonido.
+- Los brazos, la mano apoyada y el extensor buscan sitio entre las bolas en vez de atravesarlas.
+- Una bola que sale de la mesa sigue volando y puede dar un pelotazo a quien esté delante. No cambia la partida. SRS 1.4 y protocolo 6.
+
 ## Sin publicar · etapa 14 · 2026-12-23
 
 - Corregido el golpe en navegadores que no informan del botón pulsado con el ratón capturado, como le ocurría a un jugador con Zen.

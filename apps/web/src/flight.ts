@@ -94,12 +94,18 @@ export function flights() {
     get balls(): readonly Loose[] {
       return [...loose.values()].filter((b) => b.left > 0);
     },
-    // Reads the last speed of each ball before the engine took it out.
+    // Every state counts, also those that a slow machine never draws: the last
+    // one before the engine takes a ball out has its speed.
+    follow(balls: readonly Ball[]) {
+      for (const { id, v, state } of balls)
+        if (state !== "OFF_TABLE") before.set(id, [...v]);
+    },
+    // Lets go the balls that are out in what is being drawn.
     watch(balls: readonly Ball[]) {
       for (const { id, p, v, state } of balls) {
         if (state !== "OFF_TABLE") {
           loose.delete(id);
-          before.set(id, [...v]);
+          if (!before.has(id)) before.set(id, [...v]);
           continue;
         }
         const last = before.get(id);

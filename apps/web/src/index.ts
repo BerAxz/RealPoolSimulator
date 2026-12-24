@@ -191,6 +191,7 @@ function mount(context: WebGL2RenderingContext) {
       replay = undefined;
       rival.cancel();
       frame = data;
+      renderer.follow(data.to);
       notice.hidden = true;
       player.current.policy = {
         manualAxisExtensionEnabled: true,
@@ -223,6 +224,7 @@ function mount(context: WebGL2RenderingContext) {
     },
     (data) => {
       frame = data;
+      renderer.follow(data.to);
       audio.play(data);
       dirty = true;
     },
@@ -411,6 +413,7 @@ function mount(context: WebGL2RenderingContext) {
       for (const b of data.to)
         subject.add(new Option(b.id ? String(b.id) : "Blanca", String(b.id)));
     frame = data;
+    renderer.follow(data.to);
     audio.play(data);
     if (!lab) session.events(data.events);
     enter.disabled = !lab && session.blocked;

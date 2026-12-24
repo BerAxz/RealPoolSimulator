@@ -6,7 +6,7 @@ En escritorio abre **Jugar en primera persona**. Empiezas detrás de la blanca, 
 |---|---|
 | Exploración | WASD camina en el plano, ratón gira, Ctrl izquierdo baja y Espacio sube la vista. Mayús afina el movimiento. |
 | Puntería | E adopta la postura si miras hacia una blanca alcanzable. E vuelve a poner al jugador de pie. Ratón horizontal orienta, vertical y W/S cambian altura, A/D desplazan la cabeza. T alterna agarre normal y cerrado, solo visual. |
-| Gestos | De pie, X abre la lista y 1 a 4 eligen. La cámara sale al pasillo mientras dura. Caminar o E lo cortan. |
+| Gestos | De pie, X abre la lista y 1 a 5 eligen. La cámara sale al pasillo mientras dura. Caminar o E lo cortan. |
 | Contacto | Mantén Q y mueve el ratón para elegir efecto en el disco. La rueda inclina el taco en pasos de 0,5°. Si hay una banda o una bola detrás, el taco se eleva solo lo necesario y el indicador muestra el motivo. Recupera tu inclinación cuando el obstáculo deja de estorbar. |
 | Preparación y golpe | Mantén el botón izquierdo. Ensaya atrás y adelante sin llegar a la esfera. El cruce hacia delante decide el tiro una vez. La duración del clic y la distancia retirada no fijan la potencia. |
 | Inspección | Mantén Alt para girar la mirada y suelta para volver. C permite levantarse, observar y caminar sin disparar. C recupera la postura solo si hay alcance. O alterna la cenital si está habilitada. |

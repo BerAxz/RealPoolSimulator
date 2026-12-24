@@ -41,3 +41,5 @@ Desde la revisión 1.2 el plan no lleva canto. La adjudicación simulada cuenta 
 La figura del bot camina alrededor de la mesa hasta su tiro. El recorrido empieza con la orden ya aceptada y no la modifica.
 
 Desde la etapa 14 el bot juega también bola 9, colores, números y cutthroat, donde ocupa los asientos 2 y 3. La búsqueda es la misma: el adjudicador del modo decide qué bolas son legales y puntúa el resultado. No hay estrategia específica ni ajuste de niveles para esos modos.
+
+En colores y números no hay triángulo que abrir. El primer tiro se busca como cualquier otro, con la blanca en tres sitios detrás de la línea de saque.

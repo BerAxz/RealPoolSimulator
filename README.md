@@ -47,8 +47,8 @@ En la sala, abre **Invitar espectadores** y comparte ese enlace o código. Tambi
 |---|---|
 | Bola 8 | Mete tu grupo y después la 8 |
 | Bola 9 | Toca primero la más baja. Mete la 9 en un tiro legal |
-| Colores | Completa cuatro parejas del mismo color. Tras meter una, busca su compañera |
-| Números | Toca primero la más baja. Cada bola suma su número y ganas con 61 |
+| Colores | Las bolas empiezan junto a las bandas. Completa cuatro parejas del mismo color. Tras meter una, busca su compañera |
+| Números | Las bolas empiezan junto a las bandas. Toca primero la más baja. Cada bola suma su número, cada falta da puntos al rival y se gana con 61 |
 | Cutthroat | Tres jugadores con cinco bolas cada uno. Gana el último con bolas en la mesa |
 
 ## Jugar en local

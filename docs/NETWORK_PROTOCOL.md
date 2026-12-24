@@ -20,7 +20,7 @@ Mensajes de texto JSON. Ejemplo de comando de saque con datos ilustrativos.
 
 ```json
 {
-  "protocolVersion": 5,
+  "protocolVersion": 6,
   "roomId": "00000000000000000000000000000001",
   "matchId": "00000000000000000000000000000002",
   "turnId": 1, "revision": 7, "settingsRevision": 1,
@@ -84,3 +84,5 @@ Protocolo 5, 23 de diciembre de 2026. Ver [ADR 0015](adr/0015-modes-spectators.m
 - room.viewers anuncia los nombres al entrar o salir alguien. No cambia revision.
 - ink.draw lleva stroke, color de 0 a 5 y de 1 a 48 puntos en metros sobre el paño. ink.clear borra lo propio. El servidor los descarta si vienen de un jugador y los reenvía, con author, solo a espectadores. Máximo 600 trozos por mesa, 900 mensajes por minuto y sesión y 3600 por IP. Un rack nuevo envía ink.clear con author null.
 - En cutthroat, room.leave o la ausencia de un jugador lo deja fuera y la partida sigue entre los otros dos.
+
+Protocolo 6, 24 de diciembre de 2026. emote.name admite también fart y ouch. El segundo no se elige: lo envía el cliente de quien recibe una bola que salió de la mesa. Ver [ADR 0016](adr/0016-rails-jokes.md).

@@ -1,9 +1,11 @@
 import { expect, test } from "@playwright/test";
-import type { State, Update } from "@rps/protocol";
+import { randomUUID } from "node:crypto";
+import { envelope, type State, type Update } from "@rps/protocol";
 
 declare global {
   interface Window {
     seen: Update[];
+    link: WebSocket;
     jokes: string[];
   }
 }
@@ -109,4 +111,100 @@ test("VIS-09 NET-08 el rival en línea recibe el gesto y su fin", async ({
   await expect.poll(last).toBeNull();
   // It is only a drawing: the match has not moved.
   expect((await state())?.revision).toBe(before?.revision);
+});
+test("VIS-10 un salto que sale de la mesa golpea al rival y la partida sigue igual", async ({
+  browser,
+}) => {
+  const size = { viewport: { width: 820, height: 600 } };
+  const a = await browser.newPage(size),
+    b = await browser.newPage(size);
+  for (const p of [a, b])
+    await p.addInitScript(() => {
+      window.seen = [];
+      window.jokes = [];
+      window.WebSocket = class extends WebSocket {
+        constructor(url: string | URL, protocols?: string | string[]) {
+          super(url, protocols);
+          if (String(url).endsWith("/ws/v1")) window.link = this;
+          this.addEventListener("message", (e) =>
+            window.seen.push(JSON.parse(e.data)),
+          );
+        }
+      };
+    });
+  await a.goto("/");
+  await a.selectOption("#quality", "Bajo", { force: true });
+  await a.click("[data-go=online]");
+  await a.click("#homeCreate");
+  await expect(a.locator("#link")).toHaveValue(/#join=/);
+  await b.goto(await a.inputValue("#link"));
+  await b.selectOption("#quality", "Bajo", { force: true });
+  await b.click("#joinRoom");
+  await expect(b.locator("#ready")).toBeVisible();
+  await b.click("#ready");
+  await a.click("#ready");
+  const state = () =>
+    a.evaluate(
+      () =>
+        window.seen.filter((m) => m.type === "room.state").at(-1) as
+          | State
+          | undefined,
+    );
+  await expect.poll(async () => !!(await state())?.match).toBe(true);
+  await b.click("#enter");
+  await b.waitForFunction(() => document.body.classList.contains("locked"));
+  await b.evaluate(() => {
+    const canvas = document.querySelector<HTMLElement>("#view");
+    if (!canvas) throw Error();
+    new MutationObserver(() =>
+      window.jokes.push(canvas.dataset.emote ?? ""),
+    ).observe(canvas, { attributeFilter: ["data-emote"] });
+  });
+  await expect(a.locator("#view")).toHaveAttribute("data-figure", "standing");
+  const act = async (action: Parameters<typeof envelope>[1]) => {
+    const before = await state();
+    if (!before) throw Error();
+    await a.evaluate(
+      (packet) => window.link.send(JSON.stringify(packet)),
+      envelope(before, action),
+    );
+    await expect
+      .poll(async () => (await state())?.revision)
+      .toBeGreaterThan(before.revision);
+  };
+  // Over the side rail, towards the place where the rival waits.
+  const [x, y] = [-0.66, -0.35];
+  await act({ type: "ball.place", x, y });
+  const azimuthRad = Math.atan2(-1.5 - y, 0.85 - x);
+  await act({
+    type: "shot.commit",
+    shotId: randomUUID(),
+    cmd: {
+      azimuthRad,
+      elevationRad: 0.5,
+      cueSpeedMps: 7.5,
+      contactModel: "dynamic",
+    },
+    body: {
+      x: x - 1.35 * Math.cos(azimuthRad),
+      y: y - 1.35 * Math.sin(azimuthRad),
+    },
+  });
+  await expect.poll(() => b.evaluate(() => window.jokes)).toContain("ouch");
+  await expect
+    .poll(() =>
+      a.evaluate(() =>
+        window.seen.some(
+          (m) => m.type === "player.pose" && m.pose.emote?.name === "ouch",
+        ),
+      ),
+    )
+    .toBe(true);
+  // For the match it is a ball off the table and nothing else.
+  await expect.poll(async () => (await state())?.match?.turn).toBe(2);
+  expect((await state())?.match).toMatchObject({
+    phase: "choice",
+    winner: null,
+    message: expect.stringContaining("fuera de mesa"),
+  });
 });

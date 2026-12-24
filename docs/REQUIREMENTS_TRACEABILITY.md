@@ -1,4 +1,4 @@
-# Trazabilidad de SRS 1.3
+# Trazabilidad de SRS 1.4
 
 Cada enlace apunta al requisito y su aceptación en el original. Las etapas indican implementación prevista y revisiones. Estado por defecto **pendiente**. Ver evidencias de etapas 0, 01, 02 y 03 en [el informe](TEST_REPORT.md) y el detalle al final. P0 rige la primera versión jugable, P1 completa la simulación. BOT hereda P0 del modo de §1.2. RNF es transversal. Las pruebas T se definen íntegramente en §11.
 
@@ -102,26 +102,27 @@ Cada enlace apunta al requisito y su aceptación en el original. Las etapas indi
 | [VIS-07](SRS.md#L309) | P0 | 2 | T-23, T-24 |
 | [VIS-08](SRS.md#L310) | P0 | 2 | T-17 |
 | [VIS-09](SRS.md#L311) | P1 | 6 | J |
+| [VIS-10](SRS.md#L312) | P1 | 6 | J |
 | [AUD-01](SRS.md#L298) | P0 | 3 | K |
 | [AUD-02](SRS.md#L299) | P1 | 6 | K |
 | [UX-01](SRS.md#L300) | P0 | 3 | B |
 | [UX-02](SRS.md#L301) | P0 | 3 | B |
-| [RNF-01](SRS.md#L363) | RNF | 2/6 | T-17 |
-| [RNF-02](SRS.md#L364) | RNF | 2/6 | T-17 |
-| [RNF-03](SRS.md#L365) | RNF | 1 | T-07, T-23 |
-| [RNF-04](SRS.md#L366) | RNF | 2/6 | L |
-| [RNF-05](SRS.md#L367) | RNF | 5 | T-15 |
-| [RNF-06](SRS.md#L368) | RNF | 2/5 | M |
-| [RNF-07](SRS.md#L369) | RNF | 2/6 | B |
-| [RNF-08](SRS.md#L370) | RNF | 1/5 | I |
-| [RNF-09](SRS.md#L371) | RNF | 0–6 | CI |
-| [RNF-10](SRS.md#L372) | RNF | 5/6 | T-17 |
-| [RNF-11](SRS.md#L373) | RNF | 1–6 | T-07, T-15, T-25 |
-| [RNF-12](SRS.md#L374) | RNF | 2/6 | T-24 |
-| [RNF-13](SRS.md#L375) | RNF | 2/6 | T-24 |
-| [RNF-14](SRS.md#L376) | RNF | 1/6 | T-23, T-24 |
-| [RNF-15](SRS.md#L377) | RNF | 3/6 | T-24, T-25 |
-| [RNF-16](SRS.md#L378) | RNF | 1–6 | T-23 |
+| [RNF-01](SRS.md#L364) | RNF | 2/6 | T-17 |
+| [RNF-02](SRS.md#L365) | RNF | 2/6 | T-17 |
+| [RNF-03](SRS.md#L366) | RNF | 1 | T-07, T-23 |
+| [RNF-04](SRS.md#L367) | RNF | 2/6 | L |
+| [RNF-05](SRS.md#L368) | RNF | 5 | T-15 |
+| [RNF-06](SRS.md#L369) | RNF | 2/5 | M |
+| [RNF-07](SRS.md#L370) | RNF | 2/6 | B |
+| [RNF-08](SRS.md#L371) | RNF | 1/5 | I |
+| [RNF-09](SRS.md#L372) | RNF | 0–6 | CI |
+| [RNF-10](SRS.md#L373) | RNF | 5/6 | T-17 |
+| [RNF-11](SRS.md#L374) | RNF | 1–6 | T-07, T-15, T-25 |
+| [RNF-12](SRS.md#L375) | RNF | 2/6 | T-24 |
+| [RNF-13](SRS.md#L376) | RNF | 2/6 | T-24 |
+| [RNF-14](SRS.md#L377) | RNF | 1/6 | T-23, T-24 |
+| [RNF-15](SRS.md#L378) | RNF | 3/6 | T-24, T-25 |
+| [RNF-16](SRS.md#L379) | RNF | 1–6 | T-23 |
 
 ## Casos de uso y alternativas
 
@@ -286,3 +287,12 @@ Ver [informe](TEST_REPORT.md), [ADR 0008](adr/0008-advanced.md) y [protocolo de 
 | MOD-03 | tests/unit/bot.test.ts y partidas entre bots | Ajuste de niveles fuera de bola 8 |
 | AUD-01 | tests/unit/sound.test.ts, duración, espectro e intensidad | Escucha con personas y comparación con grabaciones |
 | RF-06/07, T-09 | player.test.ts y player.spec.ts, golpe sin informe de botón. Firefox 161 | Zen |
+
+## Etapa 15 · revisión 1.4
+
+| Requisitos | Evidencia | Pendiente |
+|---|---|---|
+| REG-07–09, T-26 | tests/unit/modes.test.ts, colocación, pillos, vuelta a la banda y primer tiro. Partidas entre bots en ambos modos | Partidas entre personas |
+| VIS-09, brazos y extensor | tests/unit/figure.test.ts, holgura en mesas al azar y bola que vuelve | Revisión con usuarios |
+| VIS-09, gesto nuevo | figure.test.ts, sound.test.ts y tests/e2e/emotes.spec.ts | Escucha con personas |
+| VIS-10 | tests/unit/figure.test.ts, vuelo tras un salto simulado, una sola persona golpeada y motor intacto | Pelotazo entre dos personas en una sala |

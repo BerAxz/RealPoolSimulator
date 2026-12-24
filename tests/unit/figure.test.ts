@@ -435,7 +435,7 @@ test("VIS-09 el taco y la mano se apartan de una bola que vuelve", () => {
   expect(seen).toBe(cue);
 });
 test("VIS-10 una bola que sale de la mesa vuela, golpea a quien está delante y no toca la partida", () => {
-  const launch = (bodies: readonly (Body | undefined)[]) => {
+  const launch = (bodies: readonly (Body | undefined)[], every = 1) => {
     const world = new PhysicsWorld([ball(0, 0.95, 0)], { dynamic: 1 }),
       air = flights(),
       hits: number[] = [];
@@ -449,7 +449,9 @@ test("VIS-10 una bola que sale de la mesa vuela, golpea a quien está delante y 
     for (let i = 0; i < 480; i++) {
       if (!world.isAtRest()) world.step(8);
       const before = world.serialize();
-      air.watch(world.snapshot().balls);
+      air.follow(world.snapshot().balls);
+      // A slow machine only draws one state out of forty.
+      if (i % every === 0) air.watch(world.snapshot().balls);
       air.step(1 / 60, bodies, (who, speed) => {
         hits.push(who);
         expect(speed).toBeGreaterThan(0.4);
@@ -470,9 +472,11 @@ test("VIS-10 una bola que sale de la mesa vuela, golpea a quien está delante y 
       { x: 1.95, y: 0.02 },
     ]),
   ).toEqual([1]);
+  expect(launch([undefined, { x: 1.95, y: 0.02 }], 40)).toEqual([1]);
   expect(launch([undefined, { x: 1.95, y: 0.8 }])).toEqual([]);
   // A ball missing from a table that has just been loaded did not fly.
   const air = flights();
+  air.follow([ball(3, 0, 0)]);
   air.watch([ball(3, 0, 0)]);
   air.watch([{ ...ball(3, 0, 0), state: "OFF_TABLE" }]);
   expect(air.active).toBe(false);

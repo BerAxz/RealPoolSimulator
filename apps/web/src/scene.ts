@@ -4,7 +4,7 @@ import { workshop } from "./figure/workshop.js";
 import type { FigureView } from "./figure/stance.js";
 import { backdrop } from "./backdrop.js";
 import * as T from "three";
-import { radius, halfLength } from "@rps/physics";
+import { type Ball, radius, halfLength } from "@rps/physics";
 import { palette, ballSkin, reflections } from "./materials.js";
 import { room } from "./room.js";
 import { bridge, table, cue } from "./table.js";
@@ -435,6 +435,8 @@ export function environment(
   }
   return {
     draw,
+    // Every state of the table, drawn or not.
+    follow: (balls: readonly Ball[]) => gone.follow(balls),
     // The GPU is still busy with earlier frames.
     get late() {
       return work.full(performance.now());

@@ -202,3 +202,7 @@ Rama feature/13-emotes desde develop feedbc0. Gestos, parpadeo, brazos y ritmo d
 ## Etapa 14 · 23 de diciembre de 2026
 
 Rama feature/14-modes-spectators desde develop 5ef7a17. Golpe en Zen, cuatro modos, espectadores con rayado, ayudas fijas en salas, bolas colocables en práctica y sonido de contacto. Revisión 1.3 del SRS por petición del propietario. Decisiones en [ADR 0015](adr/0015-modes-spectators.md), [resultados](TEST_REPORT.md) y [límites](KNOWN_ISSUES.md). packages/physics no cambia. Integrada por avance rápido en develop, sin publicar. Pendiente probar en Zen, escuchar el sonido con personas y jugar los modos nuevos entre varias conexiones domésticas.
+
+## Etapa 15 · 24 de diciembre de 2026
+
+Rama feature/15-rails-and-jokes desde develop de60da2. Colores y números junto a las bandas, pillos, gesto nuevo, brazos y extensor sin atravesar bolas y pelotazo. Revisión 1.4 del SRS por petición del propietario. Decisiones en [ADR 0016](adr/0016-rails-jokes.md), [resultados](TEST_REPORT.md) y [límites](KNOWN_ISSUES.md). packages/physics no cambia. Pendiente confirmar las reglas con quien juega así y probar el pelotazo entre dos personas.

@@ -37,8 +37,10 @@ Interpretación propia para REG-07–10 y T-26, probada en tests/unit/modes.test
 | Modo | Primer contacto | Sigue tirando | Falta | Gana |
 |---|---|---|---|---|
 | Bola 9 | La más baja | Al embocar cualquiera | La 9 embocada se repone. Tres seguidas pierden. Saque insuficiente es falta | La 9 en tiro legal |
-| Colores | La compañera, si hay una pareja abierta | Al embocar una numerada que no sea la 8 | Se reponen las embocadas | Cuatro parejas |
-| Números | La más baja | Al embocar cualquiera, suma su número | Se reponen las embocadas | 61 puntos, o la última bola con empate a 60 |
+| Colores | La compañera, si hay una pareja abierta | Al embocar una numerada que no sea la 8 | Las embocadas vuelven a su sitio en la banda | Cuatro parejas |
+| Números | La más baja | Al embocar cualquiera, suma su número | Pillo: puntos para el rival. Las embocadas vuelven a su sitio en la banda | 61 puntos, o la última bola con empate a 60 |
 | Cutthroat | Una rival, salvo en el saque | Al embocar una rival | A cada rival vuelven las suyas de ese tiro o una perdida antes | Último con bolas |
+
+Desde la etapa 15 colores y números empiezan junto a las bandas y sin saque insuficiente. En números no hace falta llevar una bola a banda. El pillo vale la mitad, hacia arriba, de la bola tocada por error o de la que tocaba. Fuentes y diferencias en [ADR 0016](adr/0016-rails-jokes.md).
 
 Desviaciones de bola 9. Sin push-out y sin aviso previo a la tercera falta.

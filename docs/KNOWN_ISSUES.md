@@ -124,3 +124,13 @@ La previsión se oculta mientras cambia la pose si el worker no alcanza a respon
 - Quien tenga el código de espectador puede entrar mientras la sala exista. No se puede expulsar a un espectador.
 - Un jugador puede abrir otra sesión y mirar los rayados como espectador.
 - Una página abierta con el protocolo 4 debe recargarse tras actualizar el servidor.
+
+## Etapa 15 · bandas, pillos y personajes
+
+- La colocación junto a las bandas procede de fuentes informales y la de colores no tiene fuente. El valor de los pillos sale de un reglamento chileno de 2009. Pueden variar según el lugar.
+- En primera persona la manga aún puede rozar una bola con la mesa muy llena, en torno al 1,5 % de las posturas medidas y como mucho 15 mm.
+- Mientras el personaje se agacha con el extensor, el taco baja unas décimas de segundo después que el extensor.
+- El vuelo tras salir de la mesa es aproximado: una persona es un cilindro y no hay choques con taburetes ni con el taco.
+- Cada cliente dibuja su propio vuelo. Con retraso de red, dos jugadores pueden ver el rebote en sitios algo distintos. Quien recibe el golpe decide si reacciona.
+- Los espectadores no reciben pelotazos, porque los jugadores no los ven.
+- Una página abierta con el protocolo 5 debe recargarse tras actualizar el servidor.

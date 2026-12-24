@@ -77,3 +77,7 @@ hud.ts dibuja marcador, avisos, elecciones y teclas a partir de Match y no decid
 ## Etapa 14
 
 packages/rules/src/modes.ts reúne asientos, meta y triángulo de cada modo. index.ts adjudica todos a partir de los mismos eventos. En el servidor, Room separa asientos y espectadores. En la web, ink.ts dibuja los rayados, sketch.ts convierte el trazo en mensajes y acoustics.ts calcula las muestras de sonido que sound.ts reproduce y sitúa en el espacio según los eventos. Ninguno interviene en la simulación. Ver [ADR 0015](adr/0015-modes-spectators.md).
+
+## Etapa 15
+
+modes.ts da también la posición inicial junto a la banda, que settle usa para reponer. En la web, flight.ts dibuja las bolas que ya salieron de la mesa a partir de su última velocidad y avisa de a quién golpean. stance.ts elige sitio para mano, codo y extensor entre las bolas. Ambos leen el estado y no lo escriben. Ver [ADR 0016](adr/0016-rails-jokes.md).
