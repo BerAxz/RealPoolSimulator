@@ -13,6 +13,7 @@ test("VIS-09 los gestos se eligen con el teclado y caminar o apuntar los corta",
   page,
 }) => {
   await page.goto("/");
+  await page.selectOption("#quality", "Bajo", { force: true });
   await page.click("[data-go=bot]");
   await page.click("#begin");
   await page.waitForFunction(() => document.body.classList.contains("locked"));
@@ -80,10 +81,12 @@ test("VIS-09 NET-08 el rival en línea recibe el gesto y su fin", async ({
     };
   });
   await a.goto("/");
+  await a.selectOption("#quality", "Bajo", { force: true });
   await a.click("[data-go=online]");
   await a.click("#homeCreate");
   await expect(a.locator("#link")).toHaveValue(/#join=/);
   await b.goto(await a.inputValue("#link"));
+  await b.selectOption("#quality", "Bajo", { force: true });
   await b.click("#joinRoom");
   await expect(b.locator("#ready")).toBeVisible();
   await b.click("#ready");

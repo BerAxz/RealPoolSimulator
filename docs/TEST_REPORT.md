@@ -451,3 +451,5 @@ La prueba de VIS-10 en una sala encontró un fallo antes de cerrar: con pocos cu
 Se adaptaron pruebas al comportamiento pedido: la colocación de números en triángulo y su saque flojo ya no existen. packages/physics no cambia, por lo que no se repitió el estrés.
 
 Sin probar: usuarios, el sonido de oído, ratón físico y varias conexiones domésticas.
+
+La primera CI de 3d695e9 falló en tres pruebas de navegador, bot y gestos, y no se desplegó. Con dos núcleos se dibujaban a la vez varias escenas 3D por software, y la prueba de VIS-10 añade dos. Medida así, la versión anterior y esta dibujan al mismo ritmo, en torno a 1 cuadro por segundo a calidad plena. La CI ejecuta ahora una prueba cada vez, repartidas en seis máquinas, y las de gestos usan calidad baja. Las comprobaciones y los plazos por paso no cambian. El grupo afectado pasó 4/4 dos veces con dos núcleos en local.
