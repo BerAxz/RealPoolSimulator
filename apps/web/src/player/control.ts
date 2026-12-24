@@ -597,7 +597,8 @@ export class Player {
       if (!bridge) view.stroke = this.struck.s;
     }
     if (this.joke) {
-      this.joke.left -= dt;
+      // Real time, so that a slow machine does not stretch it.
+      this.joke.left -= Math.max(0, seconds);
       const { name, take, left } = this.joke;
       if (left <= 0) this.joke = undefined;
       else {

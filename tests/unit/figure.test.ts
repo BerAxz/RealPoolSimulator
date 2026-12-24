@@ -141,36 +141,42 @@ test("VIS-04 el bot rodea la mesa sin atravesarla y llega orientado", () => {
       expect(Math.cos(w.body.yaw - to.yaw)).toBeGreaterThan(0.99);
     }
 });
-test("VIS-04 las mallas son cerradas, finitas y con pesos completos", () => {
-  const models = [
-    ...outfits.map((_, i) => assemble(bodyParts(i), bones)),
+const models = {
+  vestidas: () => outfits.map((_, i) => assemble(bodyParts(i), bones)),
+  "en calzoncillos": () =>
+    outfits.map((_, i) => assemble(bodyParts(i, true), bones)),
+  "de manos y ropa suelta": () => [
     assemble(handParts(0xd9a383), fingers),
     assemble(handParts(0xd9a383), fingers, true),
     assemble(handParts(0xd9a383, 1.75), fingers),
     assemble(sleeveParts(0), sleeveBones),
-    ...outfits.map((_, i) => assemble(bodyParts(i, true), bones)),
     assemble(trouserParts(0), trouserBones),
-  ];
-  for (const m of models) {
-    expect(m.index.length / 3).toBeLessThan(60000);
-    expect(m.position.every(Number.isFinite)).toBe(true);
-    expect(m.normal.every(Number.isFinite)).toBe(true);
-    let worst = 0;
-    for (let i = 0; i < m.skinWeight.length; i += 4)
-      worst = Math.max(
-        worst,
-        Math.abs(m.skinWeight.slice(i, i + 4).reduce((s, w) => s + w, 0) - 1),
-      );
-    expect(worst).toBeLessThan(1e-5);
-    // Outward winding gives a positive volume, also in the mirrored hand.
-    let volume = 0;
-    const p = (i: number) =>
-      new T.Vector3().fromArray(m.position, (m.index[i] ?? 0) * 3);
-    for (let i = 0; i < m.index.length; i += 3)
-      volume += p(i).dot(p(i + 1).cross(p(i + 2))) / 6;
-    expect(volume).toBeGreaterThan(0);
-  }
-});
+  ],
+};
+test.each(Object.entries(models))(
+  "VIS-04 las mallas %s son cerradas, finitas y con pesos completos",
+  (_, make) => {
+    for (const m of make()) {
+      expect(m.index.length / 3).toBeLessThan(60000);
+      expect(m.position.every(Number.isFinite)).toBe(true);
+      expect(m.normal.every(Number.isFinite)).toBe(true);
+      let worst = 0;
+      for (let i = 0; i < m.skinWeight.length; i += 4)
+        worst = Math.max(
+          worst,
+          Math.abs(m.skinWeight.slice(i, i + 4).reduce((s, w) => s + w, 0) - 1),
+        );
+      expect(worst).toBeLessThan(1e-5);
+      // Outward winding gives a positive volume, also in the mirrored hand.
+      let volume = 0;
+      const p = (i: number) =>
+        new T.Vector3().fromArray(m.position, (m.index[i] ?? 0) * 3);
+      for (let i = 0; i < m.index.length; i += 3)
+        volume += p(i).dot(p(i + 1).cross(p(i + 2))) / 6;
+      expect(volume).toBeGreaterThan(0);
+    }
+  },
+);
 test("VIS-04 la postura une manos y taco sin estirar brazos ni piernas", () => {
   for (const left of [false, true])
     for (const az of [-0.3, 0, 0.25]) {
@@ -387,7 +393,8 @@ test("VIS-09 un gesto no cambia el tiro y se corta al caminar o apuntar", () => 
   const first = q.pose(balls).emote?.take;
   q.emote("chalk");
   expect(q.pose(balls).emote?.take).not.toBe(first);
-  for (let i = 0; i < 60; i++) q.update(0.1, balls);
+  // Four slow frames a second must not make it last longer.
+  for (let i = 0; i < 14; i++) q.update(0.25, balls);
   expect(q.joking).toBe(false);
 });
 test("VIS-09 la cámara del gesto queda dentro de la sala y ve las piernas", () => {
