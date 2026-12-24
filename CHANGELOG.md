@@ -4,6 +4,7 @@
 
 - El juego está en <https://realpool.baalro.me>. La dirección anterior de sslip.io deja de funcionar.
 - baalro.me y www.baalro.me llevan al juego.
+- El ensayo tools/tls-smoke.sh sigue el menú actual y compara la mesa final de ambos navegadores.
 
 ## Sin publicar · etapa 15 · 2026-12-24
 

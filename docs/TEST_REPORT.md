@@ -9,6 +9,7 @@ Cambio de dirección pública a realpool.baalro.me, sin cambios de código. Node
 - No se repitieron en local los bancos de resistencia y bot, que ejecuta CI. Sigue pendiente la prueba con dos accesos a Internet distintos.
 - Redirección de baalro.me y www.baalro.me: 302 a realpool.baalro.me con ruta y consulta conservadas, en un Caddy local. npm run check completo sin fallos (123 Vitest, 22 Playwright).
 - tools/tls-smoke.sh falla: busca el botón #menu, retirado al rediseñar el menú. Se comprobó aparte, con las imágenes nuevas, sala por enlace, WSS e inicio de partida entre dos navegadores. El tiro remoto de ese ensayo no se cubrió.
+- Ensayo actualizado después al menú actual: cuatro ejecuciones correctas, tres de ellas simultáneas, con tiro remoto y mesa final idéntica en ambos navegadores. npm run check completo sin fallos (123 Vitest, 22 Playwright).
 
 14 de diciembre de 2026. Linux x64, Node 22.22.2, npm 10.9.7, Playwright 1.66.0 y Chromium Headless Shell 160.0.8195.19. Ejecución local sobre un directorio temporal vacío poblado con git archive de 3c1b406. Las modificaciones posteriores son documentales y de atributos Git.
 
