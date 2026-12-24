@@ -197,4 +197,4 @@ Rama feature/12-characters desde develop ea4371d. Personaje del rival en salas, 
 
 ## Etapa 13 · 23 de diciembre de 2026
 
-Rama feature/13-emotes desde develop feedbc0. Gestos, parpadeo, brazos y ritmo de cuadros. Decisiones en [ADR 0014](adr/0014-emotes-reach.md), [resultados](TEST_REPORT.md) y [límites](KNOWN_ISSUES.md). packages/physics no cambia. Pendiente integrar en develop y probar con usuarios, ratón físico y dos conexiones domésticas.
+Rama feature/13-emotes desde develop feedbc0. Gestos, parpadeo, brazos y ritmo de cuadros. Decisiones en [ADR 0014](adr/0014-emotes-reach.md), [resultados](TEST_REPORT.md) y [límites](KNOWN_ISSUES.md). packages/physics no cambia. Integrada por avance rápido en develop. Pendiente probar con usuarios, ratón físico y dos conexiones domésticas.
