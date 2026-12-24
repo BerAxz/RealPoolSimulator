@@ -408,3 +408,23 @@ La primera verificación falló en dos puntos. El gesto duraba de más con pocos
 packages/physics no cambia, por lo que no se repitieron el estrés ni las partidas de bot. Sin probar: usuarios, ratón físico, otras gráficas y dos conexiones domésticas.
 
 La primera CI de c81c27a falló en dos pruebas de navegador y no se desplegó. T-09 pulsaba antes de que el juego recibiera la captura del ratón, una carrera que con dos núcleos también falla en feedbc0. RNF-07 leía el contador antes del último cuadro, que ahora puede aplazarse si la gráfica va retrasada. La física coincidía. Ambas esperan ya a la señal correcta y no comprueban menos. Con dos núcleos, T-09 pasó 3 de 3 y RNF-07 2 de 2.
+
+## Etapa 14 · modos, espectadores, práctica, sonido y golpe en Zen
+
+23 y 24 de diciembre de 2026. Fedora 43, Node 22.22.2, Chromium de Playwright. Copia limpia con npm ci, sin vulnerabilidades notificadas. SHA-256 del SRS 1.3 verificado en ambas copias.
+
+| Verificación | Resultado |
+|---|---|
+| Lint, formato, tipos y compilación | Salida 0, con un aviso de orden de selectores en home.css |
+| Pruebas | Vitest 117/117 y Playwright 18/18 en 5,0 min |
+| Golpe en Firefox 161 sin interfaz visible, con el botón sin informar | La versión anterior no golpea. La nueva sí. También con el informe normal |
+| Partidas entre bots, cinco modos y dos semillas | Todas con ganador, ninguna detenida, selección máxima de 904 ms en Node |
+| benchmarks/online.mjs | 10 salas, una sola huella, 7,4 s, pico de 268 MB |
+| benchmarks/bot.mjs en bola 8 | Los tres niveles terminan. p95 de selección de 220, 292 y 832 ms, con los tres a la vez |
+| Sonido | Duración de contacto, espectro, caída e intensidad comprobados con números |
+
+Tras esa pasada, el repaso del servidor encontró que quien abandonaba cutthroat y entraba en otra sala seguía recibiendo mensajes de la primera. Se añadió la comprobación a NET-11, que falló antes del arreglo. Después se repitieron Vitest entero y online, spectator y emotes en Playwright, 4/4. El resto de Playwright no se repitió.
+
+Se adaptaron pruebas al comportamiento pedido: la sala ya no ofrece interruptores de ayudas y usa fixtures/online-match.json, generada con el perfil 3D. fixtures/local-match.json no cambia. packages/physics tampoco, por lo que no se repitió el estrés.
+
+Sin probar: el navegador Zen, el sonido de oído, usuarios, ratón físico y varias conexiones domésticas.
