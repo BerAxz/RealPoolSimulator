@@ -136,10 +136,80 @@ export function support(closed: number, drop: number): Grasp {
     digits: g.digits.map(adapt),
   };
 }
+// Closed hand, pointing along X with the palm towards -Z.
+const curled = (y: number, x: number): Point[] => [
+  [x + 0.012, y, -0.034],
+  [x - 0.016, y * 0.95, -0.049],
+  [x - 0.03, y * 0.95, -0.03],
+];
+const knuckles = [
+  [-0.028, 0.088],
+  [-0.004, 0.092],
+  [0.018, 0.087],
+  [0.038, 0.077],
+] as const;
+const thumb: Point[] = [
+  [0.046, -0.038, -0.03],
+  [0.072, -0.03, -0.052],
+  [0.085, -0.006, -0.062],
+];
+export const fist: Grasp = {
+  ...loose,
+  digits: [...thumb, ...knuckles.flatMap(([y, x]) => curled(y, x))],
+};
+export const middle: Grasp = {
+  ...loose,
+  digits: [
+    ...thumb,
+    ...knuckles.flatMap(([y, x], i): Point[] =>
+      i === 1
+        ? [
+            [x + 0.046, y, 0],
+            [x + 0.075, y, 0.001],
+            [x + 0.096, y, 0.001],
+          ]
+        : curled(y, x),
+    ),
+  ],
+};
+// Thumb and index hold the chalk between their tips.
+const held: Point = [0.128, -0.026, -0.04];
+export const pinch: Grasp = {
+  ...loose,
+  digits: [
+    [0.054, -0.044, -0.026],
+    [0.088, -0.045, -0.043],
+    [0.114, -0.034, -0.05],
+    [0.124, -0.028, -0.004],
+    [0.139, -0.027, -0.018],
+    [0.137, -0.018, -0.036],
+    [0.128, -0.002, -0.012],
+    [0.142, -0.004, -0.032],
+    [0.138, -0.006, -0.046],
+    ...curled(0.018, 0.087),
+    ...curled(0.038, 0.077),
+  ],
+};
+// Where the wrist goes for the chalk to be at a point.
+export function pinched(at: Point, fingers: Point, little: Point): Point {
+  const x = vector(fingers).normalize(),
+    y = vector(little);
+  y.addScaledVector(x, -y.dot(x)).normalize();
+  const z = x.clone().cross(y);
+  return vector(at)
+    .addScaledVector(x, -held[0])
+    .addScaledVector(y, -held[1])
+    .addScaledVector(z, -held[2])
+    .toArray();
+}
+export const chalkAt = ({ origin, axes, sign }: Placement) =>
+  vector([held[0], held[1] * sign, held[2]])
+    .applyMatrix4(axes)
+    .add(origin);
 export { loose, wrap };
 
-const middle = roots[2] ?? wrist;
-const flat = frame(vector(middle), new T.Vector3(0, 1, 0)).invert();
+const knuckle = roots[2] ?? wrist;
+const flat = frame(vector(knuckle), new T.Vector3(0, 1, 0)).invert();
 
 export interface Placement {
   origin: T.Vector3;
@@ -185,7 +255,7 @@ export function pose(
   target.set(
     1,
     start,
-    start.clone().addScaledVector(forward, vector(middle).length()),
+    start.clone().addScaledVector(forward, vector(knuckle).length()),
     side,
   );
   for (let i = 0; i < 5; i++) {

@@ -1,6 +1,14 @@
 import type { Ball } from "@rps/physics";
 import * as T from "three";
-import { bones, limb, references, size, sleeveBones } from "./figure/body.js";
+import {
+  bones,
+  limb,
+  references,
+  size,
+  sleeveBones,
+  trouserBones,
+} from "./figure/body.js";
+import { type Emote, gestures } from "./figure/emotes.js";
 import { frame, rig, type Rig } from "./figure/rig.js";
 import type { Workshop } from "./figure/workshop.js";
 import { hand, pose } from "./figure/hand.js";
@@ -15,7 +23,7 @@ import {
 } from "./figure/stance.js";
 import type { PlayerView } from "./player/control.js";
 import type { Shapes } from "./shapes.js";
-import { bridge, cue } from "./table.js";
+import { bridge, chalk, cue } from "./table.js";
 
 const ease = (t: number) => t * t * (3 - 2 * t);
 const approach = (from: number, to: number, step: number) =>
@@ -42,10 +50,32 @@ export function avatar(
   shapes.root = root;
   const stick = cue(shapes),
     rest = bridge(shapes);
+  const cube = chalk(shapes);
   const spot = s.plane(shadow, 0, 0, floor + 0.004, 0.95, 0.75);
   root.add(spot);
   let built: { body: Rig; left: Rig; right: Rig } | undefined,
+    undressed: { bare: Rig; trousers: Rig } | undefined,
     worn = -1;
+  // Only needed for one of the jokes, so it is made after everything else.
+  function undress() {
+    if (undressed || !built) return;
+    const bare = shop.get("bare", worn),
+      cloth = shop.get("trousers", worn);
+    if (!bare || !cloth) return;
+    undressed = {
+      bare: rig(bare, bones, references),
+      trousers: rig(
+        cloth,
+        trouserBones,
+        trouserBones.map(() => [1, 0, 0]),
+      ),
+    };
+    for (const { mesh } of Object.values(undressed)) {
+      mesh.visible = false;
+      root.add(mesh);
+    }
+    finish(root);
+  }
   // Keeps the previous figure until every piece of the new one is ready.
   function dress(outfit: number) {
     if (built && worn === outfit) return;
@@ -53,7 +83,9 @@ export function avatar(
       left = shop.get("far-left", outfit),
       right = shop.get("far-right", outfit);
     if (!figure || !left || !right) return;
-    for (const { mesh } of Object.values(built ?? {})) discard(mesh);
+    for (const { mesh } of Object.values({ ...built, ...undressed }))
+      discard(mesh);
+    undressed = undefined;
     built = {
       body: rig(figure, bones, references),
       left: hand(left, false),
@@ -67,6 +99,9 @@ export function avatar(
   // Steps taken beside the player's own position to reach the cue.
   const aside = new T.Vector3(),
     drift = new T.Vector3();
+  // The joke being played, by the clock of whoever watches it.
+  let joke: { name: Emote; take: number; seconds: number } | undefined,
+    weight = 0;
   let detour = 0,
     progress = 0,
     before: FigureView | undefined,
@@ -82,12 +117,14 @@ export function avatar(
       root.visible = !!view;
       if (!view) {
         before = aimed = undefined;
-        progress = detour = 0;
+        progress = detour = weight = 0;
+        joke = undefined;
         aside.set(0, 0, 0);
         drift.set(0, 0, 0);
         return false;
       }
       dress(view.outfit);
+      undress();
       if (!built) {
         root.visible = false;
         return !shop.failed;
@@ -101,6 +138,22 @@ export function avatar(
         gait.phase = (gait.phase + (moved * 2 * Math.PI) / 1.3) % (2 * Math.PI);
         gait.heading = Math.atan2(dy, dx);
       }
+      const { emote } = view;
+      if (emote && (emote.name !== joke?.name || emote.take !== joke.take)) {
+        joke = { ...emote, seconds: 0 };
+        weight = Math.min(weight, 0.3);
+      }
+      const playing =
+        !!joke &&
+        !!emote &&
+        !view.cue &&
+        joke.seconds < gestures[joke.name].seconds - 0.3;
+      if (joke) joke.seconds += dt;
+      weight = approach(weight, playing ? 1 : 0, dt / 0.3);
+      gait.act =
+        joke && weight
+          ? { name: joke.name, seconds: joke.seconds, weight: ease(weight) }
+          : undefined;
       const pace = dt && moved < 0.5 ? Math.min(1, moved / dt / 1.1) : 0;
       gait.pace += (pace - gait.pace) * (1 - Math.exp(-dt * 9));
       if (view.cue) aimed = view;
@@ -128,7 +181,29 @@ export function avatar(
       const now = new T.Vector3(p.ground.x - view.x, p.ground.y - view.y, 0);
       drift.subVectors(now, aside);
       aside.copy(now);
-      const { body: figure } = built;
+      const lowered = p.drop > 0.001 && undressed;
+      const figure = lowered ? lowered.bare : built.body;
+      built.body.mesh.visible = !lowered;
+      if (undressed)
+        undressed.bare.mesh.visible = undressed.trousers.mesh.visible =
+          !!lowered;
+      if (lowered) {
+        // The cloth gathers downwards along the legs.
+        const tops = p.legs.map(({ hip, knee, ankle }, i) => {
+          const way = 0.8 * p.drop,
+            total = size.thigh + size.shin,
+            thigh = size.thigh / total;
+          const top =
+            way < thigh
+              ? hip.clone().lerp(knee, way / thigh)
+              : knee.clone().lerp(ankle, (way - thigh) / (1 - thigh));
+          lowered.trousers.set(i, top, ankle, p.ahead, 1 + 0.22 * p.drop);
+          return top;
+        });
+        const [a, b] = tops;
+        if (a && b) lowered.trousers.set(2, a, b, p.ahead, 1 - 0.25 * p.drop);
+      }
+      cube(p.chalk, p.hands.front.place.axes);
       figure.set(limb.pelvis, p.pelvis, p.waist, p.left);
       figure.set(limb.chest, p.waist, p.neck, p.shoulderLine);
       figure.set(limb.head, p.neck, p.crown, p.left);
@@ -179,6 +254,7 @@ export function avatar(
         (worn !== view.outfit && !shop.failed) ||
         progress !== (view.cue ? 1 : 0) ||
         gait.pace > 0.01 ||
+        weight > 0 ||
         gait.closed !== (view.grip === "closed" ? 1 : 0)
       );
     },
@@ -244,14 +320,14 @@ export function ownHand(parent: T.Group, shop: Workshop, finish: Finish) {
     const eye = new T.Vector3(...view.eye);
     const far = wrist.clone().sub(eye).dot(ahead);
     const shoulder = eye
-      .addScaledVector(ahead, Math.max(-0.12, Math.min(0.14, far - 0.485)))
-      .addScaledVector(side, 0.2);
+      .addScaledVector(ahead, Math.max(-0.12, Math.min(0, far - 0.515)))
+      .addScaledVector(side, 0.16);
     shoulder.z = Math.max(0.07, wrist.z + 0.03, shoulder.z - 0.12);
     const upper = Math.max(
       size.upperArm,
-      wrist.distanceTo(shoulder) - size.forearm + 0.015,
+      wrist.distanceTo(shoulder) - size.forearm + 0.004,
     );
-    const pole = side.clone().addScaledVector(up, 0.25);
+    const pole = side.clone().addScaledVector(up, 0.05);
     const elbow = bend(shoulder, wrist, upper, size.forearm, pole);
     pose(parts.palm, grasp, place, elbow);
     parts.sleeve.set(0, shoulder, elbow, side);

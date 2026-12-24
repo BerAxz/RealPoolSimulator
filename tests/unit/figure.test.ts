@@ -10,6 +10,8 @@ import {
   size,
   sleeveBones,
   sleeveParts,
+  trouserBones,
+  trouserParts,
 } from "../../apps/web/src/figure/body.js";
 import {
   handParts,
@@ -23,8 +25,11 @@ import {
   type FigureView,
   stance,
 } from "../../apps/web/src/figure/stance.js";
+import { opponent } from "../../apps/web/src/opponent.js";
 import { Walker } from "../../apps/web/src/figure/walker.js";
 import { Player } from "../../apps/web/src/player/control.js";
+import { stage } from "../../apps/web/src/player/stage.js";
+import { emotes, gestures } from "../../apps/web/src/figure/emotes.js";
 
 const white = ball(0, -0.635, 0);
 const balls = [white, ball(1, 0.635, 0)];
@@ -143,6 +148,8 @@ test("VIS-04 las mallas son cerradas, finitas y con pesos completos", () => {
     assemble(handParts(0xd9a383), fingers, true),
     assemble(handParts(0xd9a383, 1.75), fingers),
     assemble(sleeveParts(0), sleeveBones),
+    ...outfits.map((_, i) => assemble(bodyParts(i, true), bones)),
+    assemble(trouserParts(0), trouserBones),
   ];
   for (const m of models) {
     expect(m.index.length / 3).toBeLessThan(60000);
@@ -300,4 +307,113 @@ test("VIS-09 la mano no se mueve con el vaivén y evita apoyarse en una bola", (
   expect(at(-0.15).distanceTo(at(0))).toBeLessThan(1e-9);
   const near = [white, ball(1, -0.635 - 0.23, 0.05)];
   expect(at(-0.05, near).distanceTo(at(-0.05))).toBeGreaterThan(0.02);
+});
+test("VIS-09 los gestos se dibujan completos, sin alargar brazos ni piernas", () => {
+  for (const left of [false, true])
+    for (const name of emotes)
+      for (let seconds = 0; seconds < gestures[name].seconds; seconds += 0.07)
+        for (const weight of [0.4, 1]) {
+          const p = stance(
+            {
+              ...{ x: -1.7, y: 0.1, yaw: 0.4, pitch: 0, crouch: 0, stroke: 0 },
+              ...{ rest: false, grip: "open", left, outfit: 0 },
+            },
+            {
+              ...{ lean: 0, closed: 0, phase: 0, pace: 0, heading: 0 },
+              act: { name, seconds, weight },
+            },
+          );
+          const where = `${name} ${seconds} ${weight} ${left}`;
+          for (const role of ["front", "back"] as const) {
+            const elbow = p.elbows[role];
+            for (const [d, l] of [
+              [elbow.distanceTo(p.shoulders[role]), size.upperArm],
+              [elbow.distanceTo(p.wrists[role]), size.forearm],
+            ] as const)
+              expect(Math.abs(d - l), where).toBeLessThan(1e-3);
+          }
+          for (const leg of p.legs) {
+            for (const [d, l] of [
+              [leg.hip.distanceTo(leg.knee), size.thigh],
+              [leg.knee.distanceTo(leg.ankle), size.shin],
+            ] as const)
+              expect(Math.abs(d - l), where).toBeLessThan(1e-3);
+            expect(leg.ankle.z, where).toBeGreaterThan(-0.762 + 0.07);
+          }
+          expect(p.drop).toBeLessThanOrEqual(name === "trousers" ? 1 : 0);
+          // Neither the hands nor the cue go through the floor.
+          const { center, direction } = p.cue;
+          expect(center[2] - 1.47 * direction[2], where).toBeGreaterThan(-0.79);
+        }
+});
+test("VIS-09 un gesto no cambia el tiro y se corta al caminar o apuntar", () => {
+  const still = shoot("open", 0);
+  const p = new Player();
+  p.settings.gain = 0.001;
+  expect(p.emote("dance")).toBe(true);
+  const own = p.pose(balls);
+  expect(own).toMatchObject({ emote: { name: "dance" }, aim: null });
+  expect(presence.safeParse({ type: "player.pose", pose: own }).success).toBe(
+    true,
+  );
+  for (const emote of [{ name: "kick", take: 1 }, { name: "dance" }, "dance"])
+    expect(
+      presence.safeParse({ type: "player.pose", pose: { ...own, emote } })
+        .success,
+    ).toBe(false);
+  const { x, y, yaw } = p.body;
+  for (let i = 0; i < 20; i++) p.update(0.05, balls);
+  expect(p.update(0, balls)).toMatchObject({ emote: { name: "dance" } });
+  expect(p.body).toMatchObject({ x, y, yaw });
+  // The same shot as if nothing had happened.
+  p.key("KeyE", true, balls);
+  p.key("KeyE", false, balls);
+  expect(p.joking).toBe(false);
+  expect(p.emote("finger")).toBe(false);
+  p.press(0, balls);
+  let hit: Strike | undefined;
+  for (let t = 5; t <= 400 && !hit; t += 5) {
+    hit = p.mouse(0, t === 5 ? 30 : -15, t, balls);
+    p.update(0.005, balls);
+  }
+  expect(hit).toEqual(still.hit);
+  const q = new Player();
+  q.emote("chalk");
+  q.key("KeyW", true, balls);
+  expect(q.pose(balls).emote).toBeNull();
+  q.key("KeyW", false, balls);
+  // Repeating one tells the other player to start it again.
+  q.emote("chalk");
+  const first = q.pose(balls).emote?.take;
+  q.emote("chalk");
+  expect(q.pose(balls).emote?.take).not.toBe(first);
+  for (let i = 0; i < 60; i++) q.update(0.1, balls);
+  expect(q.joking).toBe(false);
+});
+test("VIS-09 la cámara del gesto queda dentro de la sala y ve las piernas", () => {
+  for (let x = -1.95; x <= 1.95; x += 0.3)
+    for (let y = -1.3; y <= 1.3; y += 0.26)
+      for (let yaw = -3; yaw < 3; yaw += 0.5) {
+        if (!walkable(x, y)) continue;
+        const { eye } = stage({ x, y, yaw });
+        expect(Math.abs(eye[0])).toBeLessThan(4.1);
+        expect(Math.abs(eye[1])).toBeLessThan(3.1);
+        expect(Math.hypot(eye[0] - x, eye[1] - y)).toBeGreaterThan(1.5);
+      }
+});
+test("VIS-09 el bot contesta una sola vez y nunca durante su turno", () => {
+  const bot = opponent(
+    () => undefined,
+    () => {},
+  );
+  bot.stand({ x: 0.85, y: -1.5, yaw: 2.35 });
+  const joke = { name: "finger", take: 1 } as const;
+  const names: string[] = [];
+  for (let now = 0; now < 20000; now += 50) {
+    const emote = bot.figure(now, 0, now < 2800 ? joke : undefined)?.emote;
+    if (now < 2800) expect(emote).toBeUndefined();
+    if (emote) names.push(emote.name);
+  }
+  expect(new Set(names).size).toBe(1);
+  expect(bot.waiting).toBe(false);
 });

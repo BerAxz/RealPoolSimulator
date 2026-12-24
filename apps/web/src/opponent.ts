@@ -1,6 +1,7 @@
 import type { Plan, Result, Request } from "@rps/bot";
 import { cuePose, reach, type CuePose, type Planar } from "@rps/shared";
 import type { FigureView } from "./figure/stance.js";
+import { type Emote, emotes, gestures } from "./figure/emotes.js";
 import { Walker } from "./figure/walker.js";
 import type { Vec } from "@rps/physics";
 
@@ -39,6 +40,9 @@ export function opponent(
     waiting = false;
   // Its figure walks to the shot. The command is already decided and fixed.
   const walker = new Walker();
+  // It answers a joke with another one once the player finishes, if it is idle.
+  let heard: { take: number; until: number } | undefined,
+    reply: { name: Emote; take: number; from: number } | undefined;
   let clock = 0,
     held:
       | { view: BotView; rest: boolean; power: boolean; until: number }
@@ -93,11 +97,16 @@ export function opponent(
     // Where the match finds it standing.
     stand(body: Planar) {
       held = undefined;
+      reply = heard = undefined;
       walker.rest();
       walker.body = body;
     },
     // What is seen of it, also while the other player has the turn.
-    figure(now: number, outfit: number): FigureView | undefined {
+    figure(
+      now: number,
+      outfit: number,
+      joke?: { name: Emote; take: number },
+    ): FigureView | undefined {
       const dt = Math.min(0.1, Math.max(0, now - clock) / 1000);
       clock = now;
       if (!ready) walker.rest();
@@ -105,10 +114,33 @@ export function opponent(
       const { body } = walker;
       if (!body) return;
       if (held && now > held.until) held = undefined;
+      if (joke && joke.take !== heard?.take) {
+        heard = {
+          take: joke.take,
+          until: now + gestures[joke.name].seconds * 1000,
+        };
+        const i = emotes.indexOf(joke.name);
+        reply = {
+          name: emotes[(i + joke.take) % emotes.length] ?? "finger",
+          take: joke.take,
+          from: heard.until + 400,
+        };
+      }
+      const busy = waiting || !!ready || !!held || !walker.arrived;
+      if (
+        reply &&
+        now >= reply.from &&
+        (busy || now > reply.from + gestures[reply.name].seconds * 1000)
+      )
+        reply = undefined;
       return {
         ...body,
         pitch: -0.35,
         crouch: 0,
+        emote:
+          reply && now >= reply.from
+            ? { name: reply.name, take: reply.take }
+            : undefined,
         cue: held?.view.cue,
         stroke: held?.view.stroke ?? 0,
         rest: !!held?.rest,

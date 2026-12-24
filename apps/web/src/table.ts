@@ -325,6 +325,22 @@ export function bridge(s: Shapes) {
     group.rotation.z = Math.atan2(v, u) + turn;
   };
 }
+// The cube in the hand of whoever chalks the cue.
+export function chalk(s: Shapes) {
+  const group = new T.Group();
+  group.add(
+    s.box(s.m.dark, 0, 0, 0.003, 0.023, 0.023, 0.019, 0.002),
+    s.box(pbr(0x317694, 0.9), 0, 0, -0.008, 0.022, 0.022, 0.005, 0.001),
+  );
+  group.visible = false;
+  s.root.add(group);
+  return (at: T.Vector3 | undefined, axes: T.Matrix4) => {
+    group.visible = !!at;
+    if (!at) return;
+    group.position.copy(at);
+    group.setRotationFromMatrix(axes);
+  };
+}
 export function cue(s: Shapes) {
   const group = new T.Group();
   const maple = pbr(0xe6b779, 0.34),

@@ -110,8 +110,7 @@ button,
 }
 nav button,
 .camera {
-  background: #0c1314c9;
-  backdrop-filter: blur(14px);
+  background: #0c1314e0;
 }
 #debug {
   padding: 0 17px;

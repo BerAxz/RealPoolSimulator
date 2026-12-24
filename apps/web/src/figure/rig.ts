@@ -57,14 +57,14 @@ export function rig(
   return {
     mesh,
     // Lengths may stretch slightly instead of leaving a gap at a joint.
-    set(i: number, a: T.Vector3, b: T.Vector3, side: T.Vector3) {
+    set(i: number, a: T.Vector3, b: T.Vector3, side: T.Vector3, wide = 1) {
       const joint = joints[i],
         from = rest[i];
       if (!joint || !from) return;
       const span = b.clone().sub(a);
       joint.matrixWorld
         .copy(frame(span, side))
-        .scale(new T.Vector3(span.length() / from.length, 1, 1))
+        .scale(new T.Vector3(span.length() / from.length, wide, wide))
         .setPosition(a)
         .multiply(from.inverse);
     },

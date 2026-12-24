@@ -8,8 +8,11 @@ import {
 import { type CuePose, walkable } from "@rps/shared";
 import * as T from "three";
 import { size } from "./body.js";
+import { act, type Emote } from "./emotes.js";
+import type { Point } from "./sculpt.js";
 import {
   blend,
+  chalkAt,
   type Grasp,
   type Grip,
   loose,
@@ -35,6 +38,8 @@ export interface FigureView {
   grip: Grip;
   left: boolean;
   outfit: number;
+  // A joke between shots. `take` changes every time it starts again.
+  emote?: { name: Emote; take: number } | null | undefined;
 }
 export interface Gait {
   lean: number;
@@ -42,6 +47,7 @@ export interface Gait {
   phase: number;
   pace: number;
   heading: number;
+  act?: { name: Emote; seconds: number; weight: number } | undefined;
 }
 export interface HandPose {
   grasp: Grasp;
@@ -137,6 +143,11 @@ export function stance(v: FigureView, g: Gait, balls: readonly Ball[] = []) {
     : own;
   const ahead = own.clone().lerp(aim, lean).normalize();
   const left = up.clone().cross(ahead);
+  const outward = left.clone().multiplyScalar(front);
+  const joke = g.act && act(g.act.name, g.act.seconds),
+    w = joke ? (g.act?.weight ?? 0) * (1 - lean) : 0;
+  const direct = ([a, b, c]: Point) =>
+    V().addScaledVector(ahead, a).addScaledVector(outward, b).setZ(c);
   const feet = V(v.x, v.y, floor);
   const contact = v.cue
     ? plus(V(...v.cue.center), [V(...v.cue.direction), -v.stroke])
@@ -192,6 +203,8 @@ export function stance(v: FigureView, g: Gait, balls: readonly Ball[] = []) {
       0.016 * walk * (1 + Math.cos(2 * g.phase)),
   ]);
 
+  if (joke) pelvis.addScaledVector(direct(joke.pelvis), w);
+
   // Bend until the chin nearly touches the cue.
   const slope = v.cue
     ? -v.cue.direction[2] /
@@ -208,7 +221,11 @@ export function stance(v: FigureView, g: Gait, balls: readonly Ball[] = []) {
     );
     height = Math.sqrt(Math.max(0, 0.52 ** 2 - forward ** 2));
   }
-  const torso = plus(up, [ahead, 0.03 + 0.9 * squat])
+  const torso = plus(
+    up,
+    [ahead, 0.03 + 0.9 * squat + w * (joke?.tilt[0] ?? 0)],
+    [outward, w * (joke?.tilt[1] ?? 0)],
+  )
     .normalize()
     .lerp(plus(aim.clone().multiplyScalar(forward), [up, height]), lean)
     .normalize();
@@ -226,6 +243,8 @@ export function stance(v: FigureView, g: Gait, balls: readonly Ball[] = []) {
     [up, 1.485 + 0.05 * walk],
   );
   const vertical = plus(up, [own, 0.05]).normalize();
+  if (joke?.stick)
+    vertical.lerp(direct(joke.stick.axis).normalize(), w).normalize();
   const axis = v.cue
     ? vertical
         .clone()
@@ -321,6 +340,7 @@ export function stance(v: FigureView, g: Gait, balls: readonly Ball[] = []) {
     ),
     sign: front,
   };
+  let relaxed = loose;
   let hold: Pick<HandPose, "grasp" | "place"> | undefined = bridge;
   let turn = -front * bridgeTurn;
   if (v.cue && v.rest) {
@@ -353,23 +373,34 @@ export function stance(v: FigureView, g: Gait, balls: readonly Ball[] = []) {
       },
     };
   }
+  if (joke?.front && w) {
+    const { at, fingers, little, grasp } = joke.front;
+    idle.origin.lerp(plus(ground, [direct(at), 1]), w);
+    idle.axes = turnTo(
+      idle.axes,
+      frame(direct(fingers), direct(little).multiplyScalar(front)),
+      w,
+    );
+    relaxed = blend(loose, grasp, w);
+  }
   const frontHand = hold
     ? {
-        grasp: blend(loose, hold.grasp, lean),
+        grasp: blend(relaxed, hold.grasp, lean),
         place: {
           origin: idle.origin.clone().lerp(hold.place.origin, lean),
           axes: turnTo(idle.axes, hold.place.axes, lean),
           sign: front,
         },
       }
-    : { grasp: loose, place: idle };
+    : { grasp: relaxed, place: idle };
 
   // Both ends of the way are within reach, so the hand leads and the cue
   // follows it. On the shot itself the cue keeps the exact line.
-  const standing = 0.52 + 0.5 * squat;
+  const standing = lerp(0.52 + 0.5 * squat, joke?.stick?.from ?? 0.52, w);
   const aimed = held();
   const distance = aimed ? lerp(standing, aimed.distance, lean) : standing;
   const rising = plus(upright, [vertical, -standing]);
+  if (joke?.stick) rising.lerp(plus(ground, [direct(joke.stick.hand), 1]), w);
   if (aimed) rising.lerp(aimed.place.origin, lean);
   const backHand = butt(0, rising, axis);
   // A hand never leaves its arm.
@@ -384,7 +415,6 @@ export function stance(v: FigureView, g: Gait, balls: readonly Ball[] = []) {
     v.cue && lean === 1
       ? V(...v.cue.center)
       : plus(backHand.place.origin, [axis, distance]);
-  const outward = left.clone().multiplyScalar(front);
   const wrists = {
     front: wristOf(frontHand.grasp, frontHand.place),
     back: wristOf(backHand.grasp, backHand.place),
@@ -427,6 +457,8 @@ export function stance(v: FigureView, g: Gait, balls: readonly Ball[] = []) {
       [way, 0.25 * walk * Math.cos(phase)],
       [ahead, lean * (lead ? 0.12 : -0.25) + squat * (lead ? 0.12 : -0.12)],
     );
+    const moved = joke?.feet[lead ? 0 : 1];
+    if (moved) ankle.addScaledVector(direct(moved), w);
     // The heel gives way before the leg gets longer.
     const span = ankle.clone().sub(hip),
       most = size.thigh + size.shin - 0.004;
@@ -445,7 +477,7 @@ export function stance(v: FigureView, g: Gait, balls: readonly Ball[] = []) {
     const toe = plus(ankle, [ahead, 0.15], [left, s * 0.015], [up, -0.045]);
     return { hip, knee, ankle, toe };
   });
-  const gaze = lerp(-v.pitch * 0.6, 0.3, lean);
+  const gaze = lerp(-v.pitch * 0.6 * (1 - w) + w * (joke?.nod ?? 0), 0.3, lean);
   return {
     pelvis,
     waist,
@@ -455,6 +487,7 @@ export function stance(v: FigureView, g: Gait, balls: readonly Ball[] = []) {
       0.25,
     ]),
     left,
+    ahead,
     shoulderLine: line.clone().multiplyScalar(front),
     chest: left.clone().cross(torso),
     shoulders,
@@ -463,6 +496,8 @@ export function stance(v: FigureView, g: Gait, balls: readonly Ball[] = []) {
     legs,
     hands: { front: frontHand, back: backHand },
     ground,
+    drop: joke ? joke.drop * w : 0,
+    chalk: joke?.chalk && w > 0.3 ? chalkAt(frontHand.place) : undefined,
     // Length of the way to the place where the body stands for the shot.
     detour: step.length(),
     turn,

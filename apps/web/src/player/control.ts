@@ -21,7 +21,9 @@ import {
   type Obstacle,
 } from "./geometry.js";
 import type { Grip } from "../figure/hand.js";
-import type { Pose } from "@rps/protocol";
+import type { Emote, Pose } from "@rps/protocol";
+import { gestures } from "../figure/emotes.js";
+import { stage } from "./stage.js";
 import { Stroke, clamp, readyDistance } from "./stroke.js";
 
 export type Mode =
@@ -78,6 +80,8 @@ export type PlayerView = {
   left: boolean;
   outfit: number;
   overhead: boolean;
+  // The camera shows the own figure while it jokes.
+  emote?: NonNullable<Pose["emote"]>;
 };
 const level = (5 * Math.PI) / 180;
 // The follow-through keeps pushing the mouse. The head stays down meanwhile.
@@ -125,6 +129,8 @@ export class Player {
     | { white: Vec; aim: Aim; bridge: boolean; s: number }
     | undefined;
   private hold = 0;
+  private joke: { name: Emote; take: number; left: number } | undefined;
+  private takes = 0;
   private rise = 0;
   private eye: Vec = [this.body.x, this.body.y, this.settings.eye - 0.762];
   private pitch = this.body.pitch;
@@ -153,6 +159,27 @@ export class Player {
   get fine() {
     return this.keys.has("ShiftLeft") || this.keys.has("ShiftRight");
   }
+  get joking() {
+    return !!this.joke;
+  }
+  // Only while nobody is over the cue. Moving or aiming ends it at once.
+  emote(name: Emote) {
+    if (
+      this.aiming ||
+      this.manual ||
+      this.overhead ||
+      this.looking ||
+      this.holding ||
+      this.mode === "IMPACT"
+    )
+      return false;
+    if (this.mode === "INSPECTING")
+      this.mode = this.activeShot ? "BALLS_MOVING" : "EXPLORING";
+    this.keys.clear();
+    this.takes = (this.takes + 1) % 1000;
+    this.joke = { name, take: this.takes, left: gestures[name].seconds };
+    return true;
+  }
   cancel() {
     this.stroke.cancel();
     if (this.preparing) this.mode = "AIMING";
@@ -162,6 +189,7 @@ export class Player {
     this.keys.clear();
     this.free = undefined;
     this.overhead = false;
+    this.joke = undefined;
     this.hold = 0;
     this.struck = undefined;
     if (this.manual) {
@@ -217,6 +245,7 @@ export class Player {
     if (this.keys.has(code)) return;
     this.keys.add(code);
     this.message = "";
+    this.joke = undefined;
     if (code === "KeyE" && this.aiming) {
       this.cancel();
       this.free = undefined;
@@ -446,6 +475,7 @@ export class Player {
       grip: this.settings.grip,
       left: this.settings.left,
       outfit: this.settings.outfit,
+      emote: this.joke ? { name: this.joke.name, take: this.joke.take } : null,
     };
   }
   observe() {
@@ -566,6 +596,17 @@ export class Player {
       view.bridge = bridge;
       if (!bridge) view.stroke = this.struck.s;
     }
+    if (this.joke) {
+      this.joke.left -= dt;
+      const { name, take, left } = this.joke;
+      if (left <= 0) this.joke = undefined;
+      else {
+        view.emote = { name, take };
+        const shot = stage(this.body);
+        [x, y, z] = shot.eye;
+        ({ yaw, pitch } = shot);
+      }
+    }
     if (this.free) {
       yaw = this.free.yaw;
       pitch = this.free.pitch;
@@ -573,7 +614,14 @@ export class Player {
     if (held)
       return { ...view, eye: this.eye, yaw: this.yaw, pitch: this.pitch };
     // Stand up calmly after a shot instead of jumping to eye level.
-    const rate = this.settings.reduced ? 26 : this.rise > 0 ? 5 : 15;
+    const rate =
+      view.emote && this.settings.reduced
+        ? 1000
+        : this.settings.reduced
+          ? 26
+          : view.emote || this.rise > 0
+            ? 5
+            : 15;
     const mix = 1 - Math.exp(-dt * rate);
     // Smooth transitions without moving the collision body.
     this.eye = [

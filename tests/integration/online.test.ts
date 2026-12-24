@@ -178,6 +178,7 @@ test("NET-08 la postura llega solo al rival y no toca la partida", async ({
     pitch: -0.3,
     crouch: 0,
     aim: null,
+    emote: { name: "dance", take: 1 },
     grip: "closed",
     left: false,
     outfit: 1,

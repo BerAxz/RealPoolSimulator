@@ -1,6 +1,17 @@
 /* Main menu */
 .home
-  :is(header h1, #lab, #debug, #desk, #score, #toast, #prompt, #lesson, footer),
+  :is(
+    header h1,
+    #lab,
+    #debug,
+    #desk,
+    #score,
+    #toast,
+    #prompt,
+    #emotes,
+    #lesson,
+    footer
+  ),
 .home #notice {
   display: none;
 }

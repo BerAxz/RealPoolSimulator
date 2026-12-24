@@ -1,6 +1,6 @@
 import type { Ball, Strike } from "@rps/physics";
 import { outfits } from "../figure/body.js";
-import type { Hint } from "../hud.js";
+import { emoteMenu, type Hint } from "../hud.js";
 import { Player, type PlayerView } from "./control.js";
 import { calibratedGain, Stroke } from "./stroke.js";
 
@@ -26,8 +26,10 @@ function element<T extends HTMLElement = HTMLElement>(id: string) {
   if (!el) throw Error(id);
   return el as T;
 }
+const jokeKey = ["X", "Gestos"] as const;
 const walkKeys = ["W A S D", "Caminar"] as const;
 function hints(p: Player, placing: boolean, movable: boolean): Hint[] {
+  if (p.joking) return [["W A S D", "Dejar el gesto"], jokeKey];
   if (p.overhead) return [["O", "Volver a la mesa"]];
   if (p.looking) return [["Alt", "Suelta para volver"]];
   if (placing)
@@ -61,13 +63,14 @@ function hints(p: Player, placing: boolean, movable: boolean): Hint[] {
     ];
   if (p.mode === "INSPECTING")
     return [walkKeys, ["Ctrl Espacio", "Bajar o subir"], ["C", "Volver"]];
-  if (p.moving) return [walkKeys, ["C", "Mirar de cerca"]];
+  if (p.moving) return [walkKeys, ["C", "Mirar de cerca"], jokeKey];
   return [
     walkKeys,
     ["E", "Apuntar"],
     ...(movable ? [["B", "Mover la blanca"] as const] : []),
     ["C", "Mirar de cerca"],
     ["V", "Taco como regla"],
+    jokeKey,
   ];
 }
 export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
@@ -87,6 +90,13 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
   const setting = player.settings,
     policy = player.policy;
   const input = (id: string) => element<HTMLInputElement>(id);
+  // Never over a shot nor with a ball in the hand.
+  const jokes = emoteMenu((name) => {
+    if (hooks.placing() || !locked() || calibrating) return false;
+    const done = player.emote(name);
+    if (done) hooks.redraw();
+    return done;
+  });
   const store = () => {
     try {
       localStorage.setItem(
@@ -175,6 +185,7 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
     pending = false;
     active = false;
     calibrating = false;
+    jokes.close();
     player.release();
     calibrator.cancel();
     last = 0;
@@ -338,12 +349,23 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
           : "Agarre cerrado: el índice rodea el taco";
       return;
     }
+    if (
+      !player.aiming &&
+      !player.manual &&
+      !player.overhead &&
+      !hooks.placing() &&
+      jokes.key(e.code)
+    ) {
+      hooks.redraw();
+      return;
+    }
+    jokes.close();
     if (!player.preparing && !player.aiming && hooks.command(e.code)) {
       hooks.redraw();
       return;
     }
     if (e.code === "KeyG" && player.mode === "AIMING") hooks.command(e.code);
-    if (hooks.placing() && ["KeyE", "KeyV"].includes(e.code)) {
+    if (hooks.placing() && ["KeyE", "KeyV", "KeyX"].includes(e.code)) {
       player.message = "Primero deja la bola con un clic";
       hooks.redraw();
       return;

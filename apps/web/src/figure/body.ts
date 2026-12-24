@@ -109,7 +109,93 @@ const sleeve = (s: number) => [
   ),
 ];
 const eyeHeight = 1.638;
-export function bodyParts(index: number): Part[] {
+const trunk = (s: number) => [
+  cone(leg(s, 0.9), leg(s, knee), 0.092, 0.066),
+  cone(leg(s, knee), leg(s, 0.07), 0.066, 0.056),
+];
+const seat = [
+  cone([0, 0, 0.96], [0, 0, 1.02], 0.118, 0.116, [0.92, 1.2, 1]),
+  cone([-0.012, -0.055, 0.93], [-0.012, 0.055, 0.93], 0.112),
+];
+const cloth = { blend: 0.03, cell: 0.022 };
+// The trousers on their own, for whoever lowers them: two legs and the waist.
+export const trouserBones: Bone[] = [
+  ...sides.map((s) => ({ a: leg(s, size.pelvis), b: leg(s, size.ankle) })),
+  { a: leg(1, 0.95), b: leg(-1, 0.95) },
+];
+export const trouserParts = (index: number): Part[] => [
+  {
+    color: (outfits[index] ?? outfits[0]).trousers,
+    bones: [0, 1, 2],
+    soft: 0.09,
+    mold: { cones: [...seat, ...sides.flatMap(trunk)], ...cloth },
+  },
+];
+// Boxers with hearts and bare legs.
+function underwear(
+  skin: number,
+  part: (c: number, use: number[], soft: number, mold: Part["mold"]) => Part,
+): Part[] {
+  const hearts: [number, number, number, number][] = [];
+  for (const [y, z] of [
+    [0.06, 0.93],
+    [-0.07, 0.9],
+    [0.1, 0.8],
+    [-0.105, 0.76],
+    [0.0, 0.99],
+    [0.055, 0.73],
+    [-0.05, 0.81],
+  ] as const)
+    hearts.push([1, y, z, 0], [-1, -y, z, 0]);
+  const at = (front: number, y: number, z: number): Point => {
+    // Surface of the boxers at that height, seen from the front or the back.
+    const thigh = z < 0.86,
+      r = thigh ? 0.087 : 0.109,
+      center = thigh
+        ? Math.sign(y || 1) * size.hip
+        : Math.max(-0.06, Math.min(0.06, y));
+    const depth = Math.sqrt(Math.max(0.0009, r * r - (y - center) ** 2));
+    return [front * depth - 0.004, y, z];
+  };
+  return [
+    part(skin, [7, 8, 9, 10], 0.07, {
+      cones: sides.flatMap((s) => [
+        cone(leg(s, 0.77), leg(s, knee + 0.03), 0.071, 0.052),
+        cone(leg(s, knee + 0.03), leg(s, knee - 0.12), 0.05, 0.053),
+        cone(leg(s, knee - 0.12), leg(s, 0.09), 0.053, 0.036),
+      ]),
+      blend: 0.03,
+      cell: 0.024,
+    }),
+    part(0xf6f1e4, [0, 7, 8], 0.09, {
+      cones: [
+        cone([0, 0, 0.96], [0, 0, 1.02], 0.112, 0.11, [0.92, 1.2, 1]),
+        cone([-0.01, -0.055, 0.93], [-0.01, 0.055, 0.93], 0.107),
+        ...sides.map((s) => cone(leg(s, 0.9), leg(s, 0.7), 0.09, 0.087)),
+      ],
+      blend: 0.03,
+      cell: 0.024,
+    }),
+    ...hearts.map(([front, y, z]) => {
+      const p = at(front, y, z);
+      const lobe = (s: number): Point => [
+        p[0],
+        p[1] + s * 0.0085,
+        p[2] + 0.006,
+      ];
+      return part(0xd8263f, [0, 7, 8], 0.09, {
+        cones: [
+          ...sides.map((s) =>
+            cone(lobe(s), [p[0], p[1], p[2] - 0.014], 0.0105, 0.004),
+          ),
+        ],
+        blend: 0.002,
+        cell: 0.0062,
+      });
+    }),
+  ];
+}
+export function bodyParts(index: number, bare = false): Part[] {
   const o = outfits[index] ?? outfits[0];
   const part = (
     color: number,
@@ -144,18 +230,14 @@ export function bodyParts(index: number): Part[] {
       blend: 0.045,
       cell: 0.0095,
     }),
-    part(o.trousers, [0, 7, 8, 9, 10], 0.09, {
-      cones: [
-        cone([0, 0, 0.96], [0, 0, 1.02], 0.118, 0.116, [0.92, 1.2, 1]),
-        cone([-0.012, -0.055, 0.93], [-0.012, 0.055, 0.93], 0.112),
-        ...sides.flatMap((s) => [
-          cone(leg(s, 0.9), leg(s, knee), 0.092, 0.066),
-          cone(leg(s, knee), leg(s, 0.07), 0.066, 0.056),
+    ...(bare
+      ? underwear(o.skin, part)
+      : [
+          part(o.trousers, [0, 7, 8, 9, 10], 0.09, {
+            cones: [...seat, ...sides.flatMap(trunk)],
+            ...cloth,
+          }),
         ]),
-      ],
-      blend: 0.03,
-      cell: 0.022,
-    }),
     ...sides.map((s, i) =>
       part(dark, [limb.foot + i], 0.05, {
         cones: [

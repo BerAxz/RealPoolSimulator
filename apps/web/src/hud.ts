@@ -1,6 +1,7 @@
 // Match overlay: both players with their balls, short announcements, choices
 // and the discreet key list. Presentation only, it never decides anything.
 import type { Group } from "@rps/rules";
+import { type Emote, emotes, gestures } from "./figure/emotes.js";
 
 const colors = [
   "#fff5de",
@@ -41,6 +42,9 @@ export type SeatView = {
 export type Option = { label: string; run: () => void };
 type Toast = { title: string; text?: string; balls?: number[]; kind?: string };
 export type Hint = readonly [key: string, label: string];
+
+const digit = (code: string) =>
+  Number(/^(?:Digit|Numpad)([1-9])$/.exec(code)?.[1]);
 
 export function hud() {
   const score = el("score"),
@@ -125,7 +129,7 @@ export function hud() {
     },
     // The same choices with the mouse captured.
     pick(code: string) {
-      const n = Number(/^(?:Digit|Numpad)([1-9])$/.exec(code)?.[1]);
+      const n = digit(code);
       const option = options[n - 1];
       option?.run();
       return !!option;
@@ -141,6 +145,49 @@ export function hud() {
           return row;
         }),
       );
+    },
+  };
+}
+
+// Jokes for the other player. A key opens the list and a number plays one.
+export function emoteMenu(play: (name: Emote) => boolean) {
+  const box = el("emotes");
+  let timer = 0;
+  const close = () => {
+    window.clearTimeout(timer);
+    box.hidden = true;
+  };
+  const run = (name: Emote) => {
+    if (play(name)) close();
+  };
+  box.replaceChildren(
+    ...emotes.map((name, i) => {
+      const b = make("button") as HTMLButtonElement;
+      b.type = "button";
+      b.dataset.emote = name;
+      b.append(
+        make("kbd", "", String(i + 1)),
+        make("i", "", gestures[name].icon),
+        gestures[name].label,
+      );
+      b.onclick = () => run(name);
+      return b;
+    }),
+  );
+  return {
+    close,
+    // Returns whether the key was for the list.
+    key(code: string) {
+      if (code === "KeyX") {
+        if (box.hidden) {
+          box.hidden = false;
+          timer = window.setTimeout(close, 6000);
+        } else close();
+        return true;
+      }
+      const name = box.hidden ? undefined : emotes[digit(code) - 1];
+      if (name) run(name);
+      return !!name;
     },
   };
 }

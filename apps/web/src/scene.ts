@@ -189,6 +189,7 @@ export function environment(
   const dress = (group: T.Object3D) => comic.apply(group, look === "Cartoon");
   const shop = workshop();
   const figure = avatar(new Shapes(shadowRoot, m), shop, contact, dress),
+    self = avatar(new Shapes(shadowRoot, m), shop, contact, dress),
     palm = ownHand(shadowRoot, shop, dress);
   let clock = 0,
     animating = false;
@@ -288,6 +289,7 @@ export function environment(
     inspect: boolean,
     player?: PlayerView,
     rival?: FigureView,
+    own?: FigureView,
   ) {
     if (player) playerCamera(player);
     else if (previousView) cameraPose();
@@ -327,7 +329,8 @@ export function environment(
     clock = now;
     const eye = player && !player.overhead ? player.eye : undefined;
     const walking = figure.update(rival, seconds, eye, frame.to);
-    animating = palm(player, seconds, frame.to) || walking;
+    const joking = self.update(own, seconds, eye, frame.to);
+    animating = palm(player, seconds, frame.to) || walking || joking;
     displayCue(
       player ? undefined : frame.to[0],
       player ? undefined : frame.strike,
@@ -348,7 +351,7 @@ export function environment(
           baked = true;
         }
       } else {
-        const pose = JSON.stringify([player?.cue, player?.grip, rival]);
+        const pose = JSON.stringify([player?.cue, player?.grip, rival, own]);
         const key = `${frame.tick}/${frame.alpha}/${pose}`;
         if (key !== shadowKey || animating) sun.shadow.needsUpdate = true;
         shadowKey = key;

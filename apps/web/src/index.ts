@@ -439,6 +439,17 @@ function mount(context: WebGL2RenderingContext) {
         : undefined;
     if (step) dirty = true;
     const view = lab ? undefined : player.update(now);
+    // The own figure is only seen while it jokes.
+    const own =
+      view?.emote && !menu.open
+        ? ({
+            ...player.current.pose([]),
+            cue: undefined,
+            stroke: 0,
+            rest: false,
+          } satisfies FigureView)
+        : undefined;
+    if (own) dirty = true;
     if (online && !document.hidden)
       connection.pose(now, () => player.current.pose(frame?.to ?? []));
     // The other player, or the bot during its match. Never on the menu table.
@@ -450,6 +461,7 @@ function mount(context: WebGL2RenderingContext) {
         other = rival.figure(
           now,
           (player.current.settings.outfit + 1) % outfits.length,
+          view?.emote,
         );
       const key = JSON.stringify(other);
       if (key !== seen) dirty = true;
@@ -483,7 +495,8 @@ function mount(context: WebGL2RenderingContext) {
     if (!lost && frame && dirty && (step?.contact || !renderer.late)) {
       if (drawn && !menu.open) renderer.pace(now - drawn);
       drawn = now;
-      const visible = renderer.draw(frame, !metrics.hidden, view, other);
+      const visible = renderer.draw(frame, !metrics.hidden, view, other, own);
+      canvas.dataset.emote = own?.emote?.name ?? "";
       canvas.dataset.figure = other ? (other.cue ? "aiming" : "standing") : "";
       canvas.dataset.opponent = step
         ? "preparing"

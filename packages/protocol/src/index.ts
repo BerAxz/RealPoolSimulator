@@ -2,7 +2,7 @@ import type { Event, Snapshot, Strike } from "@rps/physics";
 import type { Match, Seat } from "@rps/rules";
 import { z } from "zod";
 
-export const protocolVersion = 3;
+export const protocolVersion = 4;
 const n = z.number(),
   index = z.int().nonnegative();
 export const guest = z.strictObject({
@@ -74,6 +74,9 @@ export const packet = z.strictObject({
 // Where a player stands and how they hold the cue. It is only drawn: it has no
 // revision, is never stored and cannot reach a ball or a decision.
 const turn = n.min(-Math.PI).max(Math.PI);
+// Jokes of the figure. `take` tells a repeated one from the same one.
+export const emotes = ["dance", "finger", "trousers", "chalk"] as const;
+export type Emote = (typeof emotes)[number];
 export const presence = z.strictObject({
   type: z.literal("player.pose"),
   pose: z.strictObject({
@@ -95,6 +98,9 @@ export const presence = z.strictObject({
     grip: z.enum(["open", "closed"]),
     left: z.boolean(),
     outfit: z.int().min(0).max(15),
+    emote: z
+      .strictObject({ name: z.enum(emotes), take: z.int().min(0).max(999) })
+      .nullable(),
   }),
 });
 export type Presence = z.infer<typeof presence>;
