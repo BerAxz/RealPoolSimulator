@@ -104,3 +104,11 @@ La previsión se oculta mientras cambia la pose si el worker no alcanza a respon
 - El personaje añade unos 2,5 ms por cuadro a 1920×1080 en la gráfica integrada de referencia.
 - El agarre no influye en el tiro. No hay modelo validado para ello.
 - El laboratorio y la partida de dos en un mismo equipo no muestran un segundo personaje.
+
+## Etapa 13 · gestos y movimiento
+
+- En algún tiro permitido, muy lateral y con poco espacio, la mano trasera puede quedar separada del taco. La prueba admite hasta el 2 % de las posturas recorridas con más de 3 cm.
+- En primera persona el antebrazo tiene largo real. La parte alta de la manga aún se alarga bajo la vista en los tiros más largos.
+- Los gestos no se pueden silenciar ni tienen límite propio, solo la cuota de posturas.
+- El rival ve empezar el gesto con el retraso de la red. Si reconecta a mitad, lo ve desde el principio.
+- El parpadeo y las paradas se midieron en una sola gráfica integrada.

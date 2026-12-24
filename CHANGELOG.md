@@ -1,5 +1,12 @@
 # Historial de cambios
 
+## Sin publicar · etapa 13 · 2026-12-23
+
+- Gestos con la tecla X: Gangnam Style, dedo de en medio, pantalones abajo y tiza al taco. El rival los ve y el bot contesta. Protocolo 4.
+- Las luces y sombras ya no parpadean al parar o mover la cámara.
+- Brazos y piernas conservan su largo en los tiros lejanos, también al agacharse y en primera persona.
+- Sin las paradas de más de una décima de segundo que se repetían con la gráfica saturada.
+
 ## Sin publicar · etapa 12 · 2026-12-23
 
 - El otro jugador se ve en la sala: camina, mira, se agacha, apunta y golpea. Protocolo 3.

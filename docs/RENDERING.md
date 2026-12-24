@@ -44,3 +44,5 @@ merge.ts funde las mallas fijas por material. En Bajo, Auto y Cartoon la sombra 
 ## Personajes y manos
 
 figure/sculpt.ts convierte conos redondeados en mallas cerradas. body.ts y hand-model.ts definen las piezas y figure.worker.ts las crea fuera del hilo principal. stance.ts coloca las articulaciones de cada postura y rig.ts mueve los huesos. Cada personaje usa tres mallas con piel. Las manos vistas de lejos tienen menos detalle que la propia. avatar.ts solo lee vistas de presentación. Ver [ADR 0013](adr/0013-characters.md).
+
+emotes.ts describe cada gesto como desplazamientos del cuerpo y de las manos, que stance.ts resuelve con las mismas extremidades. El fondo reutilizado se guarda con la codificación de la pantalla. Ver [ADR 0014](adr/0014-emotes-reach.md).

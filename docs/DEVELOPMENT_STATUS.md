@@ -194,3 +194,7 @@ Rama feature/11-deploy-pipeline desde develop. Repositorio publicado en GitHub p
 ## Etapa 12 · 23 de diciembre de 2026
 
 Rama feature/12-characters desde develop ea4371d. Personaje del rival en salas, mano propia y dos agarres. Decisiones en [ADR 0013](adr/0013-characters.md), [resultados](TEST_REPORT.md) y [límites](KNOWN_ISSUES.md). packages/physics no cambia. Pendientes dos conexiones domésticas, usuarios y ratón físico.
+
+## Etapa 13 · 23 de diciembre de 2026
+
+Rama feature/13-emotes desde develop feedbc0. Gestos, parpadeo, brazos y ritmo de cuadros. Decisiones en [ADR 0014](adr/0014-emotes-reach.md), [resultados](TEST_REPORT.md) y [límites](KNOWN_ISSUES.md). packages/physics no cambia. Pendiente integrar en develop y probar con usuarios, ratón físico y dos conexiones domésticas.

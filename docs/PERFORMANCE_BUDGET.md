@@ -28,3 +28,5 @@ Tras npm run build, ejecutar `node benchmarks/guides.mjs` sin otros navegadores 
 `npm run build && node benchmarks/frames.mjs` mide en la GPU del equipo con la cámara en movimiento. Acepta compilación, ancho, alto y calidades, por ejemplo `dist 1920 1080 Auto,Auto+Cartoon`. Resultados en el [informe](TEST_REPORT.md).
 
 Personaje: `node benchmarks/figure.mjs` compara la misma vista con y sin rival y espera a la GPU en cada cuadro. Límite de prueba de 60.000 triángulos por malla.
+
+`node benchmarks/flicker.mjs` compara el cuadro directo con el que reutiliza el fondo y falla si difiere más del 0,02 %. queue.ts limita a dos los cuadros pendientes en la gráfica. Auto baja hasta el 60 % de resolución.
