@@ -1,5 +1,14 @@
 # Historial de cambios
 
+## Sin publicar · etapa 14 · 2026-12-23
+
+- Corregido el golpe en navegadores que no informan del botón pulsado con el ratón capturado, como le ocurría a un jugador con Zen.
+- Modos nuevos: bola 9, colores, números y cutthroat para tres. En local, contra el bot y en salas.
+- Espectadores en salas, con enlace propio. Pueden rayar la mesa y solo lo ven otros espectadores.
+- Las salas tienen siempre activos el taco como regla, los saltos y la vista desde arriba.
+- Práctica: M abre la mesa desde arriba para poner, mover y quitar bolas.
+- Sonido nuevo de bolas, taco, bandas y troneras, calculado a partir del contacto. SRS 1.3 y protocolo 5.
+
 ## Sin publicar · etapa 13 · 2026-12-23
 
 - Gestos con la tecla X: Gangnam Style, dedo de en medio, pantalones abajo y tiza al taco. El rival los ve y el bot contesta. Protocolo 4.

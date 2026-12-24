@@ -31,3 +31,5 @@ En un rack contra el bot se conserva el mismo nivel de ayuda humano hasta termin
 En sala, J1 edita la configuración y cada modificación invalida la aceptación anterior. Al iniciar se aplica la revisión compartida también a la política de cámara del jugador. El espectador carece de guía de tiro y de alineación manual. El cliente oficial calcula la guía del jugador activo en una copia local. El servidor solo recibe el comando final. Ver [protocolo](NETWORK_PROTOCOL.md).
 
 Con física experimental la copia simula el mismo perfil y añade altura a los puntos de guía. Un contacto con el paño al despegar no consume el primer contacto objetivo. El error por velocidad desconocida afecta también dónde aterriza la blanca.
+
+Desde la etapa 14, en salas solo se acuerda la línea de puntería. La prolongación del taco y la cenital están siempre autorizadas. Ver [ADR 0015](adr/0015-modes-spectators.md).

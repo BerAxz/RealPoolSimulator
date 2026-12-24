@@ -41,3 +41,10 @@ En modalidad experimental la rueda regula elevación en pasos de 0,5° hasta 80�
 ## Corrección 09
 
 Tras golpear, la vista queda inmóvil 0,7 s aunque sigas empujando el ratón. La ganancia inicial es de 0,4 mm por unidad y se ajusta en Ajustes o con el calibrador. El indicador muestra «puente» cuando se usa el puente mecánico.
+
+## Etapa 14
+
+- En salas, V con L y la vista cenital con O están siempre disponibles, y la rueda inclina el taco hasta 80°.
+- En práctica, M abre la mesa desde arriba. Arrastra una bola para moverla y toca su número en la bandeja para ponerla o quitarla. M o Esc vuelven al juego.
+- El espectador empieza con la mesa desde arriba y raya arrastrando con el ratón. Caminar por la sala le da la vista en primera persona.
+- La preparación del golpe continúa aunque el navegador no informe del botón en los movimientos. Soltar, Esc o perder el foco la cancelan.

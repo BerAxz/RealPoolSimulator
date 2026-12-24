@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("MOD-05 la práctica deja poner, mover y quitar bolas desde arriba", async ({
+test("MOD-01 la práctica deja poner, mover y quitar bolas desde arriba", async ({
   page,
 }) => {
   const errors: string[] = [];

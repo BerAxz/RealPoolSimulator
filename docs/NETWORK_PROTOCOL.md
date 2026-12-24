@@ -1,6 +1,6 @@
 # Salas privadas · contrato v1
 
-El [esquema ejecutable](../packages/protocol/src/index.ts) define Packet, Action, State y Update. Un origen sirve HTTPS y WSS. HTTP y WS se admiten en desarrollo sobre loopback. El servidor compara Origin completo en POST y upgrade y autentica por cookie antes de aceptar el socket. Una sesión tiene un asiento y un socket simultáneo. Una sala admite dos sesiones. Se descartan datos de clientes sobre resultados, ayudas de un tiro, reloj y estado físico mediante esquemas estrictos.
+El [esquema ejecutable](../packages/protocol/src/index.ts) define Packet, Action, State y Update. Un origen sirve HTTPS y WSS. HTTP y WS se admiten en desarrollo sobre loopback. El servidor compara Origin completo en POST y upgrade y autentica por cookie antes de aceptar el socket. Una sesión tiene un asiento y un socket simultáneo. Una sala admite dos jugadores, tres en cutthroat, y hasta 12 espectadores. Se descartan datos de clientes sobre resultados, ayudas de un tiro, reloj y estado físico mediante esquemas estrictos.
 
 ## HTTP
 
@@ -20,7 +20,7 @@ Mensajes de texto JSON. Ejemplo de comando de saque con datos ilustrativos.
 
 ```json
 {
-  "protocolVersion": 4,
+  "protocolVersion": 5,
   "roomId": "00000000000000000000000000000001",
   "matchId": "00000000000000000000000000000002",
   "turnId": 1, "revision": 7, "settingsRevision": 1,
@@ -37,8 +37,8 @@ Cada acción cita el último estado. revision es la secuencia global de mutacion
 
 | Acción | Condición y efecto |
 |---|---|
-| room.settings | J1 en espera envía settings con aimGuide OFF, BASIC o EXTENDED, manualAxisExtensionEnabled, overheadCameraEnabled y experimental booleanos y breaker 1 o 2. Incrementa settingsRevision y borra confirmaciones |
-| room.ready | Cada miembro envía ready booleano. Dos confirmaciones vigentes y conectadas inician el rack con [reglas fijas](WPA_RULES_MATRIX.md) |
+| room.settings | J1 en espera envía settings con mode (eight, nine, colors, numbers o cutthroat), aimGuide OFF, BASIC o EXTENDED y breaker de 1 a 3. Incrementa settingsRevision y borra confirmaciones |
+| room.ready | Cada jugador envía ready booleano. Las confirmaciones vigentes de todos los asientos, conectados, inician el rack con [reglas fijas](WPA_RULES_MATRIX.md) |
 | ball.place, ball.spot | Jugador activo coloca la blanca con x,y, y puede recolocarla hasta el tiro, en la región adjudicada o solicita reposición previa de id habilitado |
 | match.choose | choice de las opciones adjudicadas accept, head, again o pass |
 | shot.commit | Solo en turno y reposo, con ambos conectados. Sin canto desde el protocolo 2. La postura se valida atómicamente con el golpe |
@@ -75,3 +75,12 @@ Protocolo 2, 23 de diciembre de 2026. Se retira call y ball.place se admite de n
 Protocolo 4, 23 de diciembre de 2026. player.pose añade emote, null u objeto con name (dance, finger, trousers o chalk) y take, entero de 0 a 999 que cambia en cada repetición. Ver [ADR 0014](adr/0014-emotes-reach.md).
 
 Protocolo 3, 23 de diciembre de 2026. Se añade player.pose en ambos sentidos, con type y pose y sin sobre de acción. pose contiene x, y, yaw, pitch, crouch de 0 a 1, aim o null (azimuthRad, elevationRad, tipOffsetXMeter, tipOffsetZMeter, stroke y rest), grip open o closed, left y outfit. El servidor exige una posición caminable y lo reenvía al otro miembro sin revisión, diario ni respuesta. Cuotas por minuto de 1200 posturas por sesión y 4800 por IP, cuyo exceso se descarta, y 2400 mensajes totales por sesión, cuyo exceso cierra el socket. No se reenvía si la cola del receptor supera 64 KiB. Ver [ADR 0013](adr/0013-characters.md).
+
+Protocolo 5, 23 de diciembre de 2026. Ver [ADR 0015](adr/0015-modes-spectators.md).
+
+- Se retiran experimental, manualAxisExtensionEnabled y overheadCameraEnabled. El servidor fija siempre profile.dynamic en 1 y admite contactModel dynamic. Lo dicho arriba sobre negociarlos queda como historia.
+- rooms/join acepta watch opcional. Con watch, o con el código de espectador, se entra a mirar. El código llega en room.state.watch y vale mientras la sala exista.
+- room.state añade viewers y seat vale null para un espectador. Match añade mode, scores, fouls, respot y gone. player.pose lleva seat hacia el cliente.
+- room.viewers anuncia los nombres al entrar o salir alguien. No cambia revision.
+- ink.draw lleva stroke, color de 0 a 5 y de 1 a 48 puntos en metros sobre el paño. ink.clear borra lo propio. El servidor los descarta si vienen de un jugador y los reenvía, con author, solo a espectadores. Máximo 600 trozos por mesa, 900 mensajes por minuto y sesión y 3600 por IP. Un rack nuevo envía ink.clear con author null.
+- En cutthroat, room.leave o la ausencia de un jugador lo deja fuera y la partida sigue entre los otros dos.

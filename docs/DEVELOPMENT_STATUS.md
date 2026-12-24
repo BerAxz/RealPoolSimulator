@@ -198,3 +198,7 @@ Rama feature/12-characters desde develop ea4371d. Personaje del rival en salas, 
 ## Etapa 13 · 23 de diciembre de 2026
 
 Rama feature/13-emotes desde develop feedbc0. Gestos, parpadeo, brazos y ritmo de cuadros. Decisiones en [ADR 0014](adr/0014-emotes-reach.md), [resultados](TEST_REPORT.md) y [límites](KNOWN_ISSUES.md). packages/physics no cambia. Integrada por avance rápido en develop. Pendiente probar con usuarios, ratón físico y dos conexiones domésticas.
+
+## Etapa 14 · 23 de diciembre de 2026
+
+Rama feature/14-modes-spectators desde develop 5ef7a17. Golpe en Zen, cuatro modos, espectadores con rayado, ayudas fijas en salas, bolas colocables en práctica y sonido de contacto. Revisión 1.3 del SRS por petición del propietario. Decisiones en [ADR 0015](adr/0015-modes-spectators.md), [resultados](TEST_REPORT.md) y [límites](KNOWN_ISSUES.md). packages/physics no cambia. Pendiente probar en Zen, escuchar el sonido con personas y jugar los modos nuevos entre varias conexiones domésticas.

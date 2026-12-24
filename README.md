@@ -2,11 +2,11 @@
 
 Jugar online: <https://148-116-105-83.sslip.io> (versión de develop, actualizada sola).
 
-Proyecto de simulación de pool 3D para escritorio. El laboratorio 3D de la etapa 02 permite reproducir e inspeccionar tiros del motor físico en WebGL 2. Funciona localmente sin servidor de partida. La etapa 03 añade tiro manual y recorrido en primera persona. Hay práctica, tutorial, bola 8 para dos jugadores en el mismo equipo y rival local con tres dificultades.
+Proyecto de simulación de pool 3D para escritorio. El laboratorio 3D de la etapa 02 permite reproducir e inspeccionar tiros del motor físico en WebGL 2. Funciona localmente sin servidor de partida. La etapa 03 añade tiro manual y recorrido en primera persona. Hay práctica, tutorial, partidas en el mismo equipo, rival local con tres dificultades y salas online con espectadores. Se juega a bola 8, bola 9, colores, números y cutthroat.
 
 ## Física experimental
 
-Antes de iniciar una mesa, marca **Física 3D experimental** en la selección de modalidad o en la configuración compartida de sala. El perfil ordinario sigue activo por defecto. En el laboratorio hay escenarios de salto, massé, curvatura y salida de mesa. Tras instalar, usa `npm run lab -- fixtures/jump.json --out lab-output/jump`, `npm run benchmark:advanced`, `npm run stress -- 1000 3d` y `npm run calibrate`. Ver [modelo](docs/PHYSICS_MODEL.md) y [datos y gráficos](docs/CALIBRATION.md). La comparación con una mesa real sigue pendiente.
+Antes de iniciar una mesa, marca **Física 3D experimental** en la selección de modalidad. El perfil ordinario sigue activo por defecto en local. Las salas online usan siempre el perfil 3D, que permite saltos. En el laboratorio hay escenarios de salto, massé, curvatura y salida de mesa. Tras instalar, usa `npm run lab -- fixtures/jump.json --out lab-output/jump`, `npm run benchmark:advanced`, `npm run stress -- 1000 3d` y `npm run calibrate`. Ver [modelo](docs/PHYSICS_MODEL.md) y [datos y gráficos](docs/CALIBRATION.md). La comparación con una mesa real sigue pendiente.
 
 ## Instalación
 
@@ -33,21 +33,37 @@ En un servidor ya publicado basta el navegador de escritorio con WebGL 2, teclad
 
 1. Elige **Jugar online**, escribe tu nombre y pulsa **Crear sala**. Comparte el enlace o el código antes de 15 minutos.
 2. Tu rival abre el enlace, o pega el código en **Jugar online**, y pulsa **Entrar en la sala**.
-3. El anfitrión elige quién saca, la línea de puntería y las opciones. Los dos pulsan **¡Estoy listo!**. Cada cambio requiere volver a confirmar.
+3. El anfitrión elige modo, quién saca y la línea de puntería. El taco como regla (V y L), los saltos y la vista desde arriba (O) están siempre activos. Todos pulsan **¡Estoy listo!**. Cada cambio requiere volver a confirmar.
 4. Pulsa **Jugar** para tomar el control. Mientras tira tu rival puedes caminar y mirar.
 5. Si pierdes conexión, conserva el perfil de navegador. El asiento se recupera automáticamente. Por defecto hay 90 segundos desde que el servidor detecta la ausencia. Puedes rendirte en la sala o proponer revancha tras el resultado.
+
+### Ver una partida
+
+En la sala, abre **Invitar espectadores** y comparte ese enlace o código. También se puede pegar en **Jugar online** y pulsar **Ver como espectador**. Los espectadores rayan la mesa arrastrando con el ratón. Los jugadores no ven los rayados.
+
+## Modos
+
+| Modo | Cómo se gana |
+|---|---|
+| Bola 8 | Mete tu grupo y después la 8 |
+| Bola 9 | Toca primero la más baja. Mete la 9 en un tiro legal |
+| Colores | Completa cuatro parejas del mismo color. Tras meter una, busca su compañera |
+| Números | Toca primero la más baja. Cada bola suma su número y ganas con 61 |
+| Cutthroat | Tres jugadores con cinco bolas cada uno. Gana el último con bolas en la mesa |
 
 ## Jugar en local
 
 Elige en el menú **Contra el bot**, **Dos jugadores**, **Práctica libre** o **Tutorial**. En las partidas decides quién saca y la línea de puntería. El ratón queda capturado durante toda la partida y Esc abre la pausa.
 
 - **Blanca en mano.** Sigue el centro de tu vista. Un clic la deja. Con el anillo rojo no cabe ahí. B vuelve a tomarla antes de tirar.
-- **Reglas.** Bola 8 sin cantar. La primera bola que metas en un tiro legal tras el saque decide si juegas con lisas o rayadas. Sigues tirando mientras metas alguna de las tuyas. Al terminar tu grupo, mete la 8 en cualquier tronera. La 8 antes de tiempo o con falta pierde. Detalle en la [matriz de reglas](docs/WPA_RULES_MATRIX.md).
+- **Reglas de bola 8.** Sin cantar. La primera bola que metas en un tiro legal tras el saque decide si juegas con lisas o rayadas. Sigues tirando mientras metas alguna de las tuyas. Al terminar tu grupo, mete la 8 en cualquier tronera. La 8 antes de tiempo o con falta pierde. Detalle en la [matriz de reglas](docs/WPA_RULES_MATRIX.md).
 - **Marcador.** Arriba aparecen las bolas de cada jugador, con las metidas marcadas, y de quién es el turno.
 - **Saque irregular.** El juego ofrece las opciones con las teclas 1, 2 y 3.
 - **Ayuda.** Las teclas del momento salen a la izquierda. H las oculta.
 
 ### Práctica libre
+
+Pulsa **M** o **Acomodar bolas** para ver la mesa desde arriba. Arrastra las bolas adonde quieras y toca un número de la bandeja para poner o quitar esa bola.
 
 Elige un ejercicio. Haz clic en una bola para tomarla y otra vez para dejarla. Puedes agregar, quitar, deshacer, repetir el tiro y guardar tres mesas. G cambia la línea de puntería.
 

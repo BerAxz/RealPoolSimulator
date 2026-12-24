@@ -29,3 +29,16 @@ La tabla es una interpretación implementada con pruebas en tests/unit/rules.tes
 El bot usa las mismas opciones de choose y el mismo adjudicador. En una elección de saque prefiere mano restringida si está disponible y acepta la posición en otro caso. Puede solicitar la primera reposición legal de cabecera. El humano puede proponer estancamiento entre tiros o revancha al final y el bot acepta por política local. El agotamiento del cálculo no constituye una falta.
 
 Entrega 07. El evento off activa las reglas de salida. OFF_TABLE queda excluida de objetivos y obstáculos. Reponer la ocho en el saque y adjudicar derrota si sale en juego normal. El vuelo por sí mismo no es falta.
+
+## Otros modos · etapa 14
+
+Interpretación propia para REG-07–10 y T-26, probada en tests/unit/modes.test.ts. Solo bola 9 parte de WPA. Los otros tres son reglas de la casa. Ningún modo canta. Las faltas dan mano en toda la mesa.
+
+| Modo | Primer contacto | Sigue tirando | Falta | Gana |
+|---|---|---|---|---|
+| Bola 9 | La más baja | Al embocar cualquiera | La 9 embocada se repone. Tres seguidas pierden. Saque insuficiente es falta | La 9 en tiro legal |
+| Colores | La compañera, si hay una pareja abierta | Al embocar una numerada que no sea la 8 | Se reponen las embocadas | Cuatro parejas |
+| Números | La más baja | Al embocar cualquiera, suma su número | Se reponen las embocadas | 61 puntos, o la última bola con empate a 60 |
+| Cutthroat | Una rival, salvo en el saque | Al embocar una rival | A cada rival vuelven las suyas de ese tiro o una perdida antes | Último con bolas |
+
+Desviaciones de bola 9. Sin push-out y sin aviso previo a la tercera falta.

@@ -4,15 +4,15 @@ import { readFileSync } from "node:fs";
 test("la copia conserva cada byte del SRS", () => {
   expect(
     readFileSync("docs/SRS.md").equals(
-      readFileSync("SRS_Real_Pool_Simulator_v1.2.md"),
+      readFileSync("SRS_Real_Pool_Simulator_v1.3.md"),
     ),
   ).toBe(true);
 });
 
-test("la versión 1.2 coincide con la revisión aprobada", () => {
+test("la versión 1.3 coincide con la revisión aprobada", () => {
   expect(
     createHash("sha256").update(readFileSync("docs/SRS.md")).digest("hex"),
-  ).toBe("d48aa59ea3e1f1a6ba06348bb1669f3a5cd3d4a6d8ffce1783c962ae50829af8");
+  ).toBe("7c3d1d51a68b69019d66c342ddb4bd9f52e2fa028de94202ffe011159e9dfadc");
 });
 
 test("la matriz enlaza cada requisito una sola vez a su línea de origen", () => {

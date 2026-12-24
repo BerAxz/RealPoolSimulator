@@ -1,10 +1,10 @@
 # Real Pool Simulator
 ## Especificación de requisitos de software (SRS)
 
-**Versión:** 1.2 — 23 de diciembre de 2026  
+**Versión:** 1.3 — 23 de diciembre de 2026  
 **Estado:** requisitos ampliados para implementación y validación
 
-**Historial 1.2:** a petición del propietario del producto, el tiro no se canta y la interfaz de partida es de juego (RF-10, RF-11, REG-01, REG-03, REG-04, UX-01, CU-02 y T-10). La física no cambia. **Historial 1.1:** incorpora configuración de asistencia por partida, alineación manual con el taco, cámara de inspección realista, predicción física de guías y presupuestos de rendimiento web. Mantiene los requisitos anteriores salvo los cambios explícitos de política de ayudas y cámara.  
+**Historial 1.3:** a petición del propietario del producto, se añaden los modos bola 9, colores, números y cutthroat, los espectadores con rayado privado, las ayudas de sala siempre activas, la colocación de bolas con el ratón en práctica y el sonido derivado del contacto (§1.2, RF-12, GUI-01, GUI-02, CAM-04, REG-06 a REG-10, MOD-01, MOD-03 a MOD-05, NET-09 a NET-11, AUD-01, CU-01, CU-09, T-19, T-26 y T-27). La física no cambia. **Historial 1.2:** a petición del propietario del producto, el tiro no se canta y la interfaz de partida es de juego (RF-10, RF-11, REG-01, REG-03, REG-04, UX-01, CU-02 y T-10). La física no cambia. **Historial 1.1:** incorpora configuración de asistencia por partida, alineación manual con el taco, cámara de inspección realista, predicción física de guías y presupuestos de rendimiento web. Mantiene los requisitos anteriores salvo los cambios explícitos de política de ayudas y cámara.  
 **Plataforma:** web de escritorio, teclado y mouse  
 **Referencia de estructura:** ISO/IEC/IEEE 29148 (sin afirmar certificación ni conformidad auditada)  
 **Destinatario:** agente de desarrollo Astra 6.3
@@ -18,11 +18,12 @@ Desarrollar un simulador tridimensional de pool cuyo objetivo principal sea repr
 - P0: obligatorio para la primera versión jugable; P1: obligatorio para completar la versión de simulación; P2: extensión futura.
 - P0: bola 8, mesa de 9 pies, física de contacto y rodadura, efectos básicos, primera persona, práctica, bot, salas privadas, reglas y reconexión, guías configurables, alineación manual, cámara de inspección y perfiles de calidad gráfica.
 - P1: calibración experimental, squirt, swerve, throw detallado, saltos y massé, respuesta avanzada de bandas y troneras, refinamiento de postura, audio y renderizado.
-- P2: bola 9/10, más mesas, torneos, espectadores, cuentas persistentes y móvil. No se incluyen apuestas, monetización ni matchmaking público en v1.
+- P1 desde 1.3: modos bola 9, colores, números y cutthroat, y espectadores en salas privadas.
+- P2: bola 10, más mesas, torneos, cuentas persistentes y móvil. No se incluyen apuestas, monetización ni matchmaking público en v1.
 - No se promete identidad perfecta con una mesa real: materiales, humedad, desgaste, taco, tiza y técnica varían. La fidelidad será cuantificada frente a un perfil de referencia y datos experimentales. El mouse mide desplazamiento/tiempo, no fuerza ni presión.
 
 ### 1.3 Actores
-Jugador invitado, anfitrión, oponente remoto, bot local/servidor y administrador técnico (operación, no intervención en partidas).
+Jugador invitado, anfitrión, oponente remoto, espectador, bot local/servidor y administrador técnico (operación, no intervención en partidas).
 
 ### 1.4 Definiciones
 Blanca: bola golpeada por el taco. Lisa/rayada: grupos 1–7 y 9–15. Draw: retroceso; follow: avance; stun: golpe sin rodadura longitudinal en el momento de la colisión; english: giro lateral. Throw: desviación de la bola objetivo por fricción; squirt: desviación inicial de la blanca al golpear descentrado; swerve: curvatura posterior. CCD: detección continua de colisiones. SI: Sistema Internacional. Tick: paso de simulación.
@@ -42,7 +43,7 @@ Blanca: bola golpeada por el taco. Lisa/rayada: grupos 1–7 y 9–15. Draw: ret
 | RF-09 | P0 | Esc o pérdida de foco cancela preparación y libera puntero; recuperar foco exige acción explícita. | Nunca se produce un golpe por soltar mouse, cambiar pestaña o recuperar foco. |
 | RF-10 | P0 | Colocación de bola en mano directamente sobre el paño, siguiendo la mirada o el cursor, con un clic como confirmación explícita y sin introducir coordenadas. | No se coloca superpuesta, fuera de región autorizada ni dentro de tronera. |
 | RF-11 | P0 | HUD discreto: jugadores, turno, grupo, bolas embocadas y en mesa de cada uno, faltas y estado de red. Ayuda de teclas lateral que se puede ocultar. | Información legible sin cubrir línea de tiro. |
-| RF-12 | P0 | Seleccionar asistencia automática (ninguna, básica o extendida) y permiso de prolongación manual del taco al configurar partida; en práctica cambiar durante reposo. Cámara cenital artificial opcional solo en práctica o cuando se acuerde en sala. | Sin asistencia no hay predicción automática, bola fantasma ni autoaim. Las cámaras naturales y el taco como referencia física permanecen disponibles. |
+| RF-12 | P0 | Seleccionar asistencia automática (ninguna, básica o extendida) y permiso de prolongación manual del taco al configurar partida; en práctica cambiar durante reposo. Cámara cenital artificial opcional en práctica y contra el bot. En salas, la prolongación manual, la cenital y los tiros con salto están siempre permitidos. | Sin asistencia no hay predicción automática, bola fantasma ni autoaim. Las cámaras naturales y el taco como referencia física permanecen disponibles. |
 | RF-13 | P0/P1 | P0: postura zurda/diestra, altura ocular, FOV y reducción de movimiento; P1: puente mecánico. | Ajustes modifican percepción y alcance, no física de bolas. |
 | RF-14 | P0 | Tutorial interactivo: caminar, apuntar, ensayar, golpear, aplicar efecto y colocar blanca. | Se puede terminar sin usar instrucciones externas. |
 
@@ -87,8 +88,8 @@ La asignación es provisional y remapeable. Durante ALI, la rueda o teclas confi
 
 | ID | Prioridad | Requisito | Criterio de aceptación |
 |---|---|---|---|
-| GUI-01 | P0 | Antes de iniciar partida privada o contra bot mostrar selector de guía: `OFF`, `BASIC`, `EXTENDED`; valor inicial propuesto `OFF`. Configuración separada `manualAxisExtensionEnabled` para prolongar el eje del taco durante alineación manual. | El jugador comprende ambas ayudas; se puede activar una sin la otra. |
-| GUI-02 | P0 | En sala privada, configuración común visible y aceptada por ambos. Cambiarla antes de iniciar invalida confirmaciones previas; queda congelada al iniciar rack. En revancha puede renegociarse. | No se inicia con ajustes discrepantes ni se cambia asistencia durante el rack por comandos de cliente. |
+| GUI-01 | P0 | Antes de iniciar partida privada o contra bot mostrar selector de guía: `OFF`, `BASIC`, `EXTENDED`; valor inicial propuesto `OFF`. Configuración separada `manualAxisExtensionEnabled` para prolongar el eje del taco durante alineación manual. | El jugador comprende ambas ayudas; contra el bot se puede activar una sin la otra. En salas solo se elige la guía y la prolongación está siempre activa. |
+| GUI-02 | P0 | En sala privada, configuración común (modo, guía y quién saca) visible y aceptada por todos los jugadores. Prolongación manual, cenital y tiros con salto no se negocian: siempre activos. Cambiarla antes de iniciar invalida confirmaciones previas; queda congelada al iniciar rack. En revancha puede renegociarse. | No se inicia con ajustes discrepantes ni se cambia asistencia durante el rack por comandos de cliente. |
 | GUI-03 | P0 | En entrenamiento el jugador puede alternar niveles y prolongación manual desde HUD/ajustes, sin reiniciar ni recolocar bolas; aplicar únicamente con bolas en reposo y sin gesto de golpe activo. | Estado físico, historial y disposición permanecen iguales; al volver a OFF desaparecen todas las predicciones. |
 | GUI-04 | P0 | BASIC muestra trayectoria inicial estimada de la blanca hasta primer contacto con bola, banda o límite de captura, con marcador opcional de contacto. EXTENDED añade segmentos iniciales de blanca y primera bola objetivo después de colisión. | Las líneas terminan donde corresponde y no atraviesan obstáculos; no mostrar embocada garantizada ni cadenas ilimitadas. |
 | GUI-05 | P0 | Generar previsión a partir de una copia inmutable del estado y el mismo motor físico, con azimut, elevación y offset de punta actuales y velocidad de referencia configurable en práctica (predeterminada y explícita en partida). | Dado el mismo comando de referencia, las líneas coinciden con el resultado simulado dentro de tolerancia; no mutan mundo, turnos, audio ni RNG de partida. |
@@ -121,7 +122,7 @@ Flujo: caminar hacia bola objetivo → activar V → orientar el eje manualmente
 | CAM-01 | P0 | Cámara de primera persona con yaw libre, pitch limitado físicamente, FOV y sensibilidad regulables, desplazamiento por todo el perímetro. Mirar hacia abajo desde posición de pie y agacharse con transición continua. | Se puede observar cada bola, banda y tronera desde diferentes perspectivas sin clipping ni atravesar mesa. |
 | CAM-02 | P0 | En postura de tiro, vista a altura baja cercana al eje del taco, con ajustes de altura ocular y posición lateral según alcance, postura diestra/zurda y geometría. No modificar dirección de disparo al cambiar únicamente punto de vista. | El usuario puede mirar desde arriba o alinearse detrás del taco; la dirección y efecto permanecen si solo cambia cámara. |
 | CAM-03 | P0 | Modo de inspección desacoplado de puntería: Alt para mirar libremente, C para entrar/salir de vista de inspección natural. Puede caminar, observar ángulos, troneras, obstáculos y distancias; conserva último tiro como referencia de estado, no teletransporta al volver. | Rotar cámara 90° o cambiar altura no altera azimut, offset ni velocidad del comando; recuperar postura requiere posición alcanzable. |
-| CAM-04 | P0 | Vista cenital artificial opcional en práctica y salas/bot que la permitan; separada de mirar hacia abajo naturalmente. En modo estricto no hay cámara flotante imposible ni zoom óptico artificial obligatorio. | La política de partida bloquea cenital cuando corresponde; caminar y mirar siguen permitidos. |
+| CAM-04 | P0 | Vista cenital artificial opcional en práctica y contra el bot si se permite, y siempre disponible en salas; separada de mirar hacia abajo naturalmente. En modo estricto no hay cámara flotante imposible ni zoom óptico artificial obligatorio. | La política de partida bloquea cenital cuando corresponde; caminar y mirar siguen permitidos. |
 | CAM-05 | P0 | Durante preparación longitudinal, bloquear cambios de orientación del taco y cámara que confundan el gesto. Solicitar cancelar antes de inspeccionar o cambiar modo; después de impacto se puede seguir visualmente el tiro y caminar sin intervenir. | No se dispara por cambiar de cámara ni por recuperar Pointer Lock; no hay pérdida de input por transición. |
 | CAM-06 | P0 | Colisiones de personaje/cámara con mesa y mobiliario, altura y distancia mínima a superficies; ajustes de FOV, reducción de movimiento y transiciones sin mareo. | Recorrido repetible sin penetraciones visibles, saltos de cámara ni ocultación artificial de bolas cercanas. |
 | CAM-07 | P1 | Cámara de repetición libre, baja y cenital, controles de pausa/velocidad de reproducción sin modificar simulación registrada; disponible en práctica y después del rack según política. | Permite revisar tiro desde distintos ángulos conservando eventos originales. |
@@ -203,17 +204,25 @@ Comenzar con motor de esferas especializado, no delegar todo a un rigid body gen
 
 **REG-05 (P0).** Máquina autoritativa: `LOBBY → RACKING → BREAK/AIMING → SIMULATING → ADJUDICATING → AIMING/BALL_IN_HAND/ENDED`; `SUSPENDED` para reconexión entre tiros y `ABANDONED` según timeout. La pérdida de conexión durante un tiro no revierte ni pausa el resultado autoritativo de ese tiro. No iniciar el siguiente hasta adjudicar.
 
-**REG-06 (P0).** Mostrar motivo exacto de falta y opciones disponibles. Regla de rematch requiere aceptación de ambos; un rack nuevo reinicia grupos y eventos. El anfitrión puede configurar los niveles de asistencia, prolongación manual y permiso cenital por consenso antes de iniciar, no durante el rack (GUI-01–03, CAM-04).
+**REG-06 (P0).** Mostrar motivo exacto de falta y opciones disponibles. Regla de rematch requiere aceptación de todos los jugadores; un rack nuevo reinicia grupos y eventos. El anfitrión puede configurar modo, guía y sacador por consenso antes de iniciar, no durante el rack (GUI-01–03, CAM-04).
+
+**REG-07 (P1).** Los modos comparten motor físico, turnos y adjudicador, y cada uno arma su propio triángulo o rombo reproducible por semilla. Ninguno exige cantar. Fuera de bola 8, una falta da bola en mano en toda la mesa. Bola 9: rombo de nueve con la 1 delante y la 9 en el centro; tocar primero la más baja; gana quien emboca la 9 legalmente, también por combinación; la 9 caída en falta se repone; saque insuficiente es falta; tres faltas seguidas pierden. Sin push-out.
+
+**REG-08 (P1).** Colores: siete parejas del mismo color (1/9 a 7/15) y la 8 neutral, que se repone. Embocar una abre la pareja y obliga a tocar primero su compañera; quien la completa se anota la pareja, aunque la abriera el rival. Cuatro parejas ganan.
+
+**REG-09 (P1).** Números: tocar primero la numerada más baja; cada bola embocada en tiro legal suma su número; las caídas en falta se reponen sin puntuar; gana quien llega a 61. En empate a 60 gana quien emboca la última bola.
+
+**REG-10 (P1).** Cutthroat para tres jugadores con las bolas 1–5, 6–10 y 11–15. Salvo en el saque, tocar primero una bola rival. Embocar una rival conserva el turno; embocar solo propias lo pasa. Una falta devuelve a cada rival sus bolas caídas en ese tiro o, si no hubo, una perdida antes. Quien se queda sin bolas no tira, pero vuelve si recupera alguna. Gana el último con bolas en mesa.
 
 ## 5. Modos de juego
 
 | ID | Prioridad | Requisito / aceptación |
 |---|---|---|
-| MOD-01 | P0 | Práctica local sin necesidad de cuenta ni rival; permite colocar o quitar bolas, reiniciar rack, deshacer tiro y repetir escenario. Las posiciones se validan. |
+| MOD-01 | P0 | Práctica local sin necesidad de cuenta ni rival; permite colocar, mover o quitar cualquier bola con el ratón desde arriba, vaciar la mesa, reiniciar rack, deshacer tiro y repetir escenario. Las posiciones se validan. |
 | MOD-02 | P0 | Práctica incluye ejercicios de tiro recto, cortes, retroceso, avance, bandas, control de posición y alineación manual; permite cambiar guía en reposo sin reiniciar ni modificar bolas; métricas de impacto. |
-| MOD-03 | P0 | Partida contra bot con bola 8, misma geometría, reglas y física que jugador. Dificultad fácil/media/difícil. |
-| MOD-04 | P0 | Multijugador privado 1v1 por enlace y código, sin instalación y sin cuenta obligatoria. Invitado puede poner nombre y entrar a sala disponible. |
-| MOD-05 | P0 | Sala: ver ocupantes, listo/no listo, configuración acordada, inicio, abandono y revancha. No permitir tercer jugador en asiento ocupado. |
+| MOD-03 | P0 | Partida contra bot en todos los modos (dos bots en cutthroat), misma geometría, reglas y física que jugador. Dificultad fácil/media/difícil. |
+| MOD-04 | P0 | Multijugador privado de dos jugadores, o tres en cutthroat, por enlace y código, sin instalación y sin cuenta obligatoria. Invitado puede poner nombre y entrar a sala disponible. |
+| MOD-05 | P0 | Sala: ver ocupantes, listo/no listo, configuración acordada, inicio, abandono y revancha. No permitir más jugadores que asientos tiene el modo. |
 | MOD-06 | P1 | Repetición de tiros y partida, incluida cámara libre, usando comandos/eventos/snapshots y versión física original. |
 
 ### 5.1 Bot
@@ -274,6 +283,9 @@ Snapshots incluyen `matchId`, `turnId`, `shotId`, `serverTick`, `physicsVersion`
 | NET-06 | P0 | Ante latencia/pérdida el servidor conserva consistencia y resultado; informar conexión. La pérdida física de paquetes se prueba también con bloqueo TCP y reconexión, no asumir transporte UDP. |
 | NET-07 | P0 | No permitir cambiar perfil físico, reglas ni permisos de asistencia/cenital durante rack. Registrar versión, seed, comandos, configuración acordada y decisiones. |
 | NET-08 | P1 | Rate limits por sesión/IP, métricas, detección de anomalías; servidor limita velocidad pero no puede demostrar que un cliente modificado movió físicamente el mouse. No prometer anti-cheat absoluto. |
+| NET-09 | P1 | Espectadores con invitación propia, distinta de la de jugador, y aforo limitado. Ven la partida en vivo desde cualquier punto o jugador. No ocupan asiento ni pueden jugar, configurar, pausar o alterar la revisión de la partida. |
+| NET-10 | P1 | Los espectadores pueden rayar sobre el paño y borrar lo suyo. El servidor envía los trazos solo a espectadores, nunca a jugadores; cantidad y frecuencia limitadas; se borran en cada rack. No tienen efecto físico. |
+| NET-11 | P1 | Salas de tres asientos en cutthroat. Si un jugador abandona o expira su ventana, los otros dos continúan. |
 
 ## 7. Renderizado, sonido e interfaz
 
@@ -283,7 +295,7 @@ Snapshots incluyen `matchId`, `turnId`, `shotId`, `serverTick`, `physicsVersion`
 | VIS-02 | P0 | Sala de billar con espacio caminable, luces sobre mesa, sombras y materiales PBR; números y franjas giran según q de cada bola. |
 | VIS-03 | P0 | Cámara cercana a altura ocular realista al caminar, descenso y orientación al apuntar; sin movimiento brusco ni atravesar mesa. |
 | VIS-04 | P1 | Modelos de manos/taco y avatar rival, IK opcional, reflejos, texturas de paño y desgaste visual sutil, LOD y escalado de calidad. No alterar fricción por textura visual. |
-| AUD-01 | P0 | Audio distinto para golpe de taco, choque bola-bola, banda, rodadura y caída en tronera. Volumen/timbre responden a magnitud de eventos físicos. |
+| AUD-01 | P0 | Audio distinto para golpe de taco, choque bola-bola, banda, rodadura y caída en tronera. Volumen/timbre responden a magnitud de eventos físicos. El choque se deriva de la duración del contacto elástico entre bolas de resina y de su radiación, no de un tono arbitrario. |
 | AUD-02 | P1 | Audio espacial y sonidos ambiente discretos; controlar volumen maestro, efectos y ambiente. |
 | UX-01 | P0 | Presentación de juego, clara y amigable, sin vocabulario técnico ni de simulador, HUD que no tape el tiro y sin efectos exagerados, monedas ni barras de potencia obligatorias. |
 | UX-02 | P0 | Ajustes gráficos, sensibilidad, controles, idioma inicial español, volumen y modo de ayudas. |
@@ -367,7 +379,7 @@ benchmarks/               # rendimiento, convergencia y calibración
 
 ## 10. Casos de uso
 
-**CU-01 Crear partida privada:** anfitrión elige jugar con amigo, crea sala, comparte enlace, invitado abre web, anfitrión selecciona guía y permisos de referencia/cenital, ambos aceptan revisión y se marcan listos, servidor inicia rack. Alternativas: invitación expirada, sala llena, versión incompatible, desconexión.
+**CU-01 Crear partida privada:** anfitrión elige jugar con amigo, crea sala, comparte enlace, invitado abre web, anfitrión selecciona modo, guía y sacador, todos aceptan revisión y se marcan listos, servidor inicia rack. Alternativas: invitación expirada, sala llena, versión incompatible, desconexión.
 
 **CU-02 Ejecutar tiro:** jugador activo camina, inspecciona la mesa y opcionalmente alinea manualmente el taco, adopta postura, ajusta puntería/efecto/elevación, sostiene botón, retrocede y avanza mouse. Al contacto se crea comando. Servidor valida, simula, informa snapshots, adjudica y asigna turno. Si cancela antes de impacto no cambia partida; si comando inválido se vuelve a postura sin aplicar impulso.
 
@@ -382,6 +394,8 @@ benchmarks/               # rendimiento, convergencia y calibración
 **CU-07 Cambiar asistencia en práctica:** con bolas en reposo, abrir ajustes o usar G, seleccionar OFF/BASIC/EXTENDED y configurar prolongación; comprobar actualización inmediata de política visual conservando estado e historial. Si tiro en curso, bloquear cambio hasta reposo.
 
 **CU-08 Ajustar cámara:** entrar en inspección, caminar alrededor de mesa, bajar/elevar mirada y cambiar FOV; recuperar postura válida sin teletransporte. Cambiar cámara nunca equivale a ejecutar tiro; vista cenital sujeta a permisos.
+
+**CU-09 Ver una partida:** el espectador entra con el enlace o código para ver, elige punto de vista, raya sobre la mesa para otros espectadores y sale sin afectar a la partida.
 
 ## 11. Validación y pruebas de aceptación
 
@@ -408,13 +422,15 @@ Los valores numéricos siguientes son metas de ingeniería propuestas, no result
 | T-17 Rendimiento | RNF-01/02/10 | Medir FPS, latencia de input y capacidad de 10 salas, incluyendo racks activos; documentar hardware y resultados. |
 | T-18 Avanzada | FIS-08/09 | Fixtures medidos de squirt, swerve, throw, salto y massé; validar verticalidad y eventos reglamentarios. |
 
-| T-19 Configuración y consenso | GUI-01–03/NET-07 | Probar las tres ayudas en bot y sala; cambio invalida ready, revisión obsoleta rechazada, no cambio durante rack, nueva configuración posible en revancha. En práctica alternar sin modificar snapshot ni historial. |
+| T-19 Configuración y consenso | GUI-01–03/NET-07 | Probar las tres ayudas en bot y sala; en sala, taco como regla, cenital y salto siempre activos; cambio invalida ready, revisión obsoleta rechazada, no cambio durante rack, nueva configuración posible en revancha. En práctica alternar sin modificar snapshot ni historial. |
 | T-20 Precisión de guías | GUI-04–09 | Comparar segmentos de previsión con simulación de referencia (mismo comando), error inicial objetivo ≤ 5 mm en fixtures no ambiguos; probar obstáculos, primer contacto, cortes, spin, banda y estados inválidos. Sin datos de velocidad definitiva no exigir coincidencia con un gesto futuro distinto. |
 | T-21 Alineación manual | ALI-01–06 | Orientar taco libremente en cuatro lados; recta coincide con proyección del eje, no se ajusta a bola/tronera; permiso OFF oculta recta, no hay autoaim ni impulso; estado físico idéntico antes/después. |
 | T-22 Cámara y postura | CAM-01–07 | Inspeccionar desde pie/agachado, mirar a ambos lados, recorrer mesa, ajustar altura/FOV; comprobar comando idéntico al cambiar solo cámara; bloqueo de impacto en inspección, clipping y cenital no permitida. |
 | T-23 Invariancia física | RNF-14/16, FIS-13 | Reproducir fixtures idénticos con calidad Baja/Media/Alta/Ultra, guías OFF/BASIC/EXTENDED y cámara libre; hashes de estado/eventos en mismo build iguales o tolerancia justificada para plataformas distintas. |
 | T-24 Presupuesto web | RNF-12–15 | Perfil de 30 min con caché fría/caliente, 16 bolas, saque, bot, guías y cámara; medir FPS p95/1% low, memoria, carga, tick, input y latencia de predicción. Documentar hardware, navegador y calidad. |
 | T-25 Estrés de guías | GUI-07/08 | Cambiar dirección rápidamente y entrar/salir de guía; cancelar resultados obsoletos, impedir mutación física, ausencia de bloqueo de input y no mostrar predicciones en turno rival o bolas en movimiento. |
+| T-26 Modos | REG-07–10, MOD-03 | Casos positivos y negativos de cada modo, partidas completas entre bots con ganador, tres turnos, eliminación, regreso y abandono. |
+| T-27 Espectadores | NET-09–11 | Un espectador ve la partida y no puede actuar; sus trazos llegan a otros espectadores y a ningún jugador; su entrada o salida no altera la partida. |
 
 ### 11.1 Definition of Done
 Requisito vinculado a test; implementación integrada sin placeholders en función declarada completa; pruebas ejecutadas con resultados reales; sin errores de tipo/lint; manual de juego; instrucciones de ejecución/despliegue; evidencia E2E (dos navegadores para online); licencias de assets; limitaciones físicas y de navegador documentadas. No afirmar que se cumple una meta no medida. Las metas P1 no aprobadas permanecen abiertas.

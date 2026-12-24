@@ -60,7 +60,7 @@ apps/web/src/player/input.ts convierte eventos y preferencias en acciones de con
 
 [ADR 0005](adr/0005-local-gameplay.md) fija el ciclo de tiro. El estado de la partida se compone de la fase deportiva de Match, el tiro activo y la colocación pendiente. El menú configura el rack. start y layout establecen saque y formación. La confirmación de mano habilita el tiro sin borrar la restricción de cabecera del turno. begin congela la disposición. finish solo recibe reposo, adjudica y abre opciones, turno o fin. El menú de pausa y la cámara son estados de interacción separados. En salas privadas, Room suspende la aceptación de comandos entre tiros durante la ausencia de un miembro.
 
-Los datos opcionales x, y, otherX, otherY en los eventos son centros físicos en metros. withinTick mide segundos desde el inicio del tick del solver. Se conserva la dinámica de rps-physics-1. El audio usa osciladores locales para impactos, caídas y rodadura según el último frame activo. El worker de guías no se conecta a sonido, reglas ni simulación activa. Los escenarios guardados en cada uno de los tres espacios de localStorage se validan al recuperar. Se almacenan id, X, Y y orientación de las bolas presentes, sin datos de usuario ni trazas del ratón.
+Los datos opcionales x, y, otherX, otherY en los eventos son centros físicos en metros. withinTick mide segundos desde el inicio del tick del solver. Se conserva la dinámica de rps-physics-1. Hasta la etapa 13, el audio usaba osciladores locales para impactos, caídas y rodadura según el último frame activo. El worker de guías no se conecta a sonido, reglas ni simulación activa. Los escenarios guardados en cada uno de los tres espacios de localStorage se validan al recuperar. Se almacenan id, X, Y y orientación de las bolas presentes, sin datos de usuario ni trazas del ratón.
 
 ## Entrega 05 · rival local
 
@@ -73,3 +73,7 @@ La preparación dura 450 ms de alineación, 100 ms de estabilización y 450 ms d
 [ADR 0008](adr/0008-advanced.md) define el perfil experimental. El servidor decide el perfil del rack antes de crear el mundo. Las copias de bot y predicción conservan esa selección. La capa de audio consume contactos y excluye rodadura aérea. El calibrador CLI importa solamente el motor compilado y escribe en lab-output. El oráculo de Python queda fuera de la aplicación.
 
 hud.ts dibuja marcador, avisos, elecciones y teclas a partir de Match y no decide nada. game.ts mantiene la bola en mano como dato de presentación hasta que place la acepta. Ver [ADR 0011](adr/0011-uncalled-shots.md).
+
+## Etapa 14
+
+packages/rules/src/modes.ts reúne asientos, meta y triángulo de cada modo. index.ts adjudica todos a partir de los mismos eventos. En el servidor, Room separa asientos y espectadores. En la web, ink.ts dibuja los rayados, sketch.ts convierte el trazo en mensajes y acoustics.ts calcula las muestras de sonido que sound.ts reproduce y sitúa en el espacio según los eventos. Ninguno interviene en la simulación. Ver [ADR 0015](adr/0015-modes-spectators.md).

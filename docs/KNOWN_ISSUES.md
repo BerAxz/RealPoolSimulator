@@ -112,3 +112,15 @@ La previsión se oculta mientras cambia la pose si el worker no alcanza a respon
 - Los gestos no se pueden silenciar ni tienen límite propio, solo la cuota de posturas.
 - El rival ve empezar el gesto con el retraso de la red. Si reconecta a mitad, lo ve desde el principio.
 - El parpadeo y las paradas se midieron en una sola gráfica integrada.
+
+## Etapa 14 · modos, espectadores y sonido
+
+- El fallo de Zen no se ha reproducido en Zen. En Firefox 161 con el botón sin informar, la versión anterior no golpea y la nueva sí. Que esa sea la causa en el equipo afectado es una deducción.
+- En un navegador que nunca informa del botón, soltarlo fuera de la ventana puede no detectarse hasta soltar, perder el foco o pulsar Esc.
+- El sonido se ha comprobado con números, no de oído ni frente a grabaciones de una mesa.
+- Bola 9 no tiene push-out. Colores, números y cutthroat son reglas de la casa.
+- El bot solo se ajustó para bola 8. En los demás modos juega legal, sin estrategia propia. En cutthroat una sola figura representa a los dos bots.
+- Los saltos en salas usan el perfil 3D, sin validar con una mesa real.
+- Quien tenga el código de espectador puede entrar mientras la sala exista. No se puede expulsar a un espectador.
+- Un jugador puede abrir otra sesión y mirar los rayados como espectador.
+- Una página abierta con el protocolo 4 debe recargarse tras actualizar el servidor.

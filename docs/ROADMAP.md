@@ -13,7 +13,7 @@ Cada fila requiere una rama feature independiente y las verificaciones comunes d
 | 5 | Autoridad, consenso, reconexión y despliegue TLS | T-11, 12, 15, 19 y dos conexiones independientes |
 | 6 | Calibración, efectos avanzados, repetición, arte, accesibilidad y optimización | T-16, 17, 18, 23, 24 y revisión P1 documentada |
 
-El motor precede a los consumidores. Ejecutar las partes aplicables de pruebas transversales desde que existan los módulos. Mantener abiertos los apartados P1 de pruebas tempranas hasta verificarlos en etapa 6. P2 conserva bola 9/10, otras mesas, torneos, espectadores, cuentas persistentes y móvil para planificación futura. Fuera de v1 quedan apuestas, monetización, matchmaking público, clasificación y voz.
+El motor precede a los consumidores. Ejecutar las partes aplicables de pruebas transversales desde que existan los módulos. Mantener abiertos los apartados P1 de pruebas tempranas hasta verificarlos en etapa 6. Desde la revisión 1.3 del SRS, bola 9, colores, números, cutthroat y espectadores son P1, entregados en la etapa 14. P2 conserva bola 10, otras mesas, torneos, cuentas persistentes y móvil para planificación futura. Fuera de v1 quedan apuestas, monetización, matchmaking público, clasificación y voz.
 
 La entrega 04 implementa la fila 3 de §12 en local. La partida de prueba está en fixtures/local-match.json. La validación humana, la latencia en hardware objetivo y los aspectos remotos permanecen abiertos. La entrega 05 añade el bot local de la fila 4. Ver [modelo](BOT_AI.md) y T-13 en el [informe](TEST_REPORT.md). La entrega 06 implementa la fila 5. Ver [protocolo](NETWORK_PROTOCOL.md), pruebas de red y [despliegue](DEPLOYMENT.md). La validación pública sobre Internet queda abierta.
 
