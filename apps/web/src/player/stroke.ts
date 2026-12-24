@@ -12,10 +12,12 @@ export class Stroke {
   private last = 0;
   private pending = 0;
   private armed = false;
+  private moved = false;
   arm(t: number) {
     this.cancel();
     if (!Number.isFinite(t)) return;
     this.last = t;
+    this.moved = false;
     this.armed = true;
   }
   cancel() {
@@ -25,13 +27,18 @@ export class Stroke {
     this.points = [];
   }
   sample(t: number, travel: number, deadZone: number): Impact | undefined {
-    if (
-      !this.armed ||
-      !Number.isFinite(t) ||
-      !Number.isFinite(travel) ||
-      t < this.last
-    )
+    if (!this.armed || !Number.isFinite(t) || !Number.isFinite(travel)) return;
+    if (t < this.last) {
+      // A movement queued before the click is only ignored. A large gap means
+      // that clicks and movements are stamped by different clocks, and then
+      // the first movement sets the one that measures the stroke.
+      if (!this.moved && this.last - t > 100) {
+        this.last = t;
+        this.moved = true;
+      }
       return;
+    }
+    this.moved = true;
     if (t === this.last) {
       this.pending += travel;
       return;

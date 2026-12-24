@@ -269,8 +269,17 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
     player.cancel();
     calibrator.cancel();
   });
+  // Firefox and its relatives (Zen) may report no buttons in the movements of
+  // a captured mouse. Only a browser seen reporting this press is believed
+  // when it stops doing so. Otherwise the release event ends the stroke.
+  let reported = false;
+  document.addEventListener("dragstart", (e) => {
+    if (active) e.preventDefault();
+  });
   document.addEventListener("mousedown", (e) => {
     if (!locked() || e.button !== 0) return;
+    e.preventDefault();
+    reported = false;
     if (calibrating) calibrator.arm(e.timeStamp);
     else if (hooks.placing()) hooks.drop();
     else if (!hooks.canShoot()) player.message = "Espera tu turno";
@@ -286,7 +295,9 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
   });
   function move(e: MouseEvent) {
     if (!locked()) return;
-    if (!(e.buttons & 1)) {
+    if (e.buttons & 1) reported = true;
+    else if (reported) {
+      reported = false;
       player.cancel();
       calibrator.cancel();
     }

@@ -279,3 +279,18 @@ test("T-09 a key is not lost when the balls stop during the camera pause", () =>
   expect(p.aiming).toBe(true);
   expect(p.holding).toBe(false);
 });
+
+test("T-09 clics y movimientos con relojes distintos miden igual el golpe", () => {
+  const run = (shift: number) => {
+    const s = new Stroke();
+    s.arm(5000);
+    s.sample(5010 - shift, 0, 0.001);
+    s.sample(5020 - shift, -0.05, 0.001);
+    for (let i = 1; i < 20; i++) {
+      const hit = s.sample(5020 + 10 * i - shift, 0.01, 0.001);
+      if (hit) return hit.speed;
+    }
+  };
+  expect(run(0)).toBeCloseTo(1);
+  expect(run(3000)).toBeCloseTo(run(0) ?? 0);
+});

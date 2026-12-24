@@ -67,3 +67,39 @@ test("T-09 Pointer Lock cancela al soltar, perder foco o captura y permite otro 
   await expect(view).toHaveAttribute("data-tick", /^[1-9]/, { timeout: 15000 });
   expect(errors).toEqual([]);
 });
+
+// Firefox and Zen may send the movements of a captured mouse without buttons.
+test("RF-06 el golpe funciona si el navegador no informa del botón al mover", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 960, height: 640 });
+  await page.goto("/");
+  await page.click("[data-go=train]");
+  await page.click("#enter");
+  await page.waitForFunction(() => document.body.classList.contains("locked"));
+  await page.keyboard.press("e");
+  const body = page.locator("body");
+  await expect(body).toHaveAttribute("data-mode", "AIMING");
+  const send = (type: string, moves: number[]) =>
+    page.evaluate(
+      ({ type, moves }) => {
+        const start = performance.now();
+        for (const [i, movementY] of moves.entries()) {
+          const e = new MouseEvent(type, { button: 0, buttons: 0, movementY });
+          Object.defineProperty(e, "timeStamp", { value: start + 8 * i });
+          document.dispatchEvent(e);
+        }
+      },
+      { type, moves },
+    );
+  await send("mousedown", [0]);
+  await send("mousemove", [60, 60]);
+  await expect(body).toHaveAttribute("data-mode", "STROKING");
+  await send("mouseup", [0]);
+  await expect(body).toHaveAttribute("data-mode", "AIMING");
+  await expect(page.locator("#view")).toHaveAttribute("data-tick", "0");
+  await send("mousedown", [0]);
+  await send("mousemove", [60, 60, 60, ...Array(45).fill(-10)]);
+  await send("mouseup", [0]);
+  await expect(page.locator("#view")).toHaveAttribute("data-tick", /^[1-9]/);
+});
