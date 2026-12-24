@@ -386,3 +386,23 @@ La misma medida en develop ea4371d, sin personaje, da 21,7 a 21,9 ms en Medio y 
 La primera versión de la postura remota fallaba con geometría imposible. Ahora se ignora y tiene prueba. packages/physics no cambia, por lo que no se repitieron el estrés ni las partidas de bot en local.
 
 Sin probar: dos conexiones domésticas, usuarios, ratón físico y equipos sin gráfica integrada equivalente.
+
+## Etapa 13 · gestos, parpadeo, brazos y fluidez
+
+23 de diciembre de 2026. Fedora 43, Node 22.22.2, Chromium de Playwright e Intel UHD. Copia limpia con npm ci.
+
+| Verificación | Resultado |
+|---|---|
+| Lint, formato, tipos y compilación | Salida 0 |
+| Pruebas | Vitest 103/103 y Playwright 14/14 en 3,8 min |
+| Parpadeo en Cartoon, cuadro directo frente a fondo guardado | Canales distintos del 9,84 % al 0,001 %. En Realista del 1,3 % a 0 |
+| Largo del brazo trasero al agacharse | Antes hasta el 139 % del real. Ahora 100 % como máximo en todas las posturas recorridas |
+| Partida con el bot a 1920×1080, Cartoon Auto | Desaparece una parada de 584 ms durante el tiro. Sin cuadros de más de 25 ms tras empezar |
+| La misma en Realista Auto | Desaparecen paradas de unos 150 ms cada segundo y medio. Percentil 99 de 25,7 a 17,1 ms |
+| Gestos con el bot | Sin cuadros de más de 25 ms |
+
+El coste de un cuadro aislado apenas cambia: en Cartoon, 6,0 a 6,2 ms en movimiento. La mejora viene de no acumular cuadros en la gráfica. Las paradas se midieron en una pasada de 25 s por estilo.
+
+La primera verificación falló en dos puntos. El gesto duraba de más con pocos cuadros por segundo, y ahora cuenta tiempo real desde su primer cuadro. La prueba de mallas superó 5 s con la máquina cargada y se dividió en tres sin quitar comprobaciones. Tras el último ajuste, solo de una prueba unitaria, se repitió Vitest y no Playwright.
+
+packages/physics no cambia, por lo que no se repitieron el estrés ni las partidas de bot. Sin probar: usuarios, ratón físico, otras gráficas y dos conexiones domésticas.

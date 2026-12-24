@@ -393,8 +393,9 @@ test("VIS-09 un gesto no cambia el tiro y se corta al caminar o apuntar", () => 
   const first = q.pose(balls).emote?.take;
   q.emote("chalk");
   expect(q.pose(balls).emote?.take).not.toBe(first);
-  // Four slow frames a second must not make it last longer.
-  for (let i = 0; i < 14; i++) q.update(0.25, balls);
+  // Four slow frames a second must not make it last longer. The first one
+  // only starts the clock.
+  for (let i = 0; i < 15; i++) q.update(0.25, balls);
   expect(q.joking).toBe(false);
 });
 test("VIS-09 la cámara del gesto queda dentro de la sala y ve las piernas", () => {
