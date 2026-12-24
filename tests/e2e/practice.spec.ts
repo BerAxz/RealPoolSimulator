@@ -1,0 +1,87 @@
+import { expect, test } from "@playwright/test";
+
+test("MOD-05 la práctica deja poner, mover y quitar bolas desde arriba", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 960, height: 640 });
+  await page.goto("/");
+  await page.click("[data-go=train]");
+  const view = page.locator("#view"),
+    balls = (n: number) =>
+      expect(view).toHaveAttribute("data-balls", String(n));
+  await balls(16);
+  await page.click("#arrange");
+  await expect(page.locator("#board")).toBeVisible();
+  await expect(page.locator("#desk")).toBeHidden();
+  await page.click("#blank");
+  await balls(1);
+  const chip = (id: number) => page.locator(`#tray [data-id="${id}"]`);
+  await chip(5).click();
+  await chip(12).click();
+  await balls(3);
+  await chip(12).click();
+  await balls(2);
+  // The 5 waits on the foot spot: right of the centre, on the long axis.
+  const scale = await page.evaluate(() => {
+    const h = window.innerHeight;
+    return h / (2 * 3.25 * (0.33 / 0.82));
+  });
+  const at = (x: number, y: number) =>
+    [480 + x * scale, 320 - y * scale] as const;
+  const drag = async (
+    from: readonly [number, number],
+    to: readonly [number, number],
+  ) => {
+    await page.mouse.move(...from);
+    await page.mouse.down();
+    await page.mouse.move(...to, { steps: 8 });
+    await page.mouse.up();
+  };
+  await drag(at(0.635, 0), at(0.2, 0.3));
+  await balls(2);
+  await page.screenshot({ path: "test-results/arrange.png" });
+  await page.click("#arranged");
+  await page.waitForFunction(() => document.body.classList.contains("locked"));
+  await expect(page.locator("#instructions")).toContainText("Acomodar bolas");
+  await page.keyboard.press("m");
+  await expect(page.locator("#board")).toBeVisible();
+  // It is where it was left. Dragged off the table it is put away.
+  await drag(at(0.2, 0.3), at(1.9, 0.3));
+  await balls(1);
+  // The white cannot be removed.
+  await drag(at(-0.7, 0), at(-1.9, 0));
+  await balls(1);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#desk")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+test("REG-07/10 cada modo empieza con su marcador, también con tres jugadores", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 960, height: 640 });
+  for (const [mode, text, seats] of [
+    ["Bola 9", "faltas seguidas", 2],
+    ["Colores", "0 de 4 parejas", 2],
+    ["Números", "0 de 61 puntos", 2],
+    ["Cutthroat", "Le quedan 5", 3],
+  ] as const) {
+    await page.goto("/");
+    await page.click("[data-go=local]");
+    await page.locator("#modes label", { hasText: mode }).click();
+    if (seats === 3) {
+      await page.locator("#thirdFirst").click();
+      await page.screenshot({ path: "test-results/menu-modes.png" });
+    }
+    await page.click("#begin");
+    const score = page.locator("#score");
+    await expect(score.locator(".seat")).toHaveCount(seats);
+    await expect(score).toContainText(text);
+    await expect(page.locator("#toast")).toContainText(mode);
+    await expect(score.locator(".seat").last()).toHaveClass(
+      seats === 3 ? /active/ : /seat/,
+    );
+    await page.screenshot({ path: `test-results/mode-${seats}.png` });
+  }
+});

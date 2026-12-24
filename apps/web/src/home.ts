@@ -1,11 +1,11 @@
 // Main menu. The shot over the buttons is decoration only: it never touches
 // the simulation, and reduced motion skips it.
 import type { Level } from "@rps/bot";
-import type { Seat } from "@rps/rules";
+import { type Mode, modes, type Seat } from "@rps/rules";
 
 export type Section =
   "resume" | "online" | "bot" | "local" | "train" | "tutorial" | "settings";
-type Choice = { level: Level; breaker: Seat; aid: string };
+type Choice = { level: Level; breaker: Seat; aid: string; mode: Mode };
 type Host = {
   go: (section: Section, options: Choice) => void;
   lab: () => void;
@@ -115,18 +115,38 @@ export function home(host: Host) {
     };
     shooting = requestAnimationFrame(frame);
   }
+  const pick = (name: string) =>
+    root.querySelector<HTMLInputElement>(`[name=${name}]:checked`)?.value ?? "";
+  // The goal of the chosen mode and, with three players, a third to break.
+  function rules() {
+    const mode = pick("mode") as Mode,
+      three = modes[mode].seats === 3,
+      bot = current === "bot";
+    el("modeGoal").textContent = modes[mode].goal;
+    el("rivalFirst").textContent = bot
+      ? three
+        ? "Bot 1"
+        : "El bot"
+      : "Jugador 2";
+    el("thirdFirst").hidden = !three;
+    el("thirdName").textContent = bot ? "Bot 2" : "Jugador 3";
+    if (!three && pick("first") === "3")
+      for (const r of root.querySelectorAll<HTMLInputElement>("[name=first]"))
+        r.checked = r.value === "1";
+  }
+  el("modes").onchange = rules;
   function configure(section: string) {
     current = current === section ? "" : section;
     card.hidden = !current;
     card.dataset.section = current;
-    el("rivalFirst").textContent = current === "bot" ? "El bot" : "Jugador 2";
     el("ownFirst").textContent = current === "bot" ? "Tú" : "Jugador 1";
     el("setupTitle").textContent =
       current === "bot"
         ? "Contra el bot"
         : current === "online"
           ? "Jugar online"
-          : "Dos jugadores";
+          : "En este equipo";
+    rules();
     for (const b of buttons)
       if (b.ariaExpanded !== null)
         b.ariaExpanded = String(b.dataset.go === current);
@@ -149,13 +169,11 @@ export function home(host: Host) {
       !confirm("¿Abandonar la partida en curso?")
     )
       return;
-    const pick = (name: string) =>
-      root.querySelector<HTMLInputElement>(`[name=${name}]:checked`)?.value ??
-      "";
     hide();
     host.go(section, {
       level: pick("rival") as Level,
-      breaker: pick("first") === "2" ? 2 : 1,
+      breaker: Number(pick("first")) as Seat,
+      mode: pick("mode") as Mode,
       aid: pick("aid"),
     });
   }
@@ -181,7 +199,12 @@ export function home(host: Host) {
       shoot(button, () => {
         const section = button.dataset.go as Section;
         if (section === "settings")
-          host.go(section, { level: "medium", breaker: 1, aid: "OFF" });
+          host.go(section, {
+            level: "medium",
+            breaker: 1,
+            aid: "OFF",
+            mode: "eight",
+          });
         else if (["online", "bot", "local"].includes(section)) {
           configure(section);
           if (!card.hidden)
@@ -205,6 +228,7 @@ export function home(host: Host) {
   for (const [id, target] of [
     ["homeCreate", "createRoom"],
     ["homeJoin", "joinRoom"],
+    ["homeWatch", "watchRoom"],
   ] as const)
     el(id).onclick = () => {
       forward("homeAlias", "alias");

@@ -105,6 +105,119 @@
 .chip.down span {
   visibility: hidden;
 }
+.chip.won {
+  background: var(--mint);
+}
+#score .status .chips {
+  justify-content: center;
+  margin-bottom: 0;
+}
+#score.three {
+  flex-wrap: wrap;
+  justify-content: center;
+  width: min(760px, 96vw);
+  gap: 6px 12px;
+}
+#score.three .seat {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  text-align: center;
+}
+#score.three .seat .chips {
+  justify-content: center;
+}
+#score.three .status {
+  order: 1;
+  flex-basis: 100%;
+}
+#crowd {
+  position: absolute;
+  top: 2.4vh;
+  left: 2vw;
+  padding: 6px 12px;
+  border-radius: 14px;
+  background: #071312c4;
+}
+/* Looking on, or arranging the practice table, from above */
+#board {
+  position: absolute;
+  bottom: 2vh;
+  left: 50%;
+  z-index: 1;
+  width: max-content;
+  max-width: 96vw;
+  padding: 10px 14px 12px;
+  transform: translateX(-50%);
+  border-radius: 18px;
+  background: #071312e0;
+}
+#board p {
+  margin: 0 0 9px;
+  font-size: 13px;
+  text-align: center;
+  color: #d5e5e0;
+}
+.boardRow {
+  display: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+#board[data-kind="ink"] .forInk,
+#board[data-kind="balls"] .forBalls {
+  display: flex;
+}
+#tray {
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: 0;
+}
+#inks {
+  display: flex;
+  gap: 6px;
+}
+#inks button {
+  width: 34px;
+  min-width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--c);
+}
+#inks button[aria-pressed="true"] {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+#tray button {
+  min-width: 0;
+  height: auto;
+  padding: 3px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  box-shadow: none;
+}
+#tray .off {
+  opacity: 0.32;
+}
+#guest.onlooker :is(#joinRoom, #createRoom) {
+  display: none;
+}
+#inviteWatch {
+  margin-top: 14px;
+}
+#inviteWatch summary {
+  cursor: pointer;
+}
+#watchCode {
+  display: block;
+  margin-top: 8px;
+  letter-spacing: 3px;
+  text-align: center;
+  color: var(--mint);
+}
 #toast {
   position: absolute;
   top: 24vh;

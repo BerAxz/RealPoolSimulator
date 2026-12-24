@@ -79,8 +79,6 @@ test("T-11/12/15/19 dos invitados, rack legal, recuperación y revancha", async 
     settings: {
       ...(await read(a)).settings,
       aimGuide: "EXTENDED",
-      overheadCameraEnabled: true,
-      manualAxisExtensionEnabled: true,
     },
   });
   await wait(b, (await read(a)).revision - 1);
@@ -89,12 +87,14 @@ test("T-11/12/15/19 dos invitados, rack legal, recuperación y revancha", async 
   await b.click("#ready");
   await a.waitForFunction(() => !!window.room.match);
   await expect(b.locator("#overheadCameraEnabled")).toBeChecked();
+  await expect(b.locator("#manualAxisExtensionEnabled")).toBeChecked();
+  await expect(b.locator("#advanced")).toBeChecked();
   await expect(a.locator("#manualAxisExtensionEnabled")).toBeDisabled();
   const fixture: {
     shots: (Pick<Shot, "cmd" | "body"> & {
       xy: null | [number, number];
     })[];
-  } = JSON.parse(readFileSync("fixtures/local-match.json", "utf8"));
+  } = JSON.parse(readFileSync("fixtures/online-match.json", "utf8"));
   let fouls = 0;
   for (const [i, { cmd, body, xy }] of fixture.shots.entries()) {
     const s = await read(a);
@@ -154,8 +154,6 @@ test("T-11/12/15/19 dos invitados, rack legal, recuperación y revancha", async 
   await a.waitForFunction(() => !window.room.match);
   await a.selectOption("#netGuide", "OFF");
   await b.waitForFunction(() => window.room.settings.aimGuide === "OFF");
-  await a.check("#netPhysics");
-  await b.waitForFunction(() => window.room.settings.experimental);
   await send(b, { type: "room.ready", ready: true });
   await a.waitForFunction(() => window.room.players[1]?.ready);
   await send(a, { type: "room.ready", ready: true });
@@ -189,7 +187,7 @@ test("T-11/12/15/19 dos invitados, rack legal, recuperación y revancha", async 
   await b.evaluate(() =>
     window.wire.send(
       JSON.stringify({
-        protocolVersion: 4,
+        protocolVersion: 5,
         roomId: window.room.roomId,
         matchId: window.room.matchId,
         revision: window.room.revision,

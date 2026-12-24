@@ -34,10 +34,11 @@ export function chip(id: number) {
 export type SeatView = {
   name: string;
   active: boolean;
-  group: Group | null;
-  // Numbers still on the table.
-  left: readonly number[];
-  onEight: boolean;
+  label: string;
+  // Balls that belong to the seat, and those already down.
+  balls: readonly { id: number; down: boolean }[];
+  // Plain counters, when what counts is not a ball of one's own.
+  slots?: { filled: number; total: number } | undefined;
 };
 export type Option = { label: string; run: () => void };
 type Toast = { title: string; text?: string; balls?: number[]; kind?: string };
@@ -71,39 +72,43 @@ export function hud() {
     );
     timer = window.setTimeout(next, t.balls ? 3800 : 2300);
   }
-  function seat({ name, active, group, left, onEight }: SeatView) {
+  function seat({ name, active, label, balls, slots }: SeatView) {
     const node = make("div", `seat${active ? " active" : ""}`);
     const row = make("div", "chips");
-    const own = group ? ids(group) : [];
-    const rest = own.filter((id) => left.includes(id)).length;
-    if (!group) for (let i = 0; i < 7; i++) row.append(make("i", "chip empty"));
-    for (const id of own) {
+    for (let i = 0; i < (slots?.total ?? 0); i++)
+      row.append(
+        make("i", `chip ${i < (slots?.filled ?? 0) ? "won" : "empty"}`),
+      );
+    for (const { id, down } of balls) {
       const ball = chip(id);
-      if (!left.includes(id)) ball.classList.add("down");
+      if (down) ball.classList.add("down");
       row.append(ball);
     }
-    if (onEight) row.append(chip(8));
     row.ariaHidden = "true";
-    const label = !group
-      ? "Mesa abierta"
-      : onEight
-        ? "¡Va por la 8!"
-        : `${group === "lisas" ? "Lisas" : "Rayadas"} · ${rest === 1 ? "queda 1" : `quedan ${rest}`}`;
     node.append(make("b", "", name), row, make("small", "", label));
     return node;
   }
   return {
-    seats(data: [SeatView, SeatView] | undefined, status = "") {
-      const key = JSON.stringify([data, status]);
+    // `aim` are the balls that have to be touched first, when it matters.
+    seats(
+      data: readonly SeatView[] | undefined,
+      status = "",
+      aim: readonly number[] = [],
+    ) {
+      const key = JSON.stringify([data, status, aim]);
       if (key === drawn) return;
       drawn = key;
       score.hidden = !data;
-      if (data)
-        score.replaceChildren(
-          seat(data[0]),
-          make("div", "status", status),
-          seat(data[1]),
-        );
+      if (!data) return;
+      const middle = make("div", "status", status);
+      if (aim.length) {
+        const row = make("div", "chips");
+        row.append(...aim.map(chip));
+        middle.append(row);
+      }
+      const [first, ...rest] = data.map(seat);
+      score.classList.toggle("three", data.length > 2);
+      score.replaceChildren(...(first ? [first] : []), middle, ...rest);
     },
     say(t: Toast) {
       queue.push(t);

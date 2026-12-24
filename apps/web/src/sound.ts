@@ -1,20 +1,88 @@
+import type { Event, Vec } from "@rps/physics";
+import { norm, standard } from "@rps/physics";
+import { clack, closing, drop, hall, rumble, tap, thud } from "./acoustics.js";
 import type { Frame } from "./playback.js";
-import { norm } from "@rps/physics";
-// Short synthesized transients and continuous rolling rumble.
+
+type Kind = "clack" | "tap" | "thud" | "drop";
+type Sound = { kind: Kind; speed: number; gain: number };
+// Loudest contacts of one delivery. The rest would not be told apart.
+const most = 24;
+const loud = (speed: number, full: number) => Math.min(1, speed / full) ** 0.85;
+
+// Which wave each contact makes and how loud, from what the engine measured.
+export function voice(e: Event): Sound | undefined {
+  const j = e.impulseNs;
+  switch (e.type) {
+    case "ball": {
+      const speed = closing.ball(j);
+      return { kind: "clack", speed, gain: 0.95 * loud(speed, 6) };
+    }
+    case "strike": {
+      const speed = closing.strike(j);
+      return { kind: "tap", speed, gain: 0.6 * loud(speed, 6) };
+    }
+    case "rail":
+    case "jaw": {
+      const speed = closing.rail(j);
+      return { kind: "thud", speed: 1, gain: 0.5 * loud(speed, 5) };
+    }
+    case "bed":
+    case "lip":
+    case "liner":
+      return { kind: "thud", speed: 1, gain: 0.35 * loud(j / 0.17, 3) };
+    case "pocket":
+      return { kind: "drop", speed: 1, gain: 0.35 + 0.3 * loud(e.speedMps, 4) };
+    case "off":
+      return { kind: "drop", speed: 1, gain: 0.8 };
+  }
+}
 export function sounds(volume: HTMLInputElement) {
-  let context: AudioContext | undefined, roll: GainNode | undefined;
+  let context: AudioContext | undefined,
+    out: AudioNode | undefined,
+    roll: GainNode | undefined;
+  let ear: { eye: Vec; yaw: number } | undefined;
+  const made = new Map<string, AudioBuffer>();
+  function wrap(ctx: AudioContext, ...sides: Float32Array<ArrayBuffer>[]) {
+    const [first] = sides;
+    const buffer = ctx.createBuffer(
+      sides.length,
+      first?.length ?? 1,
+      ctx.sampleRate,
+    );
+    for (const [i, side] of sides.entries()) buffer.copyToChannel(side, i);
+    return buffer;
+  }
+  function open() {
+    const ctx = new AudioContext(),
+      rate = ctx.sampleRate;
+    // A full rack adds up. Peaks are held back instead of being cut.
+    const limit = ctx.createDynamicsCompressor();
+    limit.threshold.value = -8;
+    limit.ratio.value = 12;
+    limit.attack.value = 0.001;
+    limit.release.value = 0.12;
+    limit.connect(ctx.destination);
+    const echo = ctx.createConvolver(),
+      wet = ctx.createGain(),
+      dry = ctx.createGain();
+    echo.normalize = false;
+    echo.buffer = wrap(ctx, hall(rate, 0), hall(rate, 1));
+    wet.gain.value = 0.4;
+    dry.connect(limit);
+    dry.connect(echo).connect(wet).connect(limit);
+    out = dry;
+    roll = ctx.createGain();
+    roll.gain.value = 0;
+    const rolling = ctx.createBufferSource();
+    rolling.buffer = wrap(ctx, rumble(rate));
+    rolling.loop = true;
+    rolling.connect(roll).connect(dry);
+    rolling.start();
+    return ctx;
+  }
   document.addEventListener("click", () => {
     if (!window.AudioContext) return;
-    if (!context) {
-      context = new AudioContext();
-      roll = context.createGain();
-      roll.gain.value = 0;
-      const tone = context.createOscillator();
-      tone.frequency.value = 63;
-      tone.type = "triangle";
-      tone.connect(roll).connect(context.destination);
-      tone.start();
-    }
+    context ??= open();
     if (context.state === "suspended") void context.resume();
   });
   const silent = () => {
@@ -22,74 +90,97 @@ export function sounds(volume: HTMLInputElement) {
       roll.gain.setTargetAtTime(0, context.currentTime, 0.025);
   };
   window.addEventListener("blur", silent);
+  // Speeds share a wave in steps of a quarter, too close to be told apart.
+  function wave(ctx: AudioContext, kind: Kind, speed: number) {
+    const step = Math.max(
+      -12,
+      Math.min(
+        10,
+        Math.round(Math.log(Math.max(1e-3, speed)) / Math.log(1.25)),
+      ),
+    );
+    const key = `${kind}/${step}`;
+    let buffer = made.get(key);
+    if (!buffer) {
+      const rate = ctx.sampleRate,
+        v = 1.25 ** step;
+      buffer = wrap(
+        ctx,
+        kind === "clack"
+          ? clack(rate, v)
+          : kind === "tap"
+            ? tap(rate, v)
+            : kind === "thud"
+              ? thud(rate)
+              : drop(rate),
+      );
+      made.set(key, buffer);
+    }
+    return buffer;
+  }
+  // Nearer contacts are louder and come from their side.
+  function place(x?: number, y?: number) {
+    if (!ear || x === undefined || y === undefined) return { near: 1, pan: 0 };
+    const [ex, ey, ez] = ear.eye;
+    const d = Math.hypot(x - ex, y - ey, ez);
+    const side =
+      ((x - ex) * Math.sin(ear.yaw) - (y - ey) * Math.cos(ear.yaw)) /
+      Math.max(0.3, d);
+    return { near: Math.min(1.5, 1.8 / (0.8 + d)), pan: 0.7 * side };
+  }
+  function emit(
+    { kind, speed, gain }: Sound,
+    wait = 0,
+    x?: number,
+    y?: number,
+  ) {
+    const level = volume.valueAsNumber / 100;
+    if (!context || !out || !(level * gain > 1e-4)) return;
+    const { near, pan } = place(x, y);
+    const source = context.createBufferSource(),
+      fade = context.createGain(),
+      side = context.createStereoPanner();
+    source.buffer = wave(context, kind, speed);
+    fade.gain.value = level * gain * near * 1.6;
+    side.pan.value = Math.max(-1, Math.min(1, pan));
+    source.connect(fade).connect(side).connect(out);
+    source.start(context.currentTime + wait);
+  }
   return {
     silent,
-    // Same transient as a ball collision, for the menu.
+    // Where the head is. Without one everything sounds in front.
+    listen(view: { eye: Vec; yaw: number; overhead: boolean } | undefined) {
+      ear = view && !view.overhead ? view : undefined;
+    },
+    // Same click as a ball collision, for the menu.
     knock(speed: number) {
-      const level = volume.valueAsNumber / 100;
-      if (!context || !level) return;
-      const t = context.currentTime;
-      for (const [hz, gain] of [
-        [620, 0.12],
-        [1570 + speed * 10, 0.18],
-      ] as const) {
-        const tone = context.createOscillator(),
-          fade = context.createGain();
-        tone.frequency.value = hz;
-        tone.type = "triangle";
-        fade.gain.setValueAtTime(level * gain, t);
-        fade.gain.exponentialRampToValueAtTime(0.00001, t + 0.07);
-        tone.connect(fade).connect(context.destination);
-        tone.start();
-        tone.stop(t + 0.1);
-      }
+      emit({ kind: "tap", speed, gain: 0.3 });
+      emit({ kind: "clack", speed, gain: 0.45 }, 0.02);
     },
     play(frame: Frame) {
       if (!context || !roll) return;
-      const t = context.currentTime,
-        level = volume.valueAsNumber / 100;
-      const speed = Math.max(
+      const level = volume.valueAsNumber / 100;
+      const speed = frame.to.reduce(
+        (n, b) =>
+          b.state === "ROLLING" || b.state === "SLIDING"
+            ? Math.max(n, norm(b.v))
+            : n,
         0,
-        ...frame.to.map((b) =>
-          b.state === "AIRBORNE" || b.state === "FALLING" ? 0 : norm(b.v),
-        ),
       );
-      roll.gain.setTargetAtTime(Math.min(0.06, speed * 0.012) * level, t, 0.04);
-      for (const e of frame.events.slice(0, 10)) {
-        const hz =
-          e.type === "strike"
-            ? 620
-            : e.type === "ball"
-              ? 1570
-              : e.type === "rail" || e.type === "jaw"
-                ? 205
-                : e.type === "bed"
-                  ? 135
-                  : e.type === "off"
-                    ? 80
-                    : e.type === "lip" || e.type === "liner"
-                      ? 160
-                      : e.type === "pocket"
-                        ? 105
-                        : 0;
-        if (!hz || !level) continue;
-        const tone = context.createOscillator(),
-          gain = context.createGain();
-        tone.frequency.value = hz + Math.min(60, e.speedMps * 10);
-        tone.type = "triangle";
-        gain.gain.setValueAtTime(
-          level *
-            Math.min(0.25, 0.025 + e.impulseNs * 0.26 + e.speedMps * 0.012),
-          t,
-        );
-        gain.gain.exponentialRampToValueAtTime(
-          0.00001,
-          t + (hz > 500 ? 0.055 : 0.19),
-        );
-        tone.connect(gain).connect(context.destination);
-        tone.start();
-        tone.stop(t + 0.2);
-      }
+      roll.gain.setTargetAtTime(
+        0.09 * loud(speed, 5) * level,
+        context.currentTime,
+        0.04,
+      );
+      const heard = frame.events
+        .map((e) => ({ e, sound: voice(e) }))
+        .filter((v): v is { e: Event; sound: Sound } => !!v.sound)
+        .sort((a, b) => b.sound.gain - a.sound.gain)
+        .slice(0, most);
+      // The order inside a delivery is kept: a break is a burst, not a chord.
+      const first = Math.min(...heard.map(({ e }) => e.tick));
+      for (const { e, sound } of heard)
+        emit(sound, Math.min(0.25, (e.tick - first) / standard.hz), e.x, e.y);
     },
   };
 }

@@ -68,7 +68,7 @@ test("RNF-07 teclado, movimiento reducido y estilo recordado sin tocar la físic
   await page.keyboard.press("ArrowDown");
   await expect(page.locator("[data-go=local]")).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page.locator("#setupTitle")).toHaveText("Dos jugadores");
+  await expect(page.locator("#setupTitle")).toHaveText("En este equipo");
   await page.keyboard.press("Escape");
   await expect(page.locator("#setup")).toBeHidden();
   const run = async (style: string) => {

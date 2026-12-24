@@ -1,8 +1,11 @@
 import { version } from "@rps/physics";
+import { type Mode, modes, type Seat } from "@rps/rules";
 import {
   checksum,
   envelope,
   protocolVersion,
+  type Drawing,
+  type Ink,
   type Pose,
   type State,
   type Action,
@@ -32,7 +35,12 @@ export function network(
   apply: (s: State, send: (a: Action) => void, frame: Frame) => void,
   draw: (frame: Frame) => void,
   stop: () => void,
-  watch: (pose: Pose) => void,
+  watch: (pose: Pose, seat: Seat) => void,
+  audience: {
+    names: (names: string[]) => void;
+    draw: (piece: Drawing & { author: number }) => void;
+    clear: (author: number | null) => void;
+  },
 ) {
   let socket: WebSocket | undefined,
     state: State | undefined,
@@ -40,11 +48,10 @@ export function network(
     frame: Frame | undefined,
     joining = false,
     retries = 0,
-    again = 0;
+    again = 0,
+    watching = 0;
   const guide = select("netGuide"),
-    physics = field("netPhysics"),
-    axis = field("netAxis"),
-    camera = field("netCamera"),
+    mode = select("netMode"),
     breaker = select("netBreak");
   const send = (action: Action) => {
     if (state && socket?.readyState === 1)
@@ -52,7 +59,12 @@ export function network(
   };
   function display(s: State) {
     const host = s.seat === 1,
-      m = s.match;
+      m = s.match,
+      { seats } = modes[s.settings.mode],
+      gone = !!s.seat && !!m?.gone.includes(s.seat);
+    field("watchLink").value = `${location.origin}/#watch=${s.watch}`;
+    el("watchCode").textContent = s.watch;
+    watching = s.viewers.length;
     if (s.invitation) {
       field("link").value = `${location.origin}/#join=${s.invitation.token}`;
       el("code").textContent = s.invitation.code;
@@ -62,8 +74,7 @@ export function network(
     }
     el("guest").hidden = true;
     el("lobby").hidden = false;
-    el("sharing").hidden =
-      !host || s.players.length === 2 || !field("link").value;
+    el("sharing").hidden = !host || !field("link").value;
     el("roster").textContent =
       s.players
         .map(
@@ -72,32 +83,39 @@ export function network(
         )
         .join("\n") +
       `\nSi alguien se va más de ${s.grace} segundos, pierde la partida.`;
+    el("goal").textContent = modes[s.settings.mode].goal;
     el("roster").hidden = !!m;
     el("agreement").hidden = !!m;
     el("again").hidden = !m?.winner;
-    el("leave").textContent = m && !m.winner ? "Rendirse" : "Salir de la sala";
-    el("ready").textContent = s.players[s.seat - 1]?.ready
+    el("leave").textContent =
+      m && !m.winner && !gone ? "Rendirse" : "Salir de la sala";
+    el("ready").textContent = s.players[(s.seat ?? 0) - 1]?.ready
       ? "Cancelar listo"
       : "¡Estoy listo!";
     guide.value = s.settings.aimGuide;
-    camera.checked = s.settings.overheadCameraEnabled;
-    physics.checked = s.settings.experimental;
-    axis.checked = s.settings.manualAxisExtensionEnabled;
+    mode.value = s.settings.mode;
+    for (const option of mode.options)
+      option.disabled = modes[option.value as Mode].seats < s.players.length;
+    breaker.replaceChildren(
+      ...Array.from(
+        { length: seats },
+        (_, i) => new Option(s.players[i]?.name ?? `Jugador ${i + 1}`),
+      ),
+    );
     breaker.selectedIndex = s.settings.breaker - 1;
-    guide.disabled =
-      camera.disabled =
-      physics.disabled =
-      axis.disabled =
-      breaker.disabled =
-        !host || !!m;
+    guide.disabled = mode.disabled = breaker.disabled = !host || !!m;
     status.textContent =
-      s.players.length === 1
-        ? "Esperando a tu rival. Comparte el enlace o el código."
-        : s.players.some((p) => !p.online)
-          ? `Tu rival perdió la conexión. Tiene ${s.grace} segundos para volver.`
+      !m && s.players.length < seats
+        ? seats - s.players.length === 1
+          ? "Falta un jugador. Comparte el enlace o el código."
+          : "Faltan jugadores. Comparte el enlace o el código."
+        : s.players.some(
+              (p, i) => !p.online && !m?.gone.includes((i + 1) as Seat),
+            )
+          ? `Un jugador perdió la conexión. Tiene ${s.grace} segundos para volver.`
           : m
             ? ""
-            : "Ya están los dos. Confirmen para empezar.";
+            : "Ya están todos. Confirmen para empezar.";
   }
   function connect() {
     const ws = new WebSocket(
@@ -118,9 +136,15 @@ export function network(
         return;
       }
       if (data.type === "player.pose") {
-        watch(data.pose);
+        watch(data.pose, data.seat);
         return;
       }
+      if (data.type === "room.viewers") {
+        watching = data.names.length;
+        return audience.names(data.names);
+      }
+      if (data.type === "ink.draw") return audience.draw(data);
+      if (data.type === "ink.clear") return audience.clear(data.author);
       const { snapshot } = data;
       if (
         data.protocolVersion !== protocolVersion ||
@@ -182,6 +206,7 @@ export function network(
         events: snapshot.events,
       };
       apply(data, send, frame);
+      audience.names(data.viewers);
     };
     ws.onclose = (e) => {
       stop();
@@ -204,91 +229,116 @@ export function network(
     status.textContent = "Conectando…";
     connect();
   }
-  async function enter(create: boolean) {
+  async function enter(create: boolean, look = false) {
     if (joining) return;
     joining = true;
     try {
       el<HTMLButtonElement>("lab").disabled = true;
       const old = await post("sessions", { name: field("alias").value });
       if (old.roomId) return resume(old.roomId);
-      const input = field("invite").value.trim().split("#join=").at(-1) ?? "";
+      const input =
+        field("invite")
+          .value.trim()
+          .split(/#(?:join|watch)=/)
+          .at(-1) ?? "";
       const room = create
         ? await post("rooms", {})
         : await post("rooms/join", {
             invite: input.length === 10 ? input.toUpperCase() : input,
+            ...(look ? { watch: true } : {}),
           });
       if (room.roomId) resume(room.roomId);
     } catch {
       el<HTMLButtonElement>("lab").disabled = false;
       joining = false;
       status.textContent =
-        "No se pudo entrar. Comprueba el nombre, el código y la disponibilidad.";
+        "No se pudo entrar. Revisa el nombre y el código. Si la sala está llena, prueba con «Ver como espectador».";
     }
   }
   el("createRoom").onclick = () => enter(true);
   el("joinRoom").onclick = () => enter(false);
-  el("copyLink").onclick = async () => {
-    field("link").select();
+  el("watchRoom").onclick = () => enter(false, true);
+  const copy = (id: string) => async () => {
+    field(id).select();
     try {
-      await navigator.clipboard.writeText(field("link").value);
+      await navigator.clipboard.writeText(field(id).value);
       status.textContent = "Enlace copiado";
     } catch {
       status.textContent = "Copia el enlace seleccionado";
     }
   };
+  el("copyLink").onclick = copy("link");
+  el("copyWatch").onclick = copy("watchLink");
   el("ready").onclick = () =>
     send({
       type: "room.ready",
       ready: !state?.players[(state?.seat ?? 1) - 1]?.ready,
     });
   el("again").onclick = () => send({ type: "match.rematch" });
+  const playing = () =>
+    !!state?.match &&
+    !state.match.winner &&
+    !!state.seat &&
+    !state.match.gone.includes(state.seat);
+  el("quit").onclick = () => send({ type: "room.leave" });
   el("leave").onclick = () => {
+    if (state?.match?.gone.includes(state.seat ?? 1)) {
+      send({ type: "room.leave" });
+      return;
+    }
     if (
       confirm(
-        state?.match && !state.match.winner
+        playing()
           ? "¿Seguro que quieres rendirte?"
           : "¿Salir y cerrar la sala?",
       )
     )
       send({
-        type:
-          state?.match && !state.match.winner ? "match.resign" : "room.leave",
+        type: playing() ? "match.resign" : "room.leave",
       });
   };
   guide.onchange =
-    physics.onchange =
-    axis.onchange =
-    camera.onchange =
+    mode.onchange =
     breaker.onchange =
       () =>
         send({
           type: "room.settings",
           settings: {
-            experimental: physics.checked,
             aimGuide: guide.value as State["settings"]["aimGuide"],
-            manualAxisExtensionEnabled: axis.checked,
-            overheadCameraEnabled: camera.checked,
-            breaker: breaker.selectedIndex ? 2 : 1,
+            mode: mode.value as Mode,
+            breaker: Math.min(
+              breaker.selectedIndex + 1,
+              modes[mode.value as Mode].seats,
+            ) as Seat,
           },
         });
   const room = sessionStorage.getItem("room");
   if (room) resume(room);
-  else if (location.hash.startsWith("#join=")) {
-    field("invite").value = location.hash.slice(6);
+  else if (/^#(?:join|watch)=/.test(location.hash)) {
+    // A link to look on only offers that.
+    el("guest").classList.toggle(
+      "onlooker",
+      location.hash.startsWith("#watch="),
+    );
+    field("invite").value = location.hash.split("=")[1] ?? "";
     history.replaceState(null, "", location.pathname);
     el("desk").hidden = false;
   }
   let shown = "",
     sent = 0;
   return {
+    sketch(piece: Ink) {
+      if (socket?.readyState === 1) socket.send(JSON.stringify(piece));
+    },
     // The other player sees where this one stands. A still pose is repeated
     // once a second so that it also reaches whoever has just come back.
     pose(now: number, create: () => Pose) {
       if (
         now - sent < 66 ||
         socket?.readyState !== 1 ||
-        !state?.players.every((p) => p.online) ||
-        state.players.length < 2
+        !state?.seat ||
+        state.match?.gone.includes(state.seat) ||
+        state.players.filter((p) => p.online).length + watching < 2
       )
         return;
       const data = JSON.stringify({ type: "player.pose", pose: create() });

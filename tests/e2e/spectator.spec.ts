@@ -1,0 +1,83 @@
+import { expect, test } from "@playwright/test";
+
+test("NET-09/10 un espectador mira y raya, otro lo ve y los jugadores no", async ({
+  browser,
+}) => {
+  test.setTimeout(100000);
+  const errors: string[] = [];
+  const open = async () => {
+    const p = await browser.newPage({ viewport: { width: 640, height: 480 } });
+    p.on("pageerror", (e) => errors.push(e.message));
+    p.setDefaultTimeout(20000);
+    // Four scenes at once are a lot for a machine without a GPU.
+    await p.addInitScript(() =>
+      localStorage.setItem(
+        "rps-visual-v1",
+        JSON.stringify({ look: "Cartoon", quality: "Bajo" }),
+      ),
+    );
+    return p;
+  };
+  const [a, b, v, w] = [await open(), await open(), await open(), await open()];
+  // Everything the server sends to the first player.
+  const heard: string[] = [];
+  a.on("websocket", (ws) =>
+    ws.on("framereceived", (f) => heard.push(String(f.payload))),
+  );
+  await a.goto("/");
+  await a.click("[data-go=online]");
+  await a.click("#homeCreate");
+  await expect(a.locator("#link")).toHaveValue(/#join=/);
+  await a.selectOption("#netMode", "nine");
+  await expect(a.locator("#goal")).toContainText("Gana quien mete la 9");
+  await b.goto(await a.inputValue("#link"));
+  await b.click("#joinRoom");
+  await expect(a.locator("#roster")).toContainText("Invitado · Sin confirmar");
+  const link = await a.inputValue("#watchLink");
+  expect(link).toMatch(/#watch=[0-9A-F]{10}$/);
+  for (const p of [v, w]) {
+    await p.goto(link);
+    await expect(p.locator("#joinRoom")).toBeHidden();
+    await p.click("#watchRoom");
+    await expect(p.locator("#board")).toBeVisible();
+    await expect(p.locator("#desk")).toBeHidden();
+  }
+  await expect(a.locator("#crowd")).toContainText("2");
+  await expect(v.locator("#boardHint")).toContainText("Esperando");
+  await a.click("#ready");
+  await expect(b.locator("#roster")).toContainText("(tú)");
+  await expect(b.locator("#roster")).toContainText("· Listo");
+  await b.click("#ready");
+  await expect(v.locator("#score")).toBeVisible();
+  await expect(v.locator("#score .status [data-id='1']")).toBeVisible();
+  // Online tables have every aid that used to be optional.
+  for (const id of ["#advanced", "#overheadCameraEnabled"])
+    await expect(a.locator(id)).toBeChecked();
+  await v.locator("#inks button").nth(2).click();
+  await v.mouse.move(250, 230);
+  await v.mouse.down();
+  await v.mouse.move(330, 260, { steps: 12 });
+  await v.mouse.move(400, 220, { steps: 12 });
+  await v.mouse.up();
+  await expect(w.locator("#view")).toHaveAttribute("data-ink", /^[1-9]/);
+  await v.screenshot({ path: "test-results/spectator.png" });
+  await v.click("#erase");
+  await expect(w.locator("#view")).toHaveAttribute("data-ink", "0");
+  await expect(a.locator("#view")).toHaveAttribute("data-ink", "0");
+  expect(heard.some((m) => m.includes("room.viewers"))).toBe(true);
+  expect(heard.some((m) => m.includes("ink."))).toBe(false);
+  // Walking around the room and back to the drawing board.
+  await v.click("#walk");
+  await v.waitForFunction(() => document.body.classList.contains("locked"));
+  await expect(v.locator("#board")).toBeHidden();
+  await v.keyboard.press("e");
+  await expect(v.locator("body")).toHaveAttribute("data-mode", "BALLS_MOVING");
+  await v.evaluate(() => document.exitPointerLock());
+  await expect(v.locator("#board")).toBeVisible();
+  await w.click("#quit");
+  await w.waitForFunction(() => !sessionStorage.getItem("room"));
+  await expect(a.locator("#crowd")).toContainText("1");
+  await expect(a.locator("#score")).toBeVisible();
+  expect(errors).toEqual([]);
+  for (const p of [a, b, v, w]) await p.close();
+});

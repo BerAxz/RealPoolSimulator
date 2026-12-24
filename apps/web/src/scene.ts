@@ -17,6 +17,7 @@ import { diagnostics } from "./diagnostics.js";
 import type { Frame } from "./playback.js";
 import { bridgeTurn } from "./figure/stance.js";
 import { queue } from "./queue.js";
+import { drawings } from "./ink.js";
 
 const presets = {
   Bajo: [0.75, 0, 20],
@@ -100,6 +101,7 @@ export function environment(
   marker.rotation.x = -Math.PI / 2;
   marker.visible = false;
   moving.add(marker);
+  const ink = drawings(moving);
   let carried: { id: number; x: number; y: number } | undefined;
   function forecast(lines: Path[]) {
     for (const [i, line] of paths.entries()) {
@@ -188,8 +190,9 @@ export function environment(
   shadowRoot.add(...shadows);
   const dress = (group: T.Object3D) => comic.apply(group, look === "Cartoon");
   const shop = workshop();
-  const figure = avatar(new Shapes(shadowRoot, m), shop, contact, dress),
-    self = avatar(new Shapes(shadowRoot, m), shop, contact, dress),
+  // One for each player in sight, made when it is first needed.
+  const figures: ReturnType<typeof avatar>[] = [];
+  const self = avatar(new Shapes(shadowRoot, m), shop, contact, dress),
     palm = ownHand(shadowRoot, shop, dress);
   let clock = 0,
     animating = false;
@@ -288,7 +291,7 @@ export function environment(
     frame: Frame,
     inspect: boolean,
     player?: PlayerView,
-    rival?: FigureView,
+    others: readonly FigureView[] = [],
     own?: FigureView,
   ) {
     if (player) playerCamera(player);
@@ -328,7 +331,11 @@ export function environment(
       seconds = Math.min(0.1, (now - clock) / 1000);
     clock = now;
     const eye = player && !player.overhead ? player.eye : undefined;
-    const walking = figure.update(rival, seconds, eye, frame.to);
+    while (figures.length < others.length)
+      figures.push(avatar(new Shapes(shadowRoot, m), shop, contact, dress));
+    let walking = false;
+    for (const [i, figure] of figures.entries())
+      walking = figure.update(others[i], seconds, eye, frame.to) || walking;
     const joking = self.update(own, seconds, eye, frame.to);
     animating = palm(player, seconds, frame.to) || walking || joking;
     displayCue(
@@ -351,7 +358,7 @@ export function environment(
           baked = true;
         }
       } else {
-        const pose = JSON.stringify([player?.cue, player?.grip, rival, own]);
+        const pose = JSON.stringify([player?.cue, player?.grip, others, own]);
         const key = `${frame.tick}/${frame.alpha}/${pose}`;
         if (key !== shadowKey || animating) sun.shadow.needsUpdate = true;
         shadowKey = key;
@@ -415,11 +422,12 @@ export function environment(
         ? ([point.x, -point.z] as const)
         : null;
     },
+    ink,
     dispose,
     resize,
-    view(index: number) {
+    view(index: number, near = 1) {
       angle = index;
-      zoom = 1;
+      zoom = near;
       yaw = -0.32;
       pitch = 0.62;
       cameraPose();

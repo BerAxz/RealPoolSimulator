@@ -22,16 +22,20 @@ import {
   layout,
   live,
   type Match,
+  modes,
   other,
+  partner,
   place,
   playable,
   type Seat,
+  seats,
+  settle,
   spot,
   stalemate,
   start,
   targets,
 } from "@rps/rules";
-import { hud, ids, type Option } from "./hud.js";
+import { chip, hud, ids, type Option, type SeatView } from "./hud.js";
 import type { Player } from "./player/control.js";
 
 type Shot = { before: Ball[]; cmd: Strike; events: PhysicsEvent[] };
@@ -83,6 +87,9 @@ const lessons = [
   "Sin soltar el clic, empuja el ratón hacia delante para golpear.",
   "¡Tu primer tiro! Pulsa Esc para volver al menú.",
 ];
+// A colour whose other ball is already down.
+const alone = (id: number, left: readonly number[]) =>
+  !!id && id !== 8 && !left.includes(partner(id));
 export function game(host: Host) {
   const desk = el("desk"),
     feedback = el("feedback"),
@@ -100,27 +107,36 @@ export function game(host: Host) {
   let dynamic = false,
     retry = false,
     stuck = false,
+    arranging = false,
     difficulty: Level | undefined,
     seed = 0;
   const history: Shot[] = [];
-  const absent = () => !!remote?.players.some((p) => !p.online);
+  const absent = () =>
+    !!remote?.players.some(
+      (p, i) => !p.online && !match?.gone.includes((i + 1) as Seat),
+    );
+  const viewer = () => remote?.seat === null;
   const observer = () =>
     !!remote &&
     (!match || match.turn !== remote.seat || remote.moving || absent());
-  const robot = () => !!difficulty && match?.turn === 2 && !match.winner;
+  const robot = () =>
+    !!difficulty && !!match && match.turn !== 1 && !match.winner;
   // The seat of whoever sits here, or none when two people share the table.
   const mine = (): Seat | undefined =>
-    remote?.seat ?? (difficulty ? 1 : undefined);
+    remote ? (remote.seat ?? undefined) : difficulty ? 1 : undefined;
   function name(seat: Seat) {
     if (seat === mine()) return "Tú";
     if (remote) return remote.players[seat - 1]?.name ?? "Rival";
-    if (difficulty) return `Bot ${levels[difficulty]}`;
+    if (difficulty)
+      return match?.mode === "cutthroat"
+        ? `Bot ${seat - 1} ${levels[difficulty]}`
+        : `Bot ${levels[difficulty]}`;
     return `Jugador ${seat}`;
   }
   const turn = (seat: Seat) =>
     seat === mine()
       ? "Tu turno"
-      : difficulty
+      : difficulty && match?.mode !== "cutthroat"
         ? "Turno del bot"
         : `Turno de ${name(seat)}`;
   function hint() {
@@ -134,14 +150,59 @@ export function game(host: Host) {
     if (!match) return view.seats(undefined);
     const m = match;
     const left = live(host.balls()).map((b) => b.id);
-    const seat = (n: Seat) => {
+    const row = (list: number[]) =>
+      list.map((id) => ({ id, down: !left.includes(id) }));
+    const seat = (n: Seat): SeatView => {
+      const base = { name: name(n), active: !m.winner && m.turn === n };
+      const score = m.scores[n - 1] ?? 0;
+      if (m.mode === "nine") {
+        const fouls = m.fouls[n - 1] ?? 0;
+        return {
+          ...base,
+          balls: [],
+          slots: { filled: fouls, total: 3 },
+          label:
+            fouls === 2
+              ? "¡Una falta más y pierde!"
+              : `${fouls} de 3 faltas seguidas`,
+        };
+      }
+      if (m.mode === "numbers")
+        return { ...base, balls: [], label: `${score} de 61 puntos` };
+      if (m.mode === "colors")
+        return {
+          ...base,
+          balls: [],
+          slots: { filled: score, total: 4 },
+          label: `${score} de 4 parejas`,
+        };
+      if (m.mode === "cutthroat") {
+        const own = Array.from({ length: 5 }, (_, i) => n * 5 - 4 + i);
+        return {
+          ...base,
+          balls: row(own),
+          label: m.gone.includes(n)
+            ? "Se retiró"
+            : score
+              ? `Le queda${score === 1 ? "" : "n"} ${score}`
+              : "Fuera, salvo falta",
+        };
+      }
       const g = group({ ...m, turn: n });
+      if (!g)
+        return {
+          ...base,
+          balls: [],
+          slots: { filled: 0, total: 7 },
+          label: "Mesa abierta",
+        };
+      const rest = ids(g).filter((id) => left.includes(id)).length;
       return {
-        name: name(n),
-        active: !m.winner && m.turn === n,
-        group: g,
-        left,
-        onEight: !!g && !ids(g).some((id) => left.includes(id)),
+        ...base,
+        balls: row(rest ? ids(g) : [...ids(g), 8]),
+        label: !rest
+          ? "¡Va por la 8!"
+          : `${g === "lisas" ? "Lisas" : "Rayadas"} · ${rest === 1 ? "queda 1" : `quedan ${rest}`}`,
       };
     };
     const status = m.winner
@@ -159,7 +220,15 @@ export function game(host: Host) {
                 : mine()
                   ? "Turno rival"
                   : name(m.turn);
-    view.seats([seat(1), seat(2)], status);
+    const ordered =
+      m.mode === "nine" ||
+      m.mode === "numbers" ||
+      (m.mode === "colors" && left.some((id) => alone(id, left)));
+    view.seats(
+      seats(m).map(seat),
+      status,
+      ordered && !m.winner ? targets(m, host.balls()).slice(0, 4) : [],
+    );
   }
   // Tell what the last shot changed, from the point of view of this screen.
   function announce(before: Match | undefined, after: Match) {
@@ -169,7 +238,7 @@ export function game(host: Host) {
     if (after.phase === "break") {
       view.say({
         title: after.turn === me ? "Sacas tú" : `Saca ${name(after.turn)}`,
-        text: "Bola 8 · mete tu grupo y después la 8",
+        text: `${modes[after.mode].name} · ${modes[after.mode].goal}`,
       });
       return;
     }
@@ -193,22 +262,36 @@ export function game(host: Host) {
     if (after.phase !== "play") return;
     const stays = before?.turn === after.turn && before.phase === "play";
     const g = group(after);
-    const eight = !!g && targets(after, host.balls()).every((id) => id === 8);
+    const next = after.respot.length ? [] : targets(after, host.balls());
+    const eight = !!g && next.every((id) => id === 8);
+    // What the mode asks of the next shot.
+    const goal =
+      after.mode === "cutthroat"
+        ? "Mete las bolas de los otros"
+        : after.mode === "colors"
+          ? next.length === 1
+            ? `Busca la pareja: la ${next[0]}`
+            : "Cualquier color, menos la 8"
+          : after.mode !== "eight" && next[0]
+            ? `Toca primero la ${next[0]}`
+            : "";
     view.say({
       title: stays ? "¡Buena!" : turn(after.turn),
       text: after.hand
         ? after.turn === me || !me
           ? "Bola en mano · coloca la blanca"
           : "Coloca la blanca"
-        : eight
-          ? "Solo queda la 8"
-          : stays
-            ? "Sigue tirando"
-            : g
-              ? g === "lisas"
-                ? "Lisas"
-                : "Rayadas"
-              : "Mesa abierta",
+        : goal
+          ? goal
+          : eight
+            ? "Solo queda la 8"
+            : stays
+              ? "Sigue tirando"
+              : g
+                ? g === "lisas"
+                  ? "Lisas"
+                  : "Rayadas"
+                : "Mesa abierta",
       kind: stays ? "good" : "",
     });
   }
@@ -252,11 +335,14 @@ export function game(host: Host) {
         ? match.winner === me
           ? "Metiste la 8 y cerraste la mesa."
           : `${name(match.winner)} metió la 8 y cerró la mesa.`
-        : `${other(match.winner) === me ? "Perdiste" : `${name(other(match.winner))} perdió`} la mesa. ${match.message}.`;
+        : match.mode === "eight"
+          ? `${other(match.winner) === me ? "Perdiste" : `${name(other(match.winner))} perdió`} la mesa. ${match.message}.`
+          : `${modes[match.mode].name} · ${match.message}.`;
     show();
   }
+  // Whoever looks on, or arranges the balls, has a bar instead of this card.
   function panel(open: boolean) {
-    desk.hidden = !open;
+    desk.hidden = !open || viewer() || arranging;
     if (open) desk.scrollTop = 0;
   }
   function load(balls: Ball[], repeat?: Strike, fresh = false) {
@@ -295,6 +381,11 @@ export function game(host: Host) {
     hover(b && !match ? [b.p[0], b.p[1]] : [-0.7, 0]);
     host.clear();
   }
+  const nearest = (p: readonly [number, number]) =>
+    live(host.balls())
+      .map((b) => ({ id: b.id, d: Math.hypot(b.p[0] - p[0], b.p[1] - p[1]) }))
+      .sort((a, b) => a.d - b.d)
+      .find((b) => b.d < 0.06)?.id;
   function drop() {
     if (!held) return;
     if (!held.ok) {
@@ -340,7 +431,11 @@ export function game(host: Host) {
     const box = select("exercise");
     if (tutorial) box.selectedIndex = 1;
     el("task").textContent = exercises[box.selectedIndex] ?? "";
-    load(s ? layout(seed) : exercise(box.selectedIndex), undefined, true);
+    load(
+      s ? layout(seed, s.mode) : exercise(box.selectedIndex),
+      undefined,
+      true,
+    );
     seed = Math.imul(seed, 1879) >>> 0;
     if (hand && !robot()) lift(0);
     if (s) announce(undefined, s);
@@ -350,7 +445,7 @@ export function game(host: Host) {
   function rack(s: Match) {
     match = s;
     hand = true;
-    load(layout(seed));
+    load(layout(seed, s.mode));
     seed = Math.imul(seed, 1879) >>> 0;
     if (!robot()) lift(0);
     announce(undefined, s);
@@ -420,7 +515,13 @@ export function game(host: Host) {
   button("draw").onclick = draw;
   button("rematch").onclick = () => {
     if (!match?.winner) return;
-    setup({ match: start(match.breaker === 1 ? 2 : 1), level: difficulty });
+    setup({
+      match: start(
+        ((match.breaker % modes[match.mode].seats) + 1) as Seat,
+        match.mode,
+      ),
+      level: difficulty,
+    });
     host.enter();
   };
   select("exercise").onchange = () => {
@@ -469,6 +570,65 @@ export function game(host: Host) {
     lift(id);
     feedback.textContent = "Haz clic en la mesa para dejarla.";
   });
+  // Free arrangement of the practice table, seen from above.
+  function tray() {
+    const on = live(host.balls()).map((b) => b.id);
+    el("tray").replaceChildren(
+      ...Array.from({ length: 16 }, (_, id) => {
+        const b = document.createElement("button"),
+          there = on.includes(id) || held?.id === id;
+        b.type = "button";
+        b.append(chip(id));
+        b.classList.toggle("off", !there);
+        b.ariaPressed = String(there);
+        b.ariaLabel = id ? `Bola ${id}` : "Blanca";
+        b.onclick = () => toggle(id);
+        return b;
+      }),
+    );
+  }
+  function toggle(id: number) {
+    if (!arranging || held) return;
+    const balls = host.balls();
+    if (!live(balls).some((b) => b.id === id)) edit(spot(balls, id));
+    else if (id) take(id);
+    tray();
+  }
+  const take = (id: number) =>
+    edit(
+      new PhysicsWorld(host.balls().filter((b) => b.id !== id)).snapshot()
+        .balls,
+    );
+  function arrange(on: boolean) {
+    if (
+      on === arranging ||
+      (on && (match || remote || active || lobby || lesson >= 0))
+    )
+      return false;
+    if (held) {
+      // The white is needed to play. Any other ball stays where it was.
+      const back = !live(host.balls()).some((b) => b.id === 0);
+      edit(back ? spot(host.balls(), 0) : host.balls());
+    }
+    arranging = on;
+    if (on) {
+      if (!live(host.balls()).some((b) => !b.id)) edit(spot(host.balls(), 0));
+      host.release();
+      tray();
+    }
+    panel(!on);
+    return true;
+  }
+  button("arrange").onclick = () => arrange(true);
+  button("arranged").onclick = () => {
+    arrange(false);
+    host.enter();
+  };
+  button("blank").onclick = () => {
+    if (!arranging) return;
+    edit(live(host.balls()).filter((b) => !b.id));
+    tray();
+  };
   tool("undo", () => {
     const shot = history.pop();
     if (!shot) return;
@@ -510,10 +670,8 @@ export function game(host: Host) {
       match = adjudicate(match, shot.before, shot.events);
       retry = stuck = false;
       seed = (seed + 11743) >>> 0;
-      const respot =
-        before.phase === "break" &&
-        after.some((b) => b.id === 8 && inactive(b));
-      if (respot) after = spot(after, 8);
+      const respot = match.respot.length > 0;
+      if (respot) after = settle(match, after);
       announce(before, match);
       if (robot() && match.phase === "choice")
         match = choose(
@@ -553,7 +711,9 @@ export function game(host: Host) {
         before = match;
       if (!previous || s.revision > previous.revision)
         feedback.textContent = "";
-      dynamic = s.settings.experimental;
+      // Online tables always allow jumps, the cue as a ruler and the view
+      // from above.
+      dynamic = true;
       remote = s;
       send = transmit;
       lobby = false;
@@ -568,7 +728,8 @@ export function game(host: Host) {
         "manualAxisExtensionEnabled",
         "overheadCameraEnabled",
       ] as const)
-        input(key).checked = s.settings[key];
+        input(key).checked = true;
+      input("advanced").checked = true;
       held = undefined;
       hand = !!match?.hand && !s.placed && !observer();
       host.clear();
@@ -576,7 +737,8 @@ export function game(host: Host) {
       if (hand) lift(0);
       if (match && (!before || s.turnId !== previous?.turnId))
         announce(before, match);
-      if (!previous || !match || match.winner || absent()) {
+      if (viewer()) panel(false);
+      else if (!previous || !match || match.winner || absent()) {
         host.release();
         panel(true);
       }
@@ -594,6 +756,20 @@ export function game(host: Host) {
     },
     get watching() {
       return observer();
+    },
+    get viewing() {
+      return viewer();
+    },
+    get arranging() {
+      return arranging;
+    },
+    // What the bar says to whoever looks on.
+    get news() {
+      if (!remote) return "";
+      if (!match) return "Esperando a que empiece la partida";
+      return match.winner
+        ? `¡Gana ${name(match.winner)}! · ${match.message}`
+        : "Arrastra sobre la mesa para rayar. Los jugadores no lo ven.";
     },
     commit(cmd: Strike, body: { x: number; y: number }) {
       if (!send) return false;
@@ -654,6 +830,7 @@ export function game(host: Host) {
       ask();
     },
     get blocked() {
+      if (viewer()) return false;
       if (lobby || (remote && !match)) return true;
       return !!match?.winner;
     },
@@ -680,6 +857,7 @@ export function game(host: Host) {
         });
         return true;
       }
+      if (code === "KeyM") return arrange(!arranging);
       if (code === "KeyB" && !held && !active) {
         if (match ? match.hand && !robot() && !observer() : !remote) {
           hand = true;
@@ -688,6 +866,9 @@ export function game(host: Host) {
         return true;
       }
       return false;
+    },
+    get practising() {
+      return !match && !remote && !active && lesson < 0;
     },
     get movable() {
       return (
@@ -698,6 +879,35 @@ export function game(host: Host) {
     },
     hover,
     drop,
+    arrange,
+    // Dragging a ball: press to take it, release to leave it. Out of the
+    // table it is put away.
+    press(p: readonly [number, number] | null) {
+      if (!arranging || held || !p) return;
+      const id = nearest(p);
+      if (id !== undefined) lift(id);
+    },
+    release(p: readonly [number, number] | null) {
+      if (!arranging || !held) return;
+      const { id } = held;
+      const out =
+        !p ||
+        Math.abs(p[0]) > halfLength + 0.1 ||
+        Math.abs(p[1]) > halfWidth + 0.1;
+      if (!out && held.ok) drop();
+      else {
+        held = undefined;
+        host.carry();
+        if (out && id) take(id);
+        else if (!out)
+          view.say({
+            kind: "bad",
+            title: "Ahí no cabe",
+            text: "La bola vuelve a su sitio",
+          });
+      }
+      tray();
+    },
     // Free practice with the pointer over the table.
     grab(p: readonly [number, number] | null) {
       if (!p || match || remote || active || desk.hidden) return;
@@ -706,10 +916,8 @@ export function game(host: Host) {
         drop();
         return;
       }
-      const near = live(host.balls())
-        .map((b) => ({ b, d: Math.hypot(b.p[0] - p[0], b.p[1] - p[1]) }))
-        .sort((a, b) => a.d - b.d)[0];
-      if (near && near.d < 0.06) lift(near.b.id);
+      const id = nearest(p);
+      if (id !== undefined) lift(id);
     },
     begin(cmd: Strike) {
       active = { before: host.balls(), events: [], cmd };

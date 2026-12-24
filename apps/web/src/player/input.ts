@@ -9,6 +9,7 @@ export interface Hooks {
   command: (code: string) => boolean;
   placing: () => boolean;
   movable: () => boolean;
+  practising: () => boolean;
   drop: () => void;
   hints: (items: readonly Hint[]) => void;
   denied: () => void;
@@ -28,7 +29,12 @@ function element<T extends HTMLElement = HTMLElement>(id: string) {
 }
 const jokeKey = ["X", "Gestos"] as const;
 const walkKeys = ["W A S D", "Caminar"] as const;
-function hints(p: Player, placing: boolean, movable: boolean): Hint[] {
+function hints(
+  p: Player,
+  placing: boolean,
+  movable: boolean,
+  practising: boolean,
+): Hint[] {
   if (p.joking) return [["W A S D", "Dejar el gesto"], jokeKey];
   if (p.overhead) return [["O", "Volver a la mesa"]];
   if (p.looking) return [["Alt", "Suelta para volver"]];
@@ -68,6 +74,7 @@ function hints(p: Player, placing: boolean, movable: boolean): Hint[] {
     walkKeys,
     ["E", "Apuntar"],
     ...(movable ? [["B", "Mover la blanca"] as const] : []),
+    ...(practising ? [["M", "Acomodar bolas"] as const] : []),
     ["C", "Mirar de cerca"],
     ["V", "Taco como regla"],
     jokeKey,
@@ -410,7 +417,7 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
     hooks.hints([
       ...(calibrating || !help
         ? []
-        : hints(player, hooks.placing(), hooks.movable())),
+        : hints(player, hooks.placing(), hooks.movable(), hooks.practising())),
       ["H", help ? "Ocultar ayuda" : "Ayuda"],
       ["Esc", "Pausa"],
     ]);

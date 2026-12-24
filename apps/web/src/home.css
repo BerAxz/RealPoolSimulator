@@ -10,6 +10,8 @@
     #prompt,
     #emotes,
     #lesson,
+    #crowd,
+    #board,
     footer
   ),
 .home #notice {
@@ -215,6 +217,19 @@ header {
 }
 .segment label {
   flex: 1;
+}
+#modes {
+  flex-wrap: wrap;
+}
+#modes label {
+  flex: 1 0 30%;
+}
+.segment + .note {
+  min-height: 36px;
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #aec7c0;
 }
 .segment input {
   position: absolute;

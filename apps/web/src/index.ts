@@ -1,5 +1,5 @@
 import { type Ball, norm, PhysicsWorld, type Strike } from "@rps/physics";
-import { start } from "@rps/rules";
+import { type Seat, start } from "@rps/rules";
 import { outfits } from "./figure/body.js";
 import type { FigureView } from "./figure/stance.js";
 import { remote } from "./figure/remote.js";
@@ -11,6 +11,7 @@ import { opponent } from "./opponent.js";
 import { type Frame, hz, type Request, scenarios } from "./playback.js";
 import { bindPlayer } from "./player/input.js";
 import { angles, environment, type Look, type Quality } from "./scene.js";
+import { sketch } from "./sketch.js";
 import { sounds } from "./sound.js";
 
 function find<T extends HTMLElement = HTMLElement>(selector: string) {
@@ -20,6 +21,9 @@ function find<T extends HTMLElement = HTMLElement>(selector: string) {
 }
 // Along the side of the table, facing whoever breaks.
 const aside = { x: 0.85, y: -1.5, yaw: 2.35 };
+// The third player waits across the table, and those who look on by its foot.
+const across = { x: 0.85, y: 1.5, yaw: -2.35 },
+  stand = { x: 2.3, y: 0, yaw: Math.PI };
 const select = (id: string) => find<HTMLSelectElement>(id);
 const canvas = find<HTMLCanvasElement>("#view");
 const notice = find("#notice");
@@ -73,6 +77,7 @@ function mount(context: WebGL2RenderingContext) {
     command: (code) => session.command(code),
     placing: () => session.placing,
     movable: () => session.movable,
+    practising: () => session.practising,
     drop: () => {
       session.drop();
       dirty = true;
@@ -115,7 +120,26 @@ function mount(context: WebGL2RenderingContext) {
     (plan) => session.accept(plan),
     () => session.fail(),
   );
-  const guest = remote();
+  const guests = new Map<Seat, ReturnType<typeof remote>>();
+  function guest(seat: Seat) {
+    let g = guests.get(seat);
+    if (!g) {
+      g = remote();
+      guests.set(seat, g);
+    }
+    return g;
+  }
+  const pencil = sketch({
+    show(color, points) {
+      renderer.ink.add(0, color, points);
+      dirty = true;
+    },
+    clear() {
+      renderer.ink.clear(0);
+      dirty = true;
+    },
+    send: (piece) => connection.sketch(piece),
+  });
   const session = game({
     cancelBot: () => {
       rival.cancel();
@@ -139,7 +163,7 @@ function mount(context: WebGL2RenderingContext) {
   });
   // An invitation or a room in progress goes straight to the table.
   const direct =
-    !!sessionStorage.getItem("room") || location.hash.startsWith("#join=");
+    !!sessionStorage.getItem("room") || /^#(?:join|watch)=/.test(location.hash);
   let online = false,
     seated = false;
   const connection = network(
@@ -157,14 +181,26 @@ function mount(context: WebGL2RenderingContext) {
       frame = data;
       notice.hidden = true;
       player.current.policy = {
-        manualAxisExtensionEnabled: s.settings.manualAxisExtensionEnabled,
-        overheadCameraEnabled: s.settings.overheadCameraEnabled,
+        manualAxisExtensionEnabled: true,
+        overheadCameraEnabled: true,
       };
       session.online(s, send);
-      if (!s.players.every((p) => p.online)) guest.clear();
+      for (const [i, p] of s.players.entries()) {
+        const seat = (i + 1) as Seat;
+        if (!p.online || s.match?.gone.includes(seat))
+          guests.get(seat)?.clear();
+      }
+      for (const [seat, g] of guests) if (seat > s.players.length) g.clear();
       // Whoever does not break waits beside the table, not on the same spot.
       if (s.match && !seated && s.match.turn !== s.seat)
-        Object.assign(player.current.body, aside);
+        Object.assign(
+          player.current.body,
+          !s.seat
+            ? stand
+            : (s.seat - s.match.turn + 3) % 3 === 1 || s.players.length < 3
+              ? aside
+              : across,
+        );
       seated = !!s.match;
       player.current.dynamic = session.dynamic;
       if (session.watching) player.current.observe();
@@ -185,19 +221,37 @@ function mount(context: WebGL2RenderingContext) {
       session.panel(true);
       audio.silent();
       prediction.clear();
-      guest.clear();
+      for (const g of guests.values()) g.clear();
+      // The server repeats the drawings on coming back.
+      renderer.ink.clear(null);
       dirty = true;
     },
-    (pose) => {
-      guest.receive(pose, performance.now());
+    (pose, seat) => {
+      guest(seat).receive(pose, performance.now());
       dirty = true;
+    },
+    {
+      names(names) {
+        const crowd = find("#crowd");
+        crowd.hidden = !names.length;
+        crowd.textContent = `👁 ${names.length}`;
+        crowd.title = `Miran la partida: ${names.join(", ")}`;
+      },
+      draw(piece) {
+        renderer.ink.add(piece.author, piece.color, piece.points);
+        dirty = true;
+      },
+      clear(author) {
+        renderer.ink.clear(author);
+        dirty = true;
+      },
     },
   );
   const menu = home({
     playing: () => session.playing,
     knock: (speed) => audio.knock(speed),
     lab: () => find("#lab").click(),
-    go(section, { level, breaker, aid }) {
+    go(section, { level, breaker, aid, mode }) {
       if (section === "settings") {
         if (options.hidden) panels(options);
         return;
@@ -210,15 +264,15 @@ function mount(context: WebGL2RenderingContext) {
         if (versus) select("#guide").value = aid;
         else select("#exercise").selectedIndex = 0;
         session.setup({
-          match: versus ? start(breaker) : undefined,
+          match: versus ? start(breaker, mode) : undefined,
           tutorial: section === "tutorial",
           level: section === "bot" ? level : undefined,
         });
         if (section === "bot") {
           rival.stand(
-            breaker === 2 ? { x: -1.74, y: 0.8, yaw: -0.5 } : { ...aside },
+            breaker !== 1 ? { x: -1.74, y: 0.8, yaw: -0.5 } : { ...aside },
           );
-          if (breaker === 2) Object.assign(player.current.body, aside);
+          if (breaker !== 1) Object.assign(player.current.body, aside);
         }
       }
       // The panel stays open if the browser refuses the mouse.
@@ -406,6 +460,37 @@ function mount(context: WebGL2RenderingContext) {
       `${b.state} · ${norm(b.v).toFixed(3)} m/s\np (m)     ${xyz(b.p)}\nv (m/s)   ${xyz(b.v)}\nω (rad/s) ${xyz(b.w)}\nq ${xyz(b.q)}`;
     find("#events").textContent = history.join("\n") || "Sin eventos";
   }
+  // Seen from above with the mouse free: to draw while looking on, or to
+  // arrange the balls of the practice table.
+  let board = "";
+  function overhead() {
+    const next =
+      lab || menu.open || player.captured
+        ? ""
+        : session.viewing
+          ? "ink"
+          : session.arranging
+            ? "balls"
+            : "";
+    if (next) {
+      const text =
+        next === "ink"
+          ? session.news
+          : "Arrastra las bolas donde quieras. Toca una abajo para ponerla o quitarla.";
+      const hint = find("#boardHint");
+      if (hint.textContent !== text) hint.textContent = text;
+    }
+    if (next === board) return !!board;
+    board = next;
+    const bar = find("#board");
+    bar.hidden = !board;
+    bar.dataset.kind = board;
+    pencil.end(performance.now());
+    // Room for the score and the bar.
+    renderer.view(board ? 1 : 0, board ? 0.82 : 1);
+    dirty = true;
+    return !!board;
+  }
   function render(now: number) {
     if (online && connection.interpolate(now)) dirty = true;
     if (running && !paused && !document.hidden) {
@@ -438,7 +523,9 @@ function mount(context: WebGL2RenderingContext) {
         ? rival.update(now, cue.p)
         : undefined;
     if (step) dirty = true;
-    const view = lab ? undefined : player.update(now);
+    const above = overhead();
+    const view = lab || above ? undefined : player.update(now);
+    audio.listen(view);
     // The own figure is only seen while it jokes.
     const own =
       view?.emote && !menu.open
@@ -453,17 +540,23 @@ function mount(context: WebGL2RenderingContext) {
     if (online && !document.hidden)
       connection.pose(now, () => player.current.pose(frame?.to ?? []));
     // The other player, or the bot during its match. Never on the menu table.
-    let other: FigureView | undefined;
+    const others: FigureView[] = [];
     if (!lab && !menu.open && frame) {
-      if (guest.walking) dirty = true;
-      if (online) other = guest.view(now, frame.to);
-      else if (session.versus)
-        other = rival.figure(
+      if (online)
+        for (const g of guests.values()) {
+          if (g.walking) dirty = true;
+          const figure = g.view(now, frame.to);
+          if (figure) others.push(figure);
+        }
+      else if (session.versus) {
+        const figure = rival.figure(
           now,
           (player.current.settings.outfit + 1) % outfits.length,
           view?.emote,
         );
-      const key = JSON.stringify(other);
+        if (figure) others.push(figure);
+      }
+      const key = JSON.stringify(others);
       if (key !== seen) dirty = true;
       seen = key;
     }
@@ -495,9 +588,14 @@ function mount(context: WebGL2RenderingContext) {
     if (!lost && frame && dirty && (step?.contact || !renderer.late)) {
       if (drawn && !menu.open) renderer.pace(now - drawn);
       drawn = now;
-      const visible = renderer.draw(frame, !metrics.hidden, view, other, own);
+      const visible = renderer.draw(frame, !metrics.hidden, view, others, own);
       canvas.dataset.emote = own?.emote?.name ?? "";
-      canvas.dataset.figure = other ? (other.cue ? "aiming" : "standing") : "";
+      canvas.dataset.figure = !others.length
+        ? ""
+        : others.some((o) => o.cue)
+          ? "aiming"
+          : "standing";
+      canvas.dataset.ink = String(renderer.ink.count);
       canvas.dataset.opponent = step
         ? "preparing"
         : session.botTurn
@@ -624,12 +722,28 @@ function mount(context: WebGL2RenderingContext) {
       e.clientX / canvas.clientWidth,
       e.clientY / canvas.clientHeight,
     );
+  find("#walk").onclick = () => player.enter();
   canvas.onpointerdown = (e) => {
-    if (!lab && !player.captured) session.grab(pointer(e));
-    if (lab) canvas.setPointerCapture(e.pointerId);
+    if (e.button) return;
+    if (board === "ink") pencil.begin(pointer(e), e.timeStamp);
+    else if (board === "balls") session.press(pointer(e));
+    else if (!lab && !player.captured) session.grab(pointer(e));
+    if (lab || board) canvas.setPointerCapture(e.pointerId);
     if (!options.hidden) panels(options);
   };
+  canvas.onpointerup = (e) => {
+    if (board === "ink") pencil.end(e.timeStamp);
+    if (board === "balls") session.release(pointer(e));
+  };
+  canvas.onpointercancel = (e) => {
+    pencil.end(e.timeStamp);
+    if (board === "balls") session.release([NaN, NaN]);
+  };
   canvas.onpointermove = (e) => {
+    if (board === "ink") {
+      pencil.move(pointer(e), e.timeStamp);
+      return;
+    }
     if (!lab && !player.captured) session.hover(pointer(e));
     if (!lab || !canvas.hasPointerCapture(e.pointerId)) return;
     renderer.orbit(e.movementX, e.movementY);
@@ -644,7 +758,13 @@ function mount(context: WebGL2RenderingContext) {
     dirty = true;
   };
   window.onkeydown = (e) => {
-    if (player.captured || e.target instanceof HTMLInputElement) return;
+    // A key the captured player already used may also have freed the mouse.
+    if (
+      e.defaultPrevented ||
+      player.captured ||
+      e.target instanceof HTMLInputElement
+    )
+      return;
     if (
       e.target instanceof HTMLSelectElement ||
       e.repeat ||
@@ -654,6 +774,10 @@ function mount(context: WebGL2RenderingContext) {
     )
       return;
     if (e.code === "KeyD" && lab) panels(metrics);
+    if (e.code === "Escape" && session.arranging) {
+      session.arrange(false);
+      return;
+    }
     if (!lab && !menu.open) session.command(e.code);
     if (e.code === "KeyR" && lab) reset();
     if (e.code === "Escape" && (!metrics.hidden || !options.hidden))

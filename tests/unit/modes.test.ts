@@ -8,6 +8,7 @@ import {
   type Match,
   type Mode,
   modes,
+  place,
   settle,
   start,
   targets,
@@ -204,3 +205,27 @@ test("REG-07/10 saque flojo y rearme conservan el modo", () => {
     );
   }
 });
+
+test("BOT-01 el bot saca y tira de forma legal en cada modo", () => {
+  for (const mode of ["nine", "colors", "numbers", "cutthroat"] as const) {
+    let match = start(2, mode),
+      balls = layout(77, mode);
+    for (let i = 0; i < 2 && match.phase !== "choice"; i++) {
+      const { plan } = selectShot({
+        state: new PhysicsWorld(balls).snapshot(),
+        match,
+        level: "medium",
+        seed: 77000 + i,
+      });
+      if (!plan) throw Error(`${mode} sin tiro`);
+      if (plan.placement)
+        balls = place(balls, 0, ...plan.placement, match.hand);
+      const w = new PhysicsWorld(balls);
+      w.applyCueStrike(plan.cmd);
+      while (!w.isAtRest()) w.step(64);
+      match = adjudicate(match, balls, w.drainEvents());
+      expect(match.message).not.toContain("Había que tocar");
+      balls = settle(match, w.snapshot().balls);
+    }
+  }
+}, 20000);
