@@ -1,8 +1,8 @@
 import type { Event, Snapshot, Strike } from "@rps/physics";
-import type { Match, Seat } from "@rps/rules";
+import type { Match, Mode, Seat } from "@rps/rules";
 import { z } from "zod";
 
-export const protocolVersion = 4;
+export const protocolVersion = 5;
 const n = z.number(),
   index = z.int().nonnegative();
 export const guest = z.strictObject({
@@ -15,13 +15,21 @@ export const guest = z.strictObject({
 });
 export const join = z.strictObject({
   invite: z.string().regex(/^(?:[A-F0-9]{10}|[a-f0-9]{48})$/),
+  // Asks for a place to look on instead of a seat.
+  watch: z.boolean().optional(),
 });
+// Every online table allows jumps and curves, the cue as a ruler and the view
+// from above. Only what the players still agree on travels.
 const settings = z.strictObject({
-  experimental: z.boolean(),
+  mode: z.enum([
+    "eight",
+    "nine",
+    "colors",
+    "numbers",
+    "cutthroat",
+  ] satisfies Mode[]),
   aimGuide: z.enum(["OFF", "BASIC", "EXTENDED"]),
-  manualAxisExtensionEnabled: z.boolean(),
-  overheadCameraEnabled: z.boolean(),
-  breaker: z.union([z.literal(1), z.literal(2)]),
+  breaker: z.union([z.literal(1), z.literal(2), z.literal(3)]),
 });
 export type Settings = z.infer<typeof settings>;
 const shot = z.strictObject({
@@ -105,12 +113,32 @@ export const presence = z.strictObject({
 });
 export type Presence = z.infer<typeof presence>;
 export type Pose = Presence["pose"];
+// Drawings over the cloth. Only those who look on send and receive them.
+export const ink = z.discriminatedUnion("type", [
+  z.strictObject({
+    type: z.literal("ink.draw"),
+    // Pieces of one line share its number.
+    stroke: z.int().min(0).max(1e6),
+    color: z.int().min(0).max(5),
+    points: z
+      .array(z.tuple([n.min(-1.27).max(1.27), n.min(-0.635).max(0.635)]))
+      .min(1)
+      .max(48),
+  }),
+  z.strictObject({ type: z.literal("ink.clear") }),
+]);
+export type Ink = z.infer<typeof ink>;
+export type Drawing = Extract<Ink, { type: "ink.draw" }>;
 export type Packet = z.infer<typeof packet>;
 export type Action = Packet["action"];
 export interface State extends Omit<Packet, "action"> {
   type: "room.state";
   invitation: { token: string; code: string } | null;
-  seat: Seat;
+  // Code to look on, valid while the room is open.
+  watch: string;
+  // Nobody's seat for those who look on.
+  seat: Seat | null;
+  viewers: string[];
   players: { name: string; online: boolean; ready: boolean }[];
   settings: Settings;
   match: Match | null;
@@ -123,7 +151,11 @@ export interface State extends Omit<Packet, "action"> {
 }
 export type Update =
   | State
-  | Presence
+  | (Presence & { seat: Seat })
+  | { type: "room.viewers"; names: string[] }
+  | (Drawing & { author: number })
+  // Without an author the whole table is clean again.
+  | { type: "ink.clear"; author: number | null }
   | {
       type: "error";
       code: "INVALID_MESSAGE" | "ACTION_REJECTED";

@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 const {
   seed,
   shots: [{ body, cmd }],
-} = JSON.parse(readFileSync("fixtures/local-match.json", "utf8"));
+} = JSON.parse(readFileSync("fixtures/online-match.json", "utf8"));
 const start = performance.now(),
   hashes = new Set();
 let bytes = 0,

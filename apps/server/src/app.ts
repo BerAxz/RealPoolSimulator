@@ -1,6 +1,6 @@
 import Fastify, { type FastifyRequest } from "fastify";
 import websocket from "@fastify/websocket";
-import { packet, guest, join, presence } from "@rps/protocol";
+import { packet, guest, ink, join, presence } from "@rps/protocol";
 import { Guest, Room, token } from "./room.js";
 export function createServer(
   origin = process.env.ORIGIN ?? "http://127.0.0.1:5173",
@@ -137,11 +137,20 @@ export function createServer(
       if (!allow(`join${req.ip}`, 12) || !allow(`guest${key(req)}`, 6))
         return reply.code(429).send();
       if (!data.success) return reply.code(400).send();
-      const r = [...rooms.values()].find(
-        (x) => x.invite === data.data.invite || x.code === data.data.invite,
+      const { invite, watch } = data.data;
+      const r = [...rooms.values()].find((x) =>
+        [x.invite, x.code, x.watch].includes(invite),
       );
-      if (!r || r.closed || r.members.length !== 1 || Date.now() >= r.expires)
-        return reply.code(404).send();
+      if (!r || r.closed) return reply.code(404).send();
+      if (watch || invite === r.watch) {
+        try {
+          r.look(p);
+        } catch {
+          return reply.code(503).send();
+        }
+        return { roomId: r.id };
+      }
+      if (!r.open || Date.now() >= r.expires) return reply.code(404).send();
       r.add(p);
       return { roomId: r.id };
     });
@@ -202,6 +211,20 @@ export function createServer(
               }
             return;
           }
+          const drawn = ink.safeParse(data);
+          if (drawn.success) {
+            if (
+              allow(`ink${key(req)}`, 900) &&
+              allow(`inks${req.ip}`, 3600) &&
+              !r.closed
+            )
+              try {
+                r.draw(p, drawn.data);
+              } catch {
+                /* Players neither draw nor learn about drawings. */
+              }
+            return;
+          }
           if (!allow(`ws${key(req)}`, 180) || !allow(`frames${req.ip}`, 720)) {
             ws.terminate();
             return;
@@ -218,10 +241,10 @@ export function createServer(
               message:
                 "Acción rechazada. Revisa turno, postura y configuración.",
             });
-            if (!r.closed) p.send(r.state(p));
+            if (!r.closed && p.room === r) p.send(r.state(p));
           }
         });
-        r.publish();
+        r.connect(p);
       },
     );
   });

@@ -5,7 +5,9 @@ import { Guest, Room } from "../../apps/server/src/room.js";
 import {
   packet,
   envelope,
+  ink,
   type Action,
+  type Ink,
   type Pose,
   type Shot,
   type State,
@@ -197,7 +199,7 @@ test("NET-08 la postura llega solo al rival y no toca la partida", async ({
   say({ x: 0, y: 0 });
   say({});
   await vi.waitFor(() => expect(poses(1)).toHaveLength(1));
-  expect(poses(1)[0]).toEqual({ type: "player.pose", pose });
+  expect(poses(1)[0]).toEqual({ type: "player.pose", seat: 1, pose });
   expect(poses(0)).toHaveLength(0);
   // A malformed pose is refused like any other invalid message.
   say({ winner: 1 });
@@ -223,4 +225,180 @@ test("NET-08 la postura llega solo al rival y no toca la partida", async ({
   expect(poses(1).length).toBeLessThanOrEqual(1200);
   expect(a.readyState).toBe(1);
   b.terminate();
+});
+
+// A room without network. Everything each person received is kept.
+// The worker of a shot only exists in the compiled server.
+function table(names: string[], server = { Guest, Room }) {
+  const room = new server.Room(90, () => 38);
+  const sent = new Map<Guest, Update[]>();
+  const enter = (name: string, watch = false) => {
+    const p = new server.Guest(name);
+    if (watch) room.look(p);
+    else room.add(p);
+    const log: Update[] = [];
+    sent.set(p, log);
+    p.socket = {
+      readyState: 1,
+      bufferedAmount: 0,
+      close: () => {},
+      send: (raw: string) => log.push(JSON.parse(raw)),
+    } as unknown as WebSocket;
+    room.connect(p);
+    return p;
+  };
+  const send = (p: Guest, action: Action) =>
+    room.handle(p, envelope(room.state(p), action));
+  return {
+    room,
+    enter,
+    send,
+    people: names.map((n) => enter(n)),
+    log: (p: Guest) => sent.get(p) ?? [],
+  };
+}
+const ready = { type: "room.ready", ready: true } as const;
+test("NET-09 los espectadores ven la partida, no juegan y no la interrumpen", async () => {
+  const built = await import("../../apps/server/dist/room.js");
+  const { room, people, enter, send, log } = table(
+    ["A", "B"],
+    built as unknown as { Guest: typeof Guest; Room: typeof Room },
+  );
+  const [a, b] = people;
+  if (!a || !b) throw Error();
+  send(a, ready);
+  send(b, ready);
+  send(a, { type: "ball.place", x: -0.7, y: 0 });
+  // A shot prepared before somebody comes in is still accepted.
+  const packet = envelope(room.state(a), {
+    type: "shot.commit",
+    shotId: randomUUID(),
+    body: { x: -1.74, y: 0 },
+    cmd: {
+      cueSpeedMps: 5,
+      azimuthRad: 0,
+      elevationRad: 0.12,
+      contactModel: "supported",
+    },
+  });
+  const v = enter("V", true);
+  expect(room.state(v)).toMatchObject({ seat: null, viewers: ["V"] });
+  expect(log(a).at(-1)).toEqual({ type: "room.viewers", names: ["V"] });
+  for (const action of [
+    ready,
+    { type: "match.resign" },
+    { type: "ball.place", x: -0.8, y: 0 },
+  ] as Action[])
+    expect(() => send(v, action)).toThrow();
+  const pose = {
+    x: -1.7,
+    y: 0,
+    yaw: 0,
+    pitch: 0,
+    crouch: 0,
+    aim: null,
+    emote: null,
+    grip: "open",
+    left: false,
+    outfit: 0,
+  } as const;
+  expect(() => room.pose(v, pose)).toThrow();
+  room.pose(b, pose);
+  expect(log(v).at(-1)).toMatchObject({ type: "player.pose", seat: 2 });
+  room.handle(a, packet);
+  await vi.waitFor(() => expect(room.state(a).turnId).toBe(2), {
+    timeout: 15000,
+  });
+  expect(room.state(v).snapshot).toEqual(room.state(a).snapshot);
+  expect(log(v).some((m) => m.type === "physics.snapshot")).toBe(true);
+  send(v, { type: "room.leave" });
+  expect(v.room).toBeNull();
+  expect(room.closed).toBe(false);
+  room.close();
+}, 30000);
+test("NET-10 los rayados solo llegan a los espectadores", () => {
+  const { room, people, enter, send, log } = table(["A", "B"]);
+  const [a, b] = people;
+  if (!a || !b) throw Error();
+  const v = enter("V", true),
+    w = enter("W", true);
+  const line = {
+    type: "ink.draw",
+    stroke: 1,
+    color: 2,
+    points: [
+      [0, 0],
+      [0.1, 0.2],
+    ],
+  } as const satisfies Ink;
+  expect(ink.safeParse(line).success).toBe(true);
+  for (const bad of [
+    { ...line, points: [[2, 0]] },
+    { ...line, points: [] },
+    { ...line, points: Array(49).fill([0, 0]) },
+    { ...line, author: 1 },
+  ])
+    expect(ink.safeParse(bad).success).toBe(false);
+  room.draw(v, { ...line, points: [...line.points] });
+  expect(log(w).at(-1)).toMatchObject({ type: "ink.draw", stroke: 1 });
+  expect(() => room.draw(a, { ...line, points: [...line.points] })).toThrow();
+  // Whoever comes later sees what is already on the cloth.
+  const late = enter("X", true);
+  expect(log(late).filter((m) => m.type === "ink.draw")).toHaveLength(1);
+  // Each one erases only their own lines.
+  room.draw(w, { type: "ink.clear" });
+  expect(
+    log(enter("Y", true)).filter((m) => m.type === "ink.draw"),
+  ).toHaveLength(1);
+  send(a, ready);
+  send(b, ready);
+  expect(log(v).findLast((m) => m.type === "ink.clear")).toMatchObject({
+    author: null,
+  });
+  expect(
+    [...log(a), ...log(b)].filter((m) => m.type.startsWith("ink")),
+  ).toEqual([]);
+  room.close();
+});
+test("NET-11 cutthroat admite tres, sigue con dos si uno se va y libera su sitio", () => {
+  const { room, people, enter, send } = table(["A", "B"]);
+  const [a, b] = people;
+  if (!a || !b) throw Error();
+  expect(() => enter("C")).toThrow();
+  const settings = (mode: "cutthroat" | "nine", breaker: 1 | 2 | 3 = 1) =>
+    ({
+      type: "room.settings",
+      settings: { aimGuide: "OFF", mode, breaker },
+    }) as const;
+  expect(() => send(a, settings("nine", 3))).toThrow();
+  send(a, settings("cutthroat", 3));
+  send(a, ready);
+  send(b, ready);
+  expect(room.state(a).match).toBeNull();
+  const c = enter("C");
+  expect(() => send(a, settings("nine"))).toThrow();
+  for (const p of [a, b, c]) if (!room.state(a).match) send(p, ready);
+  for (const p of [a, b, c])
+    if (!room.state(a).match && !room.state(a).players[room.seat(p) - 1]?.ready)
+      send(p, ready);
+  expect(room.state(c)).toMatchObject({
+    seat: 3,
+    match: { mode: "cutthroat", turn: 3 },
+  });
+  expect(room.state(a).snapshot.profile.dynamic).toBe(1);
+  send(c, { type: "match.resign" });
+  expect(room.state(a).match).toMatchObject({ gone: [3], turn: 1 });
+  send(c, { type: "room.leave" });
+  expect(c.room).toBeNull();
+  // The two that stay are not held back by the empty seat.
+  send(a, { type: "ball.place", x: -0.7, y: 0 });
+  room.expire(Date.now() + 200000);
+  expect(room.state(a).match?.winner).toBeNull();
+  send(b, { type: "match.resign" });
+  expect(room.state(a).match).toMatchObject({ winner: 1 });
+  send(a, { type: "match.rematch" });
+  expect(room.state(a)).toMatchObject({ match: null });
+  expect(room.state(a).players).toHaveLength(2);
+  expect(room.state(a).invitation).not.toBeNull();
+  room.close();
 });
