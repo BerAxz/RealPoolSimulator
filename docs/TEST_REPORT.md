@@ -430,3 +430,24 @@ Se adaptaron pruebas al comportamiento pedido: la sala ya no ofrece interruptore
 Sin probar: el navegador Zen, el sonido de oído, usuarios, ratón físico y varias conexiones domésticas.
 
 La primera CI de 7e092ac falló en la prueba de espectadores y no se desplegó. Agotó su límite total de 100 s al dibujar cuatro escenas por software con dos núcleos. Con dos núcleos en local tarda 2,0 min. Ahora el límite es de 240 s y el segundo espectador sale antes, con las mismas comprobaciones y los mismos plazos por paso. La prueba de los modos, que tardaba 90 de 120 s, se divide en una por modo. El producto no cambia. Con dos núcleos pasaron el grupo 3/3 y, tras dividirla, practice.spec.ts.
+
+## Etapa 15 · bandas, pillos, brazos y pelotazo
+
+24 de diciembre de 2026. Fedora 43, Node 22.22.2, Chromium de Playwright. Copia limpia con npm ci, sin vulnerabilidades notificadas. SHA-256 del SRS 1.4 verificado en ambas copias. El equipo tenía otra compilación en marcha, con carga media de 12 a 30.
+
+| Verificación | Resultado |
+|---|---|
+| Lint, formato, tipos y compilación | Salida 0, con el aviso ya conocido de home.css |
+| Vitest | 123/123 |
+| Playwright | 20/22 en la pasada completa. T-11/12/15/19 y NET-08 agotaron sus plazos. Repetidas en la misma copia pasaron 2 de 2 veces |
+| Misma pareja en de60da2 y en esta versión | 2,3 min en ambas, por lo que el fallo se atribuye a la carga |
+| Partidas entre bots en colores y números, tres semillas | Las seis con ganador, ninguna detenida, selección máxima de 2,1 s en Node |
+| Posturas al azar, 4164 antes y después | Antes, hasta el 3,2 % atravesaba una bola con el brazo o el extensor. Ahora ninguna. En primera persona, del 3,6 % y 55 mm al 1,5 % y 15 mm |
+| benchmarks/online.mjs | 10 salas, una sola huella, 7,7 s, pico de 267 MB |
+| benchmarks/bot.mjs en bola 8, fácil y medio | Mismas partidas que de60da2 y mismo p95 a la vez, 354 y 437 ms frente a 351 y 426 |
+
+La prueba de VIS-10 en una sala encontró un fallo antes de cerrar: con pocos cuadros por segundo no se veía ningún estado con la bola en movimiento y no había vuelo. La velocidad se toma ahora de cada estado recibido.
+
+Se adaptaron pruebas al comportamiento pedido: la colocación de números en triángulo y su saque flojo ya no existen. packages/physics no cambia, por lo que no se repitió el estrés.
+
+Sin probar: usuarios, el sonido de oído, ratón físico y varias conexiones domésticas.

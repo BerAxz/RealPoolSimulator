@@ -115,6 +115,8 @@ test("VIS-09 NET-08 el rival en línea recibe el gesto y su fin", async ({
 test("VIS-10 un salto que sale de la mesa golpea al rival y la partida sigue igual", async ({
   browser,
 }) => {
+  // Two scenes drawn in software: 1.6 minutes with two cores.
+  test.setTimeout(240000);
   const size = { viewport: { width: 820, height: 600 } };
   const a = await browser.newPage(size),
     b = await browser.newPage(size);
