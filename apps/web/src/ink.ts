@@ -8,7 +8,7 @@ export const inks = [
   "#ff7ee2",
   "#ffa03a",
 ] as const;
-const half = 0.0035,
+const half = 0.006,
   most = 600;
 
 // Lines that those who look on draw over the cloth. Flat ribbons, because a

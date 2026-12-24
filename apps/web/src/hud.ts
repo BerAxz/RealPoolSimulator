@@ -27,7 +27,7 @@ const el = (id: string) => document.getElementById(id) as HTMLElement;
 export function chip(id: number) {
   const node = make("i", `chip${id > 8 ? " stripe" : ""}`);
   node.style.setProperty("--c", colors[id > 8 ? id - 8 : id] ?? "");
-  node.append(make("span", "", String(id)));
+  node.append(make("span", "", id ? String(id) : ""));
   node.dataset.id = String(id);
   return node;
 }

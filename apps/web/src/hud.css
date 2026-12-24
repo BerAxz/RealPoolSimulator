@@ -133,7 +133,7 @@
 }
 #crowd {
   position: absolute;
-  top: 2.4vh;
+  top: calc(2.4vh + 104px);
   left: 2vw;
   padding: 6px 12px;
   border-radius: 14px;
