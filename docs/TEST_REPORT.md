@@ -428,3 +428,5 @@ Tras esa pasada, el repaso del servidor encontró que quien abandonaba cutthroat
 Se adaptaron pruebas al comportamiento pedido: la sala ya no ofrece interruptores de ayudas y usa fixtures/online-match.json, generada con el perfil 3D. fixtures/local-match.json no cambia. packages/physics tampoco, por lo que no se repitió el estrés.
 
 Sin probar: el navegador Zen, el sonido de oído, usuarios, ratón físico y varias conexiones domésticas.
+
+La primera CI de 7e092ac falló en la prueba de espectadores y no se desplegó. Agotó su límite total de 100 s al dibujar cuatro escenas por software con dos núcleos. Con dos núcleos en local tarda 2,0 min. Ahora el límite es de 240 s y el segundo espectador sale antes, con las mismas comprobaciones y los mismos plazos por paso. La prueba de los modos, que tardaba 90 de 120 s, se divide en una por modo. El producto no cambia. Con dos núcleos pasaron el grupo 3/3 y, tras dividirla, practice.spec.ts.

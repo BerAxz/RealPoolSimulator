@@ -57,16 +57,16 @@ test("MOD-01 la práctica deja poner, mover y quitar bolas desde arriba", async 
   await expect(page.locator("#desk")).toBeVisible();
   expect(errors).toEqual([]);
 });
-test("REG-07/10 cada modo empieza con su marcador, también con tres jugadores", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 960, height: 640 });
-  for (const [mode, text, seats] of [
-    ["Bola 9", "faltas seguidas", 2],
-    ["Colores", "0 de 4 parejas", 2],
-    ["Números", "0 de 61 puntos", 2],
-    ["Cutthroat", "Le quedan 5", 3],
-  ] as const) {
+for (const [mode, text, seats] of [
+  ["Bola 9", "faltas seguidas", 2],
+  ["Colores", "0 de 4 parejas", 2],
+  ["Números", "0 de 61 puntos", 2],
+  ["Cutthroat", "Le quedan 5", 3],
+] as const) {
+  test(`REG-07/10 ${mode} empieza con su marcador para ${seats}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 960, height: 640 });
     await page.goto("/");
     await page.click("[data-go=local]");
     await page.locator("#modes label", { hasText: mode }).click();
@@ -83,5 +83,5 @@ test("REG-07/10 cada modo empieza con su marcador, también con tres jugadores",
       seats === 3 ? /active/ : /seat/,
     );
     await page.screenshot({ path: `test-results/mode-${seats}.png` });
-  }
-});
+  });
+}

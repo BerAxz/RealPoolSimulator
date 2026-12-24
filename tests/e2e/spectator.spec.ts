@@ -3,7 +3,8 @@ import { expect, test } from "@playwright/test";
 test("NET-09/10 un espectador mira y raya, otro lo ve y los jugadores no", async ({
   browser,
 }) => {
-  test.setTimeout(100000);
+  // The total only: with two cores four scenes need more than 100 s to draw.
+  test.setTimeout(240000);
   const errors: string[] = [];
   const open = async () => {
     const p = await browser.newPage({ viewport: { width: 640, height: 480 } });
@@ -66,6 +67,11 @@ test("NET-09/10 un espectador mira y raya, otro lo ve y los jugadores no", async
   await expect(a.locator("#view")).toHaveAttribute("data-ink", "0");
   expect(heard.some((m) => m.includes("room.viewers"))).toBe(true);
   expect(heard.some((m) => m.includes("ink."))).toBe(false);
+  // Its part is over: one scene less for the rest of the test.
+  await w.click("#quit");
+  await w.waitForFunction(() => !sessionStorage.getItem("room"));
+  await expect(a.locator("#crowd")).toContainText("1");
+  await w.close();
   // Walking around the room and back to the drawing board.
   await v.click("#walk");
   await v.waitForFunction(() => document.body.classList.contains("locked"));
@@ -74,10 +80,7 @@ test("NET-09/10 un espectador mira y raya, otro lo ve y los jugadores no", async
   await expect(v.locator("body")).toHaveAttribute("data-mode", "BALLS_MOVING");
   await v.evaluate(() => document.exitPointerLock());
   await expect(v.locator("#board")).toBeVisible();
-  await w.click("#quit");
-  await w.waitForFunction(() => !sessionStorage.getItem("room"));
-  await expect(a.locator("#crowd")).toContainText("1");
   await expect(a.locator("#score")).toBeVisible();
   expect(errors).toEqual([]);
-  for (const p of [a, b, v, w]) await p.close();
+  for (const p of [a, b, v]) await p.close();
 });
