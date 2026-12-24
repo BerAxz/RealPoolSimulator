@@ -229,6 +229,18 @@ test("NET-08 la postura llega solo al rival y no toca la partida", async ({
 
 // A room without network. Everything each person received is kept.
 // The worker of a shot only exists in the compiled server.
+const pose = {
+  x: -1.7,
+  y: 0,
+  yaw: 0,
+  pitch: 0,
+  crouch: 0,
+  aim: null,
+  emote: null,
+  grip: "open",
+  left: false,
+  outfit: 0,
+} as const;
 function table(names: string[], server = { Guest, Room }) {
   const room = new server.Room(90, () => 38);
   const sent = new Map<Guest, Update[]>();
@@ -290,18 +302,6 @@ test("NET-09 los espectadores ven la partida, no juegan y no la interrumpen", as
     { type: "ball.place", x: -0.8, y: 0 },
   ] as Action[])
     expect(() => send(v, action)).toThrow();
-  const pose = {
-    x: -1.7,
-    y: 0,
-    yaw: 0,
-    pitch: 0,
-    crouch: 0,
-    aim: null,
-    emote: null,
-    grip: "open",
-    left: false,
-    outfit: 0,
-  } as const;
   expect(() => room.pose(v, pose)).toThrow();
   room.pose(b, pose);
   expect(log(v).at(-1)).toMatchObject({ type: "player.pose", seat: 2 });
@@ -390,6 +390,24 @@ test("NET-11 cutthroat admite tres, sigue con dos si uno se va y libera su sitio
   expect(room.state(a).match).toMatchObject({ gone: [3], turn: 1 });
   send(c, { type: "room.leave" });
   expect(c.room).toBeNull();
+  // Whoever left hears nothing more of this table, not even from another one.
+  const elsewhere = new Room(90);
+  const heard: unknown[] = [];
+  elsewhere.add(c);
+  c.send = (data) => heard.push(data);
+  c.socket = { close: () => {} } as unknown as WebSocket;
+  room.publish();
+  room.pose(a, pose);
+  expect(heard).toEqual([]);
+  expect(room.state(a).players[2]).toMatchObject({ online: false });
+  elsewhere.close();
+  // Back to look on, the seat is not taken again after the game.
+  c.socket = null;
+  room.look(c);
+  room.connect(c);
+  heard.length = 0;
+  room.publish();
+  expect(heard).toMatchObject([{ type: "room.state", seat: null }]);
   // The two that stay are not held back by the empty seat.
   send(a, { type: "ball.place", x: -0.7, y: 0 });
   room.expire(Date.now() + 200000);

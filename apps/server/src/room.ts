@@ -113,13 +113,21 @@ export class Room {
     check(i >= 0);
     return (i + 1) as Seat;
   }
+  // Somebody who left keeps a number here but may already be in another room,
+  // or back in this one to look on.
+  private seated(p: Guest) {
+    return p.room === this && !this.viewers.includes(p);
+  }
+  private get present() {
+    return [...this.members.filter((p) => this.seated(p)), ...this.viewers];
+  }
   private get names() {
     return this.viewers.filter((v) => v.socket).map((v) => v.name);
   }
   // Those who look on never change the revision: a shot under way must not be
   // refused because somebody came in.
   private audience() {
-    for (const p of [...this.members, ...this.viewers])
+    for (const p of this.present)
       p.send({ type: "room.viewers", names: this.names });
   }
   connect(p: Guest) {
@@ -184,7 +192,7 @@ export class Room {
       snapshot: this.snapshot,
       players: this.members.map((m) => ({
         name: m.name,
-        online: !!m.socket,
+        online: this.seated(m) && !!m.socket,
         ready: this.ready.has(m),
       })),
       moving: !!this.worker,
@@ -195,7 +203,7 @@ export class Room {
   publish() {
     this.revision++;
     this.touched = Date.now();
-    for (const p of [...this.members, ...this.viewers]) p.send(this.state(p));
+    for (const p of this.present) p.send(this.state(p));
   }
   disconnect(p: Guest) {
     p.socket = null;
@@ -208,8 +216,7 @@ export class Room {
     if (this.closed) return;
     this.closed = true;
     void this.worker?.terminate();
-    for (const p of [...this.members, ...this.viewers])
-      if (p.room === this) this.release(p);
+    for (const p of this.present) this.release(p);
   }
   expire(now: number) {
     const late = (p: Guest) =>
@@ -232,7 +239,7 @@ export class Room {
   pose(p: Guest, pose: Pose) {
     check(!this.closed && this.members.includes(p) && walkable(pose.x, pose.y));
     const seat = this.seat(p);
-    for (const m of [...this.members, ...this.viewers])
+    for (const m of this.present)
       if (m !== p && (m.socket?.bufferedAmount ?? 0) < 65536)
         m.send({ type: "player.pose", seat, pose });
   }
@@ -338,7 +345,7 @@ export class Room {
       this.matchId = null;
       this.match = null;
       // Seats of those who left are free again.
-      const here = this.members.filter((x) => x.room === this);
+      const here = this.members.filter((x) => this.seated(x));
       this.members.splice(0, this.members.length, ...here);
       if (this.open) this.expires = Date.now() + 900000;
       this.ready.clear();
@@ -416,7 +423,7 @@ export class Room {
         events.push(...batch);
         this.snapshot = snapshot;
         const digest = checksum(snapshot);
-        for (const p of [...this.members, ...this.viewers])
+        for (const p of this.present)
           p.send({
             type: "physics.snapshot",
             protocolVersion,
