@@ -4,6 +4,7 @@ import type { State, Update } from "@rps/protocol";
 declare global {
   interface Window {
     seen: Update[];
+    jokes: string[];
   }
 }
 test("VIS-09 los gestos se eligen con el teclado y caminar o apuntar los corta", async ({
@@ -15,6 +16,15 @@ test("VIS-09 los gestos se eligen con el teclado y caminar o apuntar los corta",
   await page.waitForFunction(() => document.body.classList.contains("locked"));
   const list = page.locator("#emotes"),
     view = page.locator("#view");
+  // Every change counts, however briefly it is on screen.
+  await page.evaluate(() => {
+    window.jokes = [];
+    const canvas = document.querySelector<HTMLElement>("#view");
+    if (!canvas) throw Error();
+    new MutationObserver(() =>
+      window.jokes.push(canvas.dataset.emote ?? ""),
+    ).observe(canvas, { attributeFilter: ["data-emote"] });
+  });
   // With the white in the hand first comes the white.
   await page.keyboard.press("x");
   await expect(list).toBeHidden();
@@ -32,7 +42,7 @@ test("VIS-09 los gestos se eligen con el teclado y caminar o apuntar los corta",
     await expect(list.locator("button")).toHaveCount(4);
     await page.keyboard.press(String(i + 1));
     await expect(list).toBeHidden();
-    await expect(view).toHaveAttribute("data-emote", name);
+    await expect.poll(() => page.evaluate(() => window.jokes)).toContain(name);
     if (name === "trousers") {
       await page.keyboard.press("w");
       await expect(view).toHaveAttribute("data-emote", "");

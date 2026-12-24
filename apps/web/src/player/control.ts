@@ -129,7 +129,9 @@ export class Player {
     | { white: Vec; aim: Aim; bridge: boolean; s: number }
     | undefined;
   private hold = 0;
-  private joke: { name: Emote; take: number; left: number } | undefined;
+  private joke:
+    | { name: Emote; take: number; left: number; shown: boolean }
+    | undefined;
   private takes = 0;
   private rise = 0;
   private eye: Vec = [this.body.x, this.body.y, this.settings.eye - 0.762];
@@ -177,7 +179,12 @@ export class Player {
       this.mode = this.activeShot ? "BALLS_MOVING" : "EXPLORING";
     this.keys.clear();
     this.takes = (this.takes + 1) % 1000;
-    this.joke = { name, take: this.takes, left: gestures[name].seconds };
+    this.joke = {
+      name,
+      take: this.takes,
+      left: gestures[name].seconds,
+      shown: false,
+    };
     return true;
   }
   cancel() {
@@ -597,8 +604,10 @@ export class Player {
       if (!bridge) view.stroke = this.struck.s;
     }
     if (this.joke) {
-      // Real time, so that a slow machine does not stretch it.
-      this.joke.left -= Math.max(0, seconds);
+      // Real time from its first frame, so that a slow machine neither
+      // stretches nor skips it.
+      if (this.joke.shown) this.joke.left -= Math.max(0, seconds);
+      this.joke.shown = true;
       const { name, take, left } = this.joke;
       if (left <= 0) this.joke = undefined;
       else {
