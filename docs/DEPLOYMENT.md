@@ -40,7 +40,7 @@ Las pruebas de red requieren Linux, iproute2, netem, namespaces de usuario sin p
 
 ## Despliegue automático de develop
 
-Decisión en [ADR 0012](adr/0012-continuous-deployment.md). Dirección pública <https://148-116-105-83.sslip.io>.
+Decisión en [ADR 0012](adr/0012-continuous-deployment.md). Dirección pública <https://realpool.baalro.me>.
 
 1. Cada push a develop ejecuta [CI](../.github/workflows/ci.yml): código, navegador, resistencia e imagen ARM.
 2. Si todo pasa, realpool-deploy.timer lo detecta en el servidor en dos minutos y ejecuta [deploy.sh](../deploy/deploy.sh).

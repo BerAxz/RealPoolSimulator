@@ -8,4 +8,4 @@ Aceptada el 23 de diciembre de 2026. El propietario pide jugar por Internet y qu
 
 **Cambio de versión.** Las salas viven en memoria y se pierden al reiniciar. El despliegue espera hasta 30 minutos a que no haya salas abiertas. Se da por bueno cuando la dirección pública responde con TLS válido y el commit nuevo. Si falla, se restaura la versión anterior y ese commit no se reintenta.
 
-**Dirección.** 148-116-105-83.sslip.io resuelve a la IP del servidor sin contratar dominio. Un dominio propio solo requiere cambiar DOMAIN en /opt/realpool/deploy.conf y SITE en ci.yml.
+**Dirección.** Desde el 24 de diciembre de 2026 es realpool.baalro.me, dominio propio del propietario con un registro A hacia el servidor. Antes era 148-116-105-83.sslip.io, que ya no se sirve. Otro cambio requiere DOMAIN en /opt/realpool/deploy.conf y SITE en ci.yml.

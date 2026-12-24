@@ -94,7 +94,7 @@ La previsión se oculta mientras cambia la pose si el worker no alcanza a respon
 
 - Un solo servidor y un máximo de 10 salas. Un reinicio termina las partidas en curso.
 - La construcción comparte los dos núcleos del servidor con las partidas abiertas.
-- sslip.io es un servicio ajeno. Si deja de responder, la dirección no resuelve.
+- La dirección depende del registro A de realpool.baalro.me y de renovar el dominio. Los enlaces antiguos de sslip.io ya no funcionan.
 
 ## Etapa 12 · personajes
 

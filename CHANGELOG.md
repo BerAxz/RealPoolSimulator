@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## Sin publicar · dominio propio · 2026-12-24
+
+- El juego está en <https://realpool.baalro.me>. La dirección anterior de sslip.io deja de funcionar.
+
 ## Sin publicar · etapa 15 · 2026-12-24
 
 - Colores y números empiezan con las bolas junto a las bandas, frente a los diamantes. Las bolas repuestas vuelven a su sitio.

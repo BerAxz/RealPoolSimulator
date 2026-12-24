@@ -1,6 +1,6 @@
 # Real Pool Simulator
 
-Jugar online: <https://148-116-105-83.sslip.io> (versión de develop, actualizada sola).
+Jugar online: <https://realpool.baalro.me> (versión de develop, actualizada sola).
 
 Proyecto de simulación de pool 3D para escritorio. El laboratorio 3D de la etapa 02 permite reproducir e inspeccionar tiros del motor físico en WebGL 2. Funciona localmente sin servidor de partida. La etapa 03 añade tiro manual y recorrido en primera persona. Hay práctica, tutorial, partidas en el mismo equipo, rival local con tres dificultades y salas online con espectadores. Se juega a bola 8, bola 9, colores, números y cutthroat.
 

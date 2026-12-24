@@ -9,7 +9,7 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 env:
-  SITE: https://148-116-105-83.sslip.io
+  SITE: https://realpool.baalro.me
 jobs:
   codigo:
     name: Código y pruebas unitarias
