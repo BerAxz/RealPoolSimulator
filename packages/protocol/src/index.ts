@@ -2,7 +2,7 @@ import type { Event, Snapshot, Strike } from "@rps/physics";
 import type { Match, Mode, Seat } from "@rps/rules";
 import { z } from "zod";
 
-export const protocolVersion = 5;
+export const protocolVersion = 6;
 const n = z.number(),
   index = z.int().nonnegative();
 export const guest = z.strictObject({
@@ -83,7 +83,15 @@ export const packet = z.strictObject({
 // revision, is never stored and cannot reach a ball or a decision.
 const turn = n.min(-Math.PI).max(Math.PI);
 // Jokes of the figure. `take` tells a repeated one from the same one.
-export const emotes = ["dance", "finger", "trousers", "chalk"] as const;
+// The last one is not chosen: it plays on whoever is hit by a ball.
+export const emotes = [
+  "dance",
+  "finger",
+  "trousers",
+  "chalk",
+  "fart",
+  "ouch",
+] as const;
 export type Emote = (typeof emotes)[number];
 export const presence = z.strictObject({
   type: z.literal("player.pose"),

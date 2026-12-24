@@ -13,13 +13,13 @@ import { frame, rig, type Rig } from "./figure/rig.js";
 import type { Workshop } from "./figure/workshop.js";
 import { hand, pose } from "./figure/hand.js";
 import {
-  bend,
   bridgeHand,
+  dodger,
   type FigureView,
   floor,
   type Gait,
+  ownArm,
   stance,
-  up,
 } from "./figure/stance.js";
 import type { PlayerView } from "./player/control.js";
 import type { Shapes } from "./shapes.js";
@@ -36,12 +36,49 @@ function discard(mesh: Rig["mesh"]) {
   mesh.material.dispose();
 }
 
+// Green balls of air that grow, rise and fade behind a figure.
+function cloud(parent: T.Object3D) {
+  const shape = new T.SphereGeometry(1, 14, 10);
+  const puffs = Array.from({ length: 9 }, (_, i) => {
+    const mesh = new T.Mesh(
+      shape,
+      new T.MeshBasicMaterial({
+        color: i % 2 ? 0x9cbf4b : 0xb9d46a,
+        transparent: true,
+        depthWrite: false,
+      }),
+    );
+    mesh.visible = false;
+    parent.add(mesh);
+    return mesh;
+  });
+  return (age: number | undefined, from: T.Vector3, ahead: T.Vector3) => {
+    for (const [i, mesh] of puffs.entries()) {
+      const t = (age ?? -1) - i * 0.09,
+        life = 1.5 + 0.12 * (i % 4);
+      mesh.visible = t > 0 && t < life;
+      if (!mesh.visible) continue;
+      const k = t / life,
+        side = Math.sin(i * 2.4) * 0.16 * k;
+      mesh.position
+        .copy(from)
+        .addScaledVector(ahead, -0.14 - (0.4 + 0.05 * (i % 3)) * Math.sqrt(k));
+      mesh.position.x -= ahead.y * side;
+      mesh.position.y += ahead.x * side;
+      mesh.position.z += -0.06 + 0.3 * k * k + 0.05 * Math.cos(i * 1.7);
+      mesh.scale.setScalar(0.025 + 0.11 * Math.sqrt(k));
+      mesh.material.opacity = 0.5 * (1 - k);
+    }
+  };
+}
+
 // The other player or the bot: walks, looks, bends over the cue and strikes.
 export function avatar(
   s: Shapes,
   shop: Workshop,
   shadow: T.Material,
   finish: Finish,
+  noise?: (name: Emote, x: number, y: number) => void,
 ) {
   const root = new T.Group();
   root.visible = false;
@@ -53,6 +90,7 @@ export function avatar(
   const cube = chalk(shapes);
   const spot = s.plane(shadow, 0, 0, floor + 0.004, 0.95, 0.75);
   root.add(spot);
+  const puff = cloud(root);
   let built: { body: Rig; left: Rig; right: Rig } | undefined,
     undressed: { bare: Rig; trousers: Rig } | undefined,
     worn = -1;
@@ -95,6 +133,7 @@ export function avatar(
     for (const { mesh } of Object.values(built)) root.add(mesh);
     finish(root);
   }
+  const dodge = dodger();
   const gait: Gait = { lean: 0, closed: 0, phase: 0, pace: 0, heading: 0 };
   // Steps taken beside the player's own position to reach the cue.
   const aside = new T.Vector3(),
@@ -148,7 +187,12 @@ export function avatar(
         !!emote &&
         !view.cue &&
         joke.seconds < gestures[joke.name].seconds - 0.3;
-      if (joke) joke.seconds += dt;
+      if (joke) {
+        const at = gestures[joke.name].noise ?? Infinity;
+        if (playing && joke.seconds < at && joke.seconds + dt >= at)
+          noise?.(joke.name, view.x, view.y);
+        joke.seconds += dt;
+      }
       weight = approach(weight, playing ? 1 : 0, dt / 0.3);
       gait.act =
         joke && weight
@@ -170,9 +214,10 @@ export function avatar(
       );
       if (!progress) aimed = undefined;
       before = view;
+      const line = dodge(aimed?.cue, !!aimed?.rest, balls, dt);
       const p = stance(
         aimed
-          ? { ...view, cue: aimed.cue, stroke: aimed.stroke, rest: aimed.rest }
+          ? { ...view, cue: line, stroke: aimed.stroke, rest: aimed.rest }
           : view,
         gait,
         balls,
@@ -203,6 +248,7 @@ export function avatar(
         const [a, b] = tops;
         if (a && b) lowered.trousers.set(2, a, b, p.ahead, 1 - 0.25 * p.drop);
       }
+      puff(p.gas, p.pelvis, p.ahead);
       cube(p.chalk, p.hands.front.place.axes);
       figure.set(limb.pelvis, p.pelvis, p.waist, p.left);
       figure.set(limb.chest, p.waist, p.neck, p.shoulderLine);
@@ -242,7 +288,12 @@ export function avatar(
         pose(sign === 1 ? built.left : built.right, grasp, place, elbow);
       }
       stick(undefined, undefined, p.cue);
-      rest(aimed?.rest && progress > 0.6 ? aimed.cue : undefined, p.turn);
+      rest(
+        aimed?.rest && progress > 0.6 ? line : undefined,
+        p.turn,
+        p.bridgeAt,
+        p.arc,
+      );
       spot.position.set(p.pelvis.x, p.pelvis.y, floor + 0.004);
       spot.rotation.z = view.yaw + Math.PI / 2;
       // Never fill the screen from inside another body.
@@ -312,23 +363,13 @@ export function ownHand(parent: T.Group, shop: Workshop, finish: Finish) {
       sign,
       balls,
     );
-    const [u, v] = axis.direction,
-      ahead = new T.Vector3(u, v, 0).normalize(),
-      side = up.clone().cross(ahead).multiplyScalar(sign);
-    // The shoulder stays under the head, out of view and clear of the cloth.
-    // The elbow opens to the side, so that the forearm keeps its length.
-    const eye = new T.Vector3(...view.eye);
-    const far = wrist.clone().sub(eye).dot(ahead);
-    const shoulder = eye
-      .addScaledVector(ahead, Math.max(-0.12, Math.min(0, far - 0.515)))
-      .addScaledVector(side, 0.16);
-    shoulder.z = Math.max(0.07, wrist.z + 0.03, shoulder.z - 0.12);
-    const upper = Math.max(
-      size.upperArm,
-      wrist.distanceTo(shoulder) - size.forearm + 0.004,
+    const { shoulder, elbow, side } = ownArm(
+      view.eye,
+      wrist,
+      axis.direction,
+      sign,
+      balls,
     );
-    const pole = side.clone().addScaledVector(up, 0.05);
-    const elbow = bend(shoulder, wrist, upper, size.forearm, pole);
     pose(parts.palm, grasp, place, elbow);
     parts.sleeve.set(0, shoulder, elbow, side);
     parts.sleeve.set(1, elbow, wrist, side);

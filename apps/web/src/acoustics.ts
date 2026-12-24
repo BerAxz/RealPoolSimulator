@@ -153,6 +153,32 @@ export function drop(rate: number) {
     );
   return normalize(out);
 }
+// Air through something that flaps: pulses of uneven pitch that end in sighs.
+export function fart(rate: number, pitch: number) {
+  const out = samples(rate, 0.95),
+    next = noise(97);
+  let phase = 0,
+    wander = 0,
+    low = 0;
+  for (let i = 0; i < out.length; i++) {
+    const at = i / rate,
+      k = at / 0.95;
+    wander += (next() - wander * 0.6) * (18 / rate);
+    const hz = pitch * (104 - 46 * k + 9 * Math.sin(at * 31)) * (1 + wander);
+    phase += hz / rate;
+    const f = phase - Math.floor(phase);
+    // Shut most of each turn, then a sudden burst.
+    const flap = f < 0.38 ? Math.sin((Math.PI * f) / 0.38) ** 2 : -0.12;
+    const flow =
+      Math.min(1, at / 0.03) *
+      (1 - k) ** 0.45 *
+      (0.72 + 0.28 * Math.sin(at * 43 + 2 * Math.sin(at * 9)));
+    const air = flap * (1 + 0.45 * next());
+    low += (air - low) * Math.min(1, (2 * Math.PI * 1300) / rate);
+    out[i] = low * flow;
+  }
+  return normalize(out);
+}
 // A ball rolling on cloth: two seconds of low noise that can be repeated.
 export function rumble(rate: number) {
   const size = Math.ceil(rate * 2),

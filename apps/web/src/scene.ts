@@ -15,9 +15,11 @@ import type { PlayerView } from "./player/control.js";
 import { interpolate, position } from "./transform.js";
 import { diagnostics } from "./diagnostics.js";
 import type { Frame } from "./playback.js";
-import { bridgeTurn } from "./figure/stance.js";
+import { bridgeRest, bridgeTurn, dodger } from "./figure/stance.js";
 import { queue } from "./queue.js";
 import { drawings } from "./ink.js";
+import { flights } from "./flight.js";
+import type { Emote } from "./figure/emotes.js";
 
 const presets = {
   Bajo: [0.75, 0, 20],
@@ -31,6 +33,12 @@ export const angles = ["General", "Cenital", "Saque", "Tronera"] as const;
 export function environment(
   canvas: HTMLCanvasElement,
   context: WebGL2RenderingContext,
+  hooks: {
+    noise: (name: Emote, x: number, y: number) => void;
+    // Somebody was hit by a ball that left the table: one of the others by
+    // its place in the list, or -1 for the player.
+    struck: (who: number, x: number, y: number) => void;
+  },
 ) {
   const gpu = new T.WebGLRenderer({
     canvas,
@@ -192,7 +200,15 @@ export function environment(
   const shop = workshop();
   // One for each player in sight, made when it is first needed.
   const figures: ReturnType<typeof avatar>[] = [];
-  const self = avatar(new Shapes(shadowRoot, m), shop, contact, dress),
+  const gone = flights(),
+    dodge = dodger();
+  const self = avatar(
+      new Shapes(shadowRoot, m),
+      shop,
+      contact,
+      dress,
+      hooks.noise,
+    ),
     palm = ownHand(shadowRoot, shop, dress);
   let clock = 0,
     animating = false;
@@ -293,6 +309,7 @@ export function environment(
     player?: PlayerView,
     others: readonly FigureView[] = [],
     own?: FigureView,
+    body?: { x: number; y: number },
   ) {
     if (player) playerCamera(player);
     else if (previousView) cameraPose();
@@ -331,22 +348,45 @@ export function environment(
       seconds = Math.min(0.1, (now - clock) / 1000);
     clock = now;
     const eye = player && !player.overhead ? player.eye : undefined;
+    gone.watch(frame.alpha < 1 ? frame.from : frame.to);
+    gone.step(seconds, [body, ...others], (who) => {
+      const at = who ? others[who - 1] : body;
+      if (at) hooks.struck(who - 1, at.x, at.y);
+    });
+    for (const { id, p, v } of gone.balls) {
+      const mesh = balls[id];
+      if (!mesh) continue;
+      position(p, mesh.position);
+      const speed = Math.hypot(...v);
+      if (speed > 0.02)
+        mesh.rotateOnWorldAxis(
+          new T.Vector3(v[1], 0, v[0]).normalize(),
+          (-seconds * Math.hypot(v[0], v[1])) / radius,
+        );
+      mesh.visible = true;
+    }
     while (figures.length < others.length)
-      figures.push(avatar(new Shapes(shadowRoot, m), shop, contact, dress));
+      figures.push(
+        avatar(new Shapes(shadowRoot, m), shop, contact, dress, hooks.noise),
+      );
     let walking = false;
     for (const [i, figure] of figures.entries())
       walking = figure.update(others[i], seconds, eye, frame.to) || walking;
     const joking = self.update(own, seconds, eye, frame.to);
-    animating = palm(player, seconds, frame.to) || walking || joking;
+    const line = dodge(player?.cue, !!player?.bridge, frame.to, seconds);
+    if (player && line) player = { ...player, cue: line };
+    animating =
+      palm(player, seconds, frame.to) || walking || joking || gone.active;
     displayCue(
       player ? undefined : frame.to[0],
       player ? undefined : frame.strike,
       player?.cue,
     );
-    rest(
-      player?.bridge ? player.cue : undefined,
-      player?.left ? bridgeTurn : -bridgeTurn,
-    );
+    const hold = player?.left ? bridgeTurn : -bridgeTurn;
+    if (player?.bridge && player.cue) {
+      const { turn, back } = bridgeRest(player.cue, hold, frame.to);
+      rest(player.cue, turn, back);
+    } else rest();
     debug(inspect, frame.to, balls);
     if (sun.castShadow) {
       if (light()) {

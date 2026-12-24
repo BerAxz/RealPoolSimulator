@@ -166,6 +166,11 @@ export class Player {
   }
   // Only while nobody is over the cue. Moving or aiming ends it at once.
   emote(name: Emote) {
+    // A blow does not wait for the player to stop looking around.
+    if (name === "ouch" && !this.aiming && !this.manual) {
+      this.overhead = false;
+      this.free = undefined;
+    }
     if (
       this.aiming ||
       this.manual ||

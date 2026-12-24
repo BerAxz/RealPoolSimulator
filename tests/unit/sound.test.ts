@@ -6,6 +6,7 @@ import {
   closing,
   contactTime,
   drop,
+  fart,
   hall,
   rumble,
   tap,
@@ -66,6 +67,15 @@ test("AUD-01 taco, banda, tronera y rodadura se distinguen y no saturan", () => 
   const loop = rumble(rate);
   expect(Math.abs((loop[0] ?? 1) - (loop.at(-1) ?? 0))).toBeLessThan(0.1);
   expect(peak(hall(rate, 0).subarray(rate * 0.4))).toBeLessThan(0.01);
+});
+test("AUD-01 el gesto suena grave, largo y sin saltos, aparte de la mesa", () => {
+  const wave = fart(rate, 1);
+  expect(wave.every(Number.isFinite)).toBe(true);
+  expect(peak(wave)).toBeCloseTo(1);
+  expect(wave.length / rate).toBeGreaterThan(0.6);
+  expect(centroid(wave)).toBeLessThan(900);
+  expect(Math.abs(wave[0] ?? 1)).toBeLessThan(0.02);
+  expect(Math.abs(wave.at(-1) ?? 1)).toBeLessThan(0.05);
 });
 test("AUD-01 la intensidad sale del impulso del motor", () => {
   const hit = (speed: number) => {

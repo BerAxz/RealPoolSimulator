@@ -315,13 +315,12 @@ export function bridge(s: Shapes) {
   group.add(brass, stick, ...prongs);
   s.root.add(group);
   // `turn` brings the stick to the side of the hand that holds it.
-  return (pose?: CuePose, turn = -bridgeTurn) => {
+  return (pose?: CuePose, turn = -bridgeTurn, back = bridgeBack, lift = 0) => {
     group.visible = !!pose;
     if (!pose) return;
     const [x, y, z] = pose.center,
       [u, v, w] = pose.direction;
-    const back = bridgeBack;
-    group.position.set(x - u * back, y - v * back, z - w * back - 0.022);
+    group.position.set(x - u * back, y - v * back, z - w * back - 0.022 + lift);
     group.rotation.z = Math.atan2(v, u) + turn;
   };
 }

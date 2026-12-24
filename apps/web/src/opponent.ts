@@ -1,7 +1,7 @@
 import type { Plan, Result, Request } from "@rps/bot";
 import { cuePose, reach, type CuePose, type Planar } from "@rps/shared";
 import type { FigureView } from "./figure/stance.js";
-import { type Emote, emotes, gestures } from "./figure/emotes.js";
+import { type Emote, gestures, jokes } from "./figure/emotes.js";
 import { Walker } from "./figure/walker.js";
 import type { Vec } from "@rps/physics";
 
@@ -44,6 +44,7 @@ export function opponent(
   let heard: { take: number; until: number } | undefined,
     reply: { name: Emote; take: number; from: number } | undefined;
   let clock = 0,
+    blows = 0,
     held:
       | { view: BotView; rest: boolean; power: boolean; until: number }
       | undefined;
@@ -114,19 +115,23 @@ export function opponent(
       const { body } = walker;
       if (!body) return;
       if (held && now > held.until) held = undefined;
-      if (joke && joke.take !== heard?.take) {
+      if (joke && joke.name !== "ouch" && joke.take !== heard?.take) {
         heard = {
           take: joke.take,
           until: now + gestures[joke.name].seconds * 1000,
         };
-        const i = emotes.indexOf(joke.name);
+        const i = jokes.indexOf(joke.name);
         reply = {
-          name: emotes[(i + joke.take) % emotes.length] ?? "finger",
+          name: jokes[(i + joke.take) % jokes.length] ?? "finger",
           take: joke.take,
           from: heard.until + 400,
         };
       }
-      const busy = waiting || !!ready || !!held || !walker.arrived;
+      // A blow is felt anywhere, except over the cue.
+      const busy =
+        !!ready ||
+        !!held ||
+        (reply?.name !== "ouch" && (waiting || !walker.arrived));
       if (
         reply &&
         now >= reply.from &&
@@ -148,6 +153,10 @@ export function opponent(
         left: false,
         outfit,
       };
+    },
+    // A ball that left the table hit it.
+    hurt(now: number) {
+      reply = { name: "ouch", take: 1000 + ++blows, from: now };
     },
     get waiting() {
       return waiting;

@@ -47,7 +47,19 @@ function mount(context: WebGL2RenderingContext) {
     "tools",
     new URLSearchParams(location.search).has("lab"),
   );
-  const renderer = environment(canvas, context);
+  const renderer = environment(canvas, context, {
+    noise: (name, x, y) => {
+      if (name === "fart") audio.fart(x, y);
+    },
+    struck(who, x, y) {
+      audio.blow(x, y);
+      session.blow(who < 0);
+      // Online, each one tells the others about their own pain.
+      if (who < 0) player.current.emote("ouch");
+      else if (session.versus) rival.hurt(performance.now());
+      dirty = true;
+    },
+  });
   const worker = new Worker(
     new URL("./simulation.worker.ts", import.meta.url),
     { type: "module" },
@@ -588,7 +600,16 @@ function mount(context: WebGL2RenderingContext) {
     if (!lost && frame && dirty && (step?.contact || !renderer.late)) {
       if (drawn && !menu.open) renderer.pace(now - drawn);
       drawn = now;
-      const visible = renderer.draw(frame, !metrics.hidden, view, others, own);
+      const visible = renderer.draw(
+        frame,
+        !metrics.hidden,
+        view,
+        others,
+        own,
+        view && !menu.open && !session.watching
+          ? player.current.body
+          : undefined,
+      );
       canvas.dataset.emote = own?.emote?.name ?? "";
       canvas.dataset.figure = !others.length
         ? ""

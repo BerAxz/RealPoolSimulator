@@ -1,7 +1,7 @@
 // Match overlay: both players with their balls, short announcements, choices
 // and the discreet key list. Presentation only, it never decides anything.
 import type { Group } from "@rps/rules";
-import { type Emote, emotes, gestures } from "./figure/emotes.js";
+import { type Emote, gestures, jokes } from "./figure/emotes.js";
 
 const colors = [
   "#fff5de",
@@ -166,7 +166,7 @@ export function emoteMenu(play: (name: Emote) => boolean) {
     if (play(name)) close();
   };
   box.replaceChildren(
-    ...emotes.map((name, i) => {
+    ...jokes.map((name, i) => {
       const b = make("button") as HTMLButtonElement;
       b.type = "button";
       b.dataset.emote = name;
@@ -190,7 +190,7 @@ export function emoteMenu(play: (name: Emote) => boolean) {
         } else close();
         return true;
       }
-      const name = box.hidden ? undefined : emotes[digit(code) - 1];
+      const name = box.hidden ? undefined : jokes[digit(code) - 1];
       if (name) run(name);
       return !!name;
     },

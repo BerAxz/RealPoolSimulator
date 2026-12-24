@@ -1,6 +1,7 @@
 import {
   type Ball,
   halfLength,
+  inactive,
   halfWidth,
   radius,
   railTop,
@@ -90,6 +91,141 @@ export function bend(
   );
 }
 
+// Room between a limb or a stick and the nearest ball, negative inside it.
+export function room(
+  a: T.Vector3,
+  b: T.Vector3,
+  thick: number,
+  balls: readonly Ball[],
+) {
+  const line = new T.Line3(a, b),
+    at = V(),
+    p = V();
+  let least = Infinity;
+  for (const ball of balls) {
+    if (inactive(ball)) continue;
+    p.set(...ball.p);
+    line.closestPointToPoint(p, true, at);
+    least = Math.min(least, at.distanceTo(p) - radius - thick);
+  }
+  return least;
+}
+const enough = 0.004;
+// The elbow turns around the arm, as little as it takes, so that neither half
+// of it goes through a ball.
+export function elbowOver(
+  from: T.Vector3,
+  to: T.Vector3,
+  first: number,
+  second: number,
+  pole: T.Vector3,
+  balls: readonly Ball[],
+) {
+  const span = to.clone().sub(from).normalize();
+  let best = bend(from, to, first, second, pole),
+    most = -Infinity;
+  for (const angle of [
+    0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.3, -1.3, 1.8, -1.8,
+  ]) {
+    const elbow = bend(
+      from,
+      to,
+      first,
+      second,
+      pole.clone().applyAxisAngle(span, angle),
+    );
+    const free = Math.min(
+      room(from, elbow, 0.045, balls),
+      room(elbow, to, 0.034, balls),
+    );
+    if (free > most + 1e-6) {
+      best = elbow;
+      most = free;
+    }
+    if (free > enough) break;
+  }
+  return best;
+}
+// Where the head of the mechanical bridge stands under the cue and to which
+// side its stick comes out, away from the balls.
+export function bridgeRest(
+  cue: CuePose,
+  turn: number,
+  balls: readonly Ball[],
+): { back: number; turn: number } {
+  const tip = V(...cue.center),
+    axis = V(...cue.direction),
+    flat = V(axis.x, axis.y).normalize();
+  let best = { back: bridgeBack, turn },
+    most = -Infinity;
+  for (const back of [bridgeBack, 0.26, 0.34, 0.22, 0.4, 0.46])
+    for (const more of [0, 0.12, -0.1, 0.25]) {
+      const way = turn + Math.sign(turn) * more,
+        stick = flat.clone().applyAxisAngle(up, way),
+        side = up.clone().cross(stick);
+      const head = plus(tip, [axis, -back], [up, -0.022]);
+      const free = Math.min(
+        room(plus(head, [side, -0.05]), plus(head, [side, 0.05]), 0.009, balls),
+        room(
+          plus(head, [up, 0.026]),
+          plus(
+            head,
+            [stick, -bridgeLength],
+            [up, 0.026 + bridgeLength * bridgeSlope],
+          ),
+          0.0075,
+          balls,
+        ),
+      );
+      if (free > most + 1e-6) {
+        most = free;
+        best = { back, turn: way };
+      }
+      if (free > enough) return best;
+    }
+  return best;
+}
+// After the shot, a ball that comes back would run through the hand, the cue
+// or the bridge. They are lifted out of its way. While everything is at rest,
+// which is when somebody aims, the cue keeps its exact line.
+export function dodger() {
+  let lift = 0;
+  return (
+    cue: CuePose | undefined,
+    rest: boolean,
+    balls: readonly Ball[],
+    seconds: number,
+  ): CuePose | undefined => {
+    if (!cue) {
+      lift = 0;
+      return cue;
+    }
+    const axis = V(...cue.direction)
+        .setZ(0)
+        .normalize(),
+      side = up.clone().cross(axis),
+      far = rest ? 1.35 : 0.5;
+    const threat = balls.some((b) => {
+      const speed = Math.hypot(b.v[0], b.v[1]);
+      if (inactive(b) || b.state === "REST" || speed < 0.005) return false;
+      return [0, 0.09, 0.18, 0.27].some((t) => {
+        const p = V(...b.p)
+          .addScaledVector(V(b.v[0], b.v[1]), t)
+          .sub(V(...cue.center));
+        const back = -p.dot(axis);
+        return back > 0.05 && back < far && Math.abs(p.dot(side)) < 0.14;
+      });
+    });
+    lift = clamp(lift + (threat ? seconds / 0.14 : -seconds / 0.35), 0, 1);
+    if (!lift) return cue;
+    const [x, y, z] = cue.center;
+    return {
+      center: [x, y, z + 0.13 * lift * lift * (3 - 2 * lift)],
+      direction: cue.direction,
+    };
+  };
+}
+
 function surface(p: T.Vector3) {
   return Math.abs(p.x) > halfLength + 0.02 || Math.abs(p.y) > halfWidth + 0.02
     ? railTop
@@ -108,30 +244,93 @@ export function bridgeHand(
     axis = V(...cue.direction);
   const contact = plus(tip, [axis, -stroke]);
   const side = up.clone().cross(axis).normalize();
-  const free = (d: number) =>
-    balls.every((b) => {
-      if (b.state !== "REST" || !b.id) return true;
-      const x = V(...b.p).sub(contact);
-      const along = -x.dot(axis) - d,
+  // How far the nearest ball is from the outline of the hand on the cloth.
+  const free = (d: number, turn: number) => {
+    let least = Infinity;
+    for (const b of balls) {
+      if (b.state !== "REST" || !b.id) continue;
+      const x = V(...b.p)
+        .sub(contact)
+        .addScaledVector(axis, d)
+        .applyAxisAngle(up, -turn);
+      const along = -x.dot(axis),
         across = x.dot(side) * sign;
-      return (
-        along < -0.075 - radius ||
-        along > 0.1 + radius ||
-        across < -0.02 - radius ||
-        across > 0.1 + radius
+      least = Math.min(
+        least,
+        Math.max(-0.075 - along, along - 0.1, -0.02 - across, across - 0.1) -
+          radius,
       );
-    });
-  const back = [0.23, 0.2, 0.26, 0.17, 0.3, 0.14].find(free) ?? 0.23;
-  const origin = plus(tip, [axis, -Math.max(0.05, back + stroke)]);
-  const place = {
-    origin,
-    axes: frame(V(axis.x, axis.y, 0), side),
-    sign,
+    }
+    return least;
   };
-  const grasp = support(closed, origin.z - surface(origin));
-  return { grasp, place, wrist: wristOf(grasp, place) };
+  const put = (d: number, turn: number): HandPose => {
+    const origin = plus(tip, [axis, -Math.max(0.05, d + stroke)]);
+    const place = {
+      origin,
+      axes: frame(
+        V(axis.x, axis.y, 0).applyAxisAngle(up, turn),
+        side.clone().applyAxisAngle(up, turn),
+      ),
+      sign,
+    };
+    const grasp = support(closed, origin.z - surface(origin));
+    return { grasp, place, wrist: wristOf(grasp, place) };
+  };
+  // The forearm also needs room behind the wrist. The hand looks for another
+  // place, or turns a little, before it goes over a ball.
+  let best: HandPose | undefined,
+    widest = -Infinity;
+  for (const turn of [0, 0.3, -0.3, 0.55])
+    for (const d of [0.23, 0.2, 0.26, 0.17, 0.3, 0.14, 0.33, 0.11, 0.36]) {
+      const next = put(d, turn * sign);
+      const elbow = plus(
+        next.wrist,
+        [axis, -0.2],
+        [side, sign * (0.1 + 0.2 * turn)],
+        [up, 0.05],
+      );
+      const gap = Math.min(
+        free(d, turn * sign),
+        room(next.wrist, elbow, 0.034, balls),
+      );
+      if (gap > widest + 1e-6) {
+        widest = gap;
+        best = next;
+      }
+      if (gap >= 0) return next;
+    }
+  return best ?? put(0.23, 0);
 }
 
+// Arm of the player over the cloth, as seen from their own eyes. The shoulder
+// stays under the head, out of view and clear of the cloth. The elbow opens to
+// the side, so that the forearm keeps its length.
+export function ownArm(
+  from: readonly [number, number, number],
+  wrist: T.Vector3,
+  direction: readonly number[],
+  sign: number,
+  balls: readonly Ball[],
+) {
+  const ahead = V(direction[0], direction[1]).normalize(),
+    side = up.clone().cross(ahead).multiplyScalar(sign),
+    eye = V(...from);
+  const far = wrist.clone().sub(eye).dot(ahead);
+  const shoulder = eye
+    .addScaledVector(ahead, clamp(far - 0.515, -0.12, 0))
+    .addScaledVector(side, 0.16);
+  shoulder.z = Math.max(0.07, wrist.z + 0.03, shoulder.z - 0.12);
+  const upper = Math.max(
+    size.upperArm,
+    wrist.distanceTo(shoulder) - size.forearm + 0.004,
+  );
+  const pole = side.clone().addScaledVector(up, 0.05);
+  return {
+    side,
+    shoulder,
+    elbow: elbowOver(shoulder, wrist, upper, size.forearm, pole, balls),
+  };
+}
 export function stance(v: FigureView, g: Gait, balls: readonly Ball[] = []) {
   const { lean } = g,
     front = v.left ? -1 : 1;
@@ -342,15 +541,21 @@ export function stance(v: FigureView, g: Gait, balls: readonly Ball[] = []) {
   };
   let relaxed = loose;
   let hold: Pick<HandPose, "grasp" | "place"> | undefined = bridge;
-  let turn = -front * bridgeTurn;
+  let turn = -front * bridgeTurn,
+    bridgeAt = bridgeBack;
   if (v.cue && v.rest) {
     // The stick of the mechanical bridge comes back to this hand.
-    const head = plus(V(...v.cue.center), [V(...v.cue.direction), -bridgeBack]);
+    const usual = plus(V(...v.cue.center), [
+      V(...v.cue.direction),
+      -bridgeBack,
+    ]);
     const near = plus(shoulders.front, [aim, 0.3], [across, front * 0.06]);
-    const line = near.sub(head).setZ(0);
+    const line = near.sub(usual).setZ(0);
     turn =
       front *
       clamp(front * Math.atan2(-line.dot(across), -line.dot(aim)), -0.5, -0.08);
+    ({ back: bridgeAt, turn } = bridgeRest(v.cue, turn, balls));
+    const head = plus(V(...v.cue.center), [V(...v.cue.direction), -bridgeAt]);
     const stick = aim.clone().applyAxisAngle(up, turn);
     const at = (d: number) =>
       plus(head, [stick, -d], [up, 0.004 + d * bridgeSlope]);
@@ -383,11 +588,16 @@ export function stance(v: FigureView, g: Gait, balls: readonly Ball[] = []) {
     );
     relaxed = blend(loose, grasp, w);
   }
+  // On its way to the cloth and back, the hand passes over the balls.
+  const arc = 0.15 * Math.sin(Math.PI * lean);
   const frontHand = hold
     ? {
         grasp: blend(relaxed, hold.grasp, lean),
         place: {
-          origin: idle.origin.clone().lerp(hold.place.origin, lean),
+          origin: plus(idle.origin.clone().lerp(hold.place.origin, lean), [
+            up,
+            arc,
+          ]),
           axes: turnTo(idle.axes, hold.place.axes, lean),
           sign: front,
         },
@@ -420,7 +630,7 @@ export function stance(v: FigureView, g: Gait, balls: readonly Ball[] = []) {
     back: wristOf(backHand.grasp, backHand.place),
   };
   const elbows = {
-    front: bend(
+    front: elbowOver(
       shoulders.front,
       wrists.front,
       size.upperArm,
@@ -430,8 +640,9 @@ export function stance(v: FigureView, g: Gait, balls: readonly Ball[] = []) {
         [outward, 0.35 + 0.5 * lean],
         [up, -0.25 * lean],
       ),
+      balls,
     ),
-    back: bend(
+    back: elbowOver(
       shoulders.back,
       wrists.back,
       size.upperArm,
@@ -441,6 +652,7 @@ export function stance(v: FigureView, g: Gait, balls: readonly Ball[] = []) {
         [outward, -0.45 + 0.1 * lean],
         [up, lean],
       ),
+      balls,
     ),
   };
 
@@ -497,10 +709,13 @@ export function stance(v: FigureView, g: Gait, balls: readonly Ball[] = []) {
     hands: { front: frontHand, back: backHand },
     ground,
     drop: joke ? joke.drop * w : 0,
+    gas: joke?.gas !== undefined && w > 0.3 ? joke.gas : undefined,
     chalk: joke?.chalk && w > 0.3 ? chalkAt(frontHand.place) : undefined,
     // Length of the way to the place where the body stands for the shot.
     detour: step.length(),
     turn,
+    bridgeAt,
+    arc,
     cue: {
       center: drawn.toArray() as CuePose["center"],
       direction: axis.toArray() as CuePose["direction"],

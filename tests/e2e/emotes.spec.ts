@@ -36,10 +36,16 @@ test("VIS-09 los gestos se eligen con el teclado y caminar o apuntar los corta",
       timeout: 500,
     });
   }).toPass();
-  for (const [i, name] of ["dance", "finger", "trousers", "chalk"].entries()) {
+  for (const [i, name] of [
+    "dance",
+    "finger",
+    "trousers",
+    "chalk",
+    "fart",
+  ].entries()) {
     await page.keyboard.press("x");
     await expect(list).toBeVisible();
-    await expect(list.locator("button")).toHaveCount(4);
+    await expect(list.locator("button")).toHaveCount(5);
     await page.keyboard.press(String(i + 1));
     await expect(list).toBeHidden();
     await expect.poll(() => page.evaluate(() => window.jokes)).toContain(name);

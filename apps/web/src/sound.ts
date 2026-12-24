@@ -1,9 +1,18 @@
 import type { Event, Vec } from "@rps/physics";
 import { norm, standard } from "@rps/physics";
-import { clack, closing, drop, hall, rumble, tap, thud } from "./acoustics.js";
+import {
+  clack,
+  closing,
+  drop,
+  fart,
+  hall,
+  rumble,
+  tap,
+  thud,
+} from "./acoustics.js";
 import type { Frame } from "./playback.js";
 
-type Kind = "clack" | "tap" | "thud" | "drop";
+type Kind = "clack" | "tap" | "thud" | "drop" | "fart";
 type Sound = { kind: Kind; speed: number; gain: number };
 // Loudest contacts of one delivery. The rest would not be told apart.
 const most = 24;
@@ -112,7 +121,9 @@ export function sounds(volume: HTMLInputElement) {
             ? tap(rate, v)
             : kind === "thud"
               ? thud(rate)
-              : drop(rate),
+              : kind === "fart"
+                ? fart(rate, v)
+                : drop(rate),
       );
       made.set(key, buffer);
     }
@@ -156,6 +167,14 @@ export function sounds(volume: HTMLInputElement) {
     knock(speed: number) {
       emit({ kind: "tap", speed, gain: 0.3 });
       emit({ kind: "clack", speed, gain: 0.45 }, 0.02);
+    },
+    // Not from the table: whoever jokes and whoever is hit by a ball.
+    fart(x: number, y: number) {
+      const speed = 0.8 + 0.6 * Math.random();
+      emit({ kind: "fart", speed, gain: 0.5 }, 0, x, y);
+    },
+    blow(x: number, y: number) {
+      emit({ kind: "thud", speed: 1, gain: 0.8 }, 0, x, y);
     },
     play(frame: Frame) {
       if (!context || !roll) return;

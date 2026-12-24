@@ -1,18 +1,23 @@
 import { type Emote, emotes } from "@rps/protocol";
-import { fist, type Grasp, middle, pinch, pinched } from "./hand.js";
+import { fist, type Grasp, loose, middle, pinch, pinched } from "./hand.js";
 import type { Point } from "./sculpt.js";
 
 // Jokes between shots. They only move the drawn figure: neither the shot nor
 // the player's position knows about them.
 export const gestures: Record<
   Emote,
-  { label: string; icon: string; seconds: number }
+  // `noise` is when it sounds, in seconds from the start.
+  { label: string; icon: string; seconds: number; noise?: number }
 > = {
   dance: { label: "Gangnam Style", icon: "🕺", seconds: 7.3 },
   finger: { label: "Dedo de en medio", icon: "🖕", seconds: 2.8 },
   trousers: { label: "Pantalones abajo", icon: "🩳", seconds: 5 },
   chalk: { label: "Tiza al taco", icon: "🧊", seconds: 3.4 },
+  fart: { label: "Tirarse un pedo", icon: "💨", seconds: 4.2, noise: 0.95 },
+  ouch: { label: "Pelotazo", icon: "💥", seconds: 2.9 },
 };
+// Those of the list. The other one is not chosen.
+export const jokes = emotes.filter((name) => name !== "ouch");
 export { emotes, type Emote };
 
 // Every point is [ahead, towards the front hand, up], in metres.
@@ -30,6 +35,8 @@ export interface Act {
   // How far down the trousers are.
   drop: number;
   chalk: boolean;
+  // Age of the cloud behind the figure, in seconds.
+  gas?: number;
 }
 interface Reach {
   at: Point;
@@ -189,5 +196,62 @@ function chalk(t: number): Act {
     chalk: true,
   };
 }
-const play = { dance, finger, trousers, chalk };
+// Leans, lifts a leg, lets go and fans the air with a clear conscience.
+function fart(t: number): Act {
+  const lean = during(t, 0.15, 0.7, 1.95, 2.4),
+    push = during(t, 0.8, 0.95, 1.7, 1.95),
+    shake = push * Math.sin(t * 58) * 0.012,
+    fan = during(t, 2.2, 2.6, 3.6, 4.1),
+    wave = Math.sin(t * 17) * fan;
+  return {
+    pelvis: [-0.05 * lean, -0.06 * lean + shake, -0.03 * lean],
+    tilt: [0.42 * lean - 0.08 * fan, -0.3 * lean],
+    feet: [
+      [0.02 * lean, 0.13 * lean, 0.2 * lean + shake],
+      [0, -0.02 * lean, 0],
+    ],
+    front: {
+      // On the knee that goes up, then in front of the nose.
+      at: [
+        0.2 + 0.08 * fan,
+        0.24 - 0.16 * fan + 0.1 * wave,
+        0.86 + 0.66 * fan + 0.03 * lean,
+      ],
+      fingers: [0.35 - 0.3 * fan, 0.45 * wave, -0.8 + 1.75 * fan],
+      little: [-0.4 * (1 - fan), -1, 0],
+      grasp: loose,
+    },
+    nod: 0.12 * lean - 0.2 * push + 0.1 * fan,
+    drop: 0,
+    chalk: false,
+    gas: t - 0.95,
+  };
+}
+// Folds over the blow and hops until it stops hurting.
+function ouch(t: number): Act {
+  const fold = during(t, 0, 0.12, 2, 2.7),
+    hop = Math.abs(Math.sin(t * 8.5)) * during(t, 0.35, 0.5, 1.7, 2);
+  return {
+    pelvis: [
+      -0.17 * fold,
+      0.03 * Math.sin(t * 8.5) * fold,
+      -0.13 * fold + 0.07 * hop,
+    ],
+    tilt: [0.75 * fold, 0.06 * Math.sin(t * 8.5) * fold],
+    feet: [
+      [0.03 * fold, -0.05 * fold, 0.09 * hop],
+      [0.03 * fold, 0.05 * fold, 0.09 * hop],
+    ],
+    front: {
+      at: [0.06, 0.03, 0.88 - 0.1 * fold + 0.07 * hop],
+      fingers: [0.1, -0.55, -0.85],
+      little: [0.2, -0.85, 0.5],
+      grasp: loose,
+    },
+    nod: 0.35 * fold - 0.5 * during(t, 0.5, 0.8, 1.2, 1.6),
+    drop: 0,
+    chalk: false,
+  };
+}
+const play = { dance, finger, trousers, chalk, fart, ouch };
 export const act = (name: Emote, seconds: number) => play[name](seconds);

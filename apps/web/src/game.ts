@@ -783,6 +783,14 @@ export function game(host: Host) {
       });
       return true;
     },
+    // A ball flew off the table into somebody.
+    blow(own: boolean) {
+      view.say(
+        own
+          ? { kind: "bad", title: "¡Pelotazo!", text: "Te dio de lleno" }
+          : { kind: "good", title: "¡Pelotazo!", text: "Le dio de lleno" },
+      );
+    },
     setup,
     panel,
     finish,

@@ -1,6 +1,6 @@
-import { ball, type Strike } from "@rps/physics";
+import { type Ball, ball, PhysicsWorld, type Strike } from "@rps/physics";
 import { presence } from "@rps/protocol";
-import { cuePose, reach, walkable } from "@rps/shared";
+import { clearElevation, cuePose, reach, walkable } from "@rps/shared";
 import * as T from "three";
 import { expect, test } from "vitest";
 import {
@@ -22,14 +22,20 @@ import { remote } from "../../apps/web/src/figure/remote.js";
 import {
   bend,
   bridgeHand,
+  bridgeRest,
+  dodger,
   type FigureView,
+  floor,
+  ownArm,
+  room,
   stance,
 } from "../../apps/web/src/figure/stance.js";
 import { opponent } from "../../apps/web/src/opponent.js";
 import { Walker } from "../../apps/web/src/figure/walker.js";
 import { Player } from "../../apps/web/src/player/control.js";
 import { stage } from "../../apps/web/src/player/stage.js";
-import { emotes, gestures } from "../../apps/web/src/figure/emotes.js";
+import { emotes, gestures, jokes } from "../../apps/web/src/figure/emotes.js";
+import { type Body, flights } from "../../apps/web/src/flight.js";
 
 const white = ball(0, -0.635, 0);
 const balls = [white, ball(1, 0.635, 0)];
@@ -313,6 +319,189 @@ test("VIS-09 la mano no se mueve con el vaivén y evita apoyarse en una bola", (
   expect(at(-0.15).distanceTo(at(0))).toBeLessThan(1e-9);
   const near = [white, ball(1, -0.635 - 0.23, 0.05)];
   expect(at(-0.05, near).distanceTo(at(-0.05))).toBeGreaterThan(0.02);
+});
+test("VIS-09 ni los brazos ni el extensor atraviesan bolas en reposo", () => {
+  let seed = 5;
+  const rnd = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 2 ** 32;
+  };
+  const spot = (id: number) =>
+    ball(id, (rnd() - 0.5) * 2.4, (rnd() - 0.5) * 1.15);
+  const seen = { hand: 0, bridge: 0 };
+  let brushed = 0,
+    through = 0;
+  for (let k = 0; k < 2500; k++) {
+    const white = spot(0),
+      world: Ball[] = [white];
+    for (let i = 1; i < 12; i++) {
+      const b = spot(i);
+      if (
+        world.every((o) => Math.hypot(o.p[0] - b.p[0], o.p[1] - b.p[1]) > 0.06)
+      )
+        world.push(b);
+    }
+    const yaw = rnd() * 2 * Math.PI,
+      back = 0.5 + rnd() * 1.35,
+      side = (rnd() - 0.5) * 2;
+    const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
+    const x = white.p[0] - back * c - side * s,
+      y = white.p[1] - back * s + side * c;
+    const kind = walkable(x, y) && reach({ x, y, yaw }, white.p, yaw);
+    if (!kind) continue;
+    const aim = {
+      azimuthRad: yaw,
+      elevationRad: 0.087,
+      contactModel: "dynamic",
+    } as const;
+    const elevationRad = clearElevation(white.p, aim, world);
+    if (elevationRad === undefined || elevationRad > 0.6) continue;
+    const cue = cuePose(white.p, { ...aim, elevationRad }, -0.04),
+      others = world.slice(1),
+      left = k % 2 === 1;
+    seen[kind]++;
+    for (const lean of [1, 0.75, 0.5]) {
+      const p = stance(
+        {
+          ...{ x, y, yaw, pitch: 0, crouch: 0, cue, stroke: -0.04 },
+          ...{ rest: kind === "bridge", grip: "open", left, outfit: 0 },
+        },
+        { lean, closed: 0, phase: 0, pace: 0, heading: 0 },
+        world,
+      );
+      for (const role of ["front", "back"] as const) {
+        const elbow = p.elbows[role],
+          wrist = p.wrists[role];
+        for (const [a, b, thick] of [
+          [p.shoulders[role], elbow, 0.04],
+          [elbow, wrist, 0.03],
+          [wrist, p.hands[role].place.origin, 0.02],
+        ] as const)
+          expect(
+            room(a, b, thick, others),
+            `${k} ${lean} ${role}`,
+          ).toBeGreaterThan(-0.002);
+      }
+    }
+    // The stick of the bridge also has to go between them.
+    if (kind === "bridge") {
+      const { turn, back } = bridgeRest(cue, left ? 0.2 : -0.2, world);
+      const head = new T.Vector3(...cue.center)
+        .addScaledVector(new T.Vector3(...cue.direction), -back)
+        .add(new T.Vector3(0, 0, 0.004));
+      const end = head
+        .clone()
+        .add(
+          new T.Vector3(
+            -Math.cos(yaw + turn),
+            -Math.sin(yaw + turn),
+            0.05,
+          ).multiplyScalar(1.3),
+        );
+      expect(room(head, end, 0.0075, others), `${k}`).toBeGreaterThan(0);
+    } else {
+      const { wrist } = bridgeHand(cue, -0.04, 0, 1, world);
+      const eye = [white.p[0] - 0.9 * c, white.p[1] - 0.9 * s, 0.25] as const;
+      const arm = ownArm(eye, wrist, cue.direction, 1, world);
+      const least = room(arm.elbow, wrist, 0.03, others);
+      if (least < 0) brushed++;
+      if (least < -0.02) through++;
+    }
+  }
+  expect(seen.hand).toBeGreaterThan(150);
+  expect(seen.bridge).toBeGreaterThan(600);
+  // Under the player's own eyes the shoulder has less freedom: a sleeve may
+  // brush a ball in a crowd, but never swallow it.
+  expect(brushed / seen.hand).toBeLessThan(0.03);
+  expect(through).toBe(0);
+});
+test("VIS-09 el taco y la mano se apartan de una bola que vuelve", () => {
+  const cue = cuePose(
+    white.p,
+    { azimuthRad: 0, elevationRad: 0.09, contactModel: "supported" },
+    0,
+  );
+  const dodge = dodger();
+  // While somebody aims nothing moves, and the exact line is kept.
+  expect(dodge(cue, false, balls, 0.05)).toBe(cue);
+  const back = [
+    { ...white, state: "ROLLING" as const, v: [-1, 0, 0] as const },
+  ] as never;
+  let seen = cue;
+  for (let i = 0; i < 5; i++) seen = dodge(cue, false, back, 0.05) ?? cue;
+  expect(seen.center[2] - cue.center[2]).toBeGreaterThan(0.1);
+  expect(seen.direction).toEqual(cue.direction);
+  for (let i = 0; i < 10; i++) seen = dodge(cue, false, balls, 0.05) ?? cue;
+  expect(seen).toBe(cue);
+});
+test("VIS-10 una bola que sale de la mesa vuela, golpea a quien está delante y no toca la partida", () => {
+  const launch = (bodies: readonly (Body | undefined)[]) => {
+    const world = new PhysicsWorld([ball(0, 0.95, 0)], { dynamic: 1 }),
+      air = flights(),
+      hits: number[] = [];
+    world.applyCueStrike({
+      azimuthRad: 0,
+      elevationRad: 0.5,
+      cueSpeedMps: 5,
+      contactModel: "dynamic",
+    });
+    let lowest = 9;
+    for (let i = 0; i < 480; i++) {
+      if (!world.isAtRest()) world.step(8);
+      const before = world.serialize();
+      air.watch(world.snapshot().balls);
+      air.step(1 / 60, bodies, (who, speed) => {
+        hits.push(who);
+        expect(speed).toBeGreaterThan(0.4);
+      });
+      for (const { p } of air.balls) lowest = Math.min(lowest, p[2]);
+      expect(world.serialize()).toBe(before);
+    }
+    expect(world.snapshot().balls[0]?.state).toBe("OFF_TABLE");
+    // It reached the floor, stayed on it and then stopped being drawn.
+    expect(lowest).toBeCloseTo(floor + 0.028575, 3);
+    expect(air.active).toBe(false);
+    return hits;
+  };
+  // Only whoever is in the way, and only once.
+  expect(
+    launch([
+      { x: -1.7, y: 0 },
+      { x: 1.95, y: 0.02 },
+    ]),
+  ).toEqual([1]);
+  expect(launch([undefined, { x: 1.95, y: 0.8 }])).toEqual([]);
+  // A ball missing from a table that has just been loaded did not fly.
+  const air = flights();
+  air.watch([ball(3, 0, 0)]);
+  air.watch([{ ...ball(3, 0, 0), state: "OFF_TABLE" }]);
+  expect(air.active).toBe(false);
+});
+test("VIS-10 el pelotazo no se elige y alcanza a quien mira alrededor o al bot", () => {
+  expect(jokes).toEqual(["dance", "finger", "trousers", "chalk", "fart"]);
+  const p = new Player();
+  p.key("AltLeft", true, balls);
+  expect(p.looking).toBe(true);
+  expect(p.emote("dance")).toBe(false);
+  expect(p.emote("ouch")).toBe(true);
+  const pose = p.pose(balls);
+  expect(pose.emote?.name).toBe("ouch");
+  expect(presence.safeParse({ type: "player.pose", pose }).success).toBe(true);
+  // Somebody over the cue is never interrupted.
+  const q = new Player();
+  q.key("KeyE", true, balls);
+  expect(q.emote("ouch")).toBe(false);
+  const bot = opponent(
+    () => undefined,
+    () => undefined,
+  );
+  bot.stand({ x: 1.95, y: 0, yaw: 0 });
+  bot.figure(1000, 0);
+  bot.hurt(1000);
+  expect(bot.figure(1050, 0)?.emote?.name).toBe("ouch");
+  expect(
+    bot.figure(1100 + gestures.ouch.seconds * 1000, 0)?.emote,
+  ).toBeUndefined();
 });
 test("VIS-09 los gestos se dibujan completos, sin alargar brazos ni piernas", () => {
   for (const left of [false, true])
