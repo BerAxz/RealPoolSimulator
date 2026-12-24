@@ -4,7 +4,6 @@ import {
   type Ball,
   ball,
   PhysicsWorld,
-  rack,
   pockets,
   diameter,
   radius,
@@ -12,10 +11,14 @@ import {
   halfWidth,
 } from "@rps/physics";
 
-export type Seat = 1 | 2;
+import { modes, type Mode, racked } from "./modes.js";
+export { modes, type Mode } from "./modes.js";
+
+export type Seat = 1 | 2 | 3;
 export type Group = "lisas" | "rayadas";
 export type Choice = "accept" | "head" | "again" | "pass";
 export interface Match {
+  mode: Mode;
   turn: Seat;
   breaker: Seat;
   phase: "break" | "play" | "choice" | "ended";
@@ -24,11 +27,29 @@ export interface Match {
   choices: Choice[];
   message: string;
   winner: Seat | null;
+  // One entry per seat. Points, pairs or, in cutthroat, balls still standing.
+  scores: number[];
+  // Consecutive fouls. Only nine-ball reads them.
+  fouls: number[];
+  // Balls that go back to the foot spot before the next shot.
+  respot: number[];
+  // Seats that left a game of three. The others play on.
+  gone: Seat[];
 }
 export const head = -halfLength / 2;
-export const other = (seat: Seat) => (seat === 1 ? 2 : 1);
-export function start(turn: Seat = 1): Match {
+// The rival in a game of two.
+export const other = (seat: Seat): Seat => (seat === 1 ? 2 : 1);
+export const seats = (s: Pick<Match, "mode">) =>
+  ([1, 2, 3] as const).slice(0, modes[s.mode].seats);
+export function start(
+  turn: Seat = 1,
+  mode: Mode = "eight",
+  gone: Seat[] = [],
+): Match {
+  const each = (n: number) =>
+    Array.from({ length: modes[mode].seats }, () => n);
   return {
+    mode,
     turn,
     breaker: turn,
     phase: "break",
@@ -37,7 +58,24 @@ export function start(turn: Seat = 1): Match {
     choices: [],
     message: "Saque",
     winner: null,
+    scores: each(mode === "cutthroat" ? 5 : 0),
+    fouls: each(0),
+    respot: [],
+    gone,
   };
+}
+// Cutthroat: 1-5, 6-10 and 11-15, in the order of the seats.
+export const owner = (id: number) => Math.ceil(id / 5) as Seat;
+const standing = (ids: readonly number[], seat: Seat) =>
+  ids.filter((id) => id && owner(id) === seat).length;
+// Whoever plays after a seat. A player without balls waits until one returns.
+function following(s: Match, seat: Seat, ids: readonly number[]): Seat {
+  if (s.mode !== "cutthroat") return other(seat);
+  for (const step of [1, 2]) {
+    const n = (((seat - 1 + step) % 3) + 1) as Seat;
+    if (!s.gone.includes(n) && standing(ids, n)) return n;
+  }
+  return seat;
 }
 export function group(s: Match): Group | null {
   return !s.solids ? null : s.turn === s.solids ? "lisas" : "rayadas";
@@ -46,10 +84,21 @@ export const live = (balls: readonly Ball[]) =>
   balls.filter((b) => !inactive(b));
 export const belongs = (id: number, g: Group) =>
   g === "lisas" ? id > 0 && id < 8 : id > 8;
+export const partner = (id: number) => (id > 8 ? id - 8 : id + 8);
+// Colours with one of their two balls already down.
+const halves = (ids: readonly number[]) =>
+  ids.filter((i) => i && i !== 8 && !ids.includes(partner(i)));
 export function targets(s: Match, balls: readonly Ball[]) {
   const ids = live(balls)
     .map((b) => b.id)
     .filter(Boolean);
+  if (s.mode === "nine" || s.mode === "numbers")
+    return ids.length ? [Math.min(...ids)] : [];
+  if (s.mode === "colors") {
+    const loose = halves(ids);
+    return loose.length ? loose : ids.filter((i) => i !== 8);
+  }
+  if (s.mode === "cutthroat") return ids.filter((i) => owner(i) !== s.turn);
   const g = group(s);
   if (g) {
     const own = ids.filter((i) => belongs(i, g));
@@ -62,9 +111,8 @@ export function targets(s: Match, balls: readonly Ball[]) {
 }
 // Shots are never called: any ball of the group counts in any pocket.
 export const playable = (s: Match) => s.phase === "break" || s.phase === "play";
-export function layout(seed: number) {
-  return [ball(0, -0.7, 0), ...rack(seed).slice(1)];
-}
+export const layout = (seed: number, mode: Mode = "eight") =>
+  racked(seed, mode);
 export function place(
   balls: readonly Ball[],
   id: number,
@@ -120,9 +168,10 @@ export function choose(s: Match, c: Choice): Match {
   if (s.phase !== "choice" || !s.choices.includes(c))
     throw Error("Opción inválida");
   if (c === "again" || c === "pass")
-    return start(c === "again" ? s.turn : other(s.turn));
+    return start(c === "again" ? s.turn : s.breaker, s.mode, s.gone);
   return {
     ...s,
+    respot: [],
     phase: "play",
     hand: c === "head" ? "head" : null,
     choices: [],
@@ -131,7 +180,35 @@ export function choose(s: Match, c: Choice): Match {
 }
 export function stalemate(s: Match, one: boolean, two: boolean) {
   if (s.phase !== "play" || !one || !two) throw Error("Se requiere acuerdo");
-  return start(s.breaker);
+  return start(s.breaker, s.mode);
+}
+// Balls the last shot returns to the table, already in place.
+export function settle(s: Match, after: Ball[]) {
+  return s.respot.reduce((balls, id) => spot(balls, id), after);
+}
+// Leaving gives a game of two to the rival. Three become two.
+export function abandon(s: Match, seat: Seat, balls: readonly Ball[]): Match {
+  if (s.winner) return s;
+  const gone = [...s.gone, seat];
+  const ids = live(balls).map((b) => b.id);
+  const rest = seats(s).filter(
+    (n) =>
+      !gone.includes(n) && (s.mode !== "cutthroat" || standing(ids, n) > 0),
+  );
+  const [only] = rest;
+  if (rest.length === 1 && only)
+    return {
+      ...s,
+      gone,
+      winner: only,
+      phase: "ended",
+      message: "Abandono",
+      choices: [],
+      hand: null,
+    };
+  if (s.turn !== seat) return { ...s, gone };
+  const turn = following({ ...s, gone }, seat, ids);
+  return s.phase === "break" ? start(turn, s.mode, gone) : { ...s, gone, turn };
 }
 
 type Fact =
@@ -153,6 +230,7 @@ export function adjudicate(
   events: readonly Fact[],
 ): Match {
   if (!playable(s)) throw Error("Tiro fuera de turno");
+  if (s.mode !== "eight") return special(s, before, events);
   const rival = other(s.turn);
   const next: Match = {
     ...s,
@@ -161,6 +239,7 @@ export function adjudicate(
     hand: null,
     choices: [],
     message: "Cambio de turno",
+    respot: [],
   };
   const pots = events.filter((e): e is Event => e.type === "pocket");
   const out = events.filter((e) => e.type === "off");
@@ -183,6 +262,7 @@ export function adjudicate(
       events.filter((e) => rail(e) && e.id).map((e) => e.id),
     );
     next.phase = "choice";
+    if (eight || out.some((e) => e.id === 8)) next.respot = [8];
     if (eight) {
       if (!faults.length) next.turn = s.turn;
       next.message = `${faults.length ? `${foul()} · ` : ""}Entró la 8 en el saque`;
@@ -253,6 +333,141 @@ export function adjudicate(
     next.turn = s.turn;
     next.solids = s.solids ?? (made.id < 8 ? s.turn : rival);
     next.message = "Buena bola";
+  }
+  return next;
+}
+
+const sum = (ids: readonly number[]) => ids.reduce((n, id) => n + id, 0);
+// Nine-ball, colours, numbers and cutthroat share what makes a shot legal: the
+// right ball first and then a pocket or a cushion. They differ in what it wins.
+function special(
+  s: Match,
+  before: readonly Ball[],
+  events: readonly Fact[],
+): Match {
+  const { mode, turn } = s;
+  const pots = [
+    ...new Set(events.filter((e) => e.type === "pocket").map((e) => e.id)),
+  ];
+  const out = [
+    ...new Set(events.filter((e) => e.type === "off").map((e) => e.id)),
+  ];
+  const hits = events.filter(
+    (e): e is Event => e.type === "ball" && (e.id === 0 || e.other === 0),
+  );
+  const first = hits[0],
+    initial = first ? hits.filter((e) => since(first, e)) : [];
+  const legal =
+    s.phase === "break" && mode === "cutthroat"
+      ? undefined
+      : targets(s, before);
+  const faults: string[] = [];
+  if (pots.includes(0)) faults.push("Blanca embocada");
+  if (out.includes(0)) faults.push("Blanca fuera de mesa");
+  if (out.some(Boolean)) faults.push("Bola fuera de mesa");
+  if (!first) faults.push("No tocó ninguna bola");
+  else {
+    if (legal && !initial.some((e) => legal.includes(e.id || e.other || 0)))
+      faults.push(
+        mode === "cutthroat"
+          ? "Tocó primero una bola propia"
+          : legal.length === 1
+            ? `Había que tocar primero la ${legal[0]}`
+            : "Tocó primero otra bola",
+      );
+    if (!pots.length && !events.some((e) => rail(e) && since(e, first)))
+      faults.push("Ninguna bola llegó a banda");
+  }
+  const cushions = new Set(
+    events.filter((e) => rail(e) && e.id).map((e) => e.id),
+  );
+  const made = pots.filter(Boolean);
+  const soft = s.phase === "break" && !made.length && cushions.size < 4;
+  if (soft && mode === "nine") faults.push("Saque flojo");
+  const table = live(before).map((b) => b.id);
+  const lost = [...made, ...out.filter(Boolean)];
+  let left = table.filter((id) => !lost.includes(id));
+  const foul = faults.length > 0;
+  const next: Match = {
+    ...s,
+    phase: "play",
+    hand: foul ? "any" : null,
+    choices: [],
+    respot: [],
+    scores: [...s.scores],
+    fouls: [...s.fouls],
+    message: foul ? `Falta · ${faults.join(" · ")}` : "Cambio de turno",
+  };
+  const score = (n: number) => {
+    next.scores[turn - 1] = (next.scores[turn - 1] ?? 0) + n;
+    return next.scores[turn - 1] ?? 0;
+  };
+  let stays = !foul && made.length > 0;
+  const win = (seat: Seat, message: string) => {
+    next.winner = seat;
+    next.phase = "ended";
+    next.hand = null;
+    next.message = message;
+  };
+  if (mode === "nine") {
+    const streak = foul ? (s.fouls[turn - 1] ?? 0) + 1 : 0;
+    next.fouls[turn - 1] = streak;
+    if (made.includes(9) && !foul) win(turn, "9 legal");
+    else if (streak === 3) win(other(turn), "Tres faltas seguidas");
+    else if (lost.includes(9)) next.respot = [9];
+  } else if (mode === "numbers") {
+    if (foul) next.respot = lost;
+    else if (
+      score(sum(made)) >= 61 ||
+      // Sixty each: whoever empties the table wins.
+      (made.length && !left.some(Boolean))
+    )
+      win(turn, `${next.scores[turn - 1]} puntos`);
+  } else if (mode === "colors") {
+    if (foul) next.respot = lost;
+    else {
+      if (made.includes(8)) next.respot = [8];
+      const colours = made.filter((id) => id !== 8);
+      stays = colours.length > 0;
+      const pairs = new Set(
+        colours
+          .filter((id) => !left.includes(partner(id)))
+          .map((id) => Math.min(id, partner(id))),
+      ).size;
+      if (score(pairs) >= 4) win(turn, `${next.scores[turn - 1]} parejas`);
+    }
+  } else {
+    const rivals = seats(s).filter((n) => n !== turn && !s.gone.includes(n));
+    stays = !foul && made.some((id) => owner(id) !== turn);
+    // A foul gives each rival back what it sank, or one ball lost before.
+    if (foul)
+      for (const seat of rivals) {
+        const back = lost.filter((id) => owner(id) === seat);
+        if (!back.length)
+          for (let id = seat * 5 - 4; id <= seat * 5 && !back.length; id++)
+            if (!left.includes(id)) back.push(id);
+        next.respot.push(...back);
+      }
+    left = [...left, ...next.respot];
+    next.scores = seats(s).map((n) => standing(left, n));
+    const alive = seats(s).filter(
+      (n) => !s.gone.includes(n) && standing(left, n),
+    );
+    const [only] = alive;
+    if (!only) win(turn, "Última bola en pie");
+    else if (alive.length === 1) win(only, "Última bola en pie");
+    if (!alive.includes(turn)) stays = false;
+  }
+  next.respot.sort((a, b) => a - b);
+  if (next.winner) next.respot = [];
+  else {
+    next.turn = stays ? turn : following(s, turn, left);
+    if (stays) next.message = "Buena bola";
+    if (soft && !foul) {
+      next.phase = "choice";
+      next.choices = ["accept", "again"];
+      next.message = "Saque flojo · menos de cuatro bolas a banda";
+    }
   }
   return next;
 }

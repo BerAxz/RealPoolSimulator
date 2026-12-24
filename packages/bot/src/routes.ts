@@ -132,7 +132,7 @@ export function routes(match: Match, all: Ball[], kicks = true): Route[] {
     if (!ids.includes(b.id)) continue;
     const d = dist(cue, b.p);
     const line = angle(cue, b.p);
-    const isEight = b.id === 8 && !match.solids;
+    const isEight = match.mode === "eight" && b.id === 8 && !match.solids;
     if (openLane(balls, cue, b.p, b.id) && !isEight) {
       out.push({
         angle: line,
@@ -296,7 +296,10 @@ export function escapes(match: Match, all: Ball[], dynamic = false) {
         }
       }
       if (id) {
-        if (legal.includes(id) && (id !== 8 || match.solids)) {
+        if (
+          legal.includes(id) &&
+          (id !== 8 || match.solids || match.mode !== "eight")
+        ) {
           const key = [n, id, Math.round(i / 4)].join("/");
           if (!seen.has(key)) {
             seen.add(key);

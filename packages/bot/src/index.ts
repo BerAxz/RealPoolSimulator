@@ -219,9 +219,9 @@ export function selectShot(
     // Nobody runs out of shots. When every sampled escape fouls, play the first
     // one that does not lose the match and give the ball in hand away.
     if (
-      match.phase === "play" &&
-      next.phase === "play" &&
-      !next.winner &&
+      (match.phase === "play" || match.mode !== "eight") &&
+      next.phase !== "ended" &&
+      (next.phase === "play" || match.phase === "break") &&
       !events.some((e) => e.type === "off")
     )
       concession ??= option;
