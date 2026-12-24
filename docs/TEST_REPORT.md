@@ -1,5 +1,13 @@
 # Informe de pruebas · etapa 0
 
+## Dominio propio · 24 de diciembre de 2026
+
+Cambio de dirección pública a realpool.baalro.me, sin cambios de código. Node 22.22.2, Linux x64, 12 núcleos.
+
+- npm ci, build, lint, formato y tipos correctos. 123 pruebas de Vitest y 22 de Playwright superadas (4 procesos, 4,5 min).
+- En el servidor, certificado público de Let's Encrypt válido y redirección de HTTP. Dos contextos de Chromium desde un mismo equipo crearon sala, entraron por enlace, conectaron por WSS e iniciaron partida sin errores de consola.
+- No se repitieron en local los bancos de resistencia y bot, que ejecuta CI. Sigue pendiente la prueba con dos accesos a Internet distintos.
+
 14 de diciembre de 2026. Linux x64, Node 22.22.2, npm 10.9.7, Playwright 1.66.0 y Chromium Headless Shell 160.0.8195.19. Ejecución local sobre un directorio temporal vacío poblado con git archive de 3c1b406. Las modificaciones posteriores son documentales y de atributos Git.
 
 | Verificación | Resultado observado |
