@@ -1,4 +1,12 @@
-import { type Ball, ball, diameter, rack } from "@rps/physics";
+import {
+  type Ball,
+  ball,
+  diameter,
+  halfLength,
+  halfWidth,
+  rack,
+  radius,
+} from "@rps/physics";
 
 export const modes = {
   eight: {
@@ -19,7 +27,7 @@ export const modes = {
   numbers: {
     name: "Números",
     seats: 2,
-    goal: "Toca siempre primero la más baja. Cada bola suma su número: a 61",
+    goal: "Toca siempre primero la más baja. Las bolas suman su número y los pillos dan puntos al rival: a 61",
   },
   cutthroat: {
     name: "Cutthroat",
@@ -32,11 +40,34 @@ export type Mode = keyof typeof modes;
 // The balls whose place in the rack is fixed, counted from the apex by rows.
 const fixed: Partial<Record<Mode, Record<number, number>>> = {
   nine: { 0: 1, 4: 9 },
-  numbers: { 0: 1, 4: 15, 10: 2, 14: 3 },
   cutthroat: { 0: 1, 10: 6, 14: 11 },
 };
+// Colours and numbers start without a triangle: every ball against the cushion
+// in front of its diamond, the fifteen that the head rail leaves out. The 1 is
+// in the middle of the foot rail. From there the odd ones follow one side of
+// the table and the even ones the other.
+export const railed = (mode: Mode) => mode === "colors" || mode === "numbers";
+export function home(id: number): readonly [number, number] {
+  // Two millimetres from the rubber. Closer than one, the engine examines every
+  // ball in every pass and a shot takes ten times longer to compute.
+  const x = halfLength - radius - 0.002,
+    y = halfWidth - radius - 0.002,
+    step = halfLength / 4;
+  if (id === 1) return [x, 0];
+  const side = id % 2 ? 1 : -1,
+    place = Math.floor(id / 2);
+  if (place === 1) return [x, side * step];
+  // No diamond on the middle pocket.
+  const along = [3, 2, 1, -1, -2, -3][place - 2] ?? 0;
+  return [along * step, side * y];
+}
 export function racked(seed: number, mode: Mode): Ball[] {
   const white = ball(0, -0.7, 0);
+  if (railed(mode))
+    return [
+      white,
+      ...Array.from({ length: 15 }, (_, i) => ball(i + 1, ...home(i + 1))),
+    ];
   const places = fixed[mode];
   if (!places) return [white, ...rack(seed).slice(1)];
   const rows = mode === "nine" ? [1, 2, 3, 2, 1] : [1, 2, 3, 4, 5];

@@ -1,9 +1,18 @@
-import { ball, type Event, inactive, PhysicsWorld } from "@rps/physics";
+import {
+  ball,
+  type Event,
+  halfLength,
+  halfWidth,
+  inactive,
+  PhysicsWorld,
+  radius,
+} from "@rps/physics";
 import { selectShot } from "@rps/bot";
 import {
   abandon,
   adjudicate,
   choose,
+  home,
   layout,
   type Match,
   type Mode,
@@ -33,7 +42,7 @@ const play = (mode: Mode, more: Partial<Match> = {}): Match => ({
 const without = (mode: Mode, ...ids: number[]) =>
   layout(7, mode).filter((b) => !ids.includes(b.id));
 
-test("REG-07 cada modo arma su propio triángulo sin solapes y repetible", () => {
+test("REG-07 cada modo coloca sus bolas sin solapes y repetible", () => {
   for (const mode of Object.keys(modes) as Mode[])
     for (const seed of [1, 42, 4294967295]) {
       const balls = layout(seed, mode);
@@ -47,10 +56,36 @@ test("REG-07 cada modo arma su propio triángulo sin solapes y repetible", () =>
   const nine = layout(5, "nine");
   expect([nine[1]?.id, nine[5]?.id]).toEqual([1, 9]);
   expect(nine[5]?.p[1]).toBe(0);
-  const numbers = layout(5, "numbers").map((b) => b.id);
-  expect([numbers[1], numbers[5], numbers[11], numbers[15]]).toEqual([
-    1, 15, 2, 3,
-  ]);
+});
+test("REG-08/09 colores y números empiezan pegados a las bandas, frente a los diamantes", () => {
+  for (const mode of ["colors", "numbers"] as const) {
+    const balls = layout(5, mode);
+    expect(balls).toEqual(layout(6, mode));
+    for (const { id, p } of balls.slice(1)) {
+      const long = halfWidth - radius - Math.abs(p[1]),
+        foot = halfLength - radius - p[0];
+      expect(Math.min(long, foot)).toBeCloseTo(0.002, 9);
+      const along = long < 0.01 ? p[0] : p[1];
+      expect((along * 4) / halfLength).toBeCloseTo(
+        Math.round((along * 4) / halfLength),
+        9,
+      );
+      // Odd ones on one side, even ones on the other, the 1 in the middle.
+      expect(Math.sign(p[1])).toBe(id === 1 ? 0 : id % 2 ? 1 : -1);
+    }
+    const [a, b] = [3, 15].map((id) => balls[id]?.p ?? []);
+    expect(a?.[0]).toBeGreaterThan(b?.[0] ?? 9);
+    // The engine leaves them where they are.
+    const w = new PhysicsWorld(balls);
+    w.applyCueStrike({ azimuthRad: Math.PI, cueSpeedMps: 0.2 });
+    while (!w.isAtRest()) w.step(64);
+    expect(
+      w
+        .snapshot()
+        .balls.slice(1)
+        .map((x) => x.p),
+    ).toEqual(balls.slice(1).map((x) => x.p));
+  }
 });
 test("REG-07 bola 9: la más baja primero, combinación legal, reposición y tres faltas", () => {
   const s = play("nine"),
@@ -131,7 +166,7 @@ test("REG-08 colores: quien mete una busca su pareja y el rival puede quitársel
     adjudicate({ ...half, scores: [3, 2] }, open, [hit(11), pot(11)]).winner,
   ).toBe(1);
 });
-test("REG-09 números: suma el valor, repone tras falta, 61 y empate", () => {
+test("REG-09 números: suma el valor, pillos, vuelta a la banda, 61 y empate", () => {
   const s = play("numbers"),
     balls = layout(7, "numbers");
   expect(adjudicate(s, balls, [hit(1), pot(15), pot(4)])).toMatchObject({
@@ -139,10 +174,48 @@ test("REG-09 números: suma el valor, repone tras falta, 61 y empate", () => {
     turn: 1,
   });
   expect(adjudicate(s, balls, [hit(2), pot(15), off(4)])).toMatchObject({
-    scores: [0, 0],
+    scores: [0, 1],
     turn: 2,
     respot: [4, 15],
+    message: "Pillo de 1 · Bola fuera de mesa · Había que tocar primero la 1",
   });
+  // Half of the ball touched by mistake or, without one, of the right one.
+  const late = without("numbers", 1, 2, 3, 4);
+  for (const [events, points] of [
+    [[hit(10), rail], 5],
+    [[hit(9), rail], 5],
+    [[], 3],
+    [[hit(5), scratch], 3],
+  ] as const)
+    expect(adjudicate(s, late, events)).toMatchObject({
+      scores: [0, points],
+      turn: 2,
+      hand: "any",
+    });
+  // The right ball first is enough, no cushion needed.
+  expect(adjudicate(s, late, [hit(5)])).toMatchObject({
+    scores: [0, 0],
+    hand: null,
+  });
+  expect(
+    adjudicate(play("numbers", { scores: [9, 58] }), late, []),
+  ).toMatchObject({ winner: 2, message: "61 puntos" });
+  // Back to its diamond, or beside it when another ball is there.
+  const [x, y] = home(15);
+  for (const [where, moved] of [
+    [0, 0],
+    [x, 0.02],
+  ] as const) {
+    const [white, ...rest] = without("numbers", 15);
+    if (!white) throw Error();
+    const after = settle({ ...s, respot: [15] }, [
+      ball(0, where, where ? y : 0),
+      ...rest,
+    ]).find((b) => b.id === 15);
+    expect(after?.p[1]).toBeCloseTo(y, 9);
+    expect(Math.abs((after?.p[0] ?? 9) - x)).toBeGreaterThanOrEqual(moved);
+    expect(Math.abs((after?.p[0] ?? 9) - x)).toBeLessThan(0.07);
+  }
   const near = play("numbers", { scores: [50, 3] });
   expect(adjudicate(near, balls, [hit(1), pot(11)]).winner).toBe(1);
   expect(adjudicate(near, balls, [hit(1), pot(10)]).winner).toBeNull();
@@ -194,7 +267,21 @@ test("REG-10 cutthroat: tres turnos, eliminación, regreso por falta y abandono"
   });
 });
 test("REG-07/10 saque flojo y rearme conservan el modo", () => {
-  for (const mode of ["colors", "numbers", "cutthroat"] as const) {
+  // Nothing to open: the first shot needs neither force nor a choice.
+  for (const mode of ["colors", "numbers"] as const) {
+    const balls = layout(7, mode);
+    expect(adjudicate(start(1, mode), balls, [hit(1), rail])).toMatchObject({
+      phase: "play",
+      turn: 2,
+      hand: null,
+      choices: [],
+    });
+    // It has to leave the head of the table before touching a ball there.
+    expect(
+      adjudicate(start(1, mode), balls, [hit(15), rail]).message,
+    ).toContain("no cruzó la línea");
+  }
+  for (const mode of ["cutthroat"] as const) {
     const balls = layout(7, mode);
     const soft = adjudicate(start(1, mode), balls, [hit(1), rail]);
     expect(soft).toMatchObject({ phase: "choice", turn: 2 });

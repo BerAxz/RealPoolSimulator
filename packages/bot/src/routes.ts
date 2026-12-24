@@ -8,7 +8,7 @@ import {
   pockets,
   radius,
 } from "@rps/physics";
-import { live, type Match, place, targets } from "@rps/rules";
+import { live, type Match, place, railed, targets } from "@rps/rules";
 import {
   walkable,
   reachable,
@@ -25,6 +25,10 @@ export type Route = {
   quality: number;
   correction: number;
 };
+// A triangle is opened with force. Against the cushions the first shot is
+// chosen like any other.
+export const breaking = (match: Match) =>
+  match.phase === "break" && !railed(match.mode);
 const dist = (a: Vec, b: Vec) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const angle = (a: Vec, b: Vec) => Math.atan2(b[1] - a[1], b[0] - a[0]);
 function behind(p: Vec, t: number, d: number): Vec {
@@ -96,6 +100,7 @@ export function layouts(match: Match, balls: Ball[]): Ball[][] {
   }
   if (match.phase === "break") {
     add(-0.7, 0);
+    if (!breaking(match)) for (const y of [0.3, -0.3]) add(-0.7, y);
     return options;
   }
   const ids = targets(match, balls);
@@ -118,7 +123,7 @@ export function routes(match: Match, all: Ball[], kicks = true): Route[] {
   const balls = live(all),
     cue = balls.find((b) => !b.id)?.p;
   if (!cue) return [];
-  if (match.phase === "break")
+  if (breaking(match))
     return [0.0304, -0.024, 0.006].map((delta) => ({
       angle: delta,
       speed: 6.7,

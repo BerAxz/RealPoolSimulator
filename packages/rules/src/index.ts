@@ -11,8 +11,8 @@ import {
   halfWidth,
 } from "@rps/physics";
 
-import { modes, type Mode, racked } from "./modes.js";
-export { modes, type Mode } from "./modes.js";
+import { home, modes, type Mode, racked, railed } from "./modes.js";
+export { home, modes, type Mode, railed } from "./modes.js";
 
 export type Seat = 1 | 2 | 3;
 export type Group = "lisas" | "rayadas";
@@ -31,7 +31,7 @@ export interface Match {
   scores: number[];
   // Consecutive fouls. Only nine-ball reads them.
   fouls: number[];
-  // Balls that go back to the foot spot before the next shot.
+  // Balls that go back to the table before the next shot.
   respot: number[];
   // Seats that left a game of three. The others play on.
   gone: Seat[];
@@ -182,9 +182,26 @@ export function stalemate(s: Match, one: boolean, two: boolean) {
   if (s.phase !== "play" || !one || !two) throw Error("Se requiere acuerdo");
   return start(s.breaker, s.mode);
 }
+// Where a ball started against the cushion, or beside whatever stands there.
+function rehome(balls: readonly Ball[], id: number) {
+  const [x, y] = home(id),
+    end = Math.abs(y) < halfWidth / 2 || Math.abs(x) > halfLength - 0.05;
+  for (let i = 0; i <= 40; i++) {
+    const d = Math.ceil(i / 2) * (i % 2 ? 1 : -1) * 0.02;
+    try {
+      return end ? place(balls, id, x, y + d) : place(balls, id, x + d, y);
+    } catch {
+      /* Try beside it. */
+    }
+  }
+  return spot(balls, id);
+}
 // Balls the last shot returns to the table, already in place.
 export function settle(s: Match, after: Ball[]) {
-  return s.respot.reduce((balls, id) => spot(balls, id), after);
+  return s.respot.reduce(
+    (balls, id) => (railed(s.mode) ? rehome(balls, id) : spot(balls, id)),
+    after,
+  );
 }
 // Leaving gives a game of two to the rival. Three become two.
 export function abandon(s: Match, seat: Seat, balls: readonly Ball[]): Match {
@@ -302,20 +319,8 @@ export function adjudicate(
       faults.push("Tocó primero otra bola");
     if (!pots.length && !events.some((e) => rail(e) && since(e, first)))
       faults.push("Ninguna bola llegó a banda");
-    if (
-      s.hand === "head" &&
-      initial.every(
-        (e) => (before.find((b) => b.id === id(e))?.p[0] ?? 0) < head,
-      ) &&
-      !events.some(
-        (e) =>
-          e.type !== "off" &&
-          since(first, e) &&
-          ((e.id === 0 && (e.x ?? -2) >= head) ||
-            (e.type === "ball" && e.other === 0 && (e.otherX ?? -2) >= head)),
-      )
-    )
-      faults.push("La blanca no cruzó la línea de saque");
+    if (s.hand === "head" && stayed(before, events, first, initial))
+      faults.push(short);
   }
   const made = pots.find((e) => e.id && e.id !== 8 && (!g || belongs(e.id, g)));
   if (eight || out.some((e) => e.id === 8)) {
@@ -337,6 +342,35 @@ export function adjudicate(
   return next;
 }
 
+const short = "La blanca no cruzó la línea de saque";
+// From behind the head string, the first ball touched was also behind it and
+// the white had not crossed the line before.
+function stayed(
+  before: readonly Ball[],
+  events: readonly Fact[],
+  first: Fact,
+  initial: readonly Event[],
+) {
+  return (
+    initial.every(
+      (e) =>
+        (before.find((b) => b.id === (e.id || e.other || 0))?.p[0] ?? 0) < head,
+    ) &&
+    !events.some(
+      (e) =>
+        e.type !== "off" &&
+        since(first, e) &&
+        ((e.id === 0 && (e.x ?? -2) >= head) ||
+          (e.type === "ball" && e.other === 0 && (e.otherX ?? -2) >= head)),
+    )
+  );
+}
+// What a foul gives the rival in numbers: half the ball it should have touched,
+// or the one it touched instead, rounded up.
+function pillo(first: Event | undefined, target: number) {
+  const id = first ? first.id || first.other || 0 : 0;
+  return Math.ceil((id || target) / 2);
+}
 const sum = (ids: readonly number[]) => ids.reduce((n, id) => n + id, 0);
 // Nine-ball, colours, numbers and cutthroat share what makes a shot legal: the
 // right ball first and then a pocket or a cushion. They differ in what it wins.
@@ -375,14 +409,22 @@ function special(
             ? `Había que tocar primero la ${legal[0]}`
             : "Tocó primero otra bola",
       );
-    if (!pots.length && !events.some((e) => rail(e) && since(e, first)))
+    if (railed(mode) && s.phase === "break")
+      if (stayed(before, events, first, initial)) faults.push(short);
+    // In numbers touching the right ball is enough.
+    if (
+      mode !== "numbers" &&
+      !pots.length &&
+      !events.some((e) => rail(e) && since(e, first))
+    )
       faults.push("Ninguna bola llegó a banda");
   }
   const cushions = new Set(
     events.filter((e) => rail(e) && e.id).map((e) => e.id),
   );
   const made = pots.filter(Boolean);
-  const soft = s.phase === "break" && !made.length && cushions.size < 4;
+  const soft =
+    s.phase === "break" && !railed(mode) && !made.length && cushions.size < 4;
   if (soft && mode === "nine") faults.push("Saque flojo");
   const table = live(before).map((b) => b.id);
   const lost = [...made, ...out.filter(Boolean)];
@@ -416,8 +458,15 @@ function special(
     else if (streak === 3) win(other(turn), "Tres faltas seguidas");
     else if (lost.includes(9)) next.respot = [9];
   } else if (mode === "numbers") {
-    if (foul) next.respot = lost;
-    else if (
+    if (foul) {
+      next.respot = lost;
+      const rival = other(turn),
+        n = pillo(first, legal?.[0] ?? 0),
+        total = (next.scores[rival - 1] ?? 0) + n;
+      next.scores[rival - 1] = total;
+      next.message = `Pillo de ${n} · ${faults.join(" · ")}`;
+      if (total >= 61) win(rival, `${total} puntos`);
+    } else if (
       score(sum(made)) >= 61 ||
       // Sixty each: whoever empties the table wins.
       (made.length && !left.some(Boolean))

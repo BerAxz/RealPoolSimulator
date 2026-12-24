@@ -244,11 +244,12 @@ export function game(host: Host) {
     }
     // Whoever has to choose already reads the reason next to the options.
     if (after.phase === "choice" && (!me || after.turn === me)) return;
-    if (after.message.startsWith("Falta") || after.phase === "choice")
+    const foul = /^(Falta|Pillo de \d+) · /.exec(after.message);
+    if (foul || after.phase === "choice")
       view.say({
         kind: "bad",
-        title: after.message.startsWith("Falta") ? "Falta" : "Saque",
-        text: after.message.replace(/^Falta · /, ""),
+        title: foul?.[1] ?? "Saque",
+        text: after.message.slice(foul?.[0].length ?? 0),
       });
     if (after.solids && !before?.solids) {
       const seat = me ?? before?.turn ?? after.turn;

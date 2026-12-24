@@ -8,6 +8,7 @@ import {
 } from "@rps/physics";
 import { adjudicate, type Match, playable } from "@rps/rules";
 import {
+  breaking,
   escapes,
   pushes,
   routes,
@@ -64,7 +65,7 @@ function candidates(match: Match, balls: Ball[], level: Level) {
     if (!lift(balls, cmd)) continue;
     list.push({ route, balls, cmd });
   }
-  if (match.phase === "break") return shots;
+  if (breaking(match)) return shots;
   const mix: Option[] = [];
   function variant(base: Option | undefined, n: number) {
     if (!base) return;
@@ -265,7 +266,7 @@ export function selectShot(
       result.opportunity = opportunity;
       best = option;
     }
-    if (next.winner || match.phase === "break" || i >= regular) break;
+    if (next.winner || breaking(match) || i >= regular) break;
   }
   if (budget.limit === undefined && !result.interrupted) best ??= concession;
   if (best) {
@@ -274,8 +275,7 @@ export function selectShot(
     const noisy = {
       ...cmd,
       azimuthRad:
-        cmd.azimuthRad +
-        rnd() * settings.angle * (match.phase === "break" ? 0.45 : 1),
+        cmd.azimuthRad + rnd() * settings.angle * (breaking(match) ? 0.45 : 1),
       cueSpeedMps: Math.min(8, cmd.cueSpeedMps * (1 + rnd() * settings.power)),
     };
     const white = balls.find((b) => !b.id);
