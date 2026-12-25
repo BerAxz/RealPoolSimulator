@@ -318,3 +318,4 @@ Ver [informe](TEST_REPORT.md), [ADR 0008](adr/0008-advanced.md) y [protocolo de 
 |---|---|---|
 | VIS-11, T-28 | tests/integration/online.test.ts, escenario al crear, cambio solo por quien la creó y valor inválido. tests/e2e/spectator.spec.ts, dos jugadores y dos espectadores ven el mismo | Conexiones domésticas |
 | VIS-12, T-28 | spectator.spec.ts, cada jugador elige taco en la sala y el otro lo recibe. menu.spec.ts, taco y escenario al preparar la partida | Revisión con usuarios |
+| RF-08 | tests/unit/player.test.ts y tests/e2e/player.spec.ts, efecto con Q suelta y con flechas | Panel táctil real |

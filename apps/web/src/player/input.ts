@@ -70,12 +70,13 @@ function hints(
   if (p.adjusting)
     return [
       ["Ratón", "Elegir dónde golpear"],
-      ["Q", "Suelta para fijar"],
+      ["Q", "Fijar"],
+      ["Clic", "Fijar y golpear"],
     ];
   if (p.aiming)
     return [
       ["Clic", "Mantener y golpear"],
-      ["Q", "Efecto"],
+      ["Q o flechas", "Efecto"],
       ["Rueda", "Inclinar el taco"],
       ["T", "Cambiar agarre"],
       ["Alt", "Mirar alrededor"],
@@ -515,9 +516,10 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
       if (!playing) return;
       const view = player.update(last ? (now - last) / 1000 : 0, hooks.balls());
       last = now;
+      if (player.aiming && player.keys.size > 0) hooks.observeGesture(player);
       if (
         !lastView ||
-        (player.manual && player.keys.size > 0) ||
+        ((player.manual || player.aiming) && player.keys.size > 0) ||
         lastView.overhead !== view.overhead ||
         lastView.stroke !== view.stroke ||
         !lastView.cue !== !view.cue ||

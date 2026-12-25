@@ -406,6 +406,25 @@ export function butt(stick: Stick) {
   stick.draw(c);
   return canvas;
 }
+// How far from the tip the paint of the shaft starts and how much of the butt
+// it repeats. The forearm is the only part seen over the ball while aiming.
+const bare = 0.17;
+export function shaft(stick: Stick) {
+  const skin = butt(stick),
+    canvas = document.createElement("canvas");
+  canvas.width = around;
+  canvas.height = along;
+  const c = canvas.getContext("2d");
+  if (!c) throw Error("Canvas 2D");
+  c.fillStyle = `#${stick.shaft.toString(16).padStart(6, "0")}`;
+  c.fillRect(0, 0, around, along);
+  // Two forearms, each as long as the real one. The tip is at the bottom.
+  const part = Math.round(((1 - bare) / 2) * along),
+    from = grip * along;
+  for (const top of [0, part])
+    c.drawImage(skin, 0, along - from, around, from, 0, top, around, part);
+  return canvas;
+}
 // The whole cue lying down, for the menu.
 export function preview(stick: Stick, canvas: HTMLCanvasElement) {
   const c = canvas.getContext("2d");
@@ -424,6 +443,27 @@ export function preview(stick: Stick, canvas: HTMLCanvasElement) {
   c.clip();
   c.fillStyle = `#${stick.shaft.toString(16).padStart(6, "0")}`;
   c.fillRect(0, 0, joint, h);
+  if (stick !== sticks[0]) {
+    const x = 0.45 * joint;
+    c.save();
+    c.translate(x, h);
+    c.rotate(-Math.PI / 2);
+    c.scale(1, -1);
+    c.translate(0, x - joint);
+    const from = grip * along;
+    c.drawImage(
+      butt(stick),
+      0,
+      along - from,
+      around / 2,
+      from,
+      0,
+      0,
+      h,
+      joint - x,
+    );
+    c.restore();
+  }
   c.fillStyle = "#5fb7e8";
   c.fillRect(0, 0, 5, h);
   c.fillStyle = "#fff4da";

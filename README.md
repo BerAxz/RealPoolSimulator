@@ -83,7 +83,7 @@ El rival se ejecuta localmente sin servicios de IA externos. Consulta [algoritmo
 
 ## Tiro manual
 
-Usa WASD y ratón para caminar y mirar. Pulsa E para apuntar, mantén el botón izquierdo y mueve el ratón hacia atrás y hacia delante. La velocidad al tocar la blanca determina el tiro. Suelta antes del contacto para cancelar. Esc libera el ratón. Usa Q para efecto, rueda para elevación, Alt para mirar, C para inspección y V para alineación manual. La vista desde arriba (O) y la prolongación están activas desde el principio. Fuera de las salas se pueden apagar en Ajustes. Consulta [controles y calibración](docs/CAMERA_CONTROLS.md).
+Usa WASD y ratón para caminar y mirar. Pulsa E para apuntar, mantén el botón izquierdo y mueve el ratón hacia atrás y hacia delante. La velocidad al tocar la blanca determina el tiro. Suelta antes del contacto para cancelar. Esc libera el ratón. Pulsa Q y mueve el ratón, o usa las flechas, para el efecto. Usa la rueda para elevación, Alt para mirar, C para inspección y V para alineación manual. La vista desde arriba (O) y la prolongación están activas desde el principio. Fuera de las salas se pueden apagar en Ajustes. Consulta [controles y calibración](docs/CAMERA_CONTROLS.md).
 
 ## Laboratorio 3D
 

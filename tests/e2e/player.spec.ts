@@ -112,6 +112,19 @@ test("RF-06 el golpe funciona si el navegador no informa del botón al mover", a
   await expect(body).toHaveAttribute("data-mode", "EXPLORING");
   await page.keyboard.press("e");
   await expect(body).toHaveAttribute("data-mode", "AIMING");
+  // RF-08 with a touchpad that stops while a key is down: Q, then the finger.
+  const height = () =>
+    page
+      .locator("#point")
+      .evaluate((node) => Number.parseFloat((node as HTMLElement).style.top));
+  await page.keyboard.press("q");
+  await send("mousemove", [40]);
+  await expect.poll(height).toBeGreaterThan(51);
+  await page.keyboard.press("q");
+  const low = await height();
+  await page.keyboard.down("ArrowUp");
+  await expect.poll(height).toBeLessThan(low - 1);
+  await page.keyboard.up("ArrowUp");
   await send("mousedown", [0]);
   await send("mousemove", [60, 60, 60, ...Array(45).fill(-10)]);
   await send("mouseup", [0]);

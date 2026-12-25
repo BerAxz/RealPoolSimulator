@@ -146,3 +146,4 @@ La previsión se oculta mientras cambia la pose si el worker no alcanza a respon
 - Una página abierta con el protocolo 7 o anterior debe recargarse tras actualizar el servidor.
 - En partidas de varios en un mismo equipo todos comparten el taco.
 - En ventanas de unos 640 px de ancho el chat tapa una esquina del panel de pausa.
+- Con panel táctil, si el sistema lo apaga mientras hay una tecla pulsada, tampoco se puede girar la vista caminando con WASD. Solo el efecto tiene alternativa. La causa se dedujo de la configuración del equipo afectado, no se reprodujo con su panel.

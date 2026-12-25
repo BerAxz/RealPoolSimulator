@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## Sin publicar · efecto y dibujo del taco · 2026-12-24
+
+- El efecto funciona con panel táctil: pulsa Q, mueve y pulsa Q otra vez. También con las flechas.
+- El dibujo del taco se ve al apuntar, no solo desde fuera.
+
 ## Sin publicar · escenario por partida · 2026-12-24
 
 - El escenario se elige al crear la partida. En una sala lo elige quien la crea y lo ven todos.

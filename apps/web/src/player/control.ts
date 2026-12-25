@@ -131,6 +131,10 @@ export class Player {
   private struck:
     | { white: Vec; aim: Aim; bridge: boolean; s: number }
     | undefined;
+  // Laptops switch the touchpad off while a key is down. Q pressed and let go
+  // without moving stays on, so that both hands are not needed at once.
+  private spinning = false;
+  private turned = false;
   private hold = 0;
   private joke:
     | { name: Emote; take: number; left: number; shown: boolean }
@@ -159,7 +163,7 @@ export class Player {
     return this.hold > 0;
   }
   get adjusting() {
-    return this.aiming && this.keys.has("KeyQ");
+    return this.aiming && (this.keys.has("KeyQ") || this.spinning);
   }
   get fine() {
     return this.keys.has("ShiftLeft") || this.keys.has("ShiftRight");
@@ -201,6 +205,7 @@ export class Player {
   }
   release() {
     this.cancel();
+    this.spinning = false;
     this.keys.clear();
     this.free = undefined;
     this.overhead = false;
@@ -253,12 +258,15 @@ export class Player {
   }
   key(code: string, down: boolean, balls: readonly Ball[]) {
     if (!down) {
+      if (code === "KeyQ" && this.keys.has(code) && this.mode === "AIMING")
+        this.spinning = !this.spinning && !this.turned;
       this.keys.delete(code);
       if (code === "AltLeft" || code === "AltRight") this.free = undefined;
       return;
     }
     if (this.keys.has(code)) return;
     this.keys.add(code);
+    if (code === "KeyQ") this.turned = false;
     this.message = "";
     this.joke = undefined;
     if (code === "KeyE" && this.aiming) {
@@ -353,6 +361,7 @@ export class Player {
         this.tilt = level;
       }
       this.mode = "AIMING";
+      this.spinning = false;
       this.lateral = 0;
       this.lift = 0;
       this.saved = true;
@@ -376,6 +385,8 @@ export class Player {
     this.message = "";
   }
   press(t: number, balls: readonly Ball[]) {
+    // A click settles the point and may start the stroke at once.
+    if (!this.keys.has("KeyQ")) this.spinning = false;
     if (
       this.mode !== "AIMING" ||
       this.looking ||
@@ -443,16 +454,21 @@ export class Player {
         1.28,
       );
     } else if (this.adjusting) {
-      const u = this.aim.tipOffsetXMeter + x * k * 0.052,
-        v = this.aim.tipOffsetZMeter - y * k * 0.052;
-      const factor = Math.max(1, Math.hypot(u, v) / maxOffset);
-      this.aim.tipOffsetXMeter = u / factor;
-      this.aim.tipOffsetZMeter = v / factor;
+      if (x || y) this.turned = true;
+      this.contact(x * k * 0.052, -y * k * 0.052);
     } else {
       this.aim.azimuthRad -= x * k * 0.3;
       this.lift = clamp(this.lift - y * k * 0.15, -0.04, 0.5);
     }
     this.message = "";
+  }
+  // Where the tip meets the white, within what the model allows.
+  private contact(side: number, up: number) {
+    const u = this.aim.tipOffsetXMeter + side,
+      v = this.aim.tipOffsetZMeter + up;
+    const factor = Math.max(1, Math.hypot(u, v) / maxOffset);
+    this.aim.tipOffsetXMeter = u / factor;
+    this.aim.tipOffsetZMeter = v / factor;
   }
   // Back to where a practice shot was taken, on foot and with nothing pending.
   back({
@@ -546,6 +562,11 @@ export class Player {
         ref.y = clamp(ref.y + scale * (f * s - r * c) * 0.55, -0.625, 0.625);
       } else if (this.aiming) {
         if (!this.looking) {
+          // The arrows need neither mouse nor touchpad.
+          const side = axis("ArrowRight", "ArrowLeft"),
+            up = axis("ArrowUp", "ArrowDown"),
+            step = dt * (this.fine ? 0.003 : 0.012);
+          if (side || up) this.contact(side * step, up * step);
           this.lateral = clamp(this.lateral + scale * r * 0.12, -0.15, 0.15);
           this.lift = clamp(this.lift + f * scale * 0.38, -0.04, 0.5);
         }

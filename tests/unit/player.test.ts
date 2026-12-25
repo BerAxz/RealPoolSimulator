@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { ball, PhysicsWorld, type Strike } from "@rps/physics";
+import { ball, maxOffset, PhysicsWorld, type Strike } from "@rps/physics";
 import {
   defaults,
   holdSeconds,
@@ -308,4 +308,35 @@ test("MOD-01 repetir el tiro devuelve a la persona a su sitio, lista para apunta
   tap(p, "KeyE");
   expect(p.mode).toBe("AIMING");
   gesture(p);
+});
+test("RF-08 el efecto se elige sin mantener una tecla, con Q o con las flechas", () => {
+  // A touchpad that goes quiet while a key is down: Q first, then the finger.
+  const p = ready();
+  tap(p, "KeyQ");
+  expect(p.adjusting).toBe(true);
+  const aim = p.aim.azimuthRad;
+  p.mouse(20, 20, 10, balls);
+  expect(p.aim.azimuthRad).toBe(aim);
+  const { tipOffsetXMeter: x = 0, tipOffsetZMeter: z = 0 } = p.aim;
+  expect(x).toBeGreaterThan(0);
+  expect(z).toBeLessThan(0);
+  tap(p, "KeyQ");
+  expect(p.adjusting).toBe(false);
+  p.mouse(20, 0, 20, balls);
+  expect(p.aim.tipOffsetXMeter).toBe(x);
+  // Holding it still works and does not stay on.
+  p.key("KeyQ", true, balls);
+  p.mouse(5, 0, 30, balls);
+  p.key("KeyQ", false, balls);
+  expect(p.adjusting).toBe(false);
+  // A click settles the point and strikes with it.
+  tap(p, "KeyQ");
+  const chosen = p.aim.tipOffsetXMeter;
+  expect(gesture(p).tipOffsetXMeter).toBe(chosen);
+  const q = ready();
+  q.key("ArrowUp", true, balls);
+  for (let i = 0; i < 300; i++) q.update(1 / 60, balls);
+  q.key("ArrowUp", false, balls);
+  expect(q.aim.tipOffsetZMeter).toBeCloseTo(maxOffset);
+  expect(q.aim.tipOffsetXMeter).toBeCloseTo(0);
 });

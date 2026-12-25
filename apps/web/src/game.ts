@@ -91,7 +91,7 @@ const lessons = [
   "Mira hacia la mesa: la blanca sigue tu vista. Haz clic para dejarla.",
   "Camina con W, A, S y D hasta quedar detrás de la blanca.",
   "Mira hacia la blanca y pulsa E para apuntar.",
-  "Mantén Q y mueve el ratón para elegir dónde golpear. Suelta Q.",
+  "Pulsa Q y mueve el ratón, o usa las flechas, para elegir dónde golpear. Pulsa Q otra vez.",
   "Mantén el clic izquierdo y lleva el ratón hacia ti para retirar el taco.",
   "Sin soltar el clic, empuja el ratón hacia delante para golpear.",
   "¡Tu primer tiro! Pulsa Esc para volver al menú.",

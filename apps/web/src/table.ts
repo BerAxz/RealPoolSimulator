@@ -20,7 +20,7 @@ import type { CuePose } from "./player/geometry.js";
 import type { Shapes } from "./shapes.js";
 import type { Design } from "./venues.js";
 import { pbr, paint } from "./materials.js";
-import { butt, stickAt } from "./sticks.js";
+import { butt, shaft, stickAt } from "./sticks.js";
 
 const xy = (v: readonly [number, number, number]) => new T.Vector2(v[0], v[1]);
 const ordered = [...pockets].sort(
@@ -429,9 +429,24 @@ function paintOf(index: number) {
       skin.emissiveMap = map;
       skin.emissiveIntensity = stick.glow;
     }
+    // The plain one keeps its wood. The others carry their design to the part
+    // that is seen while aiming.
+    let front = pbr(stick.shaft, 0.34);
+    if (stick !== stickAt(0)) {
+      const paint = new T.CanvasTexture(shaft(stick));
+      paint.colorSpace = T.SRGBColorSpace;
+      paint.anisotropy = 8;
+      paint.wrapS = T.RepeatWrapping;
+      front = pbr(0xffffff, 0.34, 0, paint);
+      if (stick.glow) {
+        front.emissive.set(0xffffff);
+        front.emissiveMap = paint;
+        front.emissiveIntensity = stick.glow;
+      }
+    }
     made = {
       butt: skin,
-      shaft: pbr(stick.shaft, 0.34),
+      shaft: front,
       joint: pbr(stick.joint, 0.28, 0.7),
     };
     paints.set(index, made);
