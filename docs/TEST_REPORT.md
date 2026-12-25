@@ -494,3 +494,7 @@ En realpool.baalro.me, dos navegadores del mismo equipo entraron en una sala con
 ### Escenario por partida · SRS 1.6
 
 24 de diciembre de 2026, mismo equipo. Copia limpia de 293416e con npm ci. Lint con dos avisos de estilo de CSS, formato, tipos y compilación con salida 0. Vitest 128/128. Playwright 23/23 en 5,1 min con 3 procesos. benchmarks/online.mjs con salida 0. Sala, fichas de partida y selector de taco revisados en capturas a 1280×720. No se repitieron los bancos de bot ni de física, sin cambios en ellos. Sin probar entre conexiones domésticas.
+
+### Efecto con panel táctil y dibujo del taco
+
+24 de diciembre de 2026, mismo equipo. Copia limpia de 6b82e6e: lint, formato y tipos con salida 0, Vitest 129/129, Playwright 22/23 en 5,1 min. Falló la prueba del tutorial porque buscaba el texto antiguo de la lección del efecto, cambiado en esta corrección. Actualizada para pulsar Q en vez de mantenerla, pasó con el resto de game.spec.ts. El producto no cambió entre ambas pasadas. Los diez tacos se revisaron en capturas al apuntar. El equipo afectado usa Hyprland con disable_while_typing activo. No se probó con su panel táctil.

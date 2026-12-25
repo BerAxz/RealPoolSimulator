@@ -166,12 +166,12 @@ test("RF-14 tutorial avanza por acciones de colocación, postura, efecto y gesto
   await expect(lesson).toContainText("pulsa E");
   await page.keyboard.up("w");
   await page.keyboard.press("e");
-  await expect(lesson).toContainText("Mantén Q");
-  await page.keyboard.down("q");
+  await expect(lesson).toContainText("Pulsa Q");
+  await page.keyboard.press("q");
   await page.evaluate(() =>
     document.dispatchEvent(new MouseEvent("mousemove", { movementY: -15 })),
   );
-  await page.keyboard.up("q");
+  await page.keyboard.press("q");
   await expect(lesson).toContainText("retirar");
   await page.mouse.down();
   await page.evaluate(() =>
