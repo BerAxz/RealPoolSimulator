@@ -1,4 +1,4 @@
-# Trazabilidad de SRS 1.4
+# Trazabilidad de SRS 1.5
 
 Cada enlace apunta al requisito y su aceptación en el original. Las etapas indican implementación prevista y revisiones. Estado por defecto **pendiente**. Ver evidencias de etapas 0, 01, 02 y 03 en [el informe](TEST_REPORT.md) y el detalle al final. P0 rige la primera versión jugable, P1 completa la simulación. BOT hereda P0 del modo de §1.2. RNF es transversal. Las pruebas T se definen íntegramente en §11.
 
@@ -70,7 +70,7 @@ Cada enlace apunta al requisito y su aceptación en el original. Las etapas indi
 | [REG-08](SRS.md#L211) | P1 | 14 | T-26 |
 | [REG-09](SRS.md#L213) | P1 | 14 | T-26 |
 | [REG-10](SRS.md#L215) | P1 | 14 | T-26 |
-| [MOD-01](SRS.md#L221) | P0 | 3 | H |
+| [MOD-01](SRS.md#L221) | P0 | 3 | H, T-28 |
 | [MOD-02](SRS.md#L222) | P0 | 3 | H, T-19 |
 | [MOD-03](SRS.md#L223) | P0 | 4 | T-13 |
 | [MOD-04](SRS.md#L224) | P0 | 5 | T-11 |
@@ -93,36 +93,40 @@ Cada enlace apunta al requisito y su aceptación en el original. Las etapas indi
 | [NET-09](SRS.md#L286) | P1 | 14 | T-27 |
 | [NET-10](SRS.md#L287) | P1 | 14 | T-27 |
 | [NET-11](SRS.md#L288) | P1 | 14 | T-27 |
-| [VIS-01](SRS.md#L294) | P0 | 2 | J |
-| [VIS-02](SRS.md#L295) | P0 | 2 | J |
-| [VIS-03](SRS.md#L296) | P0 | 2 | T-22 |
-| [VIS-04](SRS.md#L297) | P1 | 6 | J |
-| [VIS-05](SRS.md#L307) | P0 | 2 | J |
-| [VIS-06](SRS.md#L308) | P0 | 2 | J |
-| [VIS-07](SRS.md#L309) | P0 | 2 | T-23, T-24 |
-| [VIS-08](SRS.md#L310) | P0 | 2 | T-17 |
-| [VIS-09](SRS.md#L311) | P1 | 6 | J |
-| [VIS-10](SRS.md#L312) | P1 | 6 | J |
-| [AUD-01](SRS.md#L298) | P0 | 3 | K |
-| [AUD-02](SRS.md#L299) | P1 | 6 | K |
-| [UX-01](SRS.md#L300) | P0 | 3 | B |
-| [UX-02](SRS.md#L301) | P0 | 3 | B |
-| [RNF-01](SRS.md#L364) | RNF | 2/6 | T-17 |
-| [RNF-02](SRS.md#L365) | RNF | 2/6 | T-17 |
-| [RNF-03](SRS.md#L366) | RNF | 1 | T-07, T-23 |
-| [RNF-04](SRS.md#L367) | RNF | 2/6 | L |
-| [RNF-05](SRS.md#L368) | RNF | 5 | T-15 |
-| [RNF-06](SRS.md#L369) | RNF | 2/5 | M |
-| [RNF-07](SRS.md#L370) | RNF | 2/6 | B |
-| [RNF-08](SRS.md#L371) | RNF | 1/5 | I |
-| [RNF-09](SRS.md#L372) | RNF | 0–6 | CI |
-| [RNF-10](SRS.md#L373) | RNF | 5/6 | T-17 |
-| [RNF-11](SRS.md#L374) | RNF | 1–6 | T-07, T-15, T-25 |
-| [RNF-12](SRS.md#L375) | RNF | 2/6 | T-24 |
-| [RNF-13](SRS.md#L376) | RNF | 2/6 | T-24 |
-| [RNF-14](SRS.md#L377) | RNF | 1/6 | T-23, T-24 |
-| [RNF-15](SRS.md#L378) | RNF | 3/6 | T-24, T-25 |
-| [RNF-16](SRS.md#L379) | RNF | 1–6 | T-23 |
+| [NET-12](SRS.md#L289) | P1 | 16 | T-28 |
+| [VIS-01](SRS.md#L295) | P0 | 2 | J |
+| [VIS-02](SRS.md#L296) | P0 | 2 | J |
+| [VIS-03](SRS.md#L297) | P0 | 2 | T-22 |
+| [VIS-04](SRS.md#L298) | P1 | 6 | J |
+| [VIS-05](SRS.md#L309) | P0 | 2 | J |
+| [VIS-06](SRS.md#L310) | P0 | 2 | J |
+| [VIS-07](SRS.md#L311) | P0 | 2 | T-23, T-24 |
+| [VIS-08](SRS.md#L312) | P0 | 2 | T-17 |
+| [VIS-09](SRS.md#L313) | P1 | 6 | J |
+| [VIS-10](SRS.md#L314) | P1 | 6 | J |
+| [VIS-11](SRS.md#L315) | P1 | 16 | T-28 |
+| [VIS-12](SRS.md#L316) | P1 | 16 | T-28 |
+| [AUD-01](SRS.md#L299) | P0 | 3 | K |
+| [AUD-02](SRS.md#L300) | P1 | 6 | K |
+| [AUD-03](SRS.md#L301) | P1 | 16 | T-28 |
+| [UX-01](SRS.md#L302) | P0 | 3 | B |
+| [UX-02](SRS.md#L303) | P0 | 3 | B |
+| [RNF-01](SRS.md#L368) | RNF | 2/6 | T-17 |
+| [RNF-02](SRS.md#L369) | RNF | 2/6 | T-17 |
+| [RNF-03](SRS.md#L370) | RNF | 1 | T-07, T-23 |
+| [RNF-04](SRS.md#L371) | RNF | 2/6 | L |
+| [RNF-05](SRS.md#L372) | RNF | 5 | T-15 |
+| [RNF-06](SRS.md#L373) | RNF | 2/5 | M |
+| [RNF-07](SRS.md#L374) | RNF | 2/6 | B |
+| [RNF-08](SRS.md#L375) | RNF | 1/5 | I |
+| [RNF-09](SRS.md#L376) | RNF | 0–6 | CI |
+| [RNF-10](SRS.md#L377) | RNF | 5/6 | T-17 |
+| [RNF-11](SRS.md#L378) | RNF | 1–6 | T-07, T-15, T-25 |
+| [RNF-12](SRS.md#L379) | RNF | 2/6 | T-24 |
+| [RNF-13](SRS.md#L380) | RNF | 2/6 | T-24 |
+| [RNF-14](SRS.md#L381) | RNF | 1/6 | T-23, T-24 |
+| [RNF-15](SRS.md#L382) | RNF | 3/6 | T-24, T-25 |
+| [RNF-16](SRS.md#L383) | RNF | 1–6 | T-23 |
 
 ## Casos de uso y alternativas
 
