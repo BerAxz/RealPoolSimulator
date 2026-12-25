@@ -44,8 +44,14 @@ test("T-15 origen, cookie HTTPS, acceso ajeno, aforo y abuso de código", async 
   const a = await login("A"),
     b = await login("B"),
     c = await login("C");
-  const { roomId, code, invite } = (await post("rooms", {}, a)).json();
+  expect((await post("rooms", { venue: "luna" }, a)).statusCode).toBe(400);
+  const { roomId, code, invite } = (
+    await post("rooms", { venue: "sotano" }, a)
+  ).json();
   const url = `/api/v1/rooms/${roomId}`;
+  expect(
+    (await app.inject({ url, headers: { cookie: a } })).json().settings.venue,
+  ).toBe("sotano");
   expect((await app.inject({ url, headers: { cookie: c } })).statusCode).toBe(
     403,
   );
@@ -77,11 +83,21 @@ test("T-15/19 revisión, identidad, turno, límites, posición y expiración", (
   } as const;
   expect(() => send(b, settings)).toThrow();
   send(a, settings);
+  // VIS-11: whoever creates the room chooses the place for both.
+  const move = {
+    type: "room.settings",
+    settings: { ...room.state(a).settings, venue: "arena" },
+  } as const;
+  expect(room.state(b).settings.venue).toBe("club");
+  expect(() => send(b, move)).toThrow();
+  send(a, move);
+  expect(room.state(b).settings.venue).toBe("arena");
   expect(() => room.handle(a, stale)).toThrow();
   expect(() => room.handle(new Guest("A"), stale)).toThrow();
   send(a, ready);
   send(b, ready);
   expect(() => send(a, settings)).toThrow();
+  expect(room.state(b).settings.venue).toBe("arena");
   const place = { type: "ball.place", x: -0.7, y: 0 } as const;
   expect(() => send(b, place)).toThrow();
   expect(() => send(a, { ...place, x: 0 })).toThrow();
@@ -371,7 +387,7 @@ test("NET-11 cutthroat admite tres, sigue con dos si uno se va y libera su sitio
   const settings = (mode: "cutthroat" | "nine", breaker: 1 | 2 | 3 = 1) =>
     ({
       type: "room.settings",
-      settings: { aimGuide: "OFF", mode, breaker },
+      settings: { venue: "club", aimGuide: "OFF", mode, breaker },
     }) as const;
   expect(() => send(a, settings("nine", 3))).toThrow();
   send(a, settings("cutthroat", 3));

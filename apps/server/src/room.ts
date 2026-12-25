@@ -71,6 +71,7 @@ export class Room {
   private spoken = 0;
   private ready = new Set<Guest>();
   private settings: Settings = {
+    venue: "club",
     mode: "eight",
     aimGuide: "OFF",
     breaker: 1,
@@ -92,7 +93,10 @@ export class Room {
   constructor(
     readonly grace: number,
     private seed = () => randomInt(2 ** 32),
-  ) {}
+    venue: Settings["venue"] = "club",
+  ) {
+    this.settings.venue = venue;
+  }
   get seats() {
     return modes[this.settings.mode].seats;
   }

@@ -1,4 +1,5 @@
 import { ball, PhysicsWorld } from "@rps/physics";
+import { venueIds } from "@rps/protocol";
 import { layout } from "@rps/rules";
 import { expect, test } from "vitest";
 import {
@@ -101,6 +102,9 @@ test("AUD-01 la intensidad sale del impulso del motor", () => {
   const heard = rack.drainEvents().flatMap((e) => voice(e) ?? []);
   expect(heard.length).toBeGreaterThan(20);
   expect(heard.every((s) => s.gain >= 0 && s.gain <= 1)).toBe(true);
+});
+test("VIS-11 el servidor y la web conocen los mismos escenarios", () => {
+  expect(venues.map((v) => v.id)).toEqual([...venueIds]);
 });
 test("AUD-03 cada escenario tiene su música, repetible y dentro de registro", () => {
   const themes = Object.keys(songs) as Theme[];

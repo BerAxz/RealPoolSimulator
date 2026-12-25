@@ -27,6 +27,8 @@ test("NET-09/10 un espectador mira y raya, otro lo ve y los jugadores no", async
   );
   await a.goto("/");
   await a.click("[data-go=online]");
+  // The place belongs to the match, whatever each one had chosen.
+  await a.click("#venues [data-value=arena]");
   await a.click("#homeCreate");
   await expect(a.locator("#link")).toHaveValue(/#join=/);
   await a.selectOption("#netMode", "nine");
@@ -34,6 +36,19 @@ test("NET-09/10 un espectador mira y raya, otro lo ve y los jugadores no", async
   await b.goto(await a.inputValue("#link"));
   await b.click("#joinRoom");
   await expect(a.locator("#roster")).toContainText("Invitado · Sin confirmar");
+  for (const p of [a, b])
+    await expect(p.locator("#view")).toHaveAttribute("data-venue", "arena");
+  await expect(b.locator("#netVenue")).toBeDisabled();
+  await b.screenshot({ path: "test-results/lobby.png" });
+  await a.selectOption("#netVenue", "azotea");
+  // Each one takes the cue they like, and the other sees it.
+  await b.click("#deskCue [aria-label='Taco siguiente']");
+  await b.click("#deskCue [aria-label='Taco siguiente']");
+  await expect(b.locator("#deskCue output")).toHaveText("Fuego");
+  await expect(a.locator("#deskCue output")).toHaveText("Clásico");
+  await expect
+    .poll(() => heard.some((m) => /"player\.pose".*"stick":2/.test(m)))
+    .toBe(true);
   const link = await a.inputValue("#watchLink");
   expect(link).toMatch(/#watch=[0-9A-F]{10}$/);
   for (const p of [v, w]) {
@@ -43,6 +58,8 @@ test("NET-09/10 un espectador mira y raya, otro lo ve y los jugadores no", async
     await expect(p.locator("#board")).toBeVisible();
     await expect(p.locator("#desk")).toBeHidden();
   }
+  for (const p of [a, b, v, w])
+    await expect(p.locator("#view")).toHaveAttribute("data-venue", "azotea");
   await expect(a.locator("#crowd")).toContainText("2");
   await expect(v.locator("#boardHint")).toContainText("Esperando");
   await a.click("#ready");

@@ -2,7 +2,7 @@ import type { Event, Snapshot, Strike } from "@rps/physics";
 import type { Match, Mode, Seat } from "@rps/rules";
 import { z } from "zod";
 
-export const protocolVersion = 7;
+export const protocolVersion = 8;
 const n = z.number(),
   index = z.int().nonnegative();
 export const guest = z.strictObject({
@@ -20,7 +20,13 @@ export const join = z.strictObject({
 });
 // Every online table allows jumps and curves, the cue as a ruler and the view
 // from above. Only what the players still agree on travels.
+// Where the match is played. Everybody in the room sees the same place.
+export const venueIds = ["club", "arena", "sotano", "azotea"] as const;
+const venue = z.enum(venueIds);
+export type VenueId = z.infer<typeof venue>;
+export const create = z.strictObject({ venue: venue.optional() });
 const settings = z.strictObject({
+  venue,
   mode: z.enum([
     "eight",
     "nine",

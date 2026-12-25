@@ -40,9 +40,13 @@ test("UX el menú muestra la bola y el taco, golpea y abre la partida elegida", 
     Number(await page.evaluate(() => document.body.dataset.passed)),
   ).toBeLessThan(120);
   await page.locator(".forBot label", { hasText: "Difícil" }).click();
+  await page.click("#setup [aria-label='Taco anterior']");
+  await expect(page.locator("#setup .cuePick output")).toHaveText("Calavera");
+  await page.click("#venues [data-value=sotano]");
   await page.click("#begin");
   await expect(page.locator("#home")).toBeHidden();
   await expect(page.locator("#score")).toContainText("Bot difícil");
+  await expect(page.locator("#view")).toHaveAttribute("data-venue", "sotano");
   await page.waitForFunction(() => !!document.pointerLockElement);
   await page.evaluate(() => document.exitPointerLock());
   // The match waits behind the menu and can be resumed.

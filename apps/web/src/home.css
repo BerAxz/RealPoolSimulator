@@ -193,6 +193,8 @@ header {
   position: relative;
   z-index: 2;
   grid-area: card;
+  max-height: calc(100vh - 32px);
+  overflow: auto;
   align-self: center;
   justify-self: end;
   width: min(330px, 88vw);
@@ -212,7 +214,10 @@ header {
 #setup[data-section="bot"] :is(.forBot, .forMatch),
 #setup[data-section="local"] .forMatch,
 #setup[data-section="online"] .forOnline,
-#setup[data-section="style"] .forStyle {
+#setup[data-section="style"] .forStyle,
+#setup[data-section="style"] .forVenue,
+#setup:is([data-section="bot"], [data-section="local"], [data-section="online"])
+  :is(.forCue, .forVenue) {
   display: block;
 }
 .segment {
@@ -296,6 +301,9 @@ header {
 #setup .forStyle h3 {
   margin-top: 12px;
 }
+#venueNote:empty {
+  display: none;
+}
 #extras {
   grid-area: extra;
   display: flex;
@@ -342,13 +350,16 @@ header {
   height: 14px;
 }
 #setup #venues {
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(4, 1fr);
 }
 #setup #venues button {
-  grid-template-columns: 42px 1fr;
-  min-height: 48px;
-  padding: 3px 8px;
+  grid-template-columns: 1fr;
+  justify-items: center;
+  gap: 4px;
+  min-height: 56px;
+  padding: 6px 2px;
   font-size: 12px;
+  text-align: center;
 }
 #venues i {
   width: 40px;

@@ -1,6 +1,14 @@
 import Fastify, { type FastifyRequest } from "fastify";
 import websocket from "@fastify/websocket";
-import { packet, guest, ink, join, presence, talk } from "@rps/protocol";
+import {
+  create,
+  packet,
+  guest,
+  ink,
+  join,
+  presence,
+  talk,
+} from "@rps/protocol";
 import { Guest, Room, token } from "./room.js";
 export function createServer(
   origin = process.env.ORIGIN ?? "http://127.0.0.1:5173",
@@ -122,8 +130,10 @@ export function createServer(
     api.post("/api/v1/rooms", async (req, reply) => {
       const p = session(req);
       if (!p || p.room) return reply.code(403).send();
+      const data = create.safeParse(req.body ?? {});
+      if (!data.success) return reply.code(400).send();
       if (rooms.size >= 10) return reply.code(503).send();
-      const r = new Room(grace, seed);
+      const r = new Room(grace, seed, data.data.venue);
       if ([...rooms.values()].some((x) => x.code === r.code))
         return reply.code(503).send();
       rooms.set(r.id, r);

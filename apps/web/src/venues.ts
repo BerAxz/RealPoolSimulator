@@ -623,6 +623,7 @@ function rooftop(s: Shapes) {
   return lamps;
 }
 
+// The same places that the server knows.
 export const venues: readonly Venue[] = [
   {
     id: "club",

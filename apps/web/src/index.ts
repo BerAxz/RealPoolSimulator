@@ -194,6 +194,7 @@ function mount(context: WebGL2RenderingContext) {
   // An invitation or a room in progress goes straight to the table.
   const direct =
     !!sessionStorage.getItem("room") || /^#(?:join|watch)=/.test(location.hash);
+  let place: string | undefined;
   let online = false,
     seated = false;
   const connection = network(
@@ -203,6 +204,12 @@ function mount(context: WebGL2RenderingContext) {
         player.reset();
       }
       online = true;
+      if (place !== s.settings.venue) {
+        place = s.settings.venue;
+        venue.disabled = true;
+        for (const label of venue.labels) label.hidden = true;
+        decorate();
+      }
       talk.show();
       revision++;
       busy = false;
@@ -721,10 +728,12 @@ function mount(context: WebGL2RenderingContext) {
     find<HTMLInputElement>("#volume"),
     find<HTMLInputElement>("#music"),
   ] as const;
+  // In a room the place belongs to the match, not to this screen.
   function decorate() {
-    renderer.venue(venue.value);
-    tune.theme(venueAt(venue.value).music);
-    canvas.dataset.venue = venue.value;
+    const id = place ?? venue.value;
+    renderer.venue(id);
+    tune.theme(venueAt(id).music);
+    canvas.dataset.venue = id;
     dirty = true;
   }
   function restyle() {

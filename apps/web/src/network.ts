@@ -9,9 +9,11 @@ import {
   type Message,
   type Pose,
   type State,
+  type VenueId,
   type Action,
   type Update,
 } from "@rps/protocol";
+import { venues } from "./venues.js";
 import type { Frame } from "./playback.js";
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) =>
@@ -57,7 +59,9 @@ export function network(
     watching = 0;
   const guide = select("netGuide"),
     mode = select("netMode"),
-    breaker = select("netBreak");
+    breaker = select("netBreak"),
+    venue = select("netVenue");
+  for (const v of venues) venue.add(new Option(v.name, v.id));
   const send = (action: Action) => {
     if (state && socket?.readyState === 1)
       socket.send(JSON.stringify(envelope(state, action)));
@@ -99,6 +103,9 @@ export function network(
       : "¡Estoy listo!";
     guide.value = s.settings.aimGuide;
     mode.value = s.settings.mode;
+    venue.value = s.settings.venue;
+    // Those who look on have no cue.
+    el("deskCue").hidden = !s.seat;
     for (const option of mode.options)
       option.disabled = modes[option.value as Mode].seats < s.players.length;
     breaker.replaceChildren(
@@ -108,7 +115,8 @@ export function network(
       ),
     );
     breaker.selectedIndex = s.settings.breaker - 1;
-    guide.disabled = mode.disabled = breaker.disabled = !host || !!m;
+    for (const list of [guide, mode, breaker, venue])
+      list.disabled = !host || !!m;
     status.textContent =
       !m && s.players.length < seats
         ? seats - s.players.length === 1
@@ -249,7 +257,7 @@ export function network(
           .split(/#(?:join|watch)=/)
           .at(-1) ?? "";
       const room = create
-        ? await post("rooms", {})
+        ? await post("rooms", { venue: select("venue").value })
         : await post("rooms/join", {
             invite: input.length === 10 ? input.toUpperCase() : input,
             ...(look ? { watch: true } : {}),
@@ -307,10 +315,12 @@ export function network(
   guide.onchange =
     mode.onchange =
     breaker.onchange =
+    venue.onchange =
       () =>
         send({
           type: "room.settings",
           settings: {
+            venue: venue.value as VenueId,
             aimGuide: guide.value as State["settings"]["aimGuide"],
             mode: mode.value as Mode,
             breaker: Math.min(

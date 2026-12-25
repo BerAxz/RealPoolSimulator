@@ -51,6 +51,9 @@
 </div>
 <fieldset id="setup" aria-labelledby="setupTitle" hidden>
 <h2 id="setupTitle">Partida</h2>
+<div class="forCue"><h3>Tu taco</h3><div class="cuePick"></div></div>
+<div class="forVenue"><h3>Escenario y mesa</h3><div id="venues" role="radiogroup" aria-label="Escenario"></div>
+<p class="note" id="venueNote"></p></div>
 <div class="forBot"><h3>Nivel</h3><div class="segment"><label><input type="radio" name="rival" value="easy"><span>Fácil</span></label><label><input type="radio" name="rival" value="medium" checked><span>Medio</span></label><label><input type="radio" name="rival" value="hard"><span>Difícil</span></label></div></div>
 <div class="forMatch"><h3>Modo de juego</h3><div class="segment" id="modes"><label><input type="radio" name="mode" value="eight" checked><span>Bola 8</span></label><label><input type="radio" name="mode" value="nine"><span>Bola 9</span></label><label><input type="radio" name="mode" value="colors"><span>Colores</span></label><label><input type="radio" name="mode" value="numbers"><span>Números</span></label><label><input type="radio" name="mode" value="cutthroat"><span>Cutthroat</span></label></div><p class="note" id="modeGoal"></p>
 <h3>¿Quién saca?</h3><div class="segment"><label><input type="radio" name="first" value="1" checked><span id="ownFirst">Tú</span></label><label><input type="radio" name="first" value="2"><span id="rivalFirst">El bot</span></label><label id="thirdFirst" hidden><input type="radio" name="first" value="3"><span id="thirdName">Jugador 3</span></label></div>
@@ -62,9 +65,7 @@
 <label>Código o enlace<input id="homeInvite" autocomplete="off" spellcheck="false"></label>
 <button type="button" id="homeJoin">Entrar en la sala</button>
 <button type="button" id="homeWatch">Ver como espectador</button></div>
-<div class="forStyle"><h3>Tu taco</h3><div id="sticks" role="radiogroup" aria-label="Taco"></div>
-<h3>Escenario y mesa</h3><div id="venues" role="radiogroup" aria-label="Escenario"></div>
-<p class="note">Todas las mesas miden y juegan igual. En una sala, cada uno ve su escenario y todos ven tu taco.</p></div>
+<div class="forStyle"><h3>Tu taco</h3><div id="sticks" role="radiogroup" aria-label="Taco"></div></div>
 </fieldset>
 <div id="extras"><label>Estilo visual<select id="homeLook"><option>Realista</option><option>Cartoon</option></select></label>
 <button type="button" id="homeLab" class="toolsOnly">Laboratorio</button></div>
@@ -90,6 +91,7 @@
 <output id="feedback"></output>
 <button type="button" id="enter" class="main" disabled>Jugar</button>
 <span id="playerInfo"></span>
+<div id="deskCue"><h3>Tu taco</h3><div class="cuePick"></div></div>
 <div id="net" hidden>
 <output id="network" aria-live="polite"></output>
 <div id="guest">
@@ -104,6 +106,7 @@
 <div id="agreement">
 <label>Modo de juego<select id="netMode"><option value="eight">Bola 8</option><option value="nine">Bola 9</option><option value="colors">Colores</option><option value="numbers">Números</option><option value="cutthroat">Cutthroat · 3 jugadores</option></select></label>
 <p id="goal"></p>
+<label>Escenario<select id="netVenue"></select></label>
 <label>¿Quién saca?<select id="netBreak"></select></label>
 <label>Línea de puntería<select id="netGuide"><option value="OFF">Sin línea</option><option value="BASIC">Corta</option><option value="EXTENDED">Larga</option></select></label>
 <p>Siempre activos: taco como regla (V y L), saltos y tiros curvos, y vista desde arriba (O).</p>

@@ -33,6 +33,40 @@ function piece(name: string) {
   node.ariaHidden = "true";
   return node;
 }
+// One cue at a time, with arrows. Every copy follows the list of the settings.
+function carousel(box: HTMLElement, select: HTMLSelectElement) {
+  const art = document.createElement("canvas"),
+    name = document.createElement("output");
+  art.width = 420;
+  art.height = 22;
+  const paint = () => {
+    const stick = sticks[select.selectedIndex];
+    if (!stick) return;
+    preview(stick, art);
+    name.textContent = stick.name;
+  };
+  const arrow = (way: number, text: string, label: string) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = text;
+    b.ariaLabel = label;
+    b.onclick = () => {
+      select.selectedIndex =
+        (select.selectedIndex + way + sticks.length) % sticks.length;
+      select.dispatchEvent(new Event("change"));
+    };
+    return b;
+  };
+  const middle = document.createElement("div");
+  middle.append(art, name);
+  box.append(
+    arrow(-1, "‹", "Taco anterior"),
+    middle,
+    arrow(1, "›", "Taco siguiente"),
+  );
+  select.addEventListener("change", paint);
+  paint();
+}
 export function home(host: Host) {
   const root = el("home"),
     card = el("setup");
@@ -157,7 +191,13 @@ export function home(host: Host) {
           : current === "style"
             ? "Tacos y escenarios"
             : "En este equipo";
-    if (current === "style") wardrobe();
+    if (current) wardrobe();
+    el("venueNote").textContent =
+      current === "online"
+        ? "Si creas la sala, se juega aquí y lo ven todos. Si entras en otra, verás el de quien la creó."
+        : current === "style"
+          ? "Todas las mesas miden y juegan igual. En una sala, lo elige quien la crea."
+          : "";
     rules();
     for (const b of buttons)
       if (b.ariaExpanded !== null)
@@ -167,32 +207,42 @@ export function home(host: Host) {
   function gallery(
     box: string,
     list: string,
-    items: readonly { value: string; name: string; art: HTMLElement }[],
+    items: readonly {
+      value: string;
+      name: string;
+      art: HTMLElement;
+      about?: string;
+    }[],
   ) {
     const select = el<HTMLSelectElement>(list);
-    const cards = items.map(({ value, name, art }) => {
+    const cards = items.map(({ value, name, art, about }) => {
       const b = document.createElement("button"),
         title = document.createElement("span");
       b.type = "button";
       b.role = "radio";
       b.dataset.value = value;
       title.textContent = name;
+      if (about) b.title = about;
       b.append(art, title);
       b.onclick = () => {
         select.value = value;
         select.dispatchEvent(new Event("change"));
-        mark();
       };
       return b;
     });
     const mark = () => {
-      for (const b of cards)
+      for (const b of cards) {
         b.ariaChecked = String(b.dataset.value === select.value);
+        b.disabled = select.disabled;
+      }
     };
+    select.addEventListener("change", mark);
     el(box).replaceChildren(...cards);
     mark();
     return mark;
   }
+  for (const box of document.querySelectorAll<HTMLElement>(".cuePick"))
+    carousel(box, el<HTMLSelectElement>("stick"));
   let marks: (() => void)[] | undefined;
   // Painted the first time it opens.
   function wardrobe() {
@@ -221,7 +271,7 @@ export function home(host: Host) {
           art.style.background = css(v.colors.felt ?? 0x036855);
           art.style.borderColor = css(v.colors.oak ?? 0x814021);
           art.style.outlineColor = css(v.colors.brass ?? 0xdaa965);
-          return { value: v.id, name: `${v.name} · ${v.table}`, art };
+          return { value: v.id, name: v.name, art, about: v.table };
         }),
       ),
     ];
