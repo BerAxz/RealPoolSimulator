@@ -48,3 +48,9 @@ Tras golpear, la vista queda inmóvil 0,7 s aunque sigas empujando el ratón. La
 - En práctica, M abre la mesa desde arriba. Arrastra una bola para moverla y toca su número en la bandeja para ponerla o quitarla. M o Esc vuelven al juego.
 - El espectador empieza con la mesa desde arriba y raya arrastrando con el ratón. Caminar por la sala le da la vista en primera persona.
 - La preparación del golpe continúa aunque el navegador no informe del botón en los movimientos. Soltar, Esc o perder el foco la cancelan.
+
+## Etapa 16
+
+- R en práctica repite el tiro y devuelve la vista a donde estaba al apuntar.
+- Intro abre el chat en una sala sin soltar el ratón. Mientras se escribe, las teclas no mueven a la persona. Intro envía y Esc lo cierra.
+- La vista desde arriba (O) y el taco como regla (V) están activos desde el principio en todos los modos. Fuera de las salas se pueden apagar en Ajustes.

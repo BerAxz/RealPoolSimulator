@@ -464,3 +464,25 @@ Se adaptaron pruebas al comportamiento pedido: la colocación de números en tri
 Sin probar: usuarios, el sonido de oído, ratón físico y varias conexiones domésticas.
 
 La primera CI de 3d695e9 falló en tres pruebas de navegador, bot y gestos, y no se desplegó. Con dos núcleos se dibujaban a la vez varias escenas 3D por software, y la prueba de VIS-10 añade dos. Medida así, la versión anterior y esta dibujan al mismo ritmo, en torno a 1 cuadro por segundo a calidad plena. La CI ejecuta ahora una prueba cada vez, repartidas en seis máquinas, y las de gestos usan calidad baja. Las comprobaciones y los plazos por paso no cambian. El grupo afectado pasó 4/4 dos veces con dos núcleos en local.
+
+## Etapa 16 · escenarios, tacos, música, chat y repetir el tiro
+
+24 de diciembre de 2026. Fedora 43, Node 22.22.2, Chromium de Playwright. Copia limpia con npm ci, sin vulnerabilidades notificadas. SHA-256 del SRS 1.5 verificado en ambas copias.
+
+| Verificación | Resultado |
+|---|---|
+| Lint, formato, tipos y compilación | Salida 0, con el aviso ya conocido de home.css |
+| Vitest | 127/127 |
+| Playwright | 23/23 en 6,0 min con 3 procesos |
+| benchmarks/online.mjs | 10 salas, una sola huella, pico de 262 MB |
+| benchmarks/advanced.mjs | Salida 0 |
+| benchmarks/bot.mjs --3d | Termina en los tres niveles. p95 de 506, 733 y 1055 ms. El medio, repetido con otros bancos a la vez, 833 ms |
+| Cuadros por segundo en práctica a 1920×1080, calidad Alto, gráfica local, unos 4,5 s por escenario | Club 107 y 108, gran final 95, sótano 117, azotea 116. p95 de 17,6 a 17,7 ms en todos |
+| Cuatro vueltas por los cuatro escenarios | 34 texturas y 99 búferes al final de cada una, sin crecer |
+| Música, 16 compases por tema a volumen 62 | Pico entre 0,58 y 1,02 antes de bajar el nivel de dos temas. El más alto queda en 0,87 por cálculo, sin volver a medir |
+
+La prueba de repetir el tiro encontró un fallo antes de cerrar: con las bolas en movimiento, la persona no podía volver a apuntar. Corregido, con prueba unitaria.
+
+Las cuatro salas se revisaron en capturas con estilo Realista. packages/physics no cambia, por lo que no se repitió el estrés en local.
+
+Sin probar: la música de oído, usuarios, ratón físico y varias conexiones domésticas.

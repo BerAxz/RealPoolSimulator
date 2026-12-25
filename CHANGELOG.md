@@ -1,5 +1,14 @@
 # Historial de cambios
 
+## Sin publicar · etapa 16 · 2026-12-24
+
+- Práctica: R repite el tiro. Las bolas y tú volvéis a donde estabais.
+- Diez tacos para elegir en el menú. En una sala, los demás ven el tuyo.
+- Cuatro escenarios, cada uno con su mesa: club, gran final, sótano y azotea. Todas las mesas juegan igual.
+- Música en la partida, distinta en cada escenario y con volumen propio.
+- Chat en las salas. Intro escribe sin soltar el ratón. Lo que escriben los espectadores solo lo leen los espectadores.
+- Saltos, vista desde arriba y taco como regla empiezan activos en todos los modos. SRS 1.5 y protocolo 7.
+
 ## Sin publicar · dominio propio · 2026-12-24
 
 - El juego está en <https://realpool.baalro.me>. La dirección anterior de sslip.io deja de funcionar.

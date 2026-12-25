@@ -4,9 +4,9 @@ Jugar online: <https://realpool.baalro.me> (versión de develop, actualizada sol
 
 Proyecto de simulación de pool 3D para escritorio. El laboratorio 3D de la etapa 02 permite reproducir e inspeccionar tiros del motor físico en WebGL 2. Funciona localmente sin servidor de partida. La etapa 03 añade tiro manual y recorrido en primera persona. Hay práctica, tutorial, partidas en el mismo equipo, rival local con tres dificultades y salas online con espectadores. Se juega a bola 8, bola 9, colores, números y cutthroat.
 
-## Física experimental
+## Física 3D
 
-Antes de iniciar una mesa, marca **Física 3D experimental** en la selección de modalidad. El perfil ordinario sigue activo por defecto en local. Las salas online usan siempre el perfil 3D, que permite saltos. En el laboratorio hay escenarios de salto, massé, curvatura y salida de mesa. Tras instalar, usa `npm run lab -- fixtures/jump.json --out lab-output/jump`, `npm run benchmark:advanced`, `npm run stress -- 1000 3d` y `npm run calibrate`. Ver [modelo](docs/PHYSICS_MODEL.md) y [datos y gráficos](docs/CALIBRATION.md). La comparación con una mesa real sigue pendiente.
+Todas las mesas usan desde el principio la física 3D, que permite saltos. En local se puede desactivar antes de iniciar la mesa. En las salas online está siempre activa. En el laboratorio hay escenarios de salto, massé, curvatura y salida de mesa. Tras instalar, usa `npm run lab -- fixtures/jump.json --out lab-output/jump`, `npm run benchmark:advanced`, `npm run stress -- 1000 3d` y `npm run calibrate`. Ver [modelo](docs/PHYSICS_MODEL.md) y [datos y gráficos](docs/CALIBRATION.md). La comparación con una mesa real sigue pendiente.
 
 ## Instalación
 
@@ -37,9 +37,17 @@ En un servidor ya publicado basta el navegador de escritorio con WebGL 2, teclad
 4. Pulsa **Jugar** para tomar el control. Mientras tira tu rival puedes caminar y mirar.
 5. Si pierdes conexión, conserva el perfil de navegador. El asiento se recupera automáticamente. Por defecto hay 90 segundos desde que el servidor detecta la ausencia. Puedes rendirte en la sala o proponer revancha tras el resultado.
 
+### Chat
+
+Escribe a la derecha, bajo el marcador, o pulsa **Intro** sin soltar el ratón. Lo que escriben los jugadores lo lee toda la sala. Lo que escriben los espectadores solo lo leen los espectadores.
+
 ### Ver una partida
 
 En la sala, abre **Invitar espectadores** y comparte ese enlace o código. También se puede pegar en **Jugar online** y pulsar **Ver como espectador**. Los espectadores rayan la mesa arrastrando con el ratón. Los jugadores no ven los rayados.
+
+## Tacos y escenarios
+
+**Tacos y escenarios**, en el menú, ofrece diez tacos y cuatro sitios donde jugar: el club, una gran final con mesa azul, un sótano y una azotea. Solo cambia el aspecto. En una sala cada uno ve su propio escenario y todos ven tu taco. La música de cada sitio se regula en **Ajustes**.
 
 ## Modos
 
@@ -63,6 +71,8 @@ Elige en el menú **Contra el bot**, **Dos jugadores**, **Práctica libre** o **
 
 ### Práctica libre
 
+Pulsa **R** para repetir el tiro: las bolas vuelven a donde estaban y tú también. Sirve aunque sigan rodando, y cada vez que la pulsas retrocede un tiro más.
+
 Pulsa **M** o **Acomodar bolas** para ver la mesa desde arriba. Arrastra las bolas adonde quieras y toca un número de la bandeja para poner o quitar esa bola.
 
 Elige un ejercicio. Haz clic en una bola para tomarla y otra vez para dejarla. Puedes agregar, quitar, deshacer, repetir el tiro y guardar tres mesas. G cambia la línea de puntería.
@@ -73,7 +83,7 @@ El rival se ejecuta localmente sin servicios de IA externos. Consulta [algoritmo
 
 ## Tiro manual
 
-Usa WASD y ratón para caminar y mirar. Pulsa E para apuntar, mantén el botón izquierdo y mueve el ratón hacia atrás y hacia delante. La velocidad al tocar la blanca determina el tiro. Suelta antes del contacto para cancelar. Esc libera el ratón. Usa Q para efecto, rueda para elevación, Alt para mirar, C para inspección y V para alineación manual. Los permisos de cenital y prolongación se activan en ajustes. Consulta [controles y calibración](docs/CAMERA_CONTROLS.md).
+Usa WASD y ratón para caminar y mirar. Pulsa E para apuntar, mantén el botón izquierdo y mueve el ratón hacia atrás y hacia delante. La velocidad al tocar la blanca determina el tiro. Suelta antes del contacto para cancelar. Esc libera el ratón. Usa Q para efecto, rueda para elevación, Alt para mirar, C para inspección y V para alineación manual. La vista desde arriba (O) y la prolongación están activas desde el principio. Fuera de las salas se pueden apagar en Ajustes. Consulta [controles y calibración](docs/CAMERA_CONTROLS.md).
 
 ## Laboratorio 3D
 

@@ -300,3 +300,14 @@ Ver [informe](TEST_REPORT.md), [ADR 0008](adr/0008-advanced.md) y [protocolo de 
 | VIS-09, brazos y extensor | tests/unit/figure.test.ts, holgura en mesas al azar y bola que vuelve | Revisión con usuarios |
 | VIS-09, gesto nuevo | figure.test.ts, sound.test.ts y tests/e2e/emotes.spec.ts | Escucha con personas |
 | VIS-10 | tests/unit/figure.test.ts, vuelo tras un salto simulado, una sola persona golpeada y motor intacto | Pelotazo entre dos personas en una sala |
+
+## Etapa 16 · revisión 1.5
+
+| Requisitos | Evidencia | Pendiente |
+|---|---|---|
+| MOD-01, T-28 | tests/e2e/player.spec.ts, R con las bolas en movimiento y en reposo | Ratón físico |
+| RF-12, GUI-01, CAM-04 | tests/e2e/menu.spec.ts, ayudas activas sin preferencia previa | Evaluación con usuarios |
+| VIS-11, T-28 | menu.spec.ts, cuatro escenarios, preferencia recordada y mismo tiro en dos de ellos | Revisión con usuarios |
+| VIS-12, T-28 | menu.spec.ts, selección recordada. tests/integration/online.test.ts, taco en la postura del rival | Revisión con usuarios |
+| AUD-03, T-28 | tests/unit/sound.test.ts, un tema por escenario, repetible y en registro | Escucha con personas |
+| NET-12, T-28 | online.test.ts, destinatarios, límites, cuota y recuperación. tests/e2e/spectator.spec.ts, chat entre cuatro personas | Conexiones domésticas |

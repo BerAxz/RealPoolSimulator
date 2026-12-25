@@ -20,7 +20,7 @@ Mensajes de texto JSON. Ejemplo de comando de saque con datos ilustrativos.
 
 ```json
 {
-  "protocolVersion": 6,
+  "protocolVersion": 7,
   "roomId": "00000000000000000000000000000001",
   "matchId": "00000000000000000000000000000002",
   "turnId": 1, "revision": 7, "settingsRevision": 1,
@@ -86,3 +86,10 @@ Protocolo 5, 23 de diciembre de 2026. Ver [ADR 0015](adr/0015-modes-spectators.m
 - En cutthroat, room.leave o la ausencia de un jugador lo deja fuera y la partida sigue entre los otros dos.
 
 Protocolo 6, 24 de diciembre de 2026. emote.name admite también fart y ouch. El segundo no se elige: lo envía el cliente de quien recibe una bola que salió de la mesa. Ver [ADR 0016](adr/0016-rails-jokes.md).
+
+Protocolo 7, 24 de diciembre de 2026. Ver [ADR 0017](adr/0017-venues-cues-chat.md).
+
+- La postura añade stick, entero de 0 a 31, el dibujo del taco.
+- chat.say con text, de 1 a 140 caracteres sin controles ni marcas de dirección. No lleva sobre de acción ni cambia revision. El servidor lo reenvía con id, name, own y watcher. El de un jugador llega a toda la sala y el de un espectador solo a los espectadores.
+- Al conectar se reciben hasta 30 mensajes anteriores, solo los que esa persona podía leer. No se guardan en disco y desaparecen con la sala.
+- Máximo 30 mensajes por minuto y sesión y 120 por IP. El exceso responde error CHAT_REJECTED y no cierra el socket.

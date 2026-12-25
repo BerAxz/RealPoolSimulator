@@ -43,3 +43,5 @@ La figura del bot camina alrededor de la mesa hasta su tiro. El recorrido empiez
 Desde la etapa 14 el bot juega también bola 9, colores, números y cutthroat, donde ocupa los asientos 2 y 3. La búsqueda es la misma: el adjudicador del modo decide qué bolas son legales y puntúa el resultado. No hay estrategia específica ni ajuste de niveles para esos modos.
 
 En colores y números no hay triángulo que abrir. El primer tiro se busca como cualquier otro, con la blanca en tres sitios detrás de la línea de saque.
+
+Desde la etapa 16 las partidas contra el bot empiezan con la física 3D. El p95 de selección medido en Node pasa a 506, 733 y 1055 ms en fácil, medio y difícil, por debajo de los 2 s.

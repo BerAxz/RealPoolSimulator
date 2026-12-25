@@ -81,3 +81,7 @@ packages/rules/src/modes.ts reúne asientos, meta y triángulo de cada modo. ind
 ## Etapa 15
 
 modes.ts da también la posición inicial junto a la banda, que settle usa para reponer. En la web, flight.ts dibuja las bolas que ya salieron de la mesa a partir de su última velocidad y avisa de a quién golpean. stance.ts elige sitio para mano, codo y extensor entre las bolas. Ambos leen el estado y no lo escriben. Ver [ADR 0016](adr/0016-rails-jokes.md).
+
+## Etapa 16
+
+venues.ts describe cada escenario y scene.ts cambia de uno a otro liberando lo que ya no usa. sticks.ts pinta los tacos y table.ts los aplica a la misma geometría. music.ts separa la composición, que es pura, de su reproducción. chat.ts muestra los mensajes. Ninguno lee ni escribe la simulación. game.ts repone la mesa del último tiro a partir del historial que ya guardaba. Ver [ADR 0017](adr/0017-venues-cues-chat.md).

@@ -134,3 +134,14 @@ La previsión se oculta mientras cambia la pose si el worker no alcanza a respon
 - Cada cliente dibuja su propio vuelo. Con retraso de red, dos jugadores pueden ver el rebote en sitios algo distintos. Quien recibe el golpe decide si reacciona.
 - Los espectadores no reciben pelotazos, porque los jugadores no los ven.
 - Una página abierta con el protocolo 5 debe recargarse tras actualizar el servidor.
+
+## Etapa 16 · escenarios, tacos, música y chat
+
+- Las cuatro mesas juegan igual. No representan diferencias de paño ni de bandas.
+- La música se ha comprobado con números, no de oído.
+- El chat no tiene filtro de palabras, ni forma de silenciar o expulsar a alguien. Se pierde al cerrarse la sala.
+- Los jugadores no saben que hay mensajes de espectadores. Un jugador puede leerlos si abre otra sesión como espectador.
+- La física 3D, ahora activa desde el principio, sigue sin validar con una mesa real. El bot tarda más en pensar con ella.
+- Repetir el tiro llega hasta donde alcanza el historial de la mesa. Cambiar de ejercicio lo vacía.
+- Una página abierta con el protocolo 6 debe recargarse tras actualizar el servidor.
+- En ventanas de unos 640 px de ancho el chat tapa una esquina del panel de pausa.

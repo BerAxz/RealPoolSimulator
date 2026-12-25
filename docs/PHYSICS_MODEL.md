@@ -101,3 +101,5 @@ Todos los cuerpos bajo 0.001 m/s y 0.05 rad/s durante 250 ms consecutivos, sin c
 - David Alciatore, [propiedades físicas](https://drdavepoolinfo.com/faq/physics/physical-properties/) y [TP 4.1 sobre transición a rodadura](https://drdavepoolinfo.com/technical-proof/). Rangos e hipótesis de fricción.
 - Mathavan, Jackson y Parkin, [impacto de banda, 2010](https://doi.org/10.1243/09544062JMES1964) y [esferas sobre superficie rugosa, 2014](https://doi.org/10.1007/s12283-014-0158-y). Referencias para separar las superficies de fricción y distinguir el modelo incremental del modelo plano.
 - [Pooltool 0.4.4, Mathavan 2010](https://pooltool.readthedocs.io/en/v0.4.4/_modules/pooltool/physics/resolve/ball_cushion/mathavan_2010/model.html). Oráculo externo de movimiento y rebote. Datos numéricos generados por [reference.py](../benchmarks/reference.py). No se incorporaron textos, diagramas ni código de terceros al motor.
+
+Desde la etapa 16 el perfil experimental es el inicial en todas las mesas de juego. El cambio es de selección, no de modelo: sigue sin datos medidos de una mesa real. El laboratorio y los fixtures conservan su perfil.
