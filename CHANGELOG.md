@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## Sin publicar · escenario por partida · 2026-12-24
+
+- El escenario se elige al crear la partida. En una sala lo elige quien la crea y lo ven todos.
+- Cada uno elige su taco al preparar la partida, en la sala o en la pausa. SRS 1.6 y protocolo 8.
+
 ## Sin publicar · etapa 16 · 2026-12-24
 
 - Práctica: R repite el tiro. Las bolas y tú volvéis a donde estabais.

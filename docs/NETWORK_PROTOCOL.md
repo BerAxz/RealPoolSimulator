@@ -20,7 +20,7 @@ Mensajes de texto JSON. Ejemplo de comando de saque con datos ilustrativos.
 
 ```json
 {
-  "protocolVersion": 7,
+  "protocolVersion": 8,
   "roomId": "00000000000000000000000000000001",
   "matchId": "00000000000000000000000000000002",
   "turnId": 1, "revision": 7, "settingsRevision": 1,
@@ -93,3 +93,5 @@ Protocolo 7, 24 de diciembre de 2026. Ver [ADR 0017](adr/0017-venues-cues-chat.m
 - chat.say con text, de 1 a 140 caracteres sin controles ni marcas de dirección. No lleva sobre de acción ni cambia revision. El servidor lo reenvía con id, name, own y watcher. El de un jugador llega a toda la sala y el de un espectador solo a los espectadores.
 - Al conectar se reciben hasta 30 mensajes anteriores, solo los que esa persona podía leer. No se guardan en disco y desaparecen con la sala.
 - Máximo 30 mensajes por minuto y sesión y 120 por IP. El exceso responde error CHAT_REJECTED y no cierra el socket.
+
+Protocolo 8, 24 de diciembre de 2026. settings añade venue (club, arena, sotano o azotea) y POST rooms acepta venue opcional, club si falta. Otro valor responde 400. Ver [ADR 0018](adr/0018-room-venue.md).

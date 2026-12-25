@@ -33,7 +33,7 @@ En un servidor ya publicado basta el navegador de escritorio con WebGL 2, teclad
 
 1. Elige **Jugar online**, escribe tu nombre y pulsa **Crear sala**. Comparte el enlace o el código antes de 15 minutos.
 2. Tu rival abre el enlace, o pega el código en **Jugar online**, y pulsa **Entrar en la sala**.
-3. El anfitrión elige modo, quién saca y la línea de puntería. El taco como regla (V y L), los saltos y la vista desde arriba (O) están siempre activos. Todos pulsan **¡Estoy listo!**. Cada cambio requiere volver a confirmar.
+3. El anfitrión elige modo, escenario, quién saca y la línea de puntería. El taco como regla (V y L), los saltos y la vista desde arriba (O) están siempre activos. Todos pulsan **¡Estoy listo!**. Cada cambio requiere volver a confirmar.
 4. Pulsa **Jugar** para tomar el control. Mientras tira tu rival puedes caminar y mirar.
 5. Si pierdes conexión, conserva el perfil de navegador. El asiento se recupera automáticamente. Por defecto hay 90 segundos desde que el servidor detecta la ausencia. Puedes rendirte en la sala o proponer revancha tras el resultado.
 
@@ -47,7 +47,7 @@ En la sala, abre **Invitar espectadores** y comparte ese enlace o código. Tambi
 
 ## Tacos y escenarios
 
-**Tacos y escenarios**, en el menú, ofrece diez tacos y cuatro sitios donde jugar: el club, una gran final con mesa azul, un sótano y una azotea. Solo cambia el aspecto. En una sala cada uno ve su propio escenario y todos ven tu taco. La música de cada sitio se regula en **Ajustes**.
+**Tacos y escenarios**, en el menú, ofrece diez tacos y cuatro sitios donde jugar: el club, una gran final con mesa azul, un sótano y una azotea. Solo cambia el aspecto. También se eligen al preparar cada partida. En una sala, el escenario lo elige quien la crea, hasta que empieza la partida, y lo ven todos. Cada uno elige su taco en la sala o en la pausa, y los demás lo ven. La música de cada sitio se regula en **Ajustes**.
 
 ## Modos
 

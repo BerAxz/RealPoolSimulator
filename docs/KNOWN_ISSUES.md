@@ -143,5 +143,6 @@ La previsión se oculta mientras cambia la pose si el worker no alcanza a respon
 - Los jugadores no saben que hay mensajes de espectadores. Un jugador puede leerlos si abre otra sesión como espectador.
 - La física 3D, ahora activa desde el principio, sigue sin validar con una mesa real. El bot tarda más en pensar con ella.
 - Repetir el tiro llega hasta donde alcanza el historial de la mesa. Cambiar de ejercicio lo vacía.
-- Una página abierta con el protocolo 6 debe recargarse tras actualizar el servidor.
+- Una página abierta con el protocolo 7 o anterior debe recargarse tras actualizar el servidor.
+- En partidas de varios en un mismo equipo todos comparten el taco.
 - En ventanas de unos 640 px de ancho el chat tapa una esquina del panel de pausa.

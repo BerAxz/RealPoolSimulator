@@ -1,6 +1,6 @@
 # ADR 0017 · Escenarios, tacos, música, chat y repetir el tiro
 
-Aceptada el 24 de diciembre de 2026. El propietario pide volver a la posición anterior en práctica, tacos y escenarios elegibles, cada uno con otra mesa, música, chat en las salas y las ayudas activas desde el principio.
+Aceptada el 24 de diciembre de 2026. La elección del escenario por pantalla quedó sustituida por el [ADR 0018](0018-room-venue.md). El propietario pide volver a la posición anterior en práctica, tacos y escenarios elegibles, cada uno con otra mesa, música, chat en las salas y las ayudas activas desde el principio.
 
 **Las mesas solo cambian de aspecto.** Paño, madera, patas y sala son dibujo. Medidas, troneras, fricción y bandas son las mismas en los cuatro escenarios, porque no hay datos medidos de mesas distintas y una diferencia inventada restaría precisión. El menú lo dice.
 

@@ -490,3 +490,7 @@ Sin probar: la música de oído, usuarios, ratón físico y varias conexiones do
 La primera CI de 21edef9 falló en VIS-10, el pelotazo, y no se desplegó: el golpe no llegó en 15 s. Repetido solo ese grupo, sin cambios, el servidor quedó en 21edef9. En local, con dos núcleos, la prueba pasó 2 de 2 en esta versión y 2 de 2 en 90845dd, con tiempos parecidos, y ambas dibujan por software a 1 cuadro por segundo. No se ha visto regresión. La causa probable es que el vuelo avanza como mucho 0,1 s por cuadro y a ese ritmo se acerca al plazo. La prueba sigue siendo inestable en equipos muy lentos.
 
 En realpool.baalro.me, dos navegadores del mismo equipo entraron en una sala con el escenario de la gran final y un mensaje de chat llegó al otro, sin errores de consola.
+
+### Escenario por partida · SRS 1.6
+
+24 de diciembre de 2026, mismo equipo. Copia limpia de 293416e con npm ci. Lint con dos avisos de estilo de CSS, formato, tipos y compilación con salida 0. Vitest 128/128. Playwright 23/23 en 5,1 min con 3 procesos. benchmarks/online.mjs con salida 0. Sala, fichas de partida y selector de taco revisados en capturas a 1280×720. No se repitieron los bancos de bot ni de física, sin cambios en ellos. Sin probar entre conexiones domésticas.

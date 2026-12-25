@@ -311,3 +311,10 @@ Ver [informe](TEST_REPORT.md), [ADR 0008](adr/0008-advanced.md) y [protocolo de 
 | VIS-12, T-28 | menu.spec.ts, selección recordada. tests/integration/online.test.ts, taco en la postura del rival | Revisión con usuarios |
 | AUD-03, T-28 | tests/unit/sound.test.ts, un tema por escenario, repetible y en registro | Escucha con personas |
 | NET-12, T-28 | online.test.ts, destinatarios, límites, cuota y recuperación. tests/e2e/spectator.spec.ts, chat entre cuatro personas | Conexiones domésticas |
+
+## Etapa 16 · revisión 1.6
+
+| Requisitos | Evidencia | Pendiente |
+|---|---|---|
+| VIS-11, T-28 | tests/integration/online.test.ts, escenario al crear, cambio solo por quien la creó y valor inválido. tests/e2e/spectator.spec.ts, dos jugadores y dos espectadores ven el mismo | Conexiones domésticas |
+| VIS-12, T-28 | spectator.spec.ts, cada jugador elige taco en la sala y el otro lo recibe. menu.spec.ts, taco y escenario al preparar la partida | Revisión con usuarios |
