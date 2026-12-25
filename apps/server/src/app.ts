@@ -1,6 +1,6 @@
 import Fastify, { type FastifyRequest } from "fastify";
 import websocket from "@fastify/websocket";
-import { packet, guest, ink, join, presence } from "@rps/protocol";
+import { packet, guest, ink, join, presence, talk } from "@rps/protocol";
 import { Guest, Room, token } from "./room.js";
 export function createServer(
   origin = process.env.ORIGIN ?? "http://127.0.0.1:5173",
@@ -223,6 +223,26 @@ export function createServer(
               } catch {
                 /* Players neither draw nor learn about drawings. */
               }
+            return;
+          }
+          const said = talk.safeParse(data);
+          if (said.success) {
+            if (
+              allow(`chat${key(req)}`, 30) &&
+              allow(`chats${req.ip}`, 120) &&
+              !r.closed
+            )
+              try {
+                r.say(p, said.data);
+              } catch {
+                /* Somebody who has just left. */
+              }
+            else
+              p.send({
+                type: "error",
+                code: "CHAT_REJECTED",
+                message: "Vas muy rápido. Espera un momento para escribir.",
+              });
             return;
           }
           if (!allow(`ws${key(req)}`, 180) || !allow(`frames${req.ip}`, 720)) {

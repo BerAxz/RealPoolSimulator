@@ -4,11 +4,13 @@ import { type Event, PhysicsWorld } from "@rps/physics";
 import type {
   Drawing,
   Ink,
+  Message,
   Packet,
   Pose,
   Settings,
   Shot,
   State,
+  Talk,
   Update,
 } from "@rps/protocol";
 import { checksum, protocolVersion } from "@rps/protocol";
@@ -46,7 +48,8 @@ export class Guest {
   }
 }
 const audience = 12,
-  drawings = 600;
+  drawings = 600,
+  remembered = 30;
 // All online tables use the engine with flight, spin curves and jumps.
 const engine = { dynamic: 1 };
 function check(condition: unknown): asserts condition {
@@ -64,6 +67,8 @@ export class Room {
   private authors = new Map<Guest, number>();
   private ink: (Drawing & { author: number })[] = [];
   private entered = 0;
+  private said: { from: Guest; message: Omit<Message, "own"> }[] = [];
+  private spoken = 0;
   private ready = new Set<Guest>();
   private settings: Settings = {
     mode: "eight",
@@ -131,10 +136,36 @@ export class Room {
       p.send({ type: "room.viewers", names: this.names });
   }
   connect(p: Guest) {
-    if (!this.viewers.includes(p)) return this.publish();
+    if (!this.viewers.includes(p)) {
+      this.publish();
+      this.recall(p);
+      return;
+    }
     p.send(this.state(p));
+    this.recall(p);
     for (const piece of this.ink) p.send(piece);
     this.audience();
+  }
+  // Players would get advice from whoever sees the drawings, so they only read
+  // each other. Those who look on read everything.
+  private hears(p: Guest, watcher: boolean) {
+    return !watcher || this.viewers.includes(p);
+  }
+  // What was said before coming in or back. The client skips what it has.
+  private recall(p: Guest) {
+    for (const { from, message } of this.said)
+      if (this.hears(p, message.watcher))
+        p.send({ ...message, own: from === p });
+  }
+  say(p: Guest, { type, text }: Talk) {
+    check(!this.closed && p.room === this);
+    const watcher = this.viewers.includes(p);
+    const message = { type, text, id: ++this.spoken, name: p.name, watcher };
+    this.said.push({ from: p, message });
+    if (this.said.length > remembered) this.said.shift();
+    if (!watcher) this.touched = Date.now();
+    for (const m of this.present)
+      if (this.hears(m, watcher)) m.send({ ...message, own: m === p });
   }
   draw(p: Guest, msg: Ink) {
     const author = this.authors.get(p);

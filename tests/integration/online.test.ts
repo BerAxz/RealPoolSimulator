@@ -6,6 +6,7 @@ import {
   packet,
   envelope,
   ink,
+  talk,
   type Action,
   type Ink,
   type Pose,
@@ -13,7 +14,7 @@ import {
   type State,
   type Update,
 } from "@rps/protocol";
-import type { WebSocket } from "ws";
+import { WebSocket } from "ws";
 
 test("T-15 origen, cookie HTTPS, acceso ajeno, aforo y abuso de código", async ({
   onTestFinished,
@@ -184,6 +185,7 @@ test("NET-08 la postura llega solo al rival y no toca la partida", async ({
     grip: "closed",
     left: false,
     outfit: 1,
+    stick: 1,
   };
   const say = (change: object) =>
     a.send(
@@ -240,6 +242,7 @@ const pose = {
   grip: "open",
   left: false,
   outfit: 0,
+  stick: 0,
 } as const;
 function table(names: string[], server = { Guest, Room }) {
   const room = new server.Room(90, () => 38);
@@ -419,4 +422,84 @@ test("NET-11 cutthroat admite tres, sigue con dos si uno se va y libera su sitio
   expect(room.state(a).players).toHaveLength(2);
   expect(room.state(a).invitation).not.toBeNull();
   room.close();
+});
+
+test("NET-12 el chat llega a quien debe, se recupera y no toca la partida", () => {
+  const { room, people, enter, log } = table(["A", "B"]);
+  const [a, b] = people;
+  if (!a || !b) throw Error();
+  const v = enter("V", true),
+    w = enter("W", true);
+  const said = (p: Guest) =>
+    log(p).flatMap((m) => (m.type === "chat.say" ? [m] : []));
+  for (const text of ["hola", " ¡Buen tiro! 👏 ", "<b>x</b>", "👨‍👩‍👧"])
+    expect(talk.safeParse({ type: "chat.say", text }).success).toBe(true);
+  for (const text of ["", "   ", "a".repeat(141), "a\nb", "a\u202eb", "a\0", 3])
+    expect(talk.safeParse({ type: "chat.say", text }).success).toBe(false);
+  expect(
+    talk.safeParse({ type: "chat.say", text: "x", name: "Otro" }).success,
+  ).toBe(false);
+  const before = room.state(a);
+  room.say(a, { type: "chat.say", text: "suerte" });
+  room.say(v, { type: "chat.say", text: "mira la banda" });
+  expect(said(a)).toMatchObject([
+    { name: "A", text: "suerte", own: true, watcher: false },
+  ]);
+  expect(said(b)).toMatchObject([{ name: "A", text: "suerte", own: false }]);
+  for (const p of [v, w])
+    expect(said(p).map((m) => m.text)).toEqual(["suerte", "mira la banda"]);
+  expect(room.state(a)).toEqual(before);
+  // Coming back recovers only what each one could read.
+  for (let i = 0; i < 40; i++)
+    room.say(b, { type: "chat.say", text: `mensaje ${i}` });
+  const count = said(a).length;
+  room.connect(a);
+  const again = said(a).slice(count);
+  expect(again).toHaveLength(30);
+  expect(again.at(-1)?.text).toBe("mensaje 39");
+  expect(again.every((m) => !m.watcher)).toBe(true);
+  expect(() =>
+    room.say(new Guest("X"), { type: "chat.say", text: "hola" }),
+  ).toThrow();
+  room.close();
+  expect(() => room.say(a, { type: "chat.say", text: "hola" })).toThrow();
+});
+test("NET-12 el servidor frena a quien escribe demasiado rápido", async ({
+  onTestFinished,
+}) => {
+  const origin = "http://127.0.0.1:5173",
+    app = createServer(origin);
+  onTestFinished(async () => {
+    await app.close();
+  });
+  const url = await app.listen({ host: "127.0.0.1", port: 0 });
+  const post = (path: string, payload: object, cookie = "") =>
+    app.inject({
+      method: "POST",
+      url: `/api/v1/${path}`,
+      payload,
+      headers: { origin, cookie, "content-type": "application/json" },
+    });
+  const cookie =
+    String((await post("sessions", { name: "A" })).headers["set-cookie"]).split(
+      ";",
+    )[0] ?? "";
+  await post("rooms", {}, cookie);
+  const ws = new WebSocket(`${url.replace("http", "ws")}/ws/v1`, {
+    headers: { origin, cookie },
+  });
+  const heard: Update[] = [];
+  ws.on("message", (raw) => heard.push(JSON.parse(raw.toString())));
+  await vi.waitFor(() => expect(heard.length).toBeGreaterThan(0));
+  for (let i = 0; i < 32; i++)
+    ws.send(JSON.stringify({ type: "chat.say", text: `n ${i}` }));
+  await vi.waitFor(() =>
+    expect(heard.filter((m) => m.type === "error").map((m) => m.code)).toEqual([
+      "CHAT_REJECTED",
+      "CHAT_REJECTED",
+    ]),
+  );
+  expect(heard.filter((m) => m.type === "chat.say")).toHaveLength(30);
+  expect(ws.readyState).toBe(WebSocket.OPEN);
+  ws.close();
 });

@@ -2,7 +2,7 @@ import type { Event, Snapshot, Strike } from "@rps/physics";
 import type { Match, Mode, Seat } from "@rps/rules";
 import { z } from "zod";
 
-export const protocolVersion = 6;
+export const protocolVersion = 7;
 const n = z.number(),
   index = z.int().nonnegative();
 export const guest = z.strictObject({
@@ -114,6 +114,7 @@ export const presence = z.strictObject({
     grip: z.enum(["open", "closed"]),
     left: z.boolean(),
     outfit: z.int().min(0).max(15),
+    stick: z.int().min(0).max(31),
     emote: z
       .strictObject({ name: z.enum(emotes), take: z.int().min(0).max(999) })
       .nullable(),
@@ -136,6 +137,26 @@ export const ink = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("ink.clear") }),
 ]);
 export type Ink = z.infer<typeof ink>;
+// Written in the room. It has no revision and never reaches the match. Control
+// characters and those that reorder the text are refused.
+export const talk = z.strictObject({
+  type: z.literal("chat.say"),
+  text: z
+    .string()
+    .trim()
+    .min(1)
+    .max(140)
+    .regex(/^[^\p{Cc}\u2028-\u202e\u2066-\u2069]+$/u),
+});
+export type Talk = z.infer<typeof talk>;
+export type Message = Talk & {
+  // Grows with every message of the room.
+  id: number;
+  name: string;
+  own: boolean;
+  // Written by somebody who looks on. Only others like them receive it.
+  watcher: boolean;
+};
 export type Drawing = Extract<Ink, { type: "ink.draw" }>;
 export type Packet = z.infer<typeof packet>;
 export type Action = Packet["action"];
@@ -160,13 +181,14 @@ export interface State extends Omit<Packet, "action"> {
 export type Update =
   | State
   | (Presence & { seat: Seat })
+  | Message
   | { type: "room.viewers"; names: string[] }
   | (Drawing & { author: number })
   // Without an author the whole table is clean again.
   | { type: "ink.clear"; author: number | null }
   | {
       type: "error";
-      code: "INVALID_MESSAGE" | "ACTION_REJECTED";
+      code: "INVALID_MESSAGE" | "ACTION_REJECTED" | "CHAT_REJECTED";
       message: string;
     }
   | {
