@@ -50,7 +50,13 @@ try {
         };
         const view = {
           ...{ eye: [-1.74, 0, 0.88], yaw: 0.127, pitch: -0.318, fov: 62 },
-          ...{ overhead: false, grip: "open", left: false, outfit: 0 },
+          ...{
+            overhead: false,
+            grip: "open",
+            left: false,
+            outfit: 0,
+            stick: 0,
+          },
         };
         scene.graphics(quality);
         scene.style(style);

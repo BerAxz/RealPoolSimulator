@@ -11,6 +11,7 @@
     #emotes,
     #lesson,
     #crowd,
+    #chat,
     #board,
     footer
   ),
@@ -64,7 +65,7 @@ header {
   position: relative;
   justify-content: flex-start;
   gap: 15px;
-  height: clamp(50px, 8.6vh, 68px);
+  height: clamp(46px, 7.6vh, 66px);
   padding: 0 18px 0 12px;
   text-align: left;
   border-radius: 34px;
@@ -189,6 +190,8 @@ header {
   animation: none;
 }
 #setup {
+  position: relative;
+  z-index: 2;
   grid-area: card;
   align-self: center;
   justify-self: end;
@@ -208,7 +211,8 @@ header {
 }
 #setup[data-section="bot"] :is(.forBot, .forMatch),
 #setup[data-section="local"] .forMatch,
-#setup[data-section="online"] .forOnline {
+#setup[data-section="online"] .forOnline,
+#setup[data-section="style"] .forStyle {
   display: block;
 }
 .segment {
@@ -284,6 +288,14 @@ header {
 #setup .start:hover {
   background: #a5ffe8;
 }
+#setup[data-section="style"] {
+  width: min(400px, 92vw);
+  max-height: 88vh;
+  overflow-y: auto;
+}
+#setup .forStyle h3 {
+  margin-top: 12px;
+}
 #extras {
   grid-area: extra;
   display: flex;
@@ -303,6 +315,47 @@ header {
 #extras button {
   height: 34px;
   font-weight: 400;
+}
+#setup :is(#sticks, #venues) {
+  display: grid;
+  gap: 5px;
+}
+#setup :is(#sticks, #venues) button {
+  display: grid;
+  grid-template-columns: 1fr 74px;
+  gap: 12px;
+  height: auto;
+  min-height: 28px;
+  padding: 3px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  background: #0b1a19;
+}
+#setup :is(#sticks, #venues) [aria-checked="true"] {
+  border-color: var(--mint);
+  color: var(--mint);
+  background: #14403a;
+}
+#sticks canvas {
+  width: 100%;
+  height: 14px;
+}
+#setup #venues {
+  grid-template-columns: 1fr 1fr;
+}
+#setup #venues button {
+  grid-template-columns: 42px 1fr;
+  min-height: 48px;
+  padding: 3px 8px;
+  font-size: 12px;
+}
+#venues i {
+  width: 40px;
+  height: 26px;
+  border: 4px solid;
+  border-radius: 5px;
+  outline: 1px solid;
 }
 @keyframes arrive {
   from {

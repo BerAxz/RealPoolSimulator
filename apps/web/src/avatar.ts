@@ -85,7 +85,7 @@ export function avatar(
   s.root.add(root);
   const shapes = Object.create(s) as Shapes;
   shapes.root = root;
-  const stick = cue(shapes),
+  const stick = cue(shapes, finish),
     rest = bridge(shapes);
   const cube = chalk(shapes);
   const spot = s.plane(shadow, 0, 0, floor + 0.004, 0.95, 0.75);
@@ -287,7 +287,7 @@ export function avatar(
         const { grasp, place } = p.hands[role];
         pose(sign === 1 ? built.left : built.right, grasp, place, elbow);
       }
-      stick(undefined, undefined, p.cue);
+      stick(undefined, undefined, p.cue, view.stick);
       rest(
         aimed?.rest && progress > 0.6 ? line : undefined,
         p.turn,

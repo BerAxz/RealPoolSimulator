@@ -71,10 +71,12 @@ test("RNF-07 teclado, movimiento reducido y estilo recordado sin tocar la físic
   await expect(page.locator("#setupTitle")).toHaveText("En este equipo");
   await page.keyboard.press("Escape");
   await expect(page.locator("#setup")).toBeHidden();
-  const run = async (style: string) => {
+  const run = async (style: string, venue: string) => {
     await page.selectOption("#homeLook", style);
+    await page.selectOption("#venue", venue, { force: true });
     await page.reload();
     await expect(page.locator("#look")).toHaveValue(style);
+    await expect(page.locator("#view")).toHaveAttribute("data-venue", venue);
     await page.click("#homeLab");
     await page.selectOption("#quality", "Bajo", { force: true });
     await page.selectOption("#scenario", "Tronera lateral");
@@ -91,5 +93,39 @@ test("RNF-07 teclado, movimiento reducido y estilo recordado sin tocar la físic
     await page.reload();
     return [events, tick];
   };
-  expect(await run("Cartoon")).toEqual(await run("Realista"));
+  expect(await run("Cartoon", "arena")).toEqual(await run("Realista", "club"));
+});
+
+test("VIS-11/12 el taco y el escenario se eligen en el menú y se recuerdan", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.selectOption("#quality", "Bajo", { force: true });
+  await page.click("[data-go=style]");
+  await expect(page.locator("#sticks button")).toHaveCount(10);
+  await expect(page.locator("#venues button")).toHaveCount(4);
+  const view = page.locator("#view");
+  for (const venue of ["arena", "sotano", "club", "azotea"]) {
+    const card = page.locator(`#venues [data-value=${venue}]`);
+    await card.click();
+    await expect(card).toHaveAttribute("aria-checked", "true");
+    await expect(view).toHaveAttribute("data-venue", venue);
+  }
+  await page.locator("#sticks button", { hasText: "Galaxia" }).click();
+  await page.screenshot({ path: "test-results/menu-style.png" });
+  await page.reload();
+  await expect(view).toHaveAttribute("data-venue", "azotea");
+  await expect(page.locator("#stick")).toHaveValue("3");
+  await expect(view).toHaveAttribute("data-balls", "16");
+  // What used to be optional is on for whoever never chose.
+  for (const id of [
+    "#advanced",
+    "#overheadCameraEnabled",
+    "#manualAxisExtensionEnabled",
+  ])
+    await expect(page.locator(id)).toBeChecked();
+  expect(errors).toEqual([]);
 });

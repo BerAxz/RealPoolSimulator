@@ -48,6 +48,7 @@ export interface Settings {
   // Only the look of the figure and its hand. The strike ignores them.
   grip: Grip;
   outfit: number;
+  stick: number;
 }
 export const defaults: Settings = {
   sensitivity: 1,
@@ -61,6 +62,7 @@ export const defaults: Settings = {
   reduced: false,
   grip: "open",
   outfit: 0,
+  stick: 0,
 };
 export type Policy = {
   manualAxisExtensionEnabled: boolean;
@@ -79,6 +81,7 @@ export type PlayerView = {
   grip: Grip;
   left: boolean;
   outfit: number;
+  stick: number;
   overhead: boolean;
   // The camera shows the own figure while it jokes.
   emote?: NonNullable<Pose["emote"]>;
@@ -451,6 +454,24 @@ export class Player {
     }
     this.message = "";
   }
+  // Back to where a practice shot was taken, on foot and with nothing pending.
+  back({
+    x,
+    y,
+    yaw,
+    pitch,
+  }: {
+    x: number;
+    y: number;
+    yaw: number;
+    pitch: number;
+  }) {
+    this.release();
+    Object.assign(this.body, { x, y, yaw, pitch });
+    // The shot that was under way no longer exists.
+    this.activeShot = false;
+    this.mode = "EXPLORING";
+  }
   // What the other player may see. Reads the state and changes nothing.
   pose(balls: readonly Ball[]): Pose {
     const { x, y, yaw, pitch } = this.body,
@@ -487,6 +508,7 @@ export class Player {
       grip: this.settings.grip,
       left: this.settings.left,
       outfit: this.settings.outfit,
+      stick: this.settings.stick,
       emote: this.joke ? { name: this.joke.name, take: this.joke.take } : null,
     };
   }
@@ -541,6 +563,7 @@ export class Player {
       grip: this.settings.grip,
       left: this.settings.left,
       outfit: this.settings.outfit,
+      stick: this.settings.stick,
     };
     if (this.manual) {
       z = Math.max(z, this.reference.height + 0.09);

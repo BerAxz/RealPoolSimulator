@@ -1,6 +1,7 @@
 import type { Ball, Strike } from "@rps/physics";
 import { outfits } from "../figure/body.js";
 import { emoteMenu, type Hint } from "../hud.js";
+import { sticks } from "../sticks.js";
 import { Player, type PlayerView } from "./control.js";
 import { calibratedGain, Stroke } from "./stroke.js";
 
@@ -10,6 +11,12 @@ export interface Hooks {
   placing: () => boolean;
   movable: () => boolean;
   practising: () => boolean;
+  returnable: () => boolean;
+  // Opens the chat of the room, if there is one.
+  talk: () => boolean;
+  typing: () => boolean;
+  hush: () => void;
+  online: () => boolean;
   drop: () => void;
   hints: (items: readonly Hint[]) => void;
   denied: () => void;
@@ -34,12 +41,19 @@ function hints(
   placing: boolean,
   movable: boolean,
   practising: boolean,
+  returnable: boolean,
 ): Hint[] {
+  const again = returnable ? [["R", "Repetir el tiro"] as const] : [];
   if (p.joking) return [["W A S D", "Dejar el gesto"], jokeKey];
   if (p.overhead) return [["O", "Volver a la mesa"]];
   if (p.looking) return [["Alt", "Suelta para volver"]];
   if (placing)
-    return [["Ratón", "Mover la bola"], ["Clic", "Dejarla ahí"], walkKeys];
+    return [
+      ["Ratón", "Mover la bola"],
+      ["Clic", "Dejarla ahí"],
+      ...again,
+      walkKeys,
+    ];
   if (p.manual)
     return [
       ["Ratón", "Girar el taco"],
@@ -69,10 +83,11 @@ function hints(
     ];
   if (p.mode === "INSPECTING")
     return [walkKeys, ["Ctrl Espacio", "Bajar o subir"], ["C", "Volver"]];
-  if (p.moving) return [walkKeys, ["C", "Mirar de cerca"], jokeKey];
+  if (p.moving) return [...again, walkKeys, ["C", "Mirar de cerca"], jokeKey];
   return [
     walkKeys,
     ["E", "Apuntar"],
+    ...again,
     ...(movable ? [["B", "Mover la blanca"] as const] : []),
     ...(practising ? [["M", "Acomodar bolas"] as const] : []),
     ["C", "Mirar de cerca"],
@@ -108,7 +123,7 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
     try {
       localStorage.setItem(
         "rps-controls-v1",
-        JSON.stringify({ ...setting, ...policy, hints: help, revision: 2 }),
+        JSON.stringify({ ...setting, ...policy, hints: help, revision: 3 }),
       );
     } catch {
       /* Local storage may be disabled. */
@@ -123,23 +138,33 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
   }
   help = saved.hints !== false;
   const grip = element<HTMLSelectElement>("grip"),
-    outfit = element<HTMLSelectElement>("outfit");
+    outfit = element<HTMLSelectElement>("outfit"),
+    stick = element<HTMLSelectElement>("stick");
   for (const [i, { name }] of outfits.entries())
     outfit.add(new Option(name, String(i)));
+  for (const [i, { name }] of sticks.entries())
+    stick.add(new Option(name, String(i)));
   setting.grip = saved.grip === "closed" ? "closed" : "open";
   setting.outfit = outfits[saved.outfit as number]
     ? (saved.outfit as number)
     : 0;
+  setting.stick = sticks[saved.stick as number] ? (saved.stick as number) : 0;
   grip.value = setting.grip;
   outfit.value = String(setting.outfit);
-  grip.onchange = outfit.onchange = () => {
-    setting.grip = grip.value === "closed" ? "closed" : "open";
-    setting.outfit = outfit.selectedIndex;
-    store();
-    hooks.redraw();
-  };
+  stick.value = String(setting.stick);
+  grip.onchange =
+    outfit.onchange =
+    stick.onchange =
+      () => {
+        setting.grip = grip.value === "closed" ? "closed" : "open";
+        setting.outfit = outfit.selectedIndex;
+        setting.stick = stick.selectedIndex;
+        store();
+        hooks.redraw();
+      };
   // Settings saved before the lower initial gain keep every other choice.
-  if (saved.revision !== 2 && saved.gain === 0.001) delete saved.gain;
+  const revision = Number(saved.revision);
+  if (!(revision >= 2) && saved.gain === 0.001) delete saved.gain;
   for (const key of [
     "sensitivity",
     "gain",
@@ -181,7 +206,8 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
     "manualAxisExtensionEnabled",
   ] as const) {
     const box = input(key);
-    box.checked = policy[key] = saved[key] === true;
+    // They were off by default before the third revision.
+    box.checked = policy[key] = !(revision >= 3) || saved[key] !== false;
     box.onchange = () => {
       policy[key] = box.checked;
       store();
@@ -286,6 +312,7 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
   document.addEventListener("mousedown", (e) => {
     if (!locked() || e.button !== 0) return;
     e.preventDefault();
+    hooks.hush();
     reported = false;
     if (calibrating) calibrator.arm(e.timeStamp);
     else if (hooks.placing()) hooks.drop();
@@ -344,6 +371,13 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
     if (!locked()) return;
     if (e.code === "Escape") {
       release();
+      return;
+    }
+    // Writing with the mouse captured: the keys belong to the message.
+    if (hooks.typing()) return;
+    if (/^(Numpad)?Enter$/.test(e.code) && !player.preparing && hooks.talk()) {
+      e.preventDefault();
+      player.keys.clear();
       return;
     }
     if (e.ctrlKey && ["KeyW", "KeyR", "KeyD"].includes(e.code))
@@ -417,7 +451,14 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
     hooks.hints([
       ...(calibrating || !help
         ? []
-        : hints(player, hooks.placing(), hooks.movable(), hooks.practising())),
+        : hints(
+            player,
+            hooks.placing(),
+            hooks.movable(),
+            hooks.practising(),
+            hooks.returnable(),
+          )),
+      ...(help && hooks.online() ? [["Intro", "Chat"] as const] : []),
       ["H", help ? "Ocultar ayuda" : "Ayuda"],
       ["Esc", "Pausa"],
     ]);

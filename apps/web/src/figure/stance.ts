@@ -39,6 +39,8 @@ export interface FigureView {
   grip: Grip;
   left: boolean;
   outfit: number;
+  // The design of the cue.
+  stick: number;
   // A joke between shots. `take` changes every time it starts again.
   emote?: { name: Emote; take: number } | null | undefined;
 }

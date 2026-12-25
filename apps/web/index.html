@@ -45,8 +45,9 @@
 <button type="button" class="option" data-go="bot" aria-expanded="false" aria-controls="setup"><em style="--ball:#2458dc">2</em><span><b>Contra el bot</b><small>Fácil, medio o difícil</small></span></button>
 <button type="button" class="option" data-go="local" aria-expanded="false" aria-controls="setup"><em style="--ball:#d62019">3</em><span><b>En este equipo</b><small>Dos o tres jugadores por turnos</small></span></button>
 <button type="button" class="option" data-go="train"><em style="--ball:#7a45b5">4</em><span><b>Práctica libre</b><small>Sin rival y sin prisa</small></span></button>
-<button type="button" class="option" data-go="tutorial"><em style="--ball:#f7610a">5</em><span><b>Tutorial</b><small>Aprende a tirar en un minuto</small></span></button>
-<button type="button" class="option" data-go="settings"><em style="--ball:#0b9a5b">6</em><span><b>Ajustes</b><small>Controles, gráficos y sonido</small></span></button>
+<button type="button" class="option" data-go="style" aria-expanded="false" aria-controls="setup"><em style="--ball:#f7610a">5</em><span><b>Tacos y escenarios</b><small>Elige tu taco y dónde se juega</small></span></button>
+<button type="button" class="option" data-go="tutorial"><em style="--ball:#0b9a5b">6</em><span><b>Tutorial</b><small>Aprende a tirar en un minuto</small></span></button>
+<button type="button" class="option" data-go="settings"><em style="--ball:#8c1f2d">7</em><span><b>Ajustes</b><small>Controles, gráficos y sonido</small></span></button>
 </div>
 <fieldset id="setup" aria-labelledby="setupTitle" hidden>
 <h2 id="setupTitle">Partida</h2>
@@ -61,6 +62,9 @@
 <label>Código o enlace<input id="homeInvite" autocomplete="off" spellcheck="false"></label>
 <button type="button" id="homeJoin">Entrar en la sala</button>
 <button type="button" id="homeWatch">Ver como espectador</button></div>
+<div class="forStyle"><h3>Tu taco</h3><div id="sticks" role="radiogroup" aria-label="Taco"></div>
+<h3>Escenario y mesa</h3><div id="venues" role="radiogroup" aria-label="Escenario"></div>
+<p class="note">Todas las mesas miden y juegan igual. En una sala, cada uno ve su escenario y todos ven tu taco.</p></div>
 </fieldset>
 <div id="extras"><label>Estilo visual<select id="homeLook"><option>Realista</option><option>Cartoon</option></select></label>
 <button type="button" id="homeLab" class="toolsOnly">Laboratorio</button></div>
@@ -71,6 +75,10 @@
 <div class="playerOnly" id="emotes" hidden></div>
 <div class="playerOnly" id="lesson" hidden></div>
 <div class="playerOnly" id="crowd" hidden></div>
+<div class="playerOnly" id="chat" hidden>
+<div id="messages" role="log" aria-label="Chat de la sala"></div>
+<form id="talk"><input id="say" maxlength="140" autocomplete="off" aria-label="Escribe un mensaje" placeholder="Intro para escribir"></form>
+</div>
 <div class="playerOnly" id="board" role="toolbar" hidden>
 <p id="boardHint" role="status"></p>
 <div class="boardRow forInk"><div id="inks"></div><button type="button" id="erase">Borrar lo mío</button><button type="button" id="walk">Caminar por la sala</button><button type="button" id="quit">Salir</button></div>
@@ -108,7 +116,8 @@
 <label>Ejercicio<select id="exercise"><option>Mesa completa</option><option>Solo la blanca</option><option>Tiro recto</option><option>Tiro de corte</option><option>Retroceso</option><option>Avance</option><option>Bandas y efecto</option><option>Encontrar la línea</option></select></label>
 <p id="task"></p>
 <label>Línea de puntería · G<select id="guide"><option value="OFF">Sin línea</option><option value="BASIC">Corta</option><option value="EXTENDED">Larga</option></select></label>
-<div class="row"><button type="button" id="undo">Deshacer</button><button type="button" id="repeat">Repetir tiro</button></div>
+<div class="row"><button type="button" id="undo">Volver atrás · R</button><button type="button" id="repeat">Ver el tiro otra vez</button></div>
+<p>Si fallas, R deja las bolas y a ti como antes del tiro.</p>
 <button type="button" id="arrange">Acomodar bolas · M</button>
 <p>También puedes tomar una bola con un clic y dejarla con otro.</p>
 <div class="row"><button type="button" id="add">Agregar bola</button><button type="button" id="remove">Quitar bola</button></div>
@@ -120,6 +129,8 @@
 </section>
 <section id="options" hidden>
 <h2>Ajustes</h2><label>Sonido<input id="volume" type="range" min="0" max="100" value="35"></label>
+<label>Música<input id="music" type="range" min="0" max="100" value="35"></label>
+<label>Escenario<select id="venue"></select></label>
 <label>Estilo visual<select id="look"><option>Realista</option><option>Cartoon</option></select></label>
 <label>Calidad gráfica<select id="quality"><option>Auto</option><option>Bajo</option><option>Medio</option><option>Alto</option><option>Ultra</option></select></label>
 <label class="labOnly">Velocidad de reproducción<select id="rate"><option value="1">1×</option><option value="0.5">0,5×</option><option value="0.25">0,25×</option><option value="0.1">0,1×</option></select></label>
@@ -131,13 +142,14 @@
 <label class="adjust">Campo de visión<output id="fovValue"></output><input id="fov" type="range" min="42" max="85" step="1" data-scale="1" data-unit="°"></label>
 <label class="adjust">Altura<output id="eyeValue"></output><input id="eye" type="range" min="140" max="195" step="1" data-scale="100" data-unit=" cm"></label>
 <label>Personaje<select id="outfit"></select></label>
+<label>Taco<select id="stick"></select></label>
 <label>Agarre · T<select id="grip"><option value="open">Normal, mano abierta</option><option value="closed">Cerrado, índice con pulgar</option></select></label>
 <label>Soy zurdo<input id="left" type="checkbox"></label><label>Invertir mirada vertical<input id="invertY" type="checkbox"></label><label>Invertir gesto de tiro<input id="reverse" type="checkbox"></label><label>Reducir movimiento<input id="reduced" type="checkbox"></label>
 <h3>Opciones de mesa</h3>
-<label>Saltos y tiros curvos<input id="advanced" type="checkbox"></label>
-<label>Taco como regla con línea · L<input id="manualAxisExtensionEnabled" type="checkbox"></label>
-<label>Vista desde arriba · O<input id="overheadCameraEnabled" type="checkbox"></label>
-<p class="note">Se eligen antes de empezar la partida.</p></div>
+<label>Saltos y tiros curvos<input id="advanced" type="checkbox" checked></label>
+<label>Taco como regla con línea · L<input id="manualAxisExtensionEnabled" type="checkbox" checked></label>
+<label>Vista desde arriba · O<input id="overheadCameraEnabled" type="checkbox" checked></label>
+<p class="note">Vienen activadas. Solo se pueden quitar fuera de las salas y antes de empezar.</p></div>
 </section>
 <section id="metrics" hidden>
 <h2>Diagnóstico</h2>

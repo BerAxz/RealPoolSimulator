@@ -106,6 +106,7 @@ export function opponent(
     figure(
       now: number,
       outfit: number,
+      stick: number,
       joke?: { name: Emote; take: number },
     ): FigureView | undefined {
       const dt = Math.min(0.1, Math.max(0, now - clock) / 1000);
@@ -152,6 +153,7 @@ export function opponent(
         grip: held?.power ? "closed" : "open",
         left: false,
         outfit,
+        stick,
       };
     },
     // A ball that left the table hit it.

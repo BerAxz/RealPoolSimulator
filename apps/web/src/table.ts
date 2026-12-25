@@ -18,7 +18,9 @@ import {
 } from "@rps/physics";
 import type { CuePose } from "./player/geometry.js";
 import type { Shapes } from "./shapes.js";
+import type { Design } from "./venues.js";
 import { pbr, paint } from "./materials.js";
+import { butt, stickAt } from "./sticks.js";
 
 const xy = (v: readonly [number, number, number]) => new T.Vector2(v[0], v[1]);
 const ordered = [...pockets].sort(
@@ -110,7 +112,80 @@ function pocketTrim(s: Shapes) {
     s.root.add(seam);
   }
 }
-export function table(s: Shapes) {
+const feet = [-1.1, 1.1].flatMap((x) =>
+  [-0.51, 0.51].map((y) => [x, y] as const),
+);
+function legs(s: Shapes, { legs: kind, under }: Design) {
+  const { m } = s;
+  if (kind === "posts")
+    for (const [x, y] of feet) {
+      s.box(m.dark, x, y, -0.457, 0.193, 0.193, 0.49, 0.025);
+      s.box(m.oak, x, y, -0.465, 0.201, 0.201, 0.34, 0.018);
+      s.box(m.brass, x, y, -0.64, 0.202, 0.202, 0.016, 0.006);
+      s.cylinder(m.metal, x, y, -0.717, 0.091, 0.09);
+    }
+  if (kind === "pedestals")
+    for (const x of [-0.92, 0.92]) {
+      s.box(m.dark, x, 0, -0.47, 0.42, 0.86, 0.44, 0.03);
+      s.box(m.brass, x, 0, -0.3, 0.428, 0.868, 0.012, 0.004);
+      s.box(m.brass, x, 0, -0.66, 0.428, 0.868, 0.012, 0.004);
+      s.box(m.dark, x, 0, -0.715, 0.54, 1.1, 0.06, 0.02);
+      for (const y of [-0.46, 0.46])
+        s.cylinder(m.brass, x, y, -0.75, 0.05, 0.022);
+      for (const y of [-0.436, 0.436])
+        s.box(m.metal, x, y, -0.48, 0.2, 0.012, 0.26, 0.004);
+    }
+  if (kind === "turned")
+    for (const [x, y] of feet) {
+      s.box(m.oak, x, y, -0.29, 0.17, 0.17, 0.11, 0.01);
+      for (const [z, r, h, top] of [
+        [-0.355, 0.075, 0.03, 0.075],
+        [-0.42, 0.062, 0.1, 0.04],
+        [-0.55, 0.045, 0.17, 0.082],
+        [-0.65, 0.066, 0.03, 0.066],
+        [-0.7, 0.036, 0.08, 0.052],
+        [-0.75, 0.058, 0.024, 0.058],
+      ] as const)
+        s.cylinder(m.oak, x, y, z, r, h, top);
+    }
+  if (kind === "blades")
+    for (const [x, y] of feet) {
+      const way = Math.sign(x);
+      for (const lean of [-0.38, 0.38]) {
+        const leg = s.box(m.brass, x, y, -0.51, 0.06, 0.1, 0.56, 0.012);
+        leg.rotation.y = lean * way;
+      }
+      s.box(m.dark, x, y, -0.75, 0.4, 0.12, 0.022, 0.006);
+    }
+  if (under === undefined) return;
+  const strip = new T.MeshBasicMaterial({ color: under });
+  for (const way of [-1, 1]) {
+    s.box(strip, 0, way * 0.762, -0.268, 2.72, 0.012, 0.012);
+    s.box(strip, way * 1.392, 0, -0.268, 0.012, 1.46, 0.012);
+  }
+  const color = new T.Color(under).getStyle();
+  s.plane(
+    new T.MeshBasicMaterial({
+      transparent: true,
+      depthWrite: false,
+      opacity: 0.55,
+      blending: T.AdditiveBlending,
+      map: paint(128, 128, (c) => {
+        const g = c.createRadialGradient(64, 64, 14, 64, 64, 64);
+        g.addColorStop(0, color);
+        g.addColorStop(1, "#000");
+        c.fillStyle = g;
+        c.fillRect(0, 0, 128, 128);
+      }),
+    }),
+    0,
+    0,
+    -0.757,
+    5.2,
+    3.8,
+  );
+}
+export function table(s: Shapes, design: Design) {
   pocketTrim(s);
   const { m } = s;
   const slab = new T.Shape(outline(true));
@@ -228,13 +303,7 @@ export function table(s: Shapes) {
       brass.rotation.z = angle;
     }
   }
-  for (const x of [-1.1, 1.1])
-    for (const y of [-0.51, 0.51]) {
-      s.box(m.dark, x, y, -0.457, 0.193, 0.193, 0.49, 0.025);
-      s.box(m.oak, x, y, -0.465, 0.201, 0.201, 0.34, 0.018);
-      s.box(m.brass, x, y, -0.64, 0.202, 0.202, 0.016, 0.006);
-      s.cylinder(m.metal, x, y, -0.717, 0.091, 0.09);
-    }
+  legs(s, design);
   const shade = new T.MeshBasicMaterial({
     map: m.shadow,
     transparent: true,
@@ -281,13 +350,14 @@ export function table(s: Shapes) {
     s.box(chalk, x, -0.747, 0.073, 0.02, 0.02, 0.004, 0.001).rotation.z =
       x * 17;
   }
+  const [ground, edging, letters] = design.plaque;
   const plaque = paint(512, 128, (c) => {
-    c.fillStyle = "#201915";
+    c.fillStyle = ground;
     c.fillRect(0, 0, 512, 128);
-    c.strokeStyle = "#dfb777";
+    c.strokeStyle = edging;
     c.lineWidth = 7;
     c.strokeRect(6, 6, 500, 116);
-    c.fillStyle = "#efd296";
+    c.fillStyle = letters;
     c.font = "bold 56px serif";
     c.textAlign = "center";
     c.fillText("R E A L   P O O L", 256, 84);
@@ -340,45 +410,82 @@ export function chalk(s: Shapes) {
     group.setRotationFromMatrix(axes);
   };
 }
-export function cue(s: Shapes) {
-  const group = new T.Group();
-  const maple = pbr(0xe6b779, 0.34),
-    tip = pbr(0x39799b, 0.85);
-  let offset = 0;
-  function part(
-    material: T.Material,
-    length: number,
-    start: number,
-    end = start,
-  ) {
-    const mesh = s.cylinder(
-      material,
-      0,
-      0,
-      offset + length / 2,
-      start,
-      length,
-      end,
-    );
-    mesh.castShadow = true;
-    group.add(mesh);
-    offset += length;
+// Painted once for each design and shared by every cue that has it.
+const paints = new Map<
+  number,
+  { butt: T.Material; shaft: T.Material; joint: T.Material }
+>();
+function paintOf(index: number) {
+  let made = paints.get(index);
+  if (!made) {
+    const stick = stickAt(index);
+    const map = new T.CanvasTexture(butt(stick));
+    map.colorSpace = T.SRGBColorSpace;
+    map.anisotropy = 8;
+    map.wrapS = T.RepeatWrapping;
+    const skin = pbr(0xffffff, 0.3, 0, map);
+    if (stick.glow) {
+      skin.emissive.set(0xffffff);
+      skin.emissiveMap = map;
+      skin.emissiveIntensity = stick.glow;
+    }
+    made = {
+      butt: skin,
+      shaft: pbr(stick.shaft, 0.34),
+      joint: pbr(stick.joint, 0.28, 0.7),
+    };
+    paints.set(index, made);
   }
-  const cap = s.mesh(new T.SphereGeometry(tipRadius, 24, 16), tip);
-  group.add(cap);
-  part(tip, 0.004, tipRadius);
-  part(s.m.ivory, 0.024, 0.006, 0.0064);
-  part(maple, 0.73, 0.0064, 0.0105);
-  part(s.m.brass, 0.009, 0.0105);
-  part(s.m.dark, 0.045, 0.0106);
-  part(s.m.ivory, 0.004, 0.011);
-  part(s.m.oak, 0.195, 0.011, 0.013);
-  part(s.m.brass, 0.006, 0.013);
-  part(s.m.leather, 0.38, 0.013, 0.015);
-  part(s.m.ivory, 0.009, 0.015);
-  part(s.m.dark, 0.064, 0.0155);
+  return made;
+}
+export function cue(s: Shapes, finish?: (group: T.Object3D) => void) {
+  const group = new T.Group();
+  const tip = pbr(0x39799b, 0.85);
+  let worn = -1;
+  function dress(index: number) {
+    if (index === worn) return;
+    const first = worn < 0;
+    worn = index;
+    group.clear();
+    const { butt: skin, shaft, joint } = paintOf(index);
+    let offset = 0;
+    const part = (
+      material: T.Material,
+      length: number,
+      start: number,
+      end = start,
+    ) => {
+      const mesh = s.cylinder(
+        material,
+        0,
+        0,
+        offset + length / 2,
+        start,
+        length,
+        end,
+      );
+      mesh.castShadow = true;
+      group.add(mesh);
+      offset += length;
+    };
+    group.add(
+      s.mesh(
+        s.geometry("tip", () => new T.SphereGeometry(tipRadius, 24, 16)),
+        tip,
+      ),
+    );
+    part(tip, 0.004, tipRadius);
+    part(s.m.ivory, 0.024, 0.006, 0.0064);
+    part(shaft, 0.73, 0.0064, 0.0105);
+    part(joint, 0.009, 0.0106);
+    part(skin, 0.694, 0.0106, 0.0154);
+    part(s.m.dark, 0.009, 0.0155);
+    if (!first) finish?.(group);
+  }
+  dress(0);
   s.root.add(group);
-  return (b?: Ball, strike?: Strike, pose?: CuePose) => {
+  return (b?: Ball, strike?: Strike, pose?: CuePose, stick = 0) => {
+    dress(stick);
     if (pose) {
       group.visible = true;
       group.position.fromArray(pose.center);

@@ -13,6 +13,10 @@ import { bindPlayer } from "./player/input.js";
 import { angles, environment, type Look, type Quality } from "./scene.js";
 import { sketch } from "./sketch.js";
 import { sounds } from "./sound.js";
+import { chat } from "./chat.js";
+import { music } from "./music.js";
+import { sticks } from "./sticks.js";
+import { venueAt, venues } from "./venues.js";
 
 function find<T extends HTMLElement = HTMLElement>(selector: string) {
   const node = document.querySelector<T>(selector);
@@ -80,7 +84,11 @@ function mount(context: WebGL2RenderingContext) {
   let initial: Ball[] | undefined,
     replay: Strike | undefined,
     paused = false;
-  const audio = sounds(find<HTMLInputElement>("#volume"));
+  const tune = music(find<HTMLInputElement>("#music"));
+  const audio = sounds(find<HTMLInputElement>("#volume"), (context) =>
+    tune.attach(context),
+  );
+  const talk = chat((text) => connection.say(text));
   const prediction = guides((paths) => {
     renderer.forecast(paths);
     dirty = true;
@@ -90,6 +98,11 @@ function mount(context: WebGL2RenderingContext) {
     placing: () => session.placing,
     movable: () => session.movable,
     practising: () => session.practising,
+    returnable: () => session.returnable,
+    talk: () => talk.focus(),
+    typing: () => talk.open,
+    hush: () => talk.close(),
+    online: () => talk.online,
     drop: () => {
       session.drop();
       dirty = true;
@@ -165,6 +178,11 @@ function mount(context: WebGL2RenderingContext) {
       if (fresh) player.reset();
       else reset();
     },
+    body: () => {
+      const { x, y, yaw, pitch } = player.current.body;
+      return { x, y, yaw, pitch };
+    },
+    stand: (body) => player.current.back(body),
     carry(ball) {
       renderer.carry(ball);
       dirty = true;
@@ -185,6 +203,7 @@ function mount(context: WebGL2RenderingContext) {
         player.reset();
       }
       online = true;
+      talk.show();
       revision++;
       busy = false;
       running = false;
@@ -260,6 +279,7 @@ function mount(context: WebGL2RenderingContext) {
         dirty = true;
       },
     },
+    { hear: talk.receive, refuse: talk.warn },
   );
   const menu = home({
     playing: () => session.playing,
@@ -507,6 +527,7 @@ function mount(context: WebGL2RenderingContext) {
     return !!board;
   }
   function render(now: number) {
+    tune.play(!lab && !menu.open);
     if (online && connection.interpolate(now)) dirty = true;
     if (running && !paused && !document.hidden) {
       if (previous) target += ((now - previous) * hz * rate) / 1000;
@@ -567,6 +588,7 @@ function mount(context: WebGL2RenderingContext) {
         const figure = rival.figure(
           now,
           (player.current.settings.outfit + 1) % outfits.length,
+          (player.current.settings.stick + 3) % sticks.length,
           view?.emote,
         );
         if (figure) others.push(figure);
@@ -692,7 +714,19 @@ function mount(context: WebGL2RenderingContext) {
   const visual = "rps-visual-v1";
   const look = select("#look"),
     quality = select("#quality"),
-    homeLook = select("#homeLook");
+    homeLook = select("#homeLook"),
+    venue = select("#venue");
+  for (const v of venues) venue.add(new Option(v.name, v.id));
+  const levels = [
+    find<HTMLInputElement>("#volume"),
+    find<HTMLInputElement>("#music"),
+  ] as const;
+  function decorate() {
+    renderer.venue(venue.value);
+    tune.theme(venueAt(venue.value).music);
+    canvas.dataset.venue = venue.value;
+    dirty = true;
+  }
   function restyle() {
     homeLook.value = look.value;
     renderer.style(look.value as Look);
@@ -702,12 +736,23 @@ function mount(context: WebGL2RenderingContext) {
     try {
       localStorage.setItem(
         visual,
-        JSON.stringify({ look: look.value, quality: quality.value }),
+        JSON.stringify({
+          look: look.value,
+          quality: quality.value,
+          venue: venue.value,
+          volume: levels[0].value,
+          music: levels[1].value,
+        }),
       );
     } catch {
       /* Local storage may be disabled. */
     }
   }
+  venue.onchange = () => {
+    decorate();
+    remember();
+  };
+  for (const slider of levels) slider.onchange = remember;
   quality.onchange = () => {
     renderer.graphics(quality.value as Quality);
     dirty = true;
@@ -727,13 +772,20 @@ function mount(context: WebGL2RenderingContext) {
     for (const [box, value] of [
       [look, saved.look],
       [quality, saved.quality],
+      [venue, saved.venue],
     ] as const)
       if ([...box.options].some((o) => o.value === value)) box.value = value;
+    for (const [slider, value] of [
+      [levels[0], saved.volume],
+      [levels[1], saved.music],
+    ] as const)
+      if (/^\d{1,3}$/.test(value)) slider.value = value;
   } catch {
     /* Use the defaults. */
   }
   if (quality.value !== "Auto") renderer.graphics(quality.value as Quality);
   if (look.value !== "Realista") restyle();
+  decorate();
   select("#rate").onchange = () => {
     rate = Number(select("#rate").value);
   };
@@ -800,6 +852,10 @@ function mount(context: WebGL2RenderingContext) {
     if (e.code === "KeyD" && lab) panels(metrics);
     if (e.code === "Escape" && session.arranging) {
       session.arrange(false);
+      return;
+    }
+    if (e.code === "Enter" && e.target === document.body && talk.focus()) {
+      e.preventDefault();
       return;
     }
     if (!lab && !menu.open) session.command(e.code);

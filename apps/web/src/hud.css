@@ -412,3 +412,58 @@ body:has(#desk[data-kind="match"]:not([hidden])) :is(#toast, #prompt) {
     animation: none;
   }
 }
+/* Chat of the room */
+#chat {
+  position: absolute;
+  top: calc(2.4vh + 112px);
+  right: 2vw;
+  z-index: 3;
+  width: min(270px, 40vw);
+}
+#messages {
+  max-height: 27vh;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+}
+#messages p {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 0 5px;
+  padding: 6px 11px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.35;
+  border-radius: 12px;
+  background: #071312c4;
+}
+#messages .who {
+  margin-right: 7px;
+  color: #ffd27a;
+}
+#messages .own .who {
+  color: var(--mint);
+}
+#messages .note {
+  color: #ffb3a8;
+}
+#say {
+  width: 100%;
+  padding: 9px 12px;
+  font: inherit;
+  font-size: 13px;
+  color: inherit;
+  border: var(--line);
+  border-radius: 12px;
+  background: #071312d9;
+}
+#say:focus {
+  outline: 2px solid var(--mint);
+}
+.locked #say:not(:focus) {
+  opacity: 0.45;
+}
+@media (max-width: 960px) {
+  #chat {
+    width: min(210px, 34vw);
+  }
+}

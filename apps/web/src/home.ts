@@ -2,9 +2,18 @@
 // the simulation, and reduced motion skips it.
 import type { Level } from "@rps/bot";
 import { type Mode, modes, type Seat } from "@rps/rules";
+import { preview, sticks } from "./sticks.js";
+import { venues } from "./venues.js";
 
 export type Section =
-  "resume" | "online" | "bot" | "local" | "train" | "tutorial" | "settings";
+  | "resume"
+  | "online"
+  | "bot"
+  | "local"
+  | "train"
+  | "style"
+  | "tutorial"
+  | "settings";
 type Choice = { level: Level; breaker: Seat; aid: string; mode: Mode };
 type Host = {
   go: (section: Section, options: Choice) => void;
@@ -145,11 +154,77 @@ export function home(host: Host) {
         ? "Contra el bot"
         : current === "online"
           ? "Jugar online"
-          : "En este equipo";
+          : current === "style"
+            ? "Tacos y escenarios"
+            : "En este equipo";
+    if (current === "style") wardrobe();
     rules();
     for (const b of buttons)
       if (b.ariaExpanded !== null)
         b.ariaExpanded = String(b.dataset.go === current);
+  }
+  // Pictures that choose the same value as the lists in the settings.
+  function gallery(
+    box: string,
+    list: string,
+    items: readonly { value: string; name: string; art: HTMLElement }[],
+  ) {
+    const select = el<HTMLSelectElement>(list);
+    const cards = items.map(({ value, name, art }) => {
+      const b = document.createElement("button"),
+        title = document.createElement("span");
+      b.type = "button";
+      b.role = "radio";
+      b.dataset.value = value;
+      title.textContent = name;
+      b.append(art, title);
+      b.onclick = () => {
+        select.value = value;
+        select.dispatchEvent(new Event("change"));
+        mark();
+      };
+      return b;
+    });
+    const mark = () => {
+      for (const b of cards)
+        b.ariaChecked = String(b.dataset.value === select.value);
+    };
+    el(box).replaceChildren(...cards);
+    mark();
+    return mark;
+  }
+  let marks: (() => void)[] | undefined;
+  // Painted the first time it opens.
+  function wardrobe() {
+    if (marks) {
+      for (const mark of marks) mark();
+      return;
+    }
+    marks = [
+      gallery(
+        "sticks",
+        "stick",
+        sticks.map((stick, i) => {
+          const art = document.createElement("canvas");
+          art.width = 420;
+          art.height = 22;
+          preview(stick, art);
+          return { value: String(i), name: stick.name, art };
+        }),
+      ),
+      gallery(
+        "venues",
+        "venue",
+        venues.map((v) => {
+          const art = document.createElement("i"),
+            css = (n?: number) => `#${(n ?? 0).toString(16).padStart(6, "0")}`;
+          art.style.background = css(v.colors.felt ?? 0x036855);
+          art.style.borderColor = css(v.colors.oak ?? 0x814021);
+          art.style.outlineColor = css(v.colors.brass ?? 0xdaa965);
+          return { value: v.id, name: `${v.name} · ${v.table}`, art };
+        }),
+      ),
+    ];
   }
   function show() {
     configure(current);
@@ -205,7 +280,7 @@ export function home(host: Host) {
             aid: "OFF",
             mode: "eight",
           });
-        else if (["online", "bot", "local"].includes(section)) {
+        else if (["online", "bot", "local", "style"].includes(section)) {
           configure(section);
           if (!card.hidden)
             card.querySelector<HTMLElement>(".start:not([hidden])")?.focus();

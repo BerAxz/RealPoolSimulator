@@ -38,12 +38,21 @@ import {
 import { chip, hud, ids, type Option, type SeatView } from "./hud.js";
 import type { Player } from "./player/control.js";
 
-type Shot = { before: Ball[]; cmd: Strike; events: PhysicsEvent[] };
+type Stand = { x: number; y: number; yaw: number; pitch: number };
+type Shot = {
+  before: Ball[];
+  cmd: Strike;
+  events: PhysicsEvent[];
+  // Where the player shot from.
+  body: Stand;
+};
 type Host = {
   cancelBot: () => void;
   // A fresh table sends the player back to the head rail.
   load: (balls: Ball[], repeat?: Strike, fresh?: boolean) => void;
   balls: () => Ball[];
+  body: () => Stand;
+  stand: (body: Stand) => void;
   release: () => void;
   enter: () => void;
   carry: (ball?: { id: number; x: number; y: number; ok: boolean }) => void;
@@ -306,7 +315,7 @@ export function game(host: Host) {
     ])
       input(id).disabled = freeze;
     guide.disabled = freeze;
-    button("undo").disabled = !history.length || !!active;
+    button("undo").disabled = !returnable();
     button("repeat").disabled = !last || !!active;
     el("net").hidden = !remote && !lobby;
     el("practice").hidden = !!match || !!remote || lobby;
@@ -630,13 +639,25 @@ export function game(host: Host) {
     edit(live(host.balls()).filter((b) => !b.id));
     tray();
   };
-  tool("undo", () => {
-    const shot = history.pop();
-    if (!shot) return;
+  const free = () => !match && !remote && !lobby && !arranging && lesson < 0;
+  const returnable = () => free() && (!!active || !!history.length);
+  // Balls and player return to where they were before the last shot, also
+  // while it is still under way. Once more goes one shot further back.
+  function back() {
+    if (!free()) return false;
+    const shot = active ?? history.pop();
+    if (!shot) return false;
+    active = undefined;
+    feedback.textContent = "";
     edit(shot.before);
+    host.stand(shot.body);
     last = shot;
+    view.quiet();
+    view.say({ title: "Otra vez", text: "Todo como antes del tiro" });
     permissions();
-  });
+    return true;
+  }
+  button("undo").onclick = back;
   tool("repeat", () => {
     if (!last) return;
     load(last.before, last.cmd);
@@ -699,7 +720,10 @@ export function game(host: Host) {
       if (after.some((b) => !b.id && inactive(b))) {
         hand = true;
         lift(0);
-        view.say({ title: "Blanca dentro", text: "Vuelve a colocarla" });
+        view.say({
+          title: "Blanca dentro",
+          text: "Vuelve a colocarla, o R para repetir",
+        });
       }
       if (!document.pointerLockElement) panel(true);
     }
@@ -867,6 +891,7 @@ export function game(host: Host) {
         return true;
       }
       if (code === "KeyM") return arrange(!arranging);
+      if (code === "KeyR") return back();
       if (code === "KeyB" && !held && !active) {
         if (match ? match.hand && !robot() && !observer() : !remote) {
           hand = true;
@@ -875,6 +900,9 @@ export function game(host: Host) {
         return true;
       }
       return false;
+    },
+    get returnable() {
+      return returnable();
     },
     get practising() {
       return !match && !remote && !active && lesson < 0;
@@ -929,7 +957,12 @@ export function game(host: Host) {
       if (id !== undefined) lift(id);
     },
     begin(cmd: Strike) {
-      active = { before: host.balls(), events: [], cmd };
+      active = {
+        before: host.balls(),
+        events: [],
+        cmd,
+        body: host.body(),
+      };
       if (lesson === 5) {
         lesson = 6;
         hint();

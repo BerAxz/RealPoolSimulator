@@ -5,8 +5,8 @@ import type { FigureView } from "./figure/stance.js";
 import { backdrop } from "./backdrop.js";
 import * as T from "three";
 import { type Ball, radius, halfLength } from "@rps/physics";
-import { palette, ballSkin, reflections } from "./materials.js";
-import { room } from "./room.js";
+import { palette, ballSkin, reflections, shared } from "./materials.js";
+import { type Venue, venueAt } from "./venues.js";
 import { bridge, table, cue } from "./table.js";
 import { Shapes } from "./shapes.js";
 import { mergeStatic } from "./merge.js";
@@ -65,16 +65,46 @@ export function environment(
   moving.add(shadowRoot);
   scene.add(moving);
   const cache = backdrop(gpu);
-  const m = palette(),
-    s = new Shapes(root, m);
-  const lamps = room(s);
-  table(s);
-  mergeStatic(root);
-  mergeStatic(lamps);
-  const sconces = root.children.filter((o) => o instanceof T.PointLight);
+  // What moves keeps its materials. The room and the table have their own.
+  const m = palette();
   const comic = cartoon(m);
   let look: Look = "Realista";
-  const displayCue = cue(new Shapes(shadowRoot, m));
+  let place: Venue = venueAt("club"),
+    lamps = new T.Group(),
+    sconces: T.Object3D[] = [];
+  function clear() {
+    const used = new Set<T.Material | T.BufferGeometry>();
+    root.traverse((o) => {
+      if (!(o instanceof T.Mesh || o instanceof T.Line)) return;
+      used.add(o.geometry);
+      used.add(comic.source(o));
+    });
+    root.clear();
+    for (const item of used) {
+      if (item instanceof T.Material) {
+        comic.forget(item);
+        const { map } = item as T.MeshStandardMaterial;
+        if (map && !shared(map)) map.dispose();
+      }
+      item.dispose();
+    }
+  }
+  function furnish(venue: Venue) {
+    clear();
+    place = venue;
+    const own = palette(venue.colors);
+    if (venue.id !== "club") comic.learn(own);
+    else comic.match(own);
+    const s = new Shapes(root, own);
+    lamps = venue.build(s);
+    table(s, venue.design);
+    mergeStatic(root);
+    mergeStatic(lamps);
+    sconces = root.children.filter((o) => o instanceof T.PointLight);
+    comic.apply(root, look === "Cartoon");
+  }
+  furnish(place);
+  const displayCue = cue(new Shapes(shadowRoot, m), (group) => dress(group));
   const rest = bridge(new Shapes(shadowRoot, m));
   const guide = new T.Line(
     new T.BufferGeometry().setFromPoints([new T.Vector3(), new T.Vector3()]),
@@ -192,10 +222,10 @@ export function environment(
     polygonOffsetFactor: -2,
     polygonOffsetUnits: -8,
   });
+  const flat = new Shapes(shadowRoot, m);
   const shadows = balls.map(() =>
-    s.plane(contact, 0, 0, 0.00012, 0.112, 0.112),
+    flat.plane(contact, 0, 0, 0.00012, 0.112, 0.112),
   );
-  shadowRoot.add(...shadows);
   const dress = (group: T.Object3D) => comic.apply(group, look === "Cartoon");
   const shop = workshop();
   // One for each player in sight, made when it is first needed.
@@ -242,6 +272,21 @@ export function environment(
   sun.shadow.autoUpdate = false;
   const light = () =>
     quality === "Bajo" || quality === "Auto" || look === "Cartoon";
+  function atmosphere() {
+    const flat = look === "Cartoon",
+      { background, sun: day, hemi: sky, fill: side } = place;
+    scene.background = new T.Color(
+      flat && place.id === "club" ? 0x352c66 : background,
+    );
+    hemi.color.set(flat ? 0xffffff : sky[0]);
+    hemi.groundColor.set(flat ? 0x9592a9 : sky[1]);
+    hemi.intensity = flat ? 2.1 : sky[2];
+    sun.color.set(flat ? 0xfff4df : day[0]);
+    sun.intensity = flat ? 5 : day[1];
+    fill.color.set(side[0]);
+    fill.intensity = side[1];
+    fill.visible = !flat;
+  }
   function cameraPose() {
     still = 0;
     cache.invalidate();
@@ -381,6 +426,7 @@ export function environment(
       player ? undefined : frame.to[0],
       player ? undefined : frame.strike,
       player?.cue,
+      player?.stick,
     );
     const hold = player?.left ? bridgeTurn : -bridgeTurn;
     if (player?.bridge && player.cue) {
@@ -490,6 +536,14 @@ export function environment(
       paced = 0;
       resize();
     },
+    // Another room with another table around the same balls.
+    venue(id: string) {
+      const next = venueAt(id);
+      if (next === place) return;
+      furnish(next);
+      atmosphere();
+      resize();
+    },
     style(value: Look) {
       look = value;
       const flat = look === "Cartoon";
@@ -499,12 +553,8 @@ export function environment(
         mesh.visible = flat;
       }
       scene.environment = flat ? null : studio;
-      scene.background = new T.Color(flat ? 0x352c66 : 0x101616);
       gpu.toneMapping = flat ? T.NoToneMapping : T.ACESFilmicToneMapping;
-      hemi.intensity = flat ? 2.1 : 0.5;
-      hemi.color.set(flat ? 0xffffff : 0xffe6ce);
-      sun.intensity = flat ? 5 : 10;
-      fill.visible = !flat;
+      atmosphere();
       detail = 1;
       paced = 0;
       resize();

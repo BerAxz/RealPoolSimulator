@@ -70,15 +70,8 @@ export const pbr = (
   metalness = 0,
   map: T.Texture | null = null,
 ) => new T.MeshStandardMaterial({ color, roughness, metalness, map });
-export function palette() {
-  const grain = surface("wood"),
-    weave = surface("cloth");
-  const floor = surface("floor");
-  floor.repeat.set(5, 10);
-  const oak = pbr(0x814021, 0.47, 0.05, grain);
-  const felt = pbr(0x036855, 0.96, 0, weave);
-  const rubber = pbr(0x075142, 0.91, 0, weave);
-  const shadow = paint(128, 128, (c) => {
+const spot = () =>
+  paint(128, 128, (c) => {
     const grad = c.createRadialGradient(64, 64, 0, 64, 64, 64);
     for (const [stop, a] of [
       [0, 1],
@@ -90,10 +83,30 @@ export function palette() {
     c.fillStyle = grad;
     c.fillRect(0, 0, 128, 128);
   });
+// The grain takes long to draw, so every venue shares the same one.
+function patterns() {
+  const floor = surface("floor");
+  floor.repeat.set(5, 10);
+  return {
+    grain: surface("wood"),
+    weave: surface("cloth"),
+    floor,
+    shadow: spot(),
+  };
+}
+let drawn: ReturnType<typeof patterns> | undefined;
+export const shared = (map: T.Texture) =>
+  !!drawn && Object.values<T.Texture>(drawn).includes(map);
+export function palette(colors: Partial<Record<string, number>> = {}) {
+  drawn ??= patterns();
+  const { grain, weave, floor, shadow } = drawn;
+  const oak = pbr(0x814021, 0.47, 0.05, grain);
+  const felt = pbr(0x036855, 0.96, 0, weave);
+  const rubber = pbr(0x075142, 0.91, 0, weave);
   rubber.polygonOffset = true;
   rubber.polygonOffsetFactor = -1;
   rubber.polygonOffsetUnits = -2;
-  return {
+  const made = {
     oak,
     felt,
     rubber,
@@ -109,6 +122,12 @@ export function palette() {
     wall: pbr(0x233833, 0.95),
     panel: pbr(0x32231c, 0.53, 0, grain),
   };
+  for (const [name, material] of Object.entries(made)) {
+    const color = colors[name];
+    if (color !== undefined && material instanceof T.MeshStandardMaterial)
+      material.color.set(color);
+  }
+  return made;
 }
 export type Palette = ReturnType<typeof palette>;
 

@@ -203,6 +203,7 @@ test("VIS-04 la postura une manos y taco sin estirar brazos ni piernas", () => {
         grip: "open",
         left,
         outfit: 0,
+        stick: 0,
       };
       const p = stance(
         view,
@@ -267,7 +268,7 @@ test("VIS-04 ningún tiro permitido alarga las extremidades, tampoco con el puen
                 {
                   ...{ x, y, yaw: az + 0.4, pitch: 0, crouch: 0, cue, left },
                   ...{ stroke: -0.15, rest: how === "bridge" },
-                  ...{ grip: "open", outfit: 0 },
+                  ...{ grip: "open", outfit: 0, stick: 0 },
                 },
                 g,
               );
@@ -364,7 +365,13 @@ test("VIS-09 ni los brazos ni el extensor atraviesan bolas en reposo", () => {
       const p = stance(
         {
           ...{ x, y, yaw, pitch: 0, crouch: 0, cue, stroke: -0.04 },
-          ...{ rest: kind === "bridge", grip: "open", left, outfit: 0 },
+          ...{
+            rest: kind === "bridge",
+            grip: "open",
+            left,
+            outfit: 0,
+            stick: 0,
+          },
         },
         { lean, closed: 0, phase: 0, pace: 0, heading: 0 },
         world,
@@ -500,11 +507,11 @@ test("VIS-10 el pelotazo no se elige y alcanza a quien mira alrededor o al bot",
     () => undefined,
   );
   bot.stand({ x: 1.95, y: 0, yaw: 0 });
-  bot.figure(1000, 0);
+  bot.figure(1000, 0, 0);
   bot.hurt(1000);
-  expect(bot.figure(1050, 0)?.emote?.name).toBe("ouch");
+  expect(bot.figure(1050, 0, 0)?.emote?.name).toBe("ouch");
   expect(
-    bot.figure(1100 + gestures.ouch.seconds * 1000, 0)?.emote,
+    bot.figure(1100 + gestures.ouch.seconds * 1000, 0, 0)?.emote,
   ).toBeUndefined();
 });
 test("VIS-09 los gestos se dibujan completos, sin alargar brazos ni piernas", () => {
@@ -515,7 +522,7 @@ test("VIS-09 los gestos se dibujan completos, sin alargar brazos ni piernas", ()
           const p = stance(
             {
               ...{ x: -1.7, y: 0.1, yaw: 0.4, pitch: 0, crouch: 0, stroke: 0 },
-              ...{ rest: false, grip: "open", left, outfit: 0 },
+              ...{ rest: false, grip: "open", left, outfit: 0, stick: 0 },
             },
             {
               ...{ lean: 0, closed: 0, phase: 0, pace: 0, heading: 0 },
@@ -611,7 +618,7 @@ test("VIS-09 el bot contesta una sola vez y nunca durante su turno", () => {
   const joke = { name: "finger", take: 1 } as const;
   const names: string[] = [];
   for (let now = 0; now < 20000; now += 50) {
-    const emote = bot.figure(now, 0, now < 2800 ? joke : undefined)?.emote;
+    const emote = bot.figure(now, 0, 0, now < 2800 ? joke : undefined)?.emote;
     if (now < 2800) expect(emote).toBeUndefined();
     if (emote) names.push(emote.name);
   }

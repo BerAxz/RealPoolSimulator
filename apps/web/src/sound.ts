@@ -45,7 +45,10 @@ export function voice(e: Event): Sound | undefined {
       return { kind: "drop", speed: 1, gain: 0.8 };
   }
 }
-export function sounds(volume: HTMLInputElement) {
+export function sounds(
+  volume: HTMLInputElement,
+  ready?: (context: AudioContext) => void,
+) {
   let context: AudioContext | undefined,
     out: AudioNode | undefined,
     roll: GainNode | undefined;
@@ -91,7 +94,10 @@ export function sounds(volume: HTMLInputElement) {
   }
   document.addEventListener("click", () => {
     if (!window.AudioContext) return;
-    context ??= open();
+    if (!context) {
+      context = open();
+      ready?.(context);
+    }
     if (context.state === "suspended") void context.resume();
   });
   const silent = () => {

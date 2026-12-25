@@ -294,3 +294,18 @@ test("T-09 clics y movimientos con relojes distintos miden igual el golpe", () =
   expect(run(0)).toBeCloseTo(1);
   expect(run(3000)).toBeCloseTo(run(0) ?? 0);
 });
+test("MOD-01 repetir el tiro devuelve a la persona a su sitio, lista para apuntar", () => {
+  const p = ready();
+  const { x, y, yaw, pitch } = p.body;
+  gesture(p);
+  // The balls are still rolling when the shot is taken back.
+  p.acknowledge(false);
+  p.back({ x, y, yaw, pitch });
+  p.update(0.016, balls);
+  expect(p.mode).toBe("EXPLORING");
+  expect(p.moving).toBe(false);
+  expect(p.body).toMatchObject({ x, y, yaw, pitch });
+  tap(p, "KeyE");
+  expect(p.mode).toBe("AIMING");
+  gesture(p);
+});

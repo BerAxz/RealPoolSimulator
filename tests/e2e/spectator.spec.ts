@@ -62,6 +62,31 @@ test("NET-09/10 un espectador mira y raya, otro lo ve y los jugadores no", async
   await v.mouse.up();
   await expect(w.locator("#view")).toHaveAttribute("data-ink", /^[1-9]/);
   await v.screenshot({ path: "test-results/spectator.png" });
+  // Everybody reads the players. Those who look on only read each other.
+  const write = async (p: typeof a, text: string) => {
+    await p.fill("#say", text);
+    await p.press("#say", "Enter");
+  };
+  await write(a, "¡suerte! <i>");
+  for (const p of [a, b, v, w])
+    await expect(p.locator("#messages")).toContainText("¡suerte! <i>");
+  await expect(a.locator("#messages .own")).toHaveCount(1);
+  await expect(b.locator("#messages .own")).toHaveCount(0);
+  await write(v, "va por la banda");
+  await expect(w.locator("#messages")).toContainText("va por la banda");
+  await b.screenshot({ path: "test-results/chat.png" });
+  // The player also writes without letting go of the mouse.
+  await a.click("#enter");
+  await a.waitForFunction(() => document.body.classList.contains("locked"));
+  await a.keyboard.press("Enter");
+  await expect(a.locator("#say")).toBeFocused();
+  await a.keyboard.type("veo la 1");
+  await a.keyboard.press("Enter");
+  await expect(a.locator("#say")).not.toBeFocused();
+  await expect(b.locator("#messages")).toContainText("veo la 1");
+  expect(await a.evaluate(() => !!document.pointerLockElement)).toBe(true);
+  await a.evaluate(() => document.exitPointerLock());
+  expect(heard.some((m) => m.includes("va por la banda"))).toBe(false);
   await v.click("#erase");
   await expect(w.locator("#view")).toHaveAttribute("data-ink", "0");
   await expect(a.locator("#view")).toHaveAttribute("data-ink", "0");

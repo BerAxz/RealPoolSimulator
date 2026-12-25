@@ -53,6 +53,40 @@ export function cartoon(m: Palette) {
   }
   return {
     outline,
+    // Flat and brighter versions of the colours of another venue.
+    learn(other: Palette) {
+      const hsl = { h: 0, s: 0, l: 0 };
+      for (const material of Object.values(other)) {
+        if (!(material instanceof T.MeshStandardMaterial)) continue;
+        material.color.getHSL(hsl, T.SRGBColorSpace);
+        colors.set(
+          material,
+          new T.Color()
+            .setHSL(
+              hsl.h,
+              Math.min(1, hsl.s * 1.25),
+              0.14 + 0.82 * hsl.l,
+              T.SRGBColorSpace,
+            )
+            .getHex(),
+        );
+      }
+    },
+    // The same colours as the materials that move.
+    match(other: Palette) {
+      for (const key of Object.keys(m) as (keyof Palette)[]) {
+        const color = colors.get(m[key] as T.Material);
+        if (color !== undefined) colors.set(other[key] as T.Material, color);
+      }
+    },
+    // The realistic material of a mesh, whatever it shows now.
+    source: (o: T.Mesh | T.Line) =>
+      (originals.get(o as T.Mesh) ?? o.material) as T.Material,
+    forget(source: T.Material) {
+      swaps.get(source)?.dispose();
+      swaps.delete(source);
+      colors.delete(source);
+    },
     apply(scene: T.Object3D, on: boolean) {
       scene.traverse((o) => {
         if (!(o instanceof T.Mesh) || Array.isArray(o.material)) return;

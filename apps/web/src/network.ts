@@ -6,6 +6,7 @@ import {
   protocolVersion,
   type Drawing,
   type Ink,
+  type Message,
   type Pose,
   type State,
   type Action,
@@ -40,6 +41,10 @@ export function network(
     names: (names: string[]) => void;
     draw: (piece: Drawing & { author: number }) => void;
     clear: (author: number | null) => void;
+  },
+  room: {
+    hear: (message: Message) => void;
+    refuse: (text: string) => void;
   },
 ) {
   let socket: WebSocket | undefined,
@@ -126,7 +131,9 @@ export function network(
     socket = ws;
     ws.onmessage = (e) => {
       const data: Update = JSON.parse(e.data);
+      if (data.type === "chat.say") return room.hear(data);
       if (data.type === "error") {
+        if (data.code === "CHAT_REJECTED") return room.refuse(data.message);
         el("feedback").textContent = data.message;
         // Ask for the real state so that a refused move can be tried again.
         if (data.code === "ACTION_REJECTED" && performance.now() > again) {
@@ -312,8 +319,8 @@ export function network(
             ) as Seat,
           },
         });
-  const room = sessionStorage.getItem("room");
-  if (room) resume(room);
+  const saved = sessionStorage.getItem("room");
+  if (saved) resume(saved);
   else if (/^#(?:join|watch)=/.test(location.hash)) {
     // A link to look on only offers that.
     el("guest").classList.toggle(
@@ -327,6 +334,11 @@ export function network(
   let shown = "",
     sent = 0;
   return {
+    say(text: string) {
+      if (socket?.readyState !== 1) return false;
+      socket.send(JSON.stringify({ type: "chat.say", text }));
+      return true;
+    },
     sketch(piece: Ink) {
       if (socket?.readyState === 1) socket.send(JSON.stringify(piece));
     },

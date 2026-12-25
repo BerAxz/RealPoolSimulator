@@ -102,4 +102,24 @@ test("RF-06 el golpe funciona si el navegador no informa del botón al mover", a
   await send("mousemove", [60, 60, 60, ...Array(45).fill(-10)]);
   await send("mouseup", [0]);
   await expect(page.locator("#view")).toHaveAttribute("data-tick", /^[1-9]/);
+  // MOD-01: R undoes the shot, even while the balls are still moving, and the
+  // same shot can be tried again from the same place.
+  await page.keyboard.press("r");
+  await expect(page.locator("#view")).toHaveAttribute("data-tick", "0");
+  await expect(page.locator("#view")).toHaveAttribute("data-balls", "16");
+  await expect(page.locator("#toast")).toContainText("Otra vez");
+  await expect(page.locator("#instructions")).not.toContainText("Repetir");
+  await expect(body).toHaveAttribute("data-mode", "EXPLORING");
+  await page.keyboard.press("e");
+  await expect(body).toHaveAttribute("data-mode", "AIMING");
+  await send("mousedown", [0]);
+  await send("mousemove", [60, 60, 60, ...Array(45).fill(-10)]);
+  await send("mouseup", [0]);
+  await expect(page.locator("#view")).toHaveAttribute("data-tick", /^[1-9]/);
+  await expect(page.locator("#view")).toHaveAttribute("data-rest", "true", {
+    timeout: 60000,
+  });
+  await page.keyboard.press("r");
+  await expect(page.locator("#view")).toHaveAttribute("data-tick", "0");
+  expect(await page.evaluate(() => !!document.pointerLockElement)).toBe(true);
 });

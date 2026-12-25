@@ -12,7 +12,9 @@ import {
   tap,
   thud,
 } from "../../apps/web/src/acoustics.js";
+import { compose, songs, type Theme } from "../../apps/web/src/music.js";
 import { voice } from "../../apps/web/src/sound.js";
+import { venues } from "../../apps/web/src/venues.js";
 
 const rate = 48000;
 // Mean frequency weighted by energy.
@@ -99,4 +101,29 @@ test("AUD-01 la intensidad sale del impulso del motor", () => {
   const heard = rack.drainEvents().flatMap((e) => voice(e) ?? []);
   expect(heard.length).toBeGreaterThan(20);
   expect(heard.every((s) => s.gain >= 0 && s.gain <= 1)).toBe(true);
+});
+test("AUD-03 cada escenario tiene su música, repetible y dentro de registro", () => {
+  const themes = Object.keys(songs) as Theme[];
+  expect(new Set(venues.map((v) => v.music)).size).toBe(venues.length);
+  expect(venues.map((v) => v.music).sort()).toEqual([...themes].sort());
+  for (const theme of themes) {
+    const bars = Array.from({ length: 48 }, (_, i) => compose(theme, i));
+    expect(compose(theme, 17)).toEqual(bars[17]);
+    // The harmony returns. Half of the bars rest on the rhythm alone, and no
+    // melody comes back.
+    expect(new Set(bars.map((b) => JSON.stringify(b))).size).toBeGreaterThan(
+      24,
+    );
+    for (const { at, length, gain, midi, voice } of bars.flat()) {
+      expect(at).toBeGreaterThanOrEqual(0);
+      expect(at).toBeLessThan(4);
+      expect(length).toBeGreaterThan(0);
+      expect(gain).toBeGreaterThan(0);
+      expect(gain).toBeLessThanOrEqual(0.5);
+      if (!["kick", "snare", "hat", "ride"].includes(voice)) {
+        expect(midi).toBeGreaterThan(27);
+        expect(midi).toBeLessThan(97);
+      }
+    }
+  }
 });

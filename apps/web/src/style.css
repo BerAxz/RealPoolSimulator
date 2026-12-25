@@ -16,7 +16,7 @@ body {
   background: #0b1717;
   overflow: hidden;
 }
-canvas,
+#view,
 #shade {
   position: fixed;
   inset: 0;
@@ -25,7 +25,7 @@ canvas,
   touch-action: none;
   cursor: grab;
 }
-canvas:active {
+#view:active {
   cursor: grabbing;
 }
 #shade {
@@ -388,7 +388,7 @@ body:not(.locked) #overlay,
 body:not(.tools) .toolsOnly {
   display: none;
 }
-body:not(.laboratory) canvas {
+body:not(.laboratory) #view {
   cursor: default;
 }
 #white {
