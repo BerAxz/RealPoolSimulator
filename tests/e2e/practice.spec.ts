@@ -62,8 +62,10 @@ for (const [mode, text, seats] of [
   ["Colores", "0 de 4 parejas", 2],
   ["Números", "0 de 61 puntos", 2],
   ["Cutthroat", "Le quedan 5", 3],
+  ["Snooker", "0 puntos", 2],
+  ["Carambolas", "0 de 15", 2],
 ] as const) {
-  test(`REG-07/10 ${mode} empieza con su marcador para ${seats}`, async ({
+  test(`REG-07/12 ${mode} empieza con su marcador para ${seats}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 960, height: 640 });

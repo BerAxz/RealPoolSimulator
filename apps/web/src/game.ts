@@ -435,12 +435,23 @@ export function game(host: Host) {
       y /= k;
     }
     if (x === held.x && y === held.y) return;
-    let ok = true;
-    try {
-      lay(held.id, x, y);
-    } catch {
-      ok = false;
-    }
+    const fits = (x: number) => {
+      try {
+        lay(id, x, y);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    const { id } = held;
+    let ok = fits(x);
+    // The colours of the baulk line are where the eye goes first. Behind them.
+    if (!ok && kitchen && snooker)
+      for (let d = 0.005; !ok && d <= 0.12; d += 0.005)
+        if (fits(x - d)) {
+          x -= d;
+          ok = true;
+        }
     held = { id: held.id, x, y, ok };
     host.carry(held);
   }

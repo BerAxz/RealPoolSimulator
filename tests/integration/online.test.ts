@@ -440,6 +440,69 @@ test("NET-11 cutthroat admite tres, sigue con dos si uno se va y libera su sitio
   room.close();
 });
 
+test("NET-11 snooker y carambolas ponen su mesa y validan con sus medidas", async () => {
+  const built = (await import("../../apps/server/dist/room.js")) as unknown as {
+    Guest: typeof Guest;
+    Room: typeof Room;
+  };
+  for (const [mode, id, count] of [
+    ["snooker", 1, 22],
+    ["carom", 2, 3],
+  ] as const) {
+    const { room, people, send } = table(["A", "B"], built);
+    const [a, b] = people;
+    if (!a || !b) throw Error();
+    send(a, {
+      type: "room.settings",
+      settings: { venue: "club", aimGuide: "OFF", mode, breaker: 1 },
+    });
+    send(a, ready);
+    send(b, ready);
+    const s = room.state(b);
+    expect(s.snapshot.profile.table).toBe(id);
+    expect(s.snapshot.balls).toHaveLength(count);
+    expect(s.match).toMatchObject({ mode, turn: 1, scores: [0, 0] });
+    const place = (x: number, y: number) =>
+      send(a, { type: "ball.place", x, y });
+    if (mode === "snooker") {
+      // Behind the line but outside the D, and then inside it.
+      expect(() => place(-1.2, 0.5)).toThrow();
+      place(-1.2, 0.1);
+    } else expect(() => place(-0.7, 0)).toThrow();
+    const white = room.state(a).snapshot.balls[0]?.p;
+    if (!white) throw Error();
+    const yaw = Math.atan2(
+      -white[1],
+      (mode === "snooker" ? 1.1 : 0.71) - white[0],
+    );
+    const shot = (x: number): Action => ({
+      type: "shot.commit",
+      shotId: randomUUID(),
+      body: { x, y: white[1] },
+      cmd: {
+        azimuthRad: yaw,
+        elevationRad: 0.09,
+        tipOffsetXMeter: 0,
+        tipOffsetZMeter: 0,
+        cueSpeedMps: 1.5,
+        contactModel: "dynamic",
+      },
+    });
+    // A place that is free beside the pool table is inside the snooker one.
+    if (mode === "snooker") expect(() => send(a, shot(-1.74))).toThrow();
+    send(a, shot(mode === "snooker" ? -2.25 : -1.9));
+    await vi.waitFor(() => expect(room.state(a).moving).toBe(false), 20000);
+    const after = room.state(a);
+    expect(after.match?.phase).not.toBe("break");
+    expect(after.snapshot.balls).toHaveLength(count);
+    if (mode === "carom") {
+      // The turn passed, so the ball that was struck is now number 1.
+      expect(after.match).toMatchObject({ turn: 2, phase: "play" });
+      expect(after.snapshot.balls[0]?.p.slice(0, 2)).toEqual([-0.71, 0]);
+    }
+    room.close();
+  }
+}, 45000);
 test("NET-12 el chat llega a quien debe, se recupera y no toca la partida", () => {
   const { room, people, enter, log } = table(["A", "B"]);
   const [a, b] = people;

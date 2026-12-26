@@ -413,7 +413,7 @@ export class Room {
           this.snapshot.profile,
         ).snapshot();
       } else if (a.type === "ball.place") {
-        check(m.hand);
+        check(m.hand && playable(m));
         this.snapshot = new PhysicsWorld(
           place(balls, 0, a.x, a.y, m.hand, tableFor(m.mode)),
           this.snapshot.profile,
