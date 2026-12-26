@@ -43,6 +43,7 @@ export interface Gait {
   closed: number;
   phase: number;
   pace: number;
+  run?: number;
   heading: number;
   act?: { name: Emote; seconds: number; weight: number } | undefined;
 }
@@ -467,6 +468,7 @@ export function stance(v: FigureView, g: Gait, balls: readonly Ball[] = []) {
   const ground = plus(feet, [step, lean]);
   const behind = contact.clone().sub(ground).dot(aim);
   const walk = g.pace * (1 - lean);
+  const run = (g.run ?? 0) * walk;
   const squat = Math.min(v.crouch, 0.6) * (1 - lean);
   const pelvis = plus(ground, [
     up,
@@ -497,7 +499,7 @@ export function stance(v: FigureView, g: Gait, balls: readonly Ball[] = []) {
   }
   const torso = plus(
     up,
-    [ahead, 0.03 + 0.9 * squat + w * (joke?.tilt[0] ?? 0)],
+    [ahead, 0.03 + 0.14 * run + 0.9 * squat + w * (joke?.tilt[0] ?? 0)],
     [outward, w * (joke?.tilt[1] ?? 0)],
   )
     .normalize()
@@ -607,11 +609,12 @@ export function stance(v: FigureView, g: Gait, balls: readonly Ball[] = []) {
     .add(waist);
 
   const shoulders = { front: joint(1), back: joint(-1) };
-  const swing = 0.13 * walk * Math.cos(g.phase + (front > 0 ? Math.PI : 0));
+  const swing =
+    (0.13 * walk + 0.055 * run) * Math.cos(g.phase + (front > 0 ? Math.PI : 0));
   const idle: Placement = {
     origin: plus(
       shoulders.front,
-      [up, -0.515 + 0.25 * squat],
+      [up, -0.515 + 0.25 * squat + 0.105 * run],
       [left, front * 0.075],
       [ahead, 0.075 + swing + 0.25 * squat],
     ),
@@ -728,7 +731,10 @@ export function stance(v: FigureView, g: Gait, balls: readonly Ball[] = []) {
     const advance = stride * (0.25 - 0.5 * cycle + t * t * (3 - 2 * t));
     const ankle = plus(
       ground,
-      [up, size.ankle + 0.075 * walk * Math.sin(Math.PI * t) ** 2],
+      [
+        up,
+        size.ankle + (0.075 * walk + 0.07 * run) * Math.sin(Math.PI * t) ** 2,
+      ],
       [left, s * lerp(0.1, 0.15, lean)],
       [way, walk * advance],
       [ahead, lean * (lead ? 0.12 : -0.25) + squat * (lead ? 0.12 : -0.12)],

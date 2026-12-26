@@ -203,6 +203,12 @@ export function avatar(
           ? { name: joke.name, seconds: joke.seconds, weight: ease(weight) }
           : undefined;
       const pace = dt && moved < 0.5 ? Math.min(1, moved / dt / 1.1) : 0;
+      // Infer running from remote travel, without adding a network flag.
+      const run =
+        dt && moved < 0.5
+          ? T.MathUtils.clamp((moved / dt - 1.95) / 0.9, 0, 1)
+          : 0;
+      gait.run = T.MathUtils.damp(gait.run ?? 0, run, 10, dt);
       gait.pace += (pace - gait.pace) * (1 - Math.exp(-dt * 9));
       if (view.cue) aimed = view;
       progress = approach(

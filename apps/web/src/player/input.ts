@@ -35,7 +35,7 @@ function element<T extends HTMLElement = HTMLElement>(id: string) {
   return el as T;
 }
 const jokeKey = ["X", "Gestos"] as const;
-const walkKeys = ["W A S D", "Caminar"] as const;
+const walkKeys = ["W A S D", "Caminar · Shift para correr"] as const;
 function hints(
   p: Player,
   placing: boolean,

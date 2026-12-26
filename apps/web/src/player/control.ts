@@ -167,6 +167,9 @@ export class Player {
     return this.aiming && (this.keys.has("KeyQ") || this.spinning);
   }
   get fine() {
+    return this.shift && (this.aiming || this.manual);
+  }
+  private get shift() {
     return this.keys.has("ShiftLeft") || this.keys.has("ShiftRight");
   }
   get joking() {
@@ -576,7 +579,10 @@ export class Player {
           this.lateral = clamp(this.lateral + scale * r * 0.12, -0.15, 0.15);
           this.lift = clamp(this.lift + f * scale * 0.38, -0.04, 0.5);
         }
-      } else walk(this.body, scale * f * 1.55, scale * r * 1.55);
+      } else {
+        const distance = scale * (this.shift && !this.manual ? 2.85 : 1.55);
+        walk(this.body, distance * f, distance * r);
+      }
     }
     let { x, y, yaw, pitch } = this.body;
     let z = clamp(this.settings.eye + bed.floor + this.height, 0.16, 1.18);

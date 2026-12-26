@@ -340,3 +340,32 @@ test("RF-08 el efecto se elige sin mantener una tecla, con Q o con las flechas",
   expect(q.aim.tipOffsetZMeter).toBeCloseTo(maxOffset);
   expect(q.aim.tipOffsetXMeter).toBeCloseTo(0);
 });
+
+test("T-14 Shift corre sin ventaja diagonal y conserva el ajuste fino sobre el taco", () => {
+  for (const shift of ["ShiftLeft", "ShiftRight"]) {
+    for (const diagonal of [false, true]) {
+      const p = new Player();
+      Object.assign(p.body, { x: -2.5, y: 0, yaw: 0 });
+      p.key(shift, true, balls);
+      p.key("KeyW", true, balls);
+      if (diagonal) p.key("KeyD", true, balls);
+      p.update(0.1, balls);
+      expect(Math.hypot(p.body.x + 2.5, p.body.y)).toBeCloseTo(0.285, 8);
+      p.key(shift, false, balls);
+      const { x, y } = p.body;
+      p.update(0.1, balls);
+      expect(Math.hypot(p.body.x - x, p.body.y - y)).toBeCloseTo(0.155, 8);
+      p.key(shift, true, balls);
+      for (let i = 0; i < 20; i++) {
+        p.update(0.1, balls);
+        expect(walkable(p.body.x, p.body.y)).toBe(true);
+      }
+    }
+    const a = ready(),
+      b = ready();
+    a.key(shift, true, balls);
+    a.mouse(50, 0, 10, balls);
+    b.mouse(10, 0, 10, balls);
+    expect(a.aim).toEqual(b.aim);
+  }
+});
