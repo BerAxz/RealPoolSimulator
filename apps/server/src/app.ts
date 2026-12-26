@@ -179,7 +179,7 @@ export function createServer(
     while (rooms.size < 10) {
       const group = queue.take();
       if (!group) return;
-      const r = new Room(grace, seed, group.venue, group.mode);
+      const r = new Room(grace, seed, group.decor, group.mode);
       rooms.set(r.id, r);
       for (const p of group.guests) r.add(p);
     }
@@ -432,7 +432,7 @@ export function createServer(
       const data = create.safeParse(req.body ?? {});
       if (!data.success) return reply.code(400).send();
       if (rooms.size >= 10) return reply.code(503).send();
-      const r = new Room(grace, seed, data.data.venue);
+      const r = new Room(grace, seed, data.data);
       if ([...rooms.values()].some((x) => x.code === r.code))
         return reply.code(503).send();
       rooms.set(r.id, r);

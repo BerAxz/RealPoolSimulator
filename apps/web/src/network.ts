@@ -1,6 +1,7 @@
 import { version } from "@rps/physics";
 import {
   type Action,
+  type BallsId,
   checksum,
   type Drawing,
   envelope,
@@ -15,6 +16,7 @@ import {
   type VenueId,
 } from "@rps/protocol";
 import { type Mode, modes, type Seat } from "@rps/rules";
+import { ballSets } from "./balls.js";
 import { ask } from "./dialog.js";
 import { farewell } from "./guard.js";
 import type { Frame } from "./playback.js";
@@ -66,8 +68,10 @@ export function network(
   const guide = select("netGuide"),
     mode = select("netMode"),
     breaker = select("netBreak"),
-    venue = select("netVenue");
+    venue = select("netVenue"),
+    balls = select("netBalls");
   for (const v of venues) venue.add(new Option(v.name, v.id));
+  for (const s of ballSets) balls.add(new Option(s.name, s.id));
   const send = (action: Action) => {
     if (state && socket?.readyState === 1)
       socket.send(JSON.stringify(envelope(state, action)));
@@ -114,6 +118,7 @@ export function network(
     guide.value = s.settings.aimGuide;
     mode.value = s.settings.mode;
     venue.value = s.settings.venue;
+    balls.value = s.settings.balls;
     for (const option of mode.options)
       option.disabled = modes[option.value as Mode].seats < s.players.length;
     breaker.replaceChildren(
@@ -124,7 +129,7 @@ export function network(
       ),
     );
     breaker.selectedIndex = s.settings.breaker;
-    for (const list of [guide, mode, breaker, venue])
+    for (const list of [guide, mode, breaker, venue, balls])
       list.disabled = !host || !!m;
     status.textContent =
       s.matched && !m && !s.players.every((p) => p.online)
@@ -256,6 +261,11 @@ export function network(
     status.textContent = "Conectando…";
     connect();
   }
+  // What this player likes, for the games they start.
+  const decor = () => ({
+    venue: select("venue").value,
+    balls: select("ballSet").value,
+  });
   async function enter(create: boolean, look = false) {
     if (joining) return false;
     joining = true;
@@ -272,7 +282,7 @@ export function network(
           .split(/#(?:join|watch)=/)
           .at(-1) ?? "";
       const room = create
-        ? await post("rooms", { venue: select("venue").value })
+        ? await post("rooms", decor())
         : await post("rooms/join", {
             invite: input.length === 10 ? input.toUpperCase() : input,
             ...(look ? { watch: true } : {}),
@@ -315,7 +325,7 @@ export function network(
         if (!on) return;
         const data = (await post("match", {
           mode: wanted,
-          venue: select("venue").value,
+          ...decor(),
         })) as Awaited<ReturnType<typeof post>> & Found;
         if (data.roomId) {
           // Found just as it was called off: the seat is already taken.
@@ -401,11 +411,13 @@ export function network(
     mode.onchange =
     breaker.onchange =
     venue.onchange =
+    balls.onchange =
       () =>
         send({
           type: "room.settings",
           settings: {
             venue: venue.value as VenueId,
+            balls: balls.value as BallsId,
             aimGuide: guide.value as State["settings"]["aimGuide"],
             mode: mode.value as Mode,
             breaker: (breaker.selectedIndex > modes[mode.value as Mode].seats

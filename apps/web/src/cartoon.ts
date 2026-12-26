@@ -83,6 +83,11 @@ export function cartoon(m: Palette) {
     // The realistic material of a mesh, whatever it shows now.
     source: (o: T.Mesh | T.Line) =>
       (originals.get(o as T.Mesh) ?? o.material) as T.Material,
+    // Another material for one mesh, in the look that is on.
+    wear(mesh: T.Mesh, source: T.Material, on: boolean) {
+      originals.set(mesh, source);
+      mesh.material = on ? toon(source) : source;
+    },
     forget(source: T.Material) {
       swaps.get(source)?.dispose();
       swaps.delete(source);

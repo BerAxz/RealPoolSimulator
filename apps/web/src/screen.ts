@@ -17,7 +17,7 @@ const titles: Record<Exclude<Place, "pause">, string> = {
   bot: "Contra el bot",
   local: "En este equipo",
   online: "Jugar online",
-  style: "Tacos y escenarios",
+  style: "Tacos, bolas y escenarios",
   tutorial: "¿Qué quieres aprender?",
   account: "Tu cuenta",
   settings: "Ajustes",

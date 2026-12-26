@@ -1,4 +1,5 @@
 import * as T from "three";
+import { type BallSet, ballPaint } from "./balls.js";
 
 export function paint(
   w: number,
@@ -162,42 +163,30 @@ function skinOf(table: number, id: number) {
     c.fillRect(0, 241, 512, 15);
   });
 }
-export function ballSkin(id: number, table = 0) {
-  const swatch = [
-    0xfff5de, 0xffbc04, 0x1345bb, 0xd62019, 0x623491, 0xf7610a, 0x087645,
-    0x821320, 0x111115,
-  ];
-  const ink = new T.Color(swatch[id > 8 ? id - 8 : id] ?? 0).getStyle();
-  const map = table
-    ? skinOf(table, id)
-    : paint(512, 256, (c) => {
-        c.fillStyle = id > 8 ? "#fff6df" : ink;
-        c.fillRect(0, 0, 512, 256);
-        if (id > 8) {
-          c.fillStyle = ink;
-          c.fillRect(0, 78, 512, 100);
-        }
-        if (!id) return;
-        for (const x of [128, 384]) {
-          c.beginPath();
-          c.fillStyle = "#fff9e9";
-          c.arc(x, 128, 37, 0, 2 * Math.PI);
-          c.fill();
-          c.fillStyle = "#101016";
-          c.font = `bold ${id >= 10 ? 46 : 54}px Arial`;
-          c.textAlign = "center";
-          c.textBaseline = "middle";
-          c.fillText(String(id), x, 131);
-          if (id === 6 || id === 9) c.fillRect(x - 11, 153, 22, 3);
-        }
-      });
-  return new T.MeshPhysicalMaterial({
+export function ballSkin(id: number, table: number, set: BallSet) {
+  let map: T.Texture;
+  if (table) map = skinOf(table, id);
+  else {
+    // The regulation set is plain enough for half the detail.
+    map = new T.CanvasTexture(ballPaint(set, id, set.grain ? 2 : 1.5));
+    map.colorSpace = T.SRGBColorSpace;
+    map.anisotropy = 4;
+    map.wrapS = T.RepeatWrapping;
+  }
+  const { rough = 0.22, glow = 0 } = table ? {} : set;
+  const skin = new T.MeshPhysicalMaterial({
     map,
-    roughness: 0.22,
+    roughness: rough,
     clearcoat: 1,
     clearcoatRoughness: 0.11,
     envMapIntensity: 1.1,
   });
+  if (glow) {
+    skin.emissive.set(0xffffff);
+    skin.emissiveMap = map;
+    skin.emissiveIntensity = glow;
+  }
+  return skin;
 }
 
 // Compact linear HDR studio panorama. Bright panels model the lamp diffusers.

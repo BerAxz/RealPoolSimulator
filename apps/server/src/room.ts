@@ -2,6 +2,7 @@ import { randomBytes, randomInt } from "node:crypto";
 import { Worker } from "node:worker_threads";
 import { type Event, PhysicsWorld, tableOf } from "@rps/physics";
 import type {
+  Decor,
   Drawing,
   Ink,
   Message,
@@ -82,6 +83,7 @@ export class Room {
   private ready = new Set<Guest>();
   private settings: Settings = {
     venue: "club",
+    balls: "clasicas",
     mode: "eight",
     aimGuide: "OFF",
     breaker: 0,
@@ -103,11 +105,12 @@ export class Room {
   constructor(
     readonly grace: number,
     private seed = () => randomInt(2 ** 32),
-    venue: Settings["venue"] = "club",
+    { venue, balls }: Decor = {},
     // Mode of a game between players that the server put together.
     private matched?: Settings["mode"] | undefined,
   ) {
-    this.settings.venue = venue;
+    if (venue) this.settings.venue = venue;
+    if (balls) this.settings.balls = balls;
     if (matched) this.settings.mode = matched;
   }
   get seats() {

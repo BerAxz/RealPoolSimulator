@@ -6,6 +6,7 @@ import type { FigureView } from "./figure/stance.js";
 import { backdrop } from "./backdrop.js";
 import * as T from "three";
 import { type Ball, pool } from "@rps/physics";
+import { worn } from "./balls.js";
 import { bed, count } from "./bed.js";
 import { palette, ballSkin, reflections, shared } from "./materials.js";
 import { type Venue, venueAt } from "./venues.js";
@@ -225,7 +226,7 @@ export function environment(
   // Every table has its own set, made the first time it is needed.
   function set() {
     const balls = Array.from({ length: count() }, (_, i) => {
-      const mesh = new T.Mesh(sphere(32), ballSkin(i, bed.table.id));
+      const mesh = new T.Mesh(sphere(32), ballSkin(i, bed.table.id, worn.set));
       mesh.name = `ball-${i}`;
       mesh.castShadow = true;
       moving.add(mesh);
@@ -644,6 +645,16 @@ export function environment(
       furnish(place);
       atmosphere();
       resize();
+    },
+    // Another set over the pool balls. Snooker and carom have their own.
+    dress() {
+      for (const [i, mesh] of (sets.get(0)?.balls ?? []).entries()) {
+        const old = comic.source(mesh) as T.MeshPhysicalMaterial;
+        comic.wear(mesh, ballSkin(i, 0, worn.set), look === "Cartoon");
+        comic.forget(old);
+        old.map?.dispose();
+        old.dispose();
+      }
     },
     // Whether whoever plays has the yellow ball.
     exchange(on: boolean) {

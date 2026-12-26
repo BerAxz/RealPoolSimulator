@@ -1,5 +1,6 @@
 // What each one plays with and where: characters, cues and places. Every
 // picture chooses the same value as a list, which is the one that is kept.
+import { ballSets, portrait } from "./balls.js";
 import { outfits } from "./figure/body.js";
 import { bindPreview, type DrawCue } from "./showcase.js";
 import { preview, sticks } from "./sticks.js";
@@ -169,8 +170,19 @@ export function wardrobe(draw: DrawCue, calm: () => boolean) {
   };
   models.addEventListener("change", sit);
   sit();
-  const cues = sticks.map((stick) => ({ stick, art: sheet(420, 22) }));
+  const racks = ballSets.map((set) => ({ set, art: sheet(336, 212) })),
+    cues = sticks.map((stick) => ({ stick, art: sheet(420, 22) }));
   const marks = [
+    gallery(
+      "ballSets",
+      "ballSet",
+      racks.map(({ set, art }) => ({
+        value: set.id,
+        name: set.name,
+        art,
+        about: set.about,
+      })),
+    ),
     gallery(
       "players",
       "outfit",
@@ -200,6 +212,14 @@ export function wardrobe(draw: DrawCue, calm: () => boolean) {
       })),
     ),
   ];
+  unveil(
+    el("ballSets"),
+    racks.map(
+      ({ set, art }) =>
+        () =>
+          portrait(set, art),
+    ),
+  );
   unveil(
     el("sticks"),
     cues.map(

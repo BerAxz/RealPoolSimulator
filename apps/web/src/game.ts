@@ -945,6 +945,11 @@ export function game(host: Host) {
   }
   permissions();
   return {
+    // The icons follow the balls on the table.
+    redraw() {
+      show();
+      if (arranging) tray();
+    },
     online(s: State, transmit: (a: Action) => void) {
       const previous = remote,
         before = match;

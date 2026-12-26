@@ -559,12 +559,12 @@ body:not(.laboratory) #sheet .labOnly {
   cursor: default;
 }
 /* Characters, cues and places */
-:is(#players, #venues) {
+:is(#players, #venues, #ballSets) {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
 }
-#sheet :is(#players, #venues) button {
+#sheet :is(#players, #venues, #ballSets) button {
   display: grid;
   gap: 7px;
   height: auto;
@@ -576,12 +576,16 @@ body:not(.laboratory) #sheet .labOnly {
 #sheet #players button {
   background: radial-gradient(ellipse at center, #38665b, #0a2624 88%);
 }
-:is(#players, #venues) img {
+#sheet #ballSets button {
+  background: radial-gradient(ellipse at 50% 36%, #1c7f69, #07362f 92%);
+}
+:is(#players, #venues) img,
+#ballSets canvas {
   display: block;
   width: 100%;
   height: auto;
 }
-#sheet :is(#players, #venues, #sticks) [aria-checked="true"] {
+#sheet :is(#players, #venues, #sticks, #ballSets) [aria-checked="true"] {
   color: #ffd977;
   border-color: #ffc845;
   box-shadow: 0 0 0 1px #ffc845;
@@ -782,7 +786,7 @@ body:not(.laboratory) #sheet .labOnly {
   }
 }
 @media (max-width: 720px) {
-  :is(#players, #venues) {
+  :is(#players, #venues, #ballSets) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   #screen {

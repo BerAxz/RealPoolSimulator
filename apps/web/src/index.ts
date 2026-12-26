@@ -1,5 +1,6 @@
 import { type Ball, norm, PhysicsWorld, type Strike } from "@rps/physics";
 import { lagging, modes, type Seat, start } from "@rps/rules";
+import { ballSetAt, ballSets, worn } from "./balls.js";
 import { bed, lay, places } from "./bed.js";
 import { chat } from "./chat.js";
 import { outfits } from "./figure/body.js";
@@ -244,7 +245,7 @@ function mount(context: WebGL2RenderingContext) {
   // An invitation or a room in progress goes straight to the table.
   const direct =
     !!sessionStorage.getItem("room") || /^#(?:join|watch)=/.test(location.hash);
-  let place: string | undefined;
+  let place: string | undefined, rack: string | undefined;
   let online = false,
     seated = false;
   const connection = network(
@@ -269,6 +270,12 @@ function mount(context: WebGL2RenderingContext) {
         venue.disabled = true;
         for (const label of venue.labels) label.hidden = true;
         decorate();
+      }
+      if (rack !== s.settings.balls) {
+        rack = s.settings.balls;
+        ballSet.disabled = true;
+        for (const label of ballSet.labels) label.hidden = true;
+        dress();
       }
       talk.show();
       revision++;
@@ -821,18 +828,29 @@ function mount(context: WebGL2RenderingContext) {
   const look = select("#look"),
     quality = select("#quality"),
     models = select("#figures"),
-    venue = select("#venue");
+    venue = select("#venue"),
+    ballSet = select("#ballSet");
   for (const v of venues) venue.add(new Option(v.name, v.id));
+  for (const s of ballSets) ballSet.add(new Option(s.name, s.id));
   const levels = [
     find<HTMLInputElement>("#volume"),
     find<HTMLInputElement>("#music"),
   ] as const;
-  // In a room the place belongs to the match, not to this screen.
+  // In a room the place and the balls belong to the match, not to this screen.
   function decorate() {
     const id = place ?? venue.value;
     renderer.venue(id);
     tune.theme(venueAt(id).music);
     canvas.dataset.venue = id;
+    dirty = true;
+  }
+  function dress() {
+    const next = ballSetAt(rack ?? ballSet.value);
+    canvas.dataset.set = next.id;
+    if (next === worn.set) return;
+    worn.set = next;
+    renderer.dress();
+    session.redraw();
     dirty = true;
   }
   function restyle() {
@@ -848,6 +866,7 @@ function mount(context: WebGL2RenderingContext) {
           quality: quality.value,
           figures: models.value,
           venue: venue.value,
+          balls: ballSet.value,
           volume: levels[0].value,
           music: levels[1].value,
         }),
@@ -858,6 +877,10 @@ function mount(context: WebGL2RenderingContext) {
   }
   venue.onchange = () => {
     decorate();
+    remember();
+  };
+  ballSet.onchange = () => {
+    dress();
     remember();
   };
   for (const slider of levels) slider.onchange = remember;
@@ -888,6 +911,7 @@ function mount(context: WebGL2RenderingContext) {
       [quality, saved.quality],
       [models, saved.figures],
       [venue, saved.venue],
+      [ballSet, saved.balls],
     ] as const)
       if ([...box.options].some((o) => o.value === value)) box.value = value;
     for (const [slider, value] of [
@@ -902,6 +926,7 @@ function mount(context: WebGL2RenderingContext) {
   if (look.value !== "Realista") restyle();
   cast();
   decorate();
+  dress();
   wardrobe(renderer.preview, still);
   keyboard(find("#keys"));
   mirror(look, select("#homeLook"));
@@ -919,6 +944,7 @@ function mount(context: WebGL2RenderingContext) {
   screen.caption("player", () => text("#outfit"));
   screen.caption("cues", () => text("#stick"));
   screen.caption("places", () => text("#venue"));
+  screen.caption("balls", () => text("#ballSet"));
   screen.caption("practice", () => text("#exercise"));
   screen.caption("people", () => social);
   screen.caption("closeSetup", () =>

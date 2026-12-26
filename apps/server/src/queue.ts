@@ -1,14 +1,14 @@
-import type { Search, VenueId } from "@rps/protocol";
+import type { Decor, Search } from "@rps/protocol";
 import { type Mode, modes } from "@rps/rules";
 import type { Guest } from "./room.js";
 
 type Entry = {
   guest: Guest;
   mode: Search["mode"];
-  venue: VenueId;
+  decor: Decor;
   seen: number;
 };
-export type Group = { guests: Guest[]; mode: Mode; venue: VenueId };
+export type Group = { guests: Guest[]; mode: Mode; decor: Decor };
 // Whoever stops asking for this long is no longer waiting.
 const patience = 7000;
 
@@ -16,10 +16,10 @@ const patience = 7000;
 // the games of the others.
 export class Queue {
   private entries: Entry[] = [];
-  put(guest: Guest, { mode, venue = "club" }: Search, now = Date.now()) {
+  put(guest: Guest, { mode, ...decor }: Search, now = Date.now()) {
     const old = this.entries.find((e) => e.guest === guest);
-    if (old) Object.assign(old, { mode, venue, seen: now });
-    else this.entries.push({ guest, mode, venue, seen: now });
+    if (old) Object.assign(old, { mode, decor, seen: now });
+    else this.entries.push({ guest, mode, decor, seen: now });
   }
   remove(guest: Guest) {
     this.entries = this.entries.filter((e) => e.guest !== guest);
@@ -52,7 +52,7 @@ export class Queue {
       }
       if (group.length < modes[mode].seats) continue;
       this.entries = this.entries.filter((e) => !group.includes(e));
-      return { guests: group.map((e) => e.guest), mode, venue: first.venue };
+      return { guests: group.map((e) => e.guest), mode, decor: first.decor };
     }
   }
 }

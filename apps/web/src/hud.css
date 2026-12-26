@@ -70,7 +70,11 @@
     inset 2px 3px 4px #ffffff59;
 }
 .chip.stripe {
-  background: linear-gradient(#fff6df 24%, var(--c) 24% 76%, #fff6df 76%);
+  background: linear-gradient(
+    var(--base) 24%,
+    var(--c) 24% 76%,
+    var(--base) 76%
+  );
 }
 .chip span {
   display: grid;

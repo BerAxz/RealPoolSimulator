@@ -48,7 +48,7 @@
 <button type="button" class="option" data-go="bot" aria-expanded="false" aria-controls="screen"><em style="--ball:#2458dc">2</em><span><b>Contra el bot</b><small>Fácil, medio o difícil</small></span></button>
 <button type="button" class="option" data-go="local" aria-expanded="false" aria-controls="screen"><em style="--ball:#d62019">3</em><span><b>En este equipo</b><small>Dos o tres jugadores por turnos</small></span></button>
 <button type="button" class="option" data-go="train"><em style="--ball:#7a45b5">4</em><span><b>Práctica libre</b><small>Sin rival y sin prisa</small></span></button>
-<button type="button" class="option" data-go="style" aria-expanded="false" aria-controls="screen"><em style="--ball:#f7610a">5</em><span><b>Tacos y escenarios</b><small>Elige tu taco y dónde se juega</small></span></button>
+<button type="button" class="option" data-go="style" aria-expanded="false" aria-controls="screen"><em style="--ball:#f7610a">5</em><span><b>Tacos, bolas y escenarios</b><small>Elige con qué y dónde se juega</small></span></button>
 <button type="button" class="option" data-go="tutorial" aria-expanded="false" aria-controls="screen"><em style="--ball:#0b9a5b">6</em><span><b>Tutorial</b><small>Aprende a tirar y las reglas de cada modo</small></span></button>
 <button type="button" class="option" data-go="settings"><em style="--ball:#8c1f2d">7</em><span><b>Ajustes</b><small>Controles, gráficos y sonido</small></span></button>
 </div>
@@ -96,6 +96,7 @@
 <button type="button" class="option" data-page="player" aria-pressed="false" aria-controls="sheet" data-about="Así te ven los demás" data-in="bot local online style account settings pause"><em style="--ball:#f7610a">5</em><span><b>Tu jugador</b><small></small></span></button>
 <button type="button" class="option" data-page="cues" aria-pressed="false" aria-controls="sheet" data-about="Arrastra para girarlo y pulsa para cambiar el zoom" data-in="bot local online style account settings pause"><em style="--ball:#0b9a5b">6</em><span><b>Tu taco</b><small></small></span></button>
 <button type="button" class="option" data-page="places" aria-pressed="false" aria-controls="sheet" data-about="Solo cambia el aspecto. La mesa la pone el modo de juego" data-in="bot local online style"><em style="--ball:#8c1f2d">7</em><span><b>Escenario</b><small></small></span></button>
+<button type="button" class="option" data-page="balls" aria-pressed="false" aria-controls="sheet" data-about="Solo cambia el dibujo. Pesan y ruedan igual" data-in="bot local online style"><em style="--ball:#7a45b5">4</em><span><b>Bolas</b><small></small></span></button>
 <button type="button" class="option" data-page="rules" aria-pressed="false" aria-controls="sheet" data-about="Se eligen antes de empezar una partida" data-in="settings pause"><em style="--ball:#8c1f2d">7</em><span><b>Ayudas de mesa</b><small>Saltos, regla y vista desde arriba</small></span></button>
 <button type="button" class="option" id="draw" data-in="pause" hidden><em style="--ball:#f4efe0"></em><span><b>Rearmar la mesa</b><small>Empezar de nuevo sin ganador</small></span></button>
 <button type="button" class="option" id="leave" data-in="pause" hidden><em style="--ball:#f4efe0"></em><span><b>Salir de la sala</b><small></small></span></button>
@@ -159,10 +160,14 @@
 <div class="tour"><video id="tour" loop muted playsinline preload="none" aria-hidden="true"></video><b id="tourName"></b><button type="button" id="tourToggle" aria-label="Pausar recorrido">Ⅱ</button></div>
 <div id="venues" role="radiogroup" aria-label="Escenario"></div>
 <p class="note" id="venueNote">En una sala, el escenario lo elige quien la crea y lo ven todos.</p></div></div>
+<div class="page" id="balls" hidden><div class="group wide">
+<div id="ballSets" role="radiogroup" aria-label="Bolas"></div>
+<p class="note">En una sala las elige quien la crea y las ven todos. Snooker y carambolas usan siempre las suyas.</p></div></div>
 <div class="page" id="display" hidden>
 <div class="group"><h3>Sonido</h3><label class="adjust">Efectos<output for="volume"></output><input id="volume" type="range" min="0" max="100" value="35"></label>
 <label class="adjust">Música<output for="music"></output><input id="music" type="range" min="0" max="100" value="35"></label></div>
 <div class="group"><h3>Escenario</h3><label>Lugar<select id="venue"></select></label>
+<label>Bolas<select id="ballSet"></select></label>
 <label>Estilo visual<select id="look"><option>Realista</option><option>Cartoon</option></select></label></div>
 <div class="group wide"><h3>Gráficos</h3>
 <label>Calidad gráfica<select id="quality"><option>Auto</option><option>Bajo</option><option>Medio</option><option>Alto</option><option>Ultra</option></select></label>
@@ -207,6 +212,7 @@
 <label>Modo de juego<select id="netMode"><option value="eight">Bola 8</option><option value="nine">Bola 9</option><option value="colors">Colores</option><option value="numbers">Números</option><option value="cutthroat">Cutthroat · 3 jugadores</option><option value="snooker">Snooker</option><option value="carom">Carambolas</option></select></label>
 <p class="note" id="goal"></p>
 <label>Escenario<select id="netVenue"></select></label>
+<label>Bolas<select id="netBalls"></select></label>
 <label>¿Quién saca?<select id="netBreak"></select></label>
 <label>Línea de puntería<select id="netGuide"><option value="OFF">Sin línea</option><option value="BASIC">Corta</option><option value="EXTENDED">Larga</option></select></label>
 <p class="note">Siempre activos: taco como regla<span class="byKeys"> (V y L)</span>, saltos y tiros curvos, y vista desde arriba<span class="byKeys"> (O)</span>.</p></div></div></div>

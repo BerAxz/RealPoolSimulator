@@ -2,7 +2,7 @@ import type { Event, Snapshot, Strike } from "@rps/physics";
 import type { Match, Mode, Seat } from "@rps/rules";
 import { z } from "zod";
 
-export const protocolVersion = 10;
+export const protocolVersion = 11;
 const n = z.number(),
   index = z.int().nonnegative();
 export const guest = z.strictObject({
@@ -24,7 +24,24 @@ export const join = z.strictObject({
 export const venueIds = ["club", "arena", "sotano", "azotea"] as const;
 const venue = z.enum(venueIds);
 export type VenueId = z.infer<typeof venue>;
-export const create = z.strictObject({ venue: venue.optional() });
+// The set of balls of the match, also the same for everybody. Only drawn.
+export const ballsIds = [
+  "clasicas",
+  "television",
+  "campeonato",
+  "salon",
+  "marmol",
+  "granito",
+  "galaxia",
+  "dragon",
+] as const;
+const balls = z.enum(ballsIds);
+export type BallsId = z.infer<typeof balls>;
+export const create = z.strictObject({
+  venue: venue.optional(),
+  balls: balls.optional(),
+});
+export type Decor = z.infer<typeof create>;
 const mode = z.enum([
   "eight",
   "nine",
@@ -36,6 +53,7 @@ const mode = z.enum([
 ] satisfies Mode[]);
 const settings = z.strictObject({
   venue,
+  balls,
   mode,
   aimGuide: z.enum(["OFF", "BASIC", "EXTENDED"]),
   // Without a seat the break is decided by a lag, like in a tournament.
@@ -255,6 +273,7 @@ export const farewell = z.strictObject({ password: z.string().max(128) });
 export const search = z.strictObject({
   mode: z.union([mode, z.literal("any")]),
   venue: venue.optional(),
+  balls: balls.optional(),
 });
 export type Search = z.infer<typeof search>;
 export type Found = { roomId: string | null; waiting: number };

@@ -1,20 +1,10 @@
 // Match overlay: both players with their balls, short announcements, choices
 // and the discreet key list. Presentation only, it never decides anything.
 import type { Group } from "@rps/rules";
+import { colorOf, worn } from "./balls.js";
 import { bed } from "./bed.js";
 import { type Emote, gestures, jokes } from "./figure/emotes.js";
 
-const colors = [
-  "#fff5de",
-  "#ffbc04",
-  "#2458dc",
-  "#d62019",
-  "#7a45b5",
-  "#f7610a",
-  "#0b9a5b",
-  "#8c1f2d",
-  "#15191c",
-];
 // By value, from the red to the black, and the three of carom.
 const plain = [
   ["#c0141e", "#f2c200", "#0b7a43", "#6b3a1e", "#1d5fd0", "#f08cb0", "#15191c"],
@@ -42,7 +32,8 @@ export function chip(id: number) {
     return node;
   }
   const node = make("i", `chip${id > 8 ? " stripe" : ""}`);
-  node.style.setProperty("--c", colors[id > 8 ? id - 8 : id] ?? "");
+  node.style.setProperty("--c", colorOf(worn.set, id, true));
+  node.style.setProperty("--base", worn.set.base);
   node.append(make("span", "", id ? String(id) : ""));
   node.dataset.id = String(id);
   return node;
@@ -111,7 +102,7 @@ export function hud() {
       status = "",
       aim: readonly number[] = [],
     ) {
-      const key = JSON.stringify([data, status, aim]);
+      const key = JSON.stringify([data, status, aim, worn.set.id]);
       if (key === drawn) return;
       drawn = key;
       score.hidden = !data;
