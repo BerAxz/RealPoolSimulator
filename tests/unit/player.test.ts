@@ -369,3 +369,23 @@ test("T-14 Shift corre sin ventaja diagonal y conserva el ajuste fino sobre el t
     expect(a.aim).toEqual(b.aim);
   }
 });
+
+test("RF-02 Z agacha igual que Ctrl, para no depender de una tecla del navegador", () => {
+  const heights = ["ControlLeft", "KeyZ"].map((code) => {
+    const p = new Player();
+    const eye = () => p.update(0.05, []).eye[2];
+    const standing = eye();
+    p.key(code, true, []);
+    for (let i = 0; i < 40; i++) eye();
+    const low = eye();
+    p.key(code, false, []);
+    expect(low).toBeLessThan(standing - 0.2);
+    // The height stays until Space raises it.
+    expect(eye()).toBeCloseTo(low, 6);
+    p.key("Space", true, []);
+    for (let i = 0; i < 80; i++) eye();
+    expect(eye()).toBeGreaterThanOrEqual(standing);
+    return low;
+  });
+  expect(heights[1]).toBeCloseTo(heights[0] ?? 0, 9);
+});
