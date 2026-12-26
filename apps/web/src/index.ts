@@ -688,7 +688,8 @@ function mount(context: WebGL2RenderingContext) {
         view,
         others,
         own,
-        view && !menu.visible && !session.watching
+        // Whoever waits for their turn is there too. Only the audience is not.
+        view && !menu.visible && !session.viewing
           ? player.current.body
           : undefined,
       );
