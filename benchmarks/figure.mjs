@@ -1,11 +1,15 @@
 // Cost of the other player's figure on the real GPU: the same moving view of a
 // match against the bot, which waits in sight, and of one without it.
-// node benchmarks/figure.mjs [width] [height] [quality,quality...]
+// node benchmarks/figure.mjs [width] [height] [quality,quality...] [high|low]
 import { chromium } from "@playwright/test";
 import { preview } from "vite";
 
-const [width = "1920", height = "1080", list = "Bajo,Medio,Alto,Auto"] =
-  process.argv.slice(2);
+const [
+  width = "1920",
+  height = "1080",
+  list = "Bajo,Medio,Alto,Auto",
+  figures = "high",
+] = process.argv.slice(2);
 const server = await preview({
   root: "apps/web",
   preview: { host: "127.0.0.1", port: 0 },
@@ -28,10 +32,13 @@ try {
       await page.goto(`http://127.0.0.1:${port}`);
       await page.waitForSelector('#view[data-balls="16"]');
       await page.selectOption("#quality", quality, { force: true });
+      await page.selectOption("#figures", figures, { force: true });
       await page.click(`[data-go=${mode}]`);
       await page.click("#firsts label:nth-child(2)");
       await page.click("#begin");
       await page.waitForFunction(() => !!document.pointerLockElement);
+      // The detailed figure takes a few seconds to be made.
+      if (mode === "bot") await page.waitForTimeout(5000);
       const result = await page.evaluate(async () => {
         // Waiting for the GPU makes each interval the real cost of a frame.
         const gl = document.querySelector("#view").getContext("webgl2"),
@@ -59,7 +66,12 @@ try {
           figure: document.querySelector("#view").dataset.figure || "none",
         };
       });
-      console.log(quality.padEnd(6), mode.padEnd(6), JSON.stringify(result));
+      console.log(
+        quality.padEnd(6),
+        mode.padEnd(6),
+        figures.padEnd(5),
+        JSON.stringify(result),
+      );
       await page.close();
     }
 } finally {
