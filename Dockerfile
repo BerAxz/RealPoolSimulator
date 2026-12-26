@@ -15,7 +15,9 @@ COPY --from=runtime /pool/apps/server ./apps/server
 RUN install -d -o node -g node -m 700 /data
 USER node
 ENV HOST=0.0.0.0 PORT=3000 PROXY=1 NODE_ENV=production
-CMD ["node","apps/server/dist/index.js"]
+# A first obstacle for code of somebody else: no shell and no files beyond the
+# game. A worker can get round it, so the real walls are those of compose.yaml.
+CMD ["node","--permission","--allow-worker","--allow-fs-read=/pool","--allow-fs-read=/data","--allow-fs-write=/data","apps/server/dist/index.js"]
 
 FROM caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0 AS edge
 COPY --from=build /pool/apps/web/dist /srv
