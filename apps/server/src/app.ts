@@ -10,6 +10,7 @@ import {
   type Person,
   packet,
   presence,
+  register,
   type Social,
   type SocialUpdate,
   search,
@@ -18,7 +19,7 @@ import {
 } from "@rps/protocol";
 import Fastify, { type FastifyReply, type FastifyRequest } from "fastify";
 import type { WebSocket } from "ws";
-import { Accounts, keyOf } from "./accounts.js";
+import { Accounts, Busy, guessable, keyOf } from "./accounts.js";
 import { Queue } from "./queue.js";
 import { Guest, Room, token } from "./room.js";
 
@@ -30,6 +31,19 @@ type Link = {
   alive: boolean;
   shown: string;
 };
+// Whoever has an IPv6 address has a whole network of them: they count as one.
+// A connection already cut has none.
+export function network(ip = "") {
+  if (!ip.includes(":") || ip.includes(".")) return ip;
+  const [head = "", tail] = ip.split("::"),
+    parts = head.split(":").filter(Boolean);
+  const rest = tail?.split(":").filter(Boolean) ?? [];
+  while (tail !== undefined && parts.length + rest.length < 8) parts.push("0");
+  return [...parts, ...rest]
+    .slice(0, 4)
+    .map((p) => Number.parseInt(p, 16).toString(16))
+    .join(":");
+}
 export function createServer(
   origin = process.env.ORIGIN ?? "http://127.0.0.1:5173",
   seed?: () => number,
@@ -61,11 +75,12 @@ export function createServer(
   const rooms = new Map<string, Room>(),
     sessions = new Map<string, Guest>();
   const limits = new Map<string, { end: number; count: number }>();
-  function allow(key: string, max: number) {
+  const hour = 3600000;
+  function allow(key: string, max: number, span = 60000) {
     let slot = limits.get(key);
     if (!slot || slot.end <= Date.now()) {
       if (limits.size >= 10000) return false;
-      slot = { end: Date.now() + 60000, count: 0 };
+      slot = { end: Date.now() + span, count: 0 };
       limits.set(key, slot);
     }
     return ++slot.count <= max;
@@ -206,6 +221,14 @@ export function createServer(
     for (const l of links) l.socket.terminate();
     accounts.close();
   });
+  // What fails inside stays inside.
+  app.setErrorHandler<Error & { statusCode?: number }>((err, _req, reply) => {
+    if (err instanceof Busy) return reply.code(503).send();
+    const code = err.statusCode ?? 500;
+    if (code >= 500) console.error("Error interno", err.name, err.stack);
+    return reply.code(code).send();
+  });
+  app.setNotFoundHandler((_req, reply) => reply.code(404).send());
   app.get("/health/live", async () => ({ status: "ok" }));
   // The deployment waits for open rooms and checks which version is running.
   app.get("/health/ready", async () => ({
@@ -219,7 +242,7 @@ export function createServer(
   app.register(async (api) => {
     api.addHook("onRequest", async (req, reply) => {
       reply.header("Cache-Control", "no-store");
-      if (!allow(req.ip, 180)) return reply.code(429).send();
+      if (!allow(network(req.ip), 180)) return reply.code(429).send();
       if (
         (req.method !== "GET" || req.headers.upgrade || req.headers.origin) &&
         req.headers.origin !== origin
@@ -241,7 +264,7 @@ export function createServer(
         account = person?.id ?? null;
       if (old && old.name === name && old.account === account)
         return { roomId: null };
-      if (sessions.size >= 2048 || !allow(`new${req.ip}`, 30))
+      if (sessions.size >= 2048 || !allow(`new${network(req.ip)}`, 30))
         return reply.code(429).send();
       const id = token(32);
       if (old) {
@@ -255,7 +278,13 @@ export function createServer(
     api.get("/api/v1/account", async (req) => ({
       name: accounts.who(login(req))?.name ?? null,
     }));
-    const enter = (person: Person, reply: FastifyReply) => {
+    const enter = (
+      person: Person,
+      req: FastifyRequest,
+      reply: FastifyReply,
+    ) => {
+      // What this browser had before is worth nothing from now on.
+      accounts.logout(login(req));
       reply.header(
         "Set-Cookie",
         bake(member, accounts.login(person.id), 30 * 86400),
@@ -263,26 +292,36 @@ export function createServer(
       return { name: person.name };
     };
     api.post("/api/v1/accounts", async (req, reply) => {
-      const data = credentials.safeParse(req.body);
+      const data = register.safeParse(req.body);
       if (!data.success) return reply.code(400).send();
-      if (!allow(`register${req.ip}`, 5)) return reply.code(429).send();
       const { name, password } = data.data;
+      if (guessable(name, password)) return reply.code(422).send();
+      const from = network(req.ip);
+      if (!allow(`register${from}`, 5) || !allow(`registers${from}`, 20, hour))
+        return reply.code(429).send();
       const person = await accounts.create(name, password);
-      return person ? enter(person, reply) : reply.code(409).send();
+      return person ? enter(person, req, reply) : reply.code(409).send();
     });
     api.post("/api/v1/accounts/login", async (req, reply) => {
       const data = credentials.safeParse(req.body);
       // Counted before looking at anything, also for each name.
       if (
-        !allow(`login${req.ip}`, 10) ||
+        !allow(`login${network(req.ip)}`, 10) ||
+        !allow(`logins${network(req.ip)}`, 60, hour) ||
         (data.success && !allow(`login:${keyOf(data.data.name)}`, 30))
       )
         return reply.code(429).send();
       if (!data.success) return reply.code(401).send();
       const { name, password } = data.data;
       const person = await accounts.check(name, password);
-      return person ? enter(person, reply) : reply.code(401).send();
+      return person ? enter(person, req, reply) : reply.code(401).send();
     });
+    // The identity of play goes with the account, except in a game under way.
+    const forget = (guest?: Guest) => {
+      if (!guest?.account || guest.room) return;
+      queue.remove(guest);
+      for (const [k, p] of sessions) if (p === guest) sessions.delete(k);
+    };
     const leave = (gone: (l: Link) => boolean, reply: FastifyReply) => {
       for (const l of links) if (gone(l)) l.socket.close(4000, "closed");
       reply.header("Set-Cookie", bake(member, "", 0));
@@ -291,6 +330,7 @@ export function createServer(
     api.post("/api/v1/accounts/logout", async (req, reply) => {
       const mine = login(req);
       accounts.logout(mine);
+      forget(session(req));
       return leave((l) => l.login === mine, reply);
     });
     api.post("/api/v1/accounts/delete", async (req, reply) => {
@@ -302,6 +342,7 @@ export function createServer(
       if (!(await accounts.check(person.name, data.data.password)))
         return reply.code(401).send();
       accounts.remove(person.id);
+      for (const p of guestOf(person.id)) forget(p);
       return leave((l) => l.person.id === person.id, reply);
     });
     // Asked again and again while somebody waits. Silence leaves the queue.
@@ -403,7 +444,7 @@ export function createServer(
       const p = session(req),
         data = join.safeParse(req.body);
       if (!p || p.room) return reply.code(403).send();
-      if (!allow(`join${req.ip}`, 12) || !allow(`guest${key(req)}`, 6))
+      if (!allow(`join${network(req.ip)}`, 12) || !allow(`guest${key(req)}`, 6))
         return reply.code(429).send();
       if (!data.success) return reply.code(400).send();
       const { invite, watch } = data.data;
@@ -470,7 +511,7 @@ export function createServer(
           if (seen.success) {
             if (
               allow(`pose${key(req)}`, 1200) &&
-              allow(`poses${req.ip}`, 4800) &&
+              allow(`poses${network(req.ip)}`, 4800) &&
               !r.closed
             )
               try {
@@ -484,7 +525,7 @@ export function createServer(
           if (drawn.success) {
             if (
               allow(`ink${key(req)}`, 900) &&
-              allow(`inks${req.ip}`, 3600) &&
+              allow(`inks${network(req.ip)}`, 3600) &&
               !r.closed
             )
               try {
@@ -498,7 +539,7 @@ export function createServer(
           if (said.success) {
             if (
               allow(`chat${key(req)}`, 30) &&
-              allow(`chats${req.ip}`, 120) &&
+              allow(`chats${network(req.ip)}`, 120) &&
               !r.closed
             )
               try {
@@ -514,7 +555,10 @@ export function createServer(
               });
             return;
           }
-          if (!allow(`ws${key(req)}`, 180) || !allow(`frames${req.ip}`, 720)) {
+          if (
+            !allow(`ws${key(req)}`, 180) ||
+            !allow(`frames${network(req.ip)}`, 720)
+          ) {
             ws.terminate();
             return;
           }

@@ -238,6 +238,18 @@ export const credentials = z.strictObject({
   name: accountName,
   password: z.string().min(8).max(128),
 });
+// A new name is written with one alphabet, so that nobody passes for somebody
+// else with letters that look the same.
+export const register = credentials.extend({
+  name: z
+    .string()
+    .normalize("NFKC")
+    .pipe(accountName)
+    .refine(
+      (s) =>
+        !/\p{Script=Latin}/u.test(s) || !/[^\p{Script=Latin}\p{N}._-]/u.test(s),
+    ),
+});
 export const farewell = z.strictObject({ password: z.string().max(128) });
 // Public search. Repeated every couple of seconds while it lasts.
 export const search = z.strictObject({

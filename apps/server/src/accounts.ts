@@ -11,7 +11,7 @@ const digest = (token: string) =>
 // Names that look the same are the same person.
 export const keyOf = (name: string) =>
   name.normalize("NFKC").toLowerCase().trim();
-const derive = (password: string, salt: Buffer) =>
+const work = (password: string, salt: Buffer) =>
   new Promise<Buffer>((done, fail) =>
     scrypt(
       password.normalize("NFKC"),
@@ -21,6 +21,33 @@ const derive = (password: string, salt: Buffer) =>
       (err, key) => (err ? fail(err) : done(key)),
     ),
   );
+// Each password takes 32 MB and a processor for a moment. Many at once wait
+// their turn, and too many are refused instead of stopping the games.
+export class Busy extends Error {}
+let running = 0;
+const waiting: (() => void)[] = [];
+async function derive(password: string, salt: Buffer) {
+  if (running < 2) running++;
+  else {
+    if (waiting.length >= 20) throw new Busy();
+    // Whoever finishes hands over the place, so it is never counted twice.
+    await new Promise<void>((go) => waiting.push(go));
+  }
+  try {
+    return await work(password, salt);
+  } finally {
+    const next = waiting.shift();
+    if (next) next();
+    else running--;
+  }
+}
+// The first ones anybody tries. Length does the rest.
+const common =
+  /^(?:(.)\1+|(?:0?123456789?0?|987654321?0?|12345678|qwerty|qwertyuiop?|asdfghjkl|password|passw0rd|contrase[nñ]a|clave|realpool|billar|iloveyou|teamo|abc|abcd1234)[0-9!.]*)$/i;
+export const guessable = (name: string, password: string) =>
+  common.test(password) ||
+  // Little more than the name itself.
+  keyOf(password).split(keyOf(name)).join("").length < 4;
 type Row = { id: number; name: string; salt: Uint8Array; hash: Uint8Array };
 
 // Name, derived password and friends. Nothing else is stored, and neither the
@@ -30,8 +57,12 @@ export class Accounts {
   constructor(path = ":memory:") {
     if (path !== ":memory:")
       mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
-    this.db = new DatabaseSync(path);
+    // Only this user reads what is written from here on.
+    process.umask(0o077);
+    this.db = new DatabaseSync(path, { allowExtension: false });
     this.db.exec(`
+      PRAGMA trusted_schema = OFF;
+      PRAGMA secure_delete = ON;
       PRAGMA journal_mode = WAL;
       PRAGMA foreign_keys = ON;
       CREATE TABLE IF NOT EXISTS accounts (
@@ -98,6 +129,12 @@ export class Accounts {
     this.db
       .prepare("INSERT INTO logins (token, account, expires) VALUES (?, ?, ?)")
       .run(digest(token), id, Date.now() + lasting);
+    // The oldest ones leave: nobody plays from more than ten browsers.
+    this.db
+      .prepare(
+        "DELETE FROM logins WHERE account = ? AND rowid NOT IN (SELECT rowid FROM logins WHERE account = ? ORDER BY rowid DESC LIMIT 10)",
+      )
+      .run(id, id);
     return token;
   }
   logout(token: string) {
