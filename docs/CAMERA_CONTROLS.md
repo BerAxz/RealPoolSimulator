@@ -4,7 +4,7 @@ En escritorio abre **Jugar en primera persona**. Empiezas detrás de la blanca, 
 
 | Estado | Controles |
 |---|---|
-| Exploración | WASD camina en el plano, ratón gira, Ctrl izquierdo baja y Espacio sube la vista. Mantén Mayús para correr. En postura de tiro y alineación manual conserva el ajuste fino. |
+| Exploración | WASD camina en el plano, ratón gira, Ctrl izquierdo o Z bajan y Espacio sube la vista. Mantén Mayús para correr. En postura de tiro y alineación manual conserva el ajuste fino. |
 | Puntería | E adopta la postura si miras hacia una blanca alcanzable. E vuelve a poner al jugador de pie. Ratón horizontal orienta, vertical y W/S cambian altura, A/D desplazan la cabeza. T alterna agarre normal y cerrado, solo visual. |
 | Gestos | De pie, X abre la lista y 1 a 5 eligen. La cámara sale al pasillo mientras dura. Caminar o E lo cortan. |
 | Contacto | Pulsa Q y mueve el ratón para elegir efecto en el disco. Q otra vez o un clic lo fijan. También vale mantener Q, o usar las flechas. La rueda inclina el taco en pasos de 0,5°. Si hay una banda o una bola detrás, el taco se eleva solo lo necesario y el indicador muestra el motivo. Recupera tu inclinación cuando el obstáculo deja de estorbar. |
@@ -56,3 +56,9 @@ Tras golpear, la vista queda inmóvil 0,7 s aunque sigas empujando el ratón. La
 - La vista desde arriba (O) y el taco como regla (V) están activos desde el principio en todos los modos. Fuera de las salas se pueden apagar en Ajustes.
 
 En tiros largos, cuando aparezca «puente», la mano delantera sujeta el mango del extensor. Ensaya con el mismo movimiento de ratón que en un tiro corto. El taco se desliza sobre la horquilla. Al cambiar la dirección el apoyo puede girar o cambiar de sitio para esquivar una bola.
+
+## Etapa 23
+
+- Z baja la vista igual que Ctrl. En una pestaña normal Ctrl + W es del navegador y la cierra. La ayuda en pantalla muestra la tecla segura en cada caso.
+- Al empezar a jugar se pide la pantalla completa y, si el navegador lo permite, el teclado. Entonces Ctrl + W se queda en el juego y Esc abre la pausa. Para salir de la pantalla completa se mantiene pulsado Esc. Se apaga en Ajustes, Controles.
+- Esc abre la pausa con todas las opciones y los ajustes a la vista.

@@ -232,3 +232,7 @@ Rama feature/21-account-security desde develop dcbe94e, en paralelo con la etapa
 ## Etapa 22 · 26 de diciembre de 2026
 
 Rama feature/22-club desde develop deff5cb, con los cuatro commits de cuentas y seguridad de la etapa 21. Nuevos personajes, paneles, visor, recorridos y carrera. Ver [ADR 0023](adr/0023-club.md), [inventario](RENDERING.md), [pruebas](TEST_REPORT.md) y [límites](KNOWN_ISSUES.md). Sin cambios de SRS, motor ni protocolo de esta etapa.
+
+## Etapa 23 · 26 de diciembre de 2026
+
+Rama feature/23-screens-hd-players desde develop, a partir de 3bc7f0d. Pantalla única para menús y pausa, personajes de alta resolución junto a los anteriores y protección contra Ctrl + W. Decisiones en [ADR 0024](adr/0024-screens-hd-figures.md), [recursos](RENDERING.md), [pruebas](TEST_REPORT.md) y [límites](KNOWN_ISSUES.md). SRS 1.8, física y protocolo sin cambios. Pendiente probar con jugadores, en Firefox, Edge y Safari reales y medir T-24 completo.

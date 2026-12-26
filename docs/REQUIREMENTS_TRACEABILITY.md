@@ -376,3 +376,13 @@ Ver [informe](TEST_REPORT.md), [ADR 0008](adr/0008-advanced.md) y [protocolo de 
 | RF-02/05, CAM-01 | T-14 en player.test.ts, ambos Shift, diagonal, soltar, obstáculos y ajuste de tiro | Ergonomía con jugadores |
 | VIS-04/07, RNF-12 | figure.test.ts comprueba geometría, pesos y color. benchmarks/figure.mjs en Medio | T-24 prolongado y más equipos |
 | VIS-11/12, UX-01/02, RNF-07 | T-28 en menu.spec.ts, recorrido, pausa, teclado, zoom, selección y persistencia | Otros navegadores y lectores de pantalla |
+
+## Etapa 23 · pantalla única, personajes y Ctrl + W
+
+| Requisitos | Evidencia | Pendiente |
+|---|---|---|
+| UX-01 | screens.spec.ts comprueba que siete menús ocupan el mismo sitio con el taco a la vista, y que Esc ofrece todas las opciones con un clic | Evaluación con usuarios |
+| VIS-04 | people.test.ts comprueba piezas, pesos, altura y repetición de las cuatro figuras. screens.spec.ts elige, recuerda y cambia de familia en plena partida | Opinión de jugadores |
+| VIS-07, UX-02 | life.test.ts comprueba que el movimiento propio no toca taco, manos ni pies, que los muelles coinciden a 30 y 240 Hz y las caras de cada gesto. benchmarks/figure.mjs compara las dos familias | T-24 prolongado, tres figuras a la vez y más equipos |
+| RNF-07 | life.test.ts comprueba la vuelta a las figuras simples si falla una pieza. screens.spec.ts comprueba pantalla completa, teclado, aviso y pregunta al cerrar | Atajo físico en navegadores reales |
+| RF-02, CAM-01 | player.test.ts, Z equivale a Ctrl | Ergonomía con jugadores |

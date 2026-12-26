@@ -53,7 +53,7 @@ En la sala, abre **Invitar espectadores** y comparte ese enlace o código. Tambi
 
 ## Tacos y escenarios
 
-**Tacos y escenarios**, en el menú, ofrece diez tacos y cuatro sitios donde jugar: el club, una gran final con mesa azul, un sótano y una azotea. Solo cambia el aspecto. También se eligen al preparar cada partida. Pulsa la miniatura de una sala para ver su recorrido. Arrastra el taco 3D o usa las flechas para girarlo y pulsa o usa Intro para cambiar el zoom. En Ajustes → Jugador puedes elegir personaje por su retrato. En una sala, el escenario lo elige quien la crea, hasta que empieza la partida, y lo ven todos. Cada uno elige su taco en la sala o en la pausa, y los demás lo ven. La música de cada sitio se regula en **Ajustes**.
+**Tacos y escenarios**, en el menú, ofrece diez tacos y cuatro sitios donde jugar: el club, una gran final con mesa azul, un sótano y una azotea. Solo cambia el aspecto. También se eligen al preparar cada partida. Pulsa la miniatura de una sala para ver su recorrido. Arrastra el taco 3D o usa las flechas para girarlo y pulsa o usa Intro para cambiar el zoom. En Ajustes → Tu jugador eliges personaje por su retrato, y si los quieres en alta o en baja resolución. En una sala, el escenario lo elige quien la crea, hasta que empieza la partida, y lo ven todos. Cada uno elige su taco en la sala o en la pausa, y los demás lo ven. La música de cada sitio se regula en **Ajustes**.
 
 ## Modos
 
@@ -71,7 +71,9 @@ En snooker no se canta: la primera bola que tocas es la que juegas, y arriba apa
 
 ## Jugar en local
 
-Elige en el menú **Contra el bot**, **En este equipo**, **Práctica libre** o **Tutorial**, que enseña a tirar y las reglas de cada modo. El saque se decide con un tiro a banda, o eliges quién saca. En la revancha saca quien perdió. El ratón queda capturado durante toda la partida y Esc abre la pausa.
+Elige en el menú **Contra el bot**, **En este equipo**, **Práctica libre** o **Tutorial**, que enseña a tirar y las reglas de cada modo. El saque se decide con un tiro a banda, o eliges quién saca. En la revancha saca quien perdió. El ratón queda capturado durante toda la partida. Esc abre la pausa, con todos los ajustes a la vista.
+
+Se juega en pantalla completa para que Ctrl + W no cierre la pestaña. Funciona en los navegadores que prestan el teclado al juego. En los demás agáchate con **Z**. Para salir de la pantalla completa mantén pulsado Esc. Se puede apagar en Ajustes → Controles.
 
 - **Blanca en mano.** Sigue el centro de tu vista. Un clic la deja. Con el anillo rojo no cabe ahí. B vuelve a tomarla antes de tirar.
 - **Reglas de bola 8.** Sin cantar. La primera bola que metas en un tiro legal tras el saque decide si juegas con lisas o rayadas. Sigues tirando mientras metas alguna de las tuyas. Al terminar tu grupo, mete la 8 en cualquier tronera. La 8 antes de tiempo o con falta pierde. Detalle en la [matriz de reglas](docs/WPA_RULES_MATRIX.md).
@@ -93,7 +95,7 @@ El rival se ejecuta localmente sin servicios de IA externos. Consulta [algoritmo
 
 ## Tiro manual
 
-Usa WASD y ratón para caminar y mirar. Mantén Shift para correr. Al apuntar o usar el taco como regla, Shift afina el ajuste. Pulsa E para apuntar, mantén el botón izquierdo y mueve el ratón hacia atrás y hacia delante. La velocidad al tocar la blanca determina el tiro. Suelta antes del contacto para cancelar. Esc libera el ratón. Pulsa Q y mueve el ratón, o usa las flechas, para el efecto. Usa la rueda para elevación, Alt para mirar, C para inspección y V para alineación manual. La vista desde arriba (O) y la prolongación están activas desde el principio. Fuera de las salas se pueden apagar en Ajustes. Consulta [controles y calibración](docs/CAMERA_CONTROLS.md).
+Usa WASD y ratón para caminar y mirar. Mantén Shift para correr y Ctrl o Z para agacharte. Al apuntar o usar el taco como regla, Shift afina el ajuste. Pulsa E para apuntar, mantén el botón izquierdo y mueve el ratón hacia atrás y hacia delante. La velocidad al tocar la blanca determina el tiro. Suelta antes del contacto para cancelar. Esc libera el ratón. Pulsa Q y mueve el ratón, o usa las flechas, para el efecto. Usa la rueda para elevación, Alt para mirar, C para inspección y V para alineación manual. La vista desde arriba (O) y la prolongación están activas desde el principio. Fuera de las salas se pueden apagar en Ajustes. Consulta [controles y calibración](docs/CAMERA_CONTROLS.md).
 
 ## Laboratorio 3D
 

@@ -192,3 +192,13 @@ La previsión se oculta mientras cambia la pose si el worker no alcanza a respon
 - Los videos muestran pool en estilo Realista. Las miniaturas son estáticas y los recorridos dependen del soporte de WebM VP9 y de la política de reproducción del navegador. La vista 3D del taco usa luz de estudio.
 - El visor lee píxeles al girar o ampliar y puede tener latencia en equipos lentos. No se midió el coste de arranque en cada GPU ni se certifica un FPS mínimo.
 - La carrera del rival se infiere de las posiciones. Las variaciones de red pueden modificar el ritmo visible. El giro fino de Shift al caminar se sustituye por carrera.
+
+## Etapa 23 · pantalla única, personajes y Ctrl + W
+
+- En una pestaña normal ninguna página puede impedir Ctrl + W. Safari y los Firefox anteriores no prestan el teclado: ahí quedan la tecla Z, el aviso y la pregunta al cerrar. El navegador solo pregunta si ya hubo algún clic o tecla.
+- La protección se probó en Chromium con el préstamo del teclado simulado. Falta probar el atajo físico en Chrome, Edge, Opera, Brave y Firefox.
+- La figura detallada tarda unos segundos en aparecer. Mientras tanto se ve la simple.
+- Con una figura detallada a la vista la escena se dibuja siempre, aunque nadie se mueva, porque respira. Gasta más batería que la simple.
+- En Alto a 1920 × 1080, una gráfica Intel UHD baja de unos 50 a 41 FPS con una figura detallada a la vista. Auto no varía. No se midió con tres figuras a la vez.
+- La ropa sigue a los huesos, con arrugas esculpidas. No hay simulación de tejidos. Con el brazo muy levantado se ve el borde del chaleco junto a la axila.
+- La cara y el cuerpo son modelos propios, sin captura de personas. Falta la opinión de jugadores.

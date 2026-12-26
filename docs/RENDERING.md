@@ -62,3 +62,19 @@ La sombra bajo las bandas es una sola textura de 1536×768 sobre la forma del pa
 ## Etapa 22 · inventario de vistas previas
 
 Recursos propios generados con la escena y los personajes de este repositorio, sin fotografías ni audio externo. Los cuatro retratos WebP de 224 × 224 en apps/web/public/players muestran los atuendos en el orden de outfits con fondo transparente. Se obtuvieron renderizando el avatar de pie con cámara de 35°, luz frontal y contraluz. Los cuatro WebM VP9 de apps/web/public/tours y sus portadas WebP proceden de Chromium y FFmpeg. Cada clip muestra una mesa de pool en Realista con su sala. La cámara recorre un ciclo de cinco segundos entre dos posiciones mediante un coseno y vuelve al inicio. Son 80 cuadros a 16 FPS, 512 × 224, sin pista de audio. Los doce archivos suman 983.061 bytes y no forman parte del JS inicial. Al cambiar los modelos o el escenario, revisar también las previsualizaciones.
+
+## Etapa 23 · personajes de alta resolución
+
+figure/hd contiene la segunda familia de personajes. clay.ts esculpe con campos de distancia. head.ts, hair.ts, cloth.ts y hands.ts dan forma a cada parte y people.ts reúne lo que distingue a cada persona. build.ts une las piezas y añade la copia ligera para las sombras. material.ts amplía MeshStandardMaterial con poros, tejidos y luz suavizada en la piel. A distancia no calcula ese detalle, porque un píxel ya abarca más que el dibujo. puppet.ts mueve los huesos sobre la postura de stance.ts, con muelles y cadena de motion.ts y las caras de mood.ts.
+
+| Pieza de Clásico | Triángulos | Copia para la sombra | Tiempo en Node (ms) |
+|---|---:|---:|---:|
+| Cabeza y torso | 159.861 | 11.422 | 2.430 |
+| Piernas | 38.182 | 8.147 | 348 |
+| Mano vista de lejos | 16.338 | 3.470 | 216 |
+| Mano propia | 43.472 | 3.608 | 484 |
+| Manga propia | 20.702 | 1.727 | 183 |
+
+Los retratos high-0 a high-3 en apps/web/public/players, WebP de 336 × 336 con fondo transparente, se obtuvieron dibujando estas mismas figuras de pie. Recursos propios, sin fotografías.
+
+Los menús comparten screen.ts y screen.css. rig.ts dibuja la bola y el taco, que esperan junto a la opción abierta.

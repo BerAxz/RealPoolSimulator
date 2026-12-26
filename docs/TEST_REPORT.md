@@ -617,3 +617,40 @@ Sin aumento observado en las medianas con bot. La carga varió también en la es
 - Durante el desarrollo se corrigieron un error de lint por asignación en una expresión y el grupo de categorías, ahora un fieldset. La comprobación visual temporal que buscaba el retrato antes de abrir su nueva categoría se adaptó a la navegación por secciones.
 
 Verificación completa en 327b1f7 sobre deff5cb, con los cambios de cuentas y seguridad. VITEST_MAX_WORKERS=3 npm run check terminó con código 0. Formato, tipos y compilación correctos. Lint con 13 advertencias de CSS previas. Vitest 171/171 en 24 archivos. Chromium 35/35 en 9,2 minutos con dos procesos. Vite registró ECONNRESET en el proxy WebSocket sin fallos de aserción.
+
+## Etapa 23 · 26 de diciembre de 2026
+
+Fedora 43, i5-11400H con Intel UHD, Node 22.22.2 y Playwright 1.66.0 con Chromium headless de respaldo para Ubuntu. npm ci sin vulnerabilidades informadas y npx playwright install chromium --only-shell. SHA-256 del SRS raíz y su copia 14af9382b52cf5e7d5a9f3e5b6298d29a057f602f736277906f17209a79e4c6f. packages y apps/server sin cambios respecto a develop.
+
+### Coste de las figuras
+
+Dos pasadas alternas de node benchmarks/figure.mjs 1920 1080 Auto,Alto con low y high, con espera síncrona de GPU. Medianas por pasada en ms. Sin servidor de cuentas, con ECONNREFUSED en la consulta opcional.
+
+| Escena | Baja resolución | Alta resolución |
+|---|---|---|
+| Auto, local | 13,8 / 16,3 | 17,5 / 14,3 |
+| Auto, con bot de pie | 16,5 / 16,5 | 17,0 / 16,9 |
+| Alto, local | 18,0 / 16,8 | 17,9 / 17,6 |
+| Alto, con bot de pie | 20,4 / 19,9 | 25,0 / 24,4 |
+
+Una figura detallada a la vista en Alto cuesta entre 4 y 5 ms por cuadro en esta gráfica, de unos 50 a 41 FPS. En Auto la diferencia queda dentro de la variación entre pasadas. Las escenas locales no muestran a nadie más y sirven de control. Sin T-24 prolongado, tres figuras a la vez ni otros equipos.
+
+### Fallos encontrados y corregidos
+
+- La prueba nueva de los muelles daba 12 mm de diferencia entre 30 y 240 Hz. Era un fallo real: el cuerpo temblaba con pocos fotogramas por segundo. Ahora el muelle interpola su objetivo dentro del cuadro.
+- El taco no aparecía al abrir un menú hasta señalar una opción. Ahora espera junto a la opción abierta.
+- La luz suavizada de la piel entraba también en el brillo y dejaba destellos bajo la barbilla.
+- Las pruebas de navegador anteriores buscaban los paneles antiguos. Se adaptaron sus selectores a la pantalla única y se conservan todas sus comprobaciones. En T-19/25 cambia además la forma de editar: pone, mueve y quita bolas desde Acomodar bolas, porque los botones Agregar bola y Quitar bola ya no existen.
+- T-11/12/15/19 se quedaba esperando el golpe manual de la revancha. No era un fallo del juego: el gesto de la prueba empezaba donde quedaba el puntero tras pulsar Jugar, y ese botón está ahora 95 px más arriba. Retrocedía 407 unidades y avanzaba 500, así que al taco le faltaban 8 mm para llegar a la bola. develop falla igual si el gesto empieza en ese punto. La prueba parte ahora de un punto fijo y conserva el gesto anterior, 312 atrás y 500 adelante.
+
+### Verificación
+
+| Comprobación | Resultado |
+|---|---|
+| Formato, lint, tipos y compilación | Correctos, sin avisos de lint |
+| Vitest | 184/184 en 26 archivos |
+| Resistencia | 1000 saques, 1000 en 3D, 300 de snooker y 1000 de carambolas sin error. Ganancia máxima de energía 5,3e-15 J |
+| Bot y física avanzada | benchmark:bot termina una partida por dificultad con 8 legal. p95 de selección 209, 262 y 379 ms en fácil, medio y difícil. benchmarks/advanced.mjs sin error |
+| Playwright, npm run test:e2e con 2 procesos | 40/40 en 9,6 min sobre 7b0a2fe. Una pasada anterior con 3 procesos y otras tareas a la vez dio 39/40, con el fallo descrito arriba sin corregir |
+
+Sin validar: jugadores reales, atajo físico Ctrl + W en navegadores de escritorio, T-24 de 30 minutos ni dos conexiones domésticas.

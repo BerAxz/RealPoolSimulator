@@ -1,5 +1,13 @@
 # Historial de cambios
 
+## Etapa 23 · 2026-12-26
+
+- Personajes de alta resolución, con rostro, pelo, ropa y manos nuevos. Respiran, miran, parpadean y ponen cara a cada gesto. Los de siempre siguen como **Baja resolución**. Se elige en Ajustes, en **Imagen y sonido** o en **Tu jugador**.
+- Todos los menús comparten la misma pantalla, con la bola y el taco de la portada. La portada no cambia.
+- Esc muestra de una vez todas las opciones de la partida.
+- En práctica, **Acomodar bolas** (M) reúne poner, mover y quitar. Sustituye a los botones **Agregar bola** y **Quitar bola**.
+- Al jugar en pantalla completa, Ctrl + W ya no cierra la pestaña en los navegadores que prestan el teclado. En los demás, **Z** también agacha y el navegador pregunta antes de cerrar.
+
 ## Etapa 22 · 2026-12-26
 
 - Mantén Shift para correr alrededor de la mesa. Al apuntar se conserva la precisión.
