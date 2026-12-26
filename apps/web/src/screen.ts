@@ -109,6 +109,8 @@ export function screen(shot: CueShot, host: { closed: (from: Place) => void }) {
       const next = pills.find((b) => b.dataset.page && reachable(b));
       if (next?.dataset.page) show(next.dataset.page);
     }
+    // The cue waits beside the open page.
+    shot.rest(tab(page));
     repaint();
   }
   function open(next: Place, prefer?: string) {
@@ -127,6 +129,7 @@ export function screen(shot: CueShot, host: { closed: (from: Place) => void }) {
     if (!place) return;
     place = undefined;
     root.hidden = true;
+    shot.rest();
     shot.clear();
     if (chat.parentElement !== street?.parentElement) street?.before(chat);
   }
@@ -142,6 +145,7 @@ export function screen(shot: CueShot, host: { closed: (from: Place) => void }) {
     if (name)
       b.onclick = () => {
         show(name);
+        shot.rest(b);
         shot.shoot(b);
       };
   }

@@ -46,7 +46,9 @@ export function cueShot(knock: (speed: number) => void, calm: () => boolean) {
   rig.append(ball, stick);
   let shooting = 0,
     waiting = false,
-    bumped: HTMLElement[] = [];
+    bumped: HTMLElement[] = [],
+    // Where the cue waits while nothing is pointed at.
+    seat: HTMLElement | undefined;
 
   // The number travels over the sphere as the ball rolls without slipping.
   function roll(x: number) {
@@ -72,9 +74,16 @@ export function cueShot(knock: (speed: number) => void, calm: () => boolean) {
     rig.classList.remove("shot");
     button.append(rig);
   }
+  function settle() {
+    if (seat) address(seat);
+    else rig.remove();
+  }
   return {
-    address,
     clear,
+    rest(button?: HTMLElement) {
+      seat = button;
+      if (!shooting) settle();
+    },
     get shooting() {
       return !!shooting;
     },
@@ -131,6 +140,7 @@ export function cueShot(knock: (speed: number) => void, calm: () => boolean) {
         clear();
         if (done) done();
         else if (button.matches(":hover, :focus-visible")) address(button);
+        else settle();
       };
       shooting = requestAnimationFrame(frame);
     },
@@ -140,7 +150,7 @@ export function cueShot(knock: (speed: number) => void, calm: () => boolean) {
       relabel(button, button.querySelector("b")?.textContent ?? "");
       button.onpointerenter = button.onfocus = () => address(button);
       button.onpointerleave = () => {
-        if (!shooting && document.activeElement !== button) rig.remove();
+        if (!shooting && document.activeElement !== button) settle();
       };
     },
   };
