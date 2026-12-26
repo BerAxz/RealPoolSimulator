@@ -1,11 +1,14 @@
 import type { Ball, Strike } from "@rps/physics";
+import { bed } from "../bed.js";
 import { outfits } from "../figure/body.js";
 import { guard } from "../guard.js";
 import { emoteMenu, type Hint } from "../hud.js";
 import { relabel } from "../rig.js";
 import { sticks } from "../sticks.js";
+import { by, touch } from "../touch.js";
 import { Player, type PlayerView } from "./control.js";
-import { calibratedGain, Stroke } from "./stroke.js";
+import { type Act, grain, type Kind, pad } from "./pad.js";
+import { calibratedGain, clamp, readyDistance, Stroke } from "./stroke.js";
 
 export interface Hooks {
   // Keys and clicks of the match itself. They win over those of the body.
@@ -31,6 +34,8 @@ export interface Hooks {
   redraw: () => void;
   restart: () => void;
   closePanels: () => void;
+  // The player took the controls or let them go.
+  switched: () => void;
 }
 
 function element<T extends HTMLElement = HTMLElement>(id: string) {
@@ -99,6 +104,74 @@ function hints(
     ["C", "Mirar de cerca"],
     ["V", "Taco como regla"],
     jokeKey,
+  ];
+}
+// The same for whoever plays with fingers: a button for each thing, and none
+// for the view, which is moved over the table itself.
+function acts(
+  p: Player,
+  now: {
+    placing: boolean;
+    movable: boolean;
+    practising: boolean;
+    returnable: boolean;
+    online: boolean;
+  },
+): Act[] {
+  const above: Act = {
+    code: "KeyO",
+    label: p.overhead ? "Volver" : "Arriba",
+    icon: "above",
+    main: p.overhead,
+  };
+  const again: Act[] = now.returnable
+    ? [{ code: "KeyR", label: "Repetir", icon: "back" }]
+    : [];
+  const talk: Act[] = now.online
+    ? [{ code: "Enter", label: "Chat", icon: "talk" }]
+    : [];
+  const joke: Act = { code: "KeyX", label: "Gestos", icon: "joke" };
+  if (p.mode === "IMPACT" || p.preparing) return [];
+  if (p.overhead) return [above];
+  const seen = p.policy.overheadCameraEnabled ? [above] : [];
+  if (now.placing)
+    return [
+      { code: "Click", label: "Dejar aquí", icon: "done", main: true },
+      ...again,
+      ...talk,
+    ];
+  if (p.manual)
+    return [
+      { code: "KeyV", label: "Dejar", icon: "done", main: true },
+      ...(p.policy.manualAxisExtensionEnabled
+        ? [{ code: "KeyL", label: "Línea", icon: "line" } as const]
+        : []),
+    ];
+  const line: Act[] = now.practising
+    ? [{ code: "KeyG", label: "Línea", icon: "line" }]
+    : [];
+  if (p.aiming)
+    return [
+      { code: "KeyE", label: "Levantarse", icon: "stand" },
+      ...seen,
+      ...line,
+      ...talk,
+    ];
+  if (p.moving) return [...again, ...seen, joke, ...talk];
+  return [
+    { code: "KeyE", label: "Apuntar", icon: "aim", main: true },
+    ...(now.movable
+      ? [{ code: "KeyB", label: "Blanca", icon: "white" } as const]
+      : []),
+    ...again,
+    ...seen,
+    ...talk,
+    joke,
+    { code: "KeyV", label: "Regla", icon: "rule" },
+    ...(now.practising
+      ? [{ code: "KeyM", label: "Bolas", icon: "rack" } as const]
+      : []),
+    ...line,
   ];
 }
 export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
@@ -233,6 +306,7 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
     };
   }
   function release() {
+    const had = active;
     pending = false;
     active = false;
     calibrating = false;
@@ -242,6 +316,8 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
     last = 0;
     document.body.classList.remove("locked");
     if (document.pointerLockElement === canvas) document.exitPointerLock();
+    // The browser tells when the mouse is free, always a little later.
+    if (touch && had) queueMicrotask(hooks.switched);
     hooks.redraw();
   }
   function failed() {
@@ -251,8 +327,34 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
     info.textContent = "Pulsa otra vez para tomar el control con el ratón.";
     hooks.denied();
   }
+  function take() {
+    pending = false;
+    active = true;
+    last = 0;
+    document.body.classList.add("locked");
+    void shield.enter();
+    if (!calibrating) {
+      playing = true;
+      relabel(enter, "Continuar");
+      info.textContent = adjusted
+        ? "Tu navegador acelera el ratón. Los golpes pueden variar un poco."
+        : "";
+    }
+    hooks.redraw();
+    hooks.switched();
+  }
   async function lock(training: boolean) {
     if (active || pending) return;
+    if (touch) {
+      hooks.closePanels();
+      calibrating = training;
+      samples = [];
+      take();
+      // Going back, with the button or the gesture of the phone, pauses the
+      // game first instead of leaving the page.
+      if (history.state !== "playing") history.pushState("playing", "");
+      return;
+    }
     if (!canvas.requestPointerLock) {
       info.textContent = "Este navegador no permite jugar con el ratón.";
       return;
@@ -282,27 +384,13 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
   enter.onclick = () => lock(false);
   calibration.onclick = () => lock(true);
   document.addEventListener("pointerlockchange", () => {
-    if (document.pointerLockElement !== canvas) {
-      release();
-      return;
-    }
-    if (!pending || document.hidden) {
-      release();
-      return;
-    }
-    pending = false;
-    active = true;
-    last = 0;
-    document.body.classList.add("locked");
-    void shield.enter();
-    if (!calibrating) {
-      playing = true;
-      relabel(enter, "Continuar");
-      info.textContent = adjusted
-        ? "Tu navegador acelera el ratón. Los golpes pueden variar un poco."
-        : "";
-    }
-    hooks.redraw();
+    if (document.pointerLockElement === canvas && pending && !document.hidden)
+      return take();
+    release();
+    hooks.switched();
+  });
+  window.addEventListener("popstate", () => {
+    if (touch) release();
   });
   document.addEventListener("pointerlockerror", () => {
     // A rejected raw request can still be followed by the adjusted request.
@@ -311,7 +399,9 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
     }, 300);
   });
   const locked = () =>
-    active && document.pointerLockElement === canvas && !document.hidden;
+    active &&
+    (touch || document.pointerLockElement === canvas) &&
+    !document.hidden;
   // Losing the page while the mouse was still being asked for has to leave
   // something to click, or the game would stay without controls.
   function left() {
@@ -337,36 +427,45 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
   document.addEventListener("dragstart", (e) => {
     if (active) e.preventDefault();
   });
-  document.addEventListener("mousedown", (e) => {
-    if (!locked() || e.button !== 0) return;
-    e.preventDefault();
+  // The hand takes the cue, or leaves the ball it was carrying.
+  function arm(t: number) {
     hooks.hush();
-    reported = false;
-    if (calibrating) calibrator.arm(e.timeStamp);
+    if (calibrating) calibrator.arm(t);
     else if (hooks.placing()) hooks.drop();
     else if (!hooks.canShoot()) player.message = "Espera tu turno";
-    else player.press(e.timeStamp, hooks.balls());
+    else player.press(t, hooks.balls());
     hooks.redraw();
+  }
+  function loose() {
+    player.cancel();
+    calibrator.cancel();
+    hooks.redraw();
+  }
+  // Fingers also send the events of a mouse, which are not for the game.
+  document.addEventListener("mousedown", (e) => {
+    if (touch || !locked() || e.button !== 0) return;
+    e.preventDefault();
+    reported = false;
+    arm(e.timeStamp);
   });
   document.addEventListener("mouseup", (e) => {
-    if (e.button === 0) {
-      player.cancel();
-      calibrator.cancel();
-      hooks.redraw();
-    }
+    if (!touch && e.button === 0) loose();
   });
-  function move(e: MouseEvent) {
-    if (!locked()) return;
+  document.addEventListener("mousemove", (e) => {
+    if (touch || !locked()) return;
     if (e.buttons & 1) reported = true;
     else if (reported) {
       reported = false;
       player.cancel();
       calibrator.cancel();
     }
+    move(e.movementX, e.movementY, e.timeStamp);
+  });
+  function move(x: number, y: number, t: number) {
     if (calibrating) {
       const hit = calibrator.sample(
-        e.timeStamp,
-        e.movementY * setting.gain * (setting.reverse ? 1 : -1),
+        t,
+        y * setting.gain * (setting.reverse ? 1 : -1),
         setting.deadZone,
       );
       if (hit) {
@@ -378,23 +477,67 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
               Number(slider.dataset.scale),
           );
           slider.dispatchEvent(new Event("input"));
-          info.textContent = "Listo. El taco ya responde a tu ratón.";
+          info.textContent = `Listo. El taco ya responde a tu ${by("ratón", "dedo")}.`;
           release();
         }
       }
     } else {
-      const cmd = player.mouse(
-        e.movementX,
-        e.movementY,
-        e.timeStamp,
-        hooks.balls(),
-      );
+      const cmd = player.mouse(x, y, t, hooks.balls());
       hooks.observeGesture(player);
       if (cmd) hooks.fire(cmd);
+      // Whoever plays with fingers reads how it is done until the first shot.
+      if (cmd && touch && help) {
+        help = false;
+        store();
+      }
     }
     hooks.redraw();
   }
-  document.addEventListener("mousemove", move);
+  const fingers = touch
+    ? pad(canvas, {
+        look(x, y, ms, t) {
+          if (!locked() || calibrating || player.preparing) return;
+          // A slow finger turns finer, as a hand does over the cue.
+          const pace = Math.hypot(x, y) / Math.max(4, ms),
+            k =
+              player.aiming || player.manual
+                ? clamp(0.5 + 1.6 * pace, 0.5, 2.4)
+                : 2.4;
+          move(x * k, y * k, t);
+        },
+        drive(x, y) {
+          player.drive(x, y);
+          hooks.redraw();
+        },
+        arm(t) {
+          if (locked()) arm(t);
+        },
+        push(y, t) {
+          if (locked() && (calibrating || player.preparing))
+            move(0, y * grain, t);
+        },
+        release: loose,
+        spin(x, y, from) {
+          player.spin(x, y, from);
+          hooks.observeGesture(player);
+          hooks.redraw();
+        },
+        raise(up) {
+          for (let i = 0; i < Math.abs(up); i++) player.wheel(-up);
+          hooks.redraw();
+        },
+        press(code) {
+          if (!locked()) return;
+          if (code === "Enter") hooks.talk();
+          else if (code === "Click") arm(performance.now());
+          else {
+            command(code);
+            player.key(code, false, hooks.balls());
+          }
+        },
+        pause: release,
+      })
+    : undefined;
   window.addEventListener("keydown", (e) => {
     if (!locked()) return;
     if (e.code === "Escape") {
@@ -413,13 +556,17 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
     if (e.metaKey || e.code === "Tab") return;
     e.preventDefault();
     if (calibrating || e.repeat) return;
-    if (e.code === "KeyH") {
+    command(e.code);
+  });
+  // A key, or the button on screen that does the same.
+  function command(code: string) {
+    if (code === "KeyH") {
       help = !help;
       store();
       hooks.redraw();
       return;
     }
-    if (e.code === "KeyT") {
+    if (code === "KeyT") {
       if (player.preparing || player.manual || player.overhead) return;
       grip.value = setting.grip === "open" ? "closed" : "open";
       grip.dispatchEvent(new Event("change"));
@@ -434,30 +581,30 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
       !player.manual &&
       !player.overhead &&
       !hooks.placing() &&
-      jokes.key(e.code)
+      jokes.key(code)
     ) {
       hooks.redraw();
       return;
     }
     jokes.close();
-    if (!player.preparing && !player.aiming && hooks.command(e.code)) {
+    if (!player.preparing && !player.aiming && hooks.command(code)) {
       hooks.redraw();
       return;
     }
-    if (e.code === "KeyG" && player.mode === "AIMING") hooks.command(e.code);
-    if (hooks.placing() && ["KeyE", "KeyV", "KeyX"].includes(e.code)) {
-      player.message = "Primero deja la bola con un clic";
+    if (code === "KeyG" && player.mode === "AIMING") hooks.command(code);
+    if (hooks.placing() && ["KeyE", "KeyV", "KeyX"].includes(code)) {
+      player.message = `Primero deja la bola${by(" con un clic", "")}`;
       hooks.redraw();
       return;
     }
-    player.key(e.code, true, hooks.balls());
-    if (e.code === "ControlLeft" && !shield.safe && !warned && !player.aiming) {
+    player.key(code, true, hooks.balls());
+    if (code === "ControlLeft" && !shield.safe && !warned && !player.aiming) {
       warned = true;
       player.message =
         "Agáchate con Z: aquí Ctrl + W es del navegador y cierra la pestaña";
     }
     hooks.redraw();
-  });
+  }
   window.addEventListener("keyup", (e) => {
     player.key(e.code, false, hooks.balls());
     hooks.redraw();
@@ -472,30 +619,69 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
     },
     { passive: false },
   );
+  // What to do now, for whoever has not taken a shot on this phone yet.
+  function advice() {
+    if (!touch || !help || !element("lesson").hidden || !hooks.canShoot())
+      return "";
+    if (player.mode === "EXPLORING" && !player.overhead && !player.joking)
+      return "Camina con la palanca y desliza el dedo para mirar. Mira a la blanca y toca Apuntar";
+    return player.mode === "AIMING" && !player.overhead
+      ? "Desliza para girar el taco. Bájalo con el dedo y súbelo para golpear"
+      : "";
+  }
   function hud() {
     const tip = element("tip"),
       marker = element("contact");
     marker.hidden = calibrating || !player.aiming;
     const text = calibrating
-      ? `Golpe ${["suave", "medio", "fuerte"][samples.length]} · ${samples.length + 1} de 3. Mantén el clic, lleva el ratón hacia ti y empuja.`
-      : player.message;
+      ? `Golpe ${["suave", "medio", "fuerte"][samples.length]} · ${samples.length + 1} de 3. ${by("Mantén el clic, lleva el ratón hacia ti y empuja.", "Baja el taco con el dedo y empuja hacia arriba.")}`
+      : player.message || advice();
     tip.textContent = text;
     tip.hidden = !text;
-    hooks.hints([
-      ...(calibrating || !help
-        ? []
-        : hints(
-            player,
-            hooks.placing(),
-            hooks.movable(),
-            hooks.practising(),
-            hooks.returnable(),
-            shield.safe ? "Ctrl Espacio" : "Z Espacio",
-          )),
-      ...(help && hooks.online() ? [["Intro", "Chat"] as const] : []),
-      ["H", help ? "Ocultar ayuda" : "Ayuda"],
-      ["Esc", "Pausa"],
-    ]);
+    if (fingers) {
+      const kind: Kind =
+        calibrating || player.overhead
+          ? "still"
+          : player.aiming
+            ? "aim"
+            : player.manual
+              ? "rule"
+              : "walk";
+      fingers.show(
+        kind,
+        calibrating
+          ? []
+          : acts(player, {
+              placing: hooks.placing(),
+              movable: hooks.movable(),
+              practising: hooks.practising(),
+              returnable: hooks.returnable(),
+              online: hooks.online(),
+            }),
+        calibrating
+          ? calibrator.s
+          : kind !== "aim"
+            ? undefined
+            : player.preparing
+              ? player.stroke.s
+              : -readyDistance,
+      );
+    } else
+      hooks.hints([
+        ...(calibrating || !help
+          ? []
+          : hints(
+              player,
+              hooks.placing(),
+              hooks.movable(),
+              hooks.practising(),
+              hooks.returnable(),
+              shield.safe ? "Ctrl Espacio" : "Z Espacio",
+            )),
+        ...(help && hooks.online() ? [["Intro", "Chat"] as const] : []),
+        ["H", help ? "Ocultar ayuda" : "Ayuda"],
+        ["Esc", "Pausa"],
+      ]);
     if (player.aiming) {
       const {
         tipOffsetXMeter: x,
@@ -503,8 +689,8 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
         elevationRad: e,
       } = player.aim;
       const point = element("point");
-      point.style.left = `${50 + (50 * x) / 0.028575}%`;
-      point.style.top = `${50 - (50 * z) / 0.028575}%`;
+      point.style.left = `${50 + (50 * x) / bed.table.radius}%`;
+      point.style.top = `${50 - (50 * z) / bed.table.radius}%`;
       element("degrees").textContent =
         `${Math.round((e * 180) / Math.PI)}°` +
         (player.raised ? ` · sobre ${player.raised}` : "") +
@@ -553,7 +739,8 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
       if (player.aiming && player.keys.size > 0) hooks.observeGesture(player);
       if (
         !lastView ||
-        ((player.manual || player.aiming) && player.keys.size > 0) ||
+        ((player.manual || player.aiming) &&
+          (player.keys.size > 0 || player.driving)) ||
         lastView.overhead !== view.overhead ||
         lastView.stroke !== view.stroke ||
         !lastView.cue !== !view.cue ||

@@ -23,6 +23,7 @@ import {
 import type { Grip } from "../figure/hand.js";
 import type { Emote, Pose } from "@rps/protocol";
 import { ballName, bed } from "../bed.js";
+import { by } from "../touch.js";
 import { gestures } from "../figure/emotes.js";
 import { stage } from "./stage.js";
 import { Stroke, clamp, readyDistance } from "./stroke.js";
@@ -116,6 +117,8 @@ export class Player {
   line = false;
   overhead = false;
   keys = new Set<string>();
+  // The stick on the screen of a phone, right and forward, up to one in all.
+  private pad = { x: 0, y: 0 };
   stroke = new Stroke();
   height = 0;
   lateral = 0;
@@ -175,6 +178,19 @@ export class Player {
   get joking() {
     return !!this.joke;
   }
+  // The stick works like the keys that walk. All the way out, it runs.
+  drive(x: number, y: number) {
+    const began = !this.driving;
+    this.pad = { x, y };
+    if (!this.driving) return;
+    this.joke = undefined;
+    if (!this.activeShot) this.hold = 0;
+    // Walking on does not erase what was just said.
+    if (began && !this.aiming) this.message = "";
+  }
+  get driving() {
+    return !!this.pad.x || !!this.pad.y;
+  }
   // Only while nobody is over the cue. Moving or aiming ends it at once.
   emote(name: Emote) {
     // A blow does not wait for the player to stop looking around.
@@ -211,6 +227,7 @@ export class Player {
     this.cancel();
     this.spinning = false;
     this.keys.clear();
+    this.pad = { x: 0, y: 0 };
     this.free = undefined;
     this.overhead = false;
     this.joke = undefined;
@@ -240,10 +257,10 @@ export class Player {
   }
   private blocked(white: Vec, balls: readonly Ball[]) {
     if (!reachable(this.body, white, this.aim.azimuthRad))
-      return "Fuera de alcance · pulsa E y rodea la mesa para esta dirección";
+      return `Fuera de alcance · ${by("pulsa E", "levántate")} y rodea la mesa para esta dirección`;
     const o = obstruction(white, this.aim, balls);
     if (o)
-      return `Taco bloqueado por ${describe(o)} · sube el punto de contacto con Q o cambia de dirección`;
+      return `Taco bloqueado por ${describe(o)} · sube el punto de contacto${by(" con Q", "")} o cambia de dirección`;
     return "";
   }
   private allowed(balls: readonly Ball[]) {
@@ -468,6 +485,16 @@ export class Player {
     }
     this.message = "";
   }
+  // The same point chosen with a finger, in radii of the white: from where it
+  // is now, or from the centre of the ball.
+  spin(x: number, y: number, from: "here" | "centre") {
+    if (this.mode !== "AIMING") return;
+    const { radius } = bed.table;
+    if (from === "centre")
+      this.aim.tipOffsetXMeter = this.aim.tipOffsetZMeter = 0;
+    this.contact(x * radius, y * radius);
+    this.message = "";
+  }
   // Where the tip meets the white, within what the model allows.
   private contact(side: number, up: number) {
     const u = this.aim.tipOffsetXMeter + side,
@@ -557,8 +584,14 @@ export class Player {
     } else this.rise = Math.max(0, this.rise - dt);
     const axis = (a: string, b: string) =>
       Number(this.keys.has(a)) - Number(this.keys.has(b));
-    const f = axis("KeyW", "KeyS"),
-      r = axis("KeyD", "KeyA");
+    // Over the cue the stick is not on screen, so it moves nothing.
+    const { x: px, y: py } = this.aiming ? { x: 0, y: 0 } : this.pad,
+      push = Math.min(1, Math.hypot(px, py)),
+      // Most of the way is a walk, slow or not. The rest is the run.
+      gait = push ? Math.min(1, push / 0.85) / push : 0,
+      haste = clamp((push - 0.85) / 0.15, 0, 1);
+    const f = axis("KeyW", "KeyS") + py * gait,
+      r = axis("KeyD", "KeyA") + px * gait;
     // Z does the same as Ctrl, which with W closes the tab in some browsers.
     const vertical =
       Number(this.keys.has("Space")) -
@@ -583,7 +616,8 @@ export class Player {
           this.lift = clamp(this.lift + f * scale * 0.38, -0.04, 0.5);
         }
       } else {
-        const distance = scale * (this.shift && !this.manual ? 2.85 : 1.55);
+        const distance =
+          scale * (this.shift && !this.manual ? 2.85 : 1.55 + 1.3 * haste);
         walk(this.body, distance * f, distance * r);
       }
     }

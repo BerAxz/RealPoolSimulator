@@ -1,6 +1,8 @@
 // Ctrl + W belongs to the browser and a page cannot forbid it in a plain tab.
 // In full screen the browsers that know how to lend the keyboard give those
 // keys to the game. Everywhere else the browser asks before closing.
+import { touch } from "./touch.js";
+
 type Lend = { lock?: (keys?: string[]) => Promise<void> };
 const lent = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].map((c) => `Key${c}`);
 let leaving = false;
@@ -34,7 +36,13 @@ export function guard(
           await root.requestFullscreen();
         }
       }
-      if (keyboard?.lock) {
+      if (touch) {
+        // The table is wide. Only a page in full screen may turn the phone.
+        const { orientation } = screen as unknown as {
+          orientation?: { lock?: (to: string) => Promise<void> };
+        };
+        await orientation?.lock?.("landscape");
+      } else if (keyboard?.lock) {
         await keyboard.lock([...lent, "Escape"]);
         safe = true;
       } else safe = firefox;

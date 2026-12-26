@@ -1,6 +1,8 @@
 export type Impact = { time: number; speed: number };
 type Point = { t: number; s: number };
 export const readyDistance = 0.045;
+// How far back the cue can be drawn.
+export const pull = 0.35;
 export const clamp = (x: number, min: number, max: number) =>
   Math.max(min, Math.min(x, max));
 
@@ -49,7 +51,7 @@ export class Stroke {
     this.pending = 0;
     const start = this.last;
     this.last = t;
-    this.s = clamp(old + travel, -0.35, 0);
+    this.s = clamp(old + travel, -pull, 0);
     if (travel <= 0) {
       this.points = [];
       return;

@@ -21,6 +21,7 @@ import { dodger, supportPose } from "./figure/stance.js";
 import { queue } from "./queue.js";
 import { drawings } from "./ink.js";
 import { flights } from "./flight.js";
+import { touch } from "./touch.js";
 import type { Emote } from "./figure/emotes.js";
 
 const presets = {
@@ -196,7 +197,9 @@ export function environment(
       camera.position.set(0, 3.25 * bed.scale, 0);
       camera.lookAt(0, 0, 0);
     } else {
-      camera.fov = fov;
+      // Held upright a phone would only see a strip of the table.
+      const wide = (2 * Math.atan(0.42 / camera.aspect) * 180) / Math.PI;
+      camera.fov = Math.max(fov, Math.min(82, wide));
       position(eye, camera.position);
       camera.lookAt(
         eye[0] + Math.cos(yaw) * Math.cos(pitch),
@@ -303,6 +306,8 @@ export function environment(
     yaw = -0.32,
     pitch = 0.62,
     zoom = 1,
+    // Pixels the picture moves to the left, to leave room on the right.
+    aside = 0,
     quality: Quality = "Auto";
   // Auto lowers only the internal resolution until frames fit in 60 Hz.
   let detail = 1,
@@ -374,6 +379,9 @@ export function environment(
       camera.lookAt(0, -0.085, 0);
     }
     lamps.visible = angle === 2 || angle === 3 || (pitch < 0.26 && angle === 0);
+    const { clientWidth: w, clientHeight: h } = canvas;
+    if (aside) camera.setViewOffset(w, h, aside, 0, w, h);
+    else camera.clearViewOffset();
     camera.updateProjectionMatrix();
   }
   function resize() {
@@ -381,7 +389,9 @@ export function environment(
       h = canvas.clientHeight;
     camera.aspect = aspect = w / h;
     const [cap, size, steps] =
-      presets[quality === "Auto" ? (w < 800 ? "Medio" : "Alto") : quality];
+      presets[
+        quality === "Auto" ? (w < 800 && !touch ? "Medio" : "Alto") : quality
+      ];
     gpu.setPixelRatio(
       Math.min(cap, window.devicePixelRatio) *
         (quality === "Auto" ? detail : 1),
@@ -578,9 +588,10 @@ export function environment(
     ink,
     dispose,
     resize,
-    view(index: number, near = 1) {
+    view(index: number, near = 1, left = 0) {
       angle = index;
       zoom = near;
+      aside = left;
       yaw = -0.32;
       pitch = 0.62;
       cameraPose();

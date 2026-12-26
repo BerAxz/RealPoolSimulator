@@ -22,6 +22,7 @@ import { mirror, segments } from "./segments.js";
 import { sketch } from "./sketch.js";
 import { sounds } from "./sound.js";
 import { sticks } from "./sticks.js";
+import { touch } from "./touch.js";
 import { venueAt, venues } from "./venues.js";
 import { wardrobe } from "./wardrobe.js";
 
@@ -53,6 +54,16 @@ function mount(context: WebGL2RenderingContext) {
     "tools",
     new URLSearchParams(location.search).has("lab"),
   );
+  document.body.classList.toggle("touch", touch);
+  // Safari on the iPhone has no full screen for a page.
+  document.body.classList.toggle("windowed", !document.fullscreenEnabled);
+  if (touch) {
+    const pill = find("#tabs [data-page=keys]");
+    pill.dataset.about = "Lo que hace cada dedo sobre la mesa";
+    find("#tabs [data-page=keys] b").textContent = "Controles táctiles";
+    find("#tabs [data-page=practice]").dataset.about =
+      "Si fallas, Repetir deja las bolas y a ti como antes del tiro";
+  }
   const renderer = environment(canvas, context, {
     noise: (name, x, y) => {
       if (name === "fart") audio.fart(x, y);
@@ -141,6 +152,15 @@ function mount(context: WebGL2RenderingContext) {
     },
     redraw() {
       dirty = true;
+    },
+    switched() {
+      if (lab) return;
+      paused = !!running && !session.botTurn && !player.captured;
+      previous = 0;
+      if (player.captured) return;
+      prediction.clear();
+      audio.silent();
+      if (!menu.visible) session.panel(true);
     },
   });
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
@@ -394,16 +414,6 @@ function mount(context: WebGL2RenderingContext) {
     metrics.hidden = true;
     menu.show();
   };
-  document.addEventListener("pointerlockchange", () => {
-    if (lab) return;
-    paused = !!running && !session.botTurn && !document.pointerLockElement;
-    previous = 0;
-    if (!document.pointerLockElement) {
-      prediction.clear();
-      audio.silent();
-      if (!menu.visible) session.panel(true);
-    }
-  });
   find("#lab").onclick = () => {
     session.panel(false);
     lab = !lab;
@@ -595,10 +605,19 @@ function mount(context: WebGL2RenderingContext) {
     bar.hidden = !board;
     bar.dataset.kind = board;
     pencil.end(performance.now());
-    // Room for the score and the bar.
-    renderer.view(board ? 1 : 0, board ? 0.82 : 1);
-    dirty = true;
+    frameBoard();
     return !!board;
+  }
+  // Room for the score and the bar, which a phone held sideways has beside
+  // the table instead of under it.
+  function frameBoard() {
+    const beside = touch && innerWidth > innerHeight && innerHeight <= 560;
+    renderer.view(
+      board ? 1 : 0,
+      !board ? 1 : beside ? 0.92 : touch ? 1 : 0.82,
+      board && beside ? 82 : 0,
+    );
+    dirty = true;
   }
   function render(now: number) {
     tune.play(!lab && !menu.visible);
@@ -853,8 +872,9 @@ function mount(context: WebGL2RenderingContext) {
     restyle();
     remember();
   };
-  // The detailed figures are too much for a processor drawing on its own.
-  if (renderer.modest) models.value = "low";
+  // The detailed figures are too much for a processor drawing on its own, and
+  // for the battery of a phone unless they are asked for.
+  if (renderer.modest || touch) models.value = "low";
   try {
     const saved = JSON.parse(localStorage.getItem(visual) ?? "{}") ?? {};
     for (const [box, value] of [
@@ -991,6 +1011,7 @@ function mount(context: WebGL2RenderingContext) {
   };
   window.onresize = () => {
     renderer.resize();
+    if (board) frameBoard();
     dirty = true;
   };
   document.onvisibilitychange = () => {
