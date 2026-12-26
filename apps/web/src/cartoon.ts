@@ -42,6 +42,7 @@ export function cartoon(m: Palette) {
         color: flat ?? source.color,
         map: flat === undefined ? source.map : null,
         gradientMap: steps,
+        normalMap: source.normalMap,
         vertexColors: source.vertexColors,
         polygonOffset: source.polygonOffset,
         polygonOffsetFactor: source.polygonOffsetFactor,

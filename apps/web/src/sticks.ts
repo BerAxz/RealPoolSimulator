@@ -1,115 +1,23 @@
 // Designs of the cue. Only paint: every cue has the same shape and weight.
-type C = CanvasRenderingContext2D;
-const around = 256,
-  along = 1024;
-// The butt from the joint to the end: forearm, grip and sleeve.
-const grip = 0.4,
-  sleeve = 0.76;
+import { Block, carved } from "./carved.js";
+import {
+  along,
+  around,
+  band,
+  type C,
+  diamond,
+  disc,
+  fill,
+  grip,
+  linen,
+  points,
+  seeded,
+  shape,
+  sleeve,
+  wood,
+  wrapped,
+} from "./lathe.js";
 
-function seeded(seed: number) {
-  let s = seed;
-  return () => {
-    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
-    return s / 4294967296;
-  };
-}
-function fill(c: C, from: number, to: number, ...colors: string[]) {
-  const g = c.createLinearGradient(0, from * along, 0, to * along);
-  for (const [i, color] of colors.entries())
-    g.addColorStop(colors.length > 1 ? i / (colors.length - 1) : 0, color);
-  c.fillStyle = g;
-  c.fillRect(0, from * along, around, (to - from) * along);
-}
-// Whatever crosses the seam appears again on the other side.
-function wrapped(c: C, x: number, y: number, draw: () => void) {
-  for (const shift of [-around, 0, around]) {
-    c.save();
-    c.translate(x + shift, y * along);
-    draw();
-    c.restore();
-  }
-}
-function shape(c: C, color: string, points: readonly [number, number][]) {
-  c.beginPath();
-  for (const [x, y] of points) c.lineTo(x, y);
-  c.closePath();
-  c.fillStyle = color;
-  c.fill();
-}
-function disc(c: C, color: string, x: number, y: number, r: number) {
-  c.beginPath();
-  c.arc(x, y, r, 0, 2 * Math.PI);
-  c.fillStyle = color;
-  c.fill();
-}
-function wood(c: C, from: number, to: number, dark: string, seed: number) {
-  const rand = seeded(seed);
-  c.strokeStyle = dark;
-  for (let i = 0; i < 90; i++) {
-    const x = rand() * around,
-      y = (from + rand() * (to - from)) * along;
-    c.globalAlpha = 0.12 + 0.3 * rand();
-    c.lineWidth = 1 + 2 * rand();
-    c.beginPath();
-    c.moveTo(x, y);
-    c.lineTo(x + 8 * rand() - 4, Math.min(to * along, y + 60 + 160 * rand()));
-    c.stroke();
-  }
-  c.globalAlpha = 1;
-}
-// Long spliced points that grow from the grip towards the tip.
-function points(
-  c: C,
-  colors: readonly string[],
-  count: number,
-  tip: number,
-  base = grip,
-) {
-  const wide = around / count / 2;
-  for (let i = 0; i < count; i++)
-    wrapped(c, (i + 0.5) * wide * 2, base, () => {
-      for (const [n, color] of colors.entries()) {
-        const k = 1 - n * 0.2;
-        shape(c, color, [
-          [-wide * k, 0],
-          [0, (tip - base) * along * k],
-          [wide * k, 0],
-        ]);
-      }
-    });
-}
-function diamond(c: C, color: string, w: number, h: number) {
-  shape(c, color, [
-    [-w, 0],
-    [0, -h],
-    [w, 0],
-    [0, h],
-  ]);
-}
-function band(c: C, color: string, at: number, thick = 0.006) {
-  c.fillStyle = color;
-  c.fillRect(0, (at - thick / 2) * along, around, thick * along);
-}
-// Wound thread over the grip.
-function linen(c: C, base: string, speck: string) {
-  fill(c, grip, sleeve, base);
-  const rand = seeded(77);
-  c.fillStyle = speck;
-  for (let i = 0; i < 1700; i++) {
-    c.globalAlpha = 0.35 + 0.5 * rand();
-    c.fillRect(
-      rand() * around,
-      (grip + rand() * (sleeve - grip)) * along,
-      6,
-      2,
-    );
-  }
-  c.globalAlpha = 0.25;
-  c.fillStyle = "#000";
-  for (let y = grip * along; y < sleeve * along; y += 4)
-    c.fillRect(0, y, around, 1);
-  c.globalAlpha = 1;
-}
 function flames(c: C, color: string, count: number, base: number, h: number) {
   const wide = around / count / 2;
   for (let i = 0; i < count; i++)
@@ -157,8 +65,11 @@ export type Stick = {
   joint: number;
   // Some paints shine by themselves.
   glow?: number;
-  draw: (c: C) => void;
-};
+} & (
+  | { draw: (c: C) => void }
+  // Carved: the drawing also says how high and how polished each part is.
+  | { carve: (b: Block) => void }
+);
 export const sticks: readonly Stick[] = [
   {
     name: "Clásico",
@@ -390,12 +301,24 @@ export const sticks: readonly Stick[] = [
       for (const y of [0.012, grip, sleeve, 0.988]) band(c, "#b9bfc4", y, 0.01);
     },
   },
+  ...carved,
 ];
 export const stickAt = (i: number) => (sticks[i] ?? sticks[0]) as Stick;
 
+// What covers a part of the cue. The relief is only light: the cue measures
+// the same all over.
+export type Skin = {
+  map: HTMLCanvasElement;
+  relief?: { normal: HTMLCanvasElement; finish: HTMLCanvasElement };
+};
 // The butt unrolled. The first row is its end and the last one the joint, as
 // the texture of a cylinder expects.
-export function butt(stick: Stick) {
+export function butt(stick: Stick, scale = 2): Skin {
+  if ("carve" in stick) {
+    const block = new Block(scale);
+    stick.carve(block);
+    return block.finish();
+  }
   const canvas = document.createElement("canvas");
   canvas.width = around;
   canvas.height = along;
@@ -404,32 +327,44 @@ export function butt(stick: Stick) {
   c.translate(0, along);
   c.scale(1, -1);
   stick.draw(c);
-  return canvas;
+  return { map: canvas };
 }
 // How far from the tip the paint of the shaft starts and how much of the butt
 // it repeats. The forearm is the only part seen over the ball while aiming.
 const bare = 0.17;
-export function shaft(stick: Stick) {
-  const skin = butt(stick),
-    canvas = document.createElement("canvas");
-  canvas.width = around;
-  canvas.height = along;
-  const c = canvas.getContext("2d");
-  if (!c) throw Error("Canvas 2D");
-  c.fillStyle = `#${stick.shaft.toString(16).padStart(6, "0")}`;
-  c.fillRect(0, 0, around, along);
-  // Two forearms, each as long as the real one. The tip is at the bottom.
-  const part = Math.round(((1 - bare) / 2) * along),
-    from = grip * along;
-  for (const top of [0, part])
-    c.drawImage(skin, 0, along - from, around, from, 0, top, around, part);
-  return canvas;
+export function shaft(stick: Stick, skin: Skin): Skin {
+  const lay = (from: HTMLCanvasElement, blank: string) => {
+    const canvas = document.createElement("canvas"),
+      { width: w, height: h } = from;
+    canvas.width = w;
+    canvas.height = h;
+    const c = canvas.getContext("2d");
+    if (!c) throw Error("Canvas 2D");
+    c.fillStyle = blank;
+    c.fillRect(0, 0, w, h);
+    // Two forearms, each as long as the real one. The tip is at the bottom.
+    const part = Math.round(((1 - bare) / 2) * h),
+      size = grip * h;
+    for (const top of [0, part])
+      c.drawImage(from, 0, h - size, w, size, 0, top, w, part);
+    return canvas;
+  };
+  const map = lay(skin.map, `#${stick.shaft.toString(16).padStart(6, "0")}`);
+  if (!skin.relief) return { map };
+  return {
+    map,
+    relief: {
+      normal: lay(skin.relief.normal, "#8080ff"),
+      finish: lay(skin.relief.finish, "#005700"),
+    },
+  };
 }
 // The whole cue lying down, for the menu.
 export function preview(stick: Stick, canvas: HTMLCanvasElement) {
   const c = canvas.getContext("2d");
   if (!c) return;
   const { width: w, height: h } = canvas,
+    { map } = butt(stick, 1),
     joint = 0.3 * w;
   const half = (x: number) => h * (0.2 + (0.26 * x) / w);
   c.clearRect(0, 0, w, h);
@@ -451,17 +386,7 @@ export function preview(stick: Stick, canvas: HTMLCanvasElement) {
     c.scale(1, -1);
     c.translate(0, x - joint);
     const from = grip * along;
-    c.drawImage(
-      butt(stick),
-      0,
-      along - from,
-      around / 2,
-      from,
-      0,
-      0,
-      h,
-      joint - x,
-    );
+    c.drawImage(map, 0, along - from, around / 2, from, 0, 0, h, joint - x);
     c.restore();
   }
   c.fillStyle = "#5fb7e8";
@@ -474,7 +399,7 @@ export function preview(stick: Stick, canvas: HTMLCanvasElement) {
   c.rotate(-Math.PI / 2);
   c.scale(1, -1);
   c.translate(0, joint - w);
-  c.drawImage(butt(stick), 0, 0, around / 2, along, 0, 0, h, w - joint);
+  c.drawImage(map, 0, 0, around / 2, along, 0, 0, h, w - joint);
   c.restore();
   c.fillStyle = `#${stick.joint.toString(16).padStart(6, "0")}`;
   c.fillRect(joint - 5, 0, 7, h);

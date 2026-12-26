@@ -13,7 +13,8 @@ import { paint, pbr } from "./materials.js";
 import { mergeStatic } from "./merge.js";
 import type { CuePose } from "./player/geometry.js";
 import { Shapes } from "./shapes.js";
-import { butt, shaft, stickAt } from "./sticks.js";
+import { butt, type Skin, shaft, stickAt } from "./sticks.js";
+import { touch } from "./touch.js";
 import type { Design } from "./venues.js";
 
 const xy = (v: readonly [number, number, number]) => new T.Vector2(v[0], v[1]);
@@ -640,38 +641,43 @@ const paints = new Map<
   number,
   { butt: T.Material; shaft: T.Material; joint: T.Material }
 >();
+function coat({ map: canvas, relief }: Skin, rough: number, glow = 0) {
+  const paint = (from: HTMLCanvasElement, color = false) => {
+    const map = new T.CanvasTexture(from);
+    if (color) map.colorSpace = T.SRGBColorSpace;
+    map.anisotropy = 8;
+    map.wrapS = T.RepeatWrapping;
+    return map;
+  };
+  const map = paint(canvas, true);
+  const skin = pbr(0xffffff, rough, 0, map);
+  if (relief) {
+    // One picture says how rough and how metallic each point is.
+    skin.normalMap = paint(relief.normal);
+    skin.roughnessMap = skin.metalnessMap = paint(relief.finish);
+    skin.roughness = skin.metalness = 1;
+  }
+  if (glow) {
+    skin.emissive.set(0xffffff);
+    skin.emissiveMap = map;
+    skin.emissiveIntensity = glow;
+  }
+  return skin;
+}
 function paintOf(index: number) {
   let made = paints.get(index);
   if (!made) {
-    const stick = stickAt(index);
-    const map = new T.CanvasTexture(butt(stick));
-    map.colorSpace = T.SRGBColorSpace;
-    map.anisotropy = 8;
-    map.wrapS = T.RepeatWrapping;
-    const skin = pbr(0xffffff, 0.3, 0, map);
-    if (stick.glow) {
-      skin.emissive.set(0xffffff);
-      skin.emissiveMap = map;
-      skin.emissiveIntensity = stick.glow;
-    }
-    // The plain one keeps its wood. The others carry their design to the part
-    // that is seen while aiming.
-    let front = pbr(stick.shaft, 0.34);
-    if (stick !== stickAt(0)) {
-      const paint = new T.CanvasTexture(shaft(stick));
-      paint.colorSpace = T.SRGBColorSpace;
-      paint.anisotropy = 8;
-      paint.wrapS = T.RepeatWrapping;
-      front = pbr(0xffffff, 0.34, 0, paint);
-      if (stick.glow) {
-        front.emissive.set(0xffffff);
-        front.emissiveMap = paint;
-        front.emissiveIntensity = stick.glow;
-      }
-    }
+    const stick = stickAt(index),
+      // A small screen does not show the finest cuts.
+      skin = butt(stick, touch ? 1 : 2);
     made = {
-      butt: skin,
-      shaft: front,
+      butt: coat(skin, 0.3, stick.glow),
+      // The plain one keeps its wood. The others carry their design to the
+      // part that is seen while aiming.
+      shaft:
+        stick === stickAt(0)
+          ? pbr(stick.shaft, 0.34)
+          : coat(shaft(stick, skin), 0.34, stick.glow),
       joint: pbr(stick.joint, 0.28, 0.7),
     };
     paints.set(index, made);

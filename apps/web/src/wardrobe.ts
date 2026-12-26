@@ -78,6 +78,28 @@ function gallery(
   mark();
   return mark;
 }
+const sheet = (width: number, height: number) => {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  return canvas;
+};
+// Pictures that are drawn when their page is first seen, one for each frame:
+// nobody waits for them in the menu.
+function unveil(box: HTMLElement, jobs: (() => void)[]) {
+  const next = () => {
+    const job = jobs.shift();
+    if (!job) return;
+    job();
+    requestAnimationFrame(next);
+  };
+  const curtain = new IntersectionObserver((entries) => {
+    if (!entries.at(-1)?.isIntersecting) return;
+    curtain.disconnect();
+    next();
+  });
+  curtain.observe(box);
+}
 export function wardrobe(draw: DrawCue, calm: () => boolean) {
   const venue = el<HTMLSelectElement>("venue"),
     video = el<HTMLVideoElement>("tour"),
@@ -147,6 +169,7 @@ export function wardrobe(draw: DrawCue, calm: () => boolean) {
   };
   models.addEventListener("change", sit);
   sit();
+  const cues = sticks.map((stick) => ({ stick, art: sheet(420, 22) }));
   const marks = [
     gallery(
       "players",
@@ -160,13 +183,11 @@ export function wardrobe(draw: DrawCue, calm: () => boolean) {
     gallery(
       "sticks",
       "stick",
-      sticks.map((stick, i) => {
-        const art = document.createElement("canvas");
-        art.width = 420;
-        art.height = 22;
-        preview(stick, art);
-        return { value: String(i), name: stick.name, art };
-      }),
+      cues.map(({ stick, art }, i) => ({
+        value: String(i),
+        name: stick.name,
+        art,
+      })),
     ),
     gallery(
       "venues",
@@ -179,6 +200,14 @@ export function wardrobe(draw: DrawCue, calm: () => boolean) {
       })),
     ),
   ];
+  unveil(
+    el("sticks"),
+    cues.map(
+      ({ stick, art }) =>
+        () =>
+          preview(stick, art),
+    ),
+  );
   for (const box of document.querySelectorAll<HTMLElement>(".cuePick"))
     carousel(box, el<HTMLSelectElement>("stick"), draw);
   // Lists that are filled in later, or closed by a room, are marked again.
