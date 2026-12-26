@@ -133,3 +133,56 @@ test("VIS-11/12 el taco y el escenario se eligen en el menú y se recuerdan", as
     await expect(page.locator(id)).toBeChecked();
   expect(errors).toEqual([]);
 });
+
+test("VIS-04/11/12 recorrido, visor de taco y selección compartida de personaje", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("/");
+  await page.selectOption("#quality", "Bajo", { force: true });
+  const movie = page.locator("#tour");
+  await expect(movie).not.toHaveAttribute("src", /.+/);
+  await page.click("[data-go=bot]");
+  await page.click("#venues [data-value=arena]");
+  await expect(movie).toHaveAttribute("poster", "/tours/arena.webp");
+  await expect(movie).not.toHaveAttribute("src", /.+/);
+  await page.click("#quickPlayer [data-value='2']");
+  await expect(page.locator("#outfit")).toHaveValue("2");
+  const cue = page.locator("#setup .cue3d");
+  const pixels = () => cue.evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  await expect(cue).toHaveAttribute("width", "800");
+  const start = await pixels();
+  await cue.press("ArrowRight");
+  await expect.poll(pixels).not.toBe(start);
+  const roll = await pixels();
+  await cue.press("Enter");
+  await expect.poll(pixels).not.toBe(roll);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect
+    .poll(() => movie.evaluate((v: HTMLVideoElement) => v.currentTime))
+    .toBeGreaterThan(0);
+  await page.click("#tourToggle");
+  await expect(movie).toHaveJSProperty("paused", true);
+  await page.click("#tourToggle");
+  await expect(movie).toHaveJSProperty("paused", false);
+  await page.click("#closeSetup");
+  await expect(movie).toHaveJSProperty("paused", true);
+  await page.click("#settings");
+  await page.click("[data-page=player]");
+  await expect(page.locator("#players [data-value='2']")).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
+  await page.click("#players [data-value='3']");
+  await page.click("[data-page=control]");
+  await expect(page.locator("#sensitivity")).toBeVisible();
+  await page.click("[data-page=rules]");
+  await expect(page.locator("#advanced")).toBeVisible();
+  await page.click("#closeOptions");
+  await page.reload();
+  await expect(page.locator("#outfit")).toHaveValue("3");
+  expect(errors).toEqual([]);
+});

@@ -166,6 +166,7 @@ test.each(Object.entries(models))(
   (_, make) => {
     for (const m of make()) {
       expect(m.index.length / 3).toBeLessThan(60000);
+      expect(m.color.every((v) => Number.isFinite(v) && v >= 0)).toBe(true);
       expect(m.position.every(Number.isFinite)).toBe(true);
       expect(m.normal.every(Number.isFinite)).toBe(true);
       let worst = 0;
