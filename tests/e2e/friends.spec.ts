@@ -105,6 +105,7 @@ test("NET-13/14 dos cuentas se hacen amigas y una invita a la otra a su sala", a
   await b.click("[data-go=train]");
   await expect(b.locator("#desk")).toBeVisible();
   // With an account the name is already known.
+  await a.click("#closeSetup");
   await a.click("[data-go=online]");
   await expect(a.locator("#homeAlias")).toBeHidden();
   await a.click("#homeCreate");

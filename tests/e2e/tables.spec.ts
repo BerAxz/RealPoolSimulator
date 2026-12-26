@@ -15,7 +15,7 @@ for (const [mode, table, balls, opening] of [
     await page.click("[data-go=bot]");
     await page.locator("#modes label", { hasText: mode }).click();
     for (const label of ["Difícil", "El bot"])
-      await page.locator("#setup label", { hasText: label }).click();
+      await page.locator("#sheet .segment label", { hasText: label }).click();
     await page.click("#begin");
     const canvas = page.locator("#view"),
       score = page.locator("#score");

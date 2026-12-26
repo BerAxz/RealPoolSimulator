@@ -23,7 +23,7 @@ test("T-13/19 el bot prepara el saque sin guías y entrega un solo comando al wo
   await page.click("#settings");
   await page.click("[data-go=bot]");
   for (const label of ["Difícil", "El bot", "Larga"])
-    await page.locator("#setup label", { hasText: label }).click();
+    await page.locator("#sheet .segment label", { hasText: label }).click();
   await page.click("#begin");
   const canvas = page.locator("#view");
   await expect(canvas).toHaveAttribute("data-opponent", "preparing", {

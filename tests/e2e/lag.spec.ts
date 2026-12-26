@@ -40,7 +40,7 @@ test("REG-13 el saque se decide con un tiro a banda y el bot responde", async ({
   await page.goto("/");
   await page.click("[data-go=bot]");
   await expect(page.locator("#firsts input").first()).toBeChecked();
-  await page.locator("#setup label", { hasText: "Difícil" }).click();
+  await page.locator("#sheet .segment label", { hasText: "Difícil" }).click();
   await page.click("#begin");
   await locked(page);
   const score = page.locator("#score"),

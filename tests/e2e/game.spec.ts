@@ -64,22 +64,31 @@ test("T-19/25 práctica edita, recupera, invalida guías y repite sin alterar hi
   await page.selectOption("#exercise", { label: "Tiro recto" });
   await balls(2);
   await page.click("#save");
-  // Take a ball from the rack, leave it on the cloth, lift it and remove it.
-  const spot = { position: { x: 560, y: 330 } };
-  await page.click("#add");
-  await view.click(spot);
+  // Take a ball from the rack, try to leave it over another, open the saved
+  // table and take a ball away again.
+  await page.click("#arrange");
+  await expect(page.locator("#desk")).toBeHidden();
+  await page.click('#tray [data-id="5"]');
   await balls(3);
-  await page.click("#add");
-  await view.click(spot);
+  const scale = 630 / (2 * 3.25 * ((0.525 * 630) / 880 / 0.82));
+  const at = (x: number, y: number) =>
+    [440 + x * scale, 315 - y * scale] as const;
+  // From the foot spot to where the straight shot has its ball.
+  await page.mouse.move(...at(0.635, 0));
+  await page.mouse.down();
+  await page.mouse.move(...at(-0.34, 0), { steps: 8 });
+  await page.mouse.up();
   await expect(page.locator("#toast")).toContainText("Ahí no cabe");
+  await balls(3);
+  await page.keyboard.press("Escape");
   await page.click("#load");
   await balls(2);
-  await page.click("#add");
-  await view.click(spot);
+  await page.click("#arrange");
+  await page.click('#tray [data-id="5"]');
   await balls(3);
-  await view.click(spot);
-  await page.click("#remove");
+  await page.click('#tray [data-id="5"]');
   await balls(2);
+  await page.keyboard.press("Escape");
   await capture(page);
   await aim(page);
   await page.keyboard.press("g");
@@ -128,8 +137,8 @@ test("T-10/19 saque sin menús, saque flojo, falta y bola en mano con el ratón 
     toast = page.locator("#toast"),
     prompt = page.locator("#prompt");
   await page.click("[data-go=local]");
-  await page.locator("#setup label", { hasText: "Corta" }).click();
-  await page.locator("#setup label", { hasText: "Jugador 1" }).click();
+  await page.locator("#sheet .segment label", { hasText: "Corta" }).click();
+  await page.locator("#sheet .segment label", { hasText: "Jugador 1" }).click();
   await page.click("#begin");
   await page.waitForFunction(() => document.body.classList.contains("locked"));
   await expect(score.locator(".seat").first()).toHaveClass(/active/);

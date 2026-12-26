@@ -75,7 +75,10 @@ for (const [mode, text, seats] of [
     if (seats === 3) {
       await page.locator("#thirdFirst").click();
       await page.screenshot({ path: "test-results/menu-modes.png" });
-    } else await page.locator("#setup label", { hasText: "Jugador 1" }).click();
+    } else
+      await page
+        .locator("#sheet .segment label", { hasText: "Jugador 1" })
+        .click();
     await page.click("#begin");
     const score = page.locator("#score");
     await expect(score.locator(".seat")).toHaveCount(seats);

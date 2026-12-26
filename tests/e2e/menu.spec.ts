@@ -40,8 +40,10 @@ test("UX el menú muestra la bola y el taco, golpea y abre la partida elegida", 
     Number(await page.evaluate(() => document.body.dataset.passed)),
   ).toBeLessThan(120);
   await page.locator(".forBot label", { hasText: "Difícil" }).click();
-  await page.click("#setup [aria-label='Taco anterior']");
-  await expect(page.locator("#setup .cuePick output")).toHaveText("Calavera");
+  await page.click("#tabs [data-page=cues]");
+  await page.click("#sheet [aria-label='Taco anterior']");
+  await expect(page.locator("#sheet .cuePick output")).toHaveText("Calavera");
+  await page.click("#tabs [data-page=places]");
   await page.click("#venues [data-value=sotano]");
   await page.click("#begin");
   await expect(page.locator("#home")).toBeHidden();
@@ -112,12 +114,14 @@ test("VIS-11/12 el taco y el escenario se eligen en el menú y se recuerdan", as
   await expect(page.locator("#sticks button")).toHaveCount(10);
   await expect(page.locator("#venues button")).toHaveCount(4);
   const view = page.locator("#view");
+  await page.click("#tabs [data-page=places]");
   for (const venue of ["arena", "sotano", "club", "azotea"]) {
     const card = page.locator(`#venues [data-value=${venue}]`);
     await card.click();
     await expect(card).toHaveAttribute("aria-checked", "true");
     await expect(view).toHaveAttribute("data-venue", venue);
   }
+  await page.click("#tabs [data-page=cues]");
   await page.locator("#sticks button", { hasText: "Galaxia" }).click();
   await page.screenshot({ path: "test-results/menu-style.png" });
   await page.reload();
@@ -146,12 +150,15 @@ test("VIS-04/11/12 recorrido, visor de taco y selección compartida de personaje
   const movie = page.locator("#tour");
   await expect(movie).not.toHaveAttribute("src", /.+/);
   await page.click("[data-go=bot]");
+  await page.click("#tabs [data-page=places]");
   await page.click("#venues [data-value=arena]");
   await expect(movie).toHaveAttribute("poster", "/tours/arena.webp");
   await expect(movie).not.toHaveAttribute("src", /.+/);
-  await page.click("#quickPlayer [data-value='2']");
+  await page.click("#tabs [data-page=player]");
+  await page.click("#players [data-value='2']");
   await expect(page.locator("#outfit")).toHaveValue("2");
-  const cue = page.locator("#setup .cue3d");
+  await page.click("#tabs [data-page=cues]");
+  const cue = page.locator("#sheet .cue3d");
   const pixels = () => cue.evaluate((c: HTMLCanvasElement) => c.toDataURL());
   await expect(cue).toHaveAttribute("width", "800");
   const start = await pixels();
@@ -161,6 +168,7 @@ test("VIS-04/11/12 recorrido, visor de taco y selección compartida de personaje
   await cue.press("Enter");
   await expect.poll(pixels).not.toBe(roll);
   await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.click("#tabs [data-page=places]");
   await expect
     .poll(() => movie.evaluate((v: HTMLVideoElement) => v.currentTime))
     .toBeGreaterThan(0);
@@ -181,7 +189,7 @@ test("VIS-04/11/12 recorrido, visor de taco y selección compartida de personaje
   await expect(page.locator("#sensitivity")).toBeVisible();
   await page.click("[data-page=rules]");
   await expect(page.locator("#advanced")).toBeVisible();
-  await page.click("#closeOptions");
+  await page.click("#closeSetup");
   await page.reload();
   await expect(page.locator("#outfit")).toHaveValue("3");
   expect(errors).toEqual([]);
