@@ -1,24 +1,25 @@
 import {
-  PhysicsWorld,
-  type Strike,
-  type Snapshot,
   type Ball,
   type Event,
+  PhysicsWorld,
+  type Snapshot,
+  type Strike,
 } from "@rps/physics";
 import { adjudicate, type Match, playable, tableFor } from "@rps/rules";
 import {
   breaking,
-  escapes,
-  pushes,
-  routes,
   command,
+  escapes,
+  type Level,
   layouts,
   lift,
   pose,
+  pushes,
   type Route,
-  type Level,
+  routes,
 } from "./routes.js";
-export { pose, routes, type Level };
+
+export { type Level, pose, routes };
 export const levels = {
   easy: { limit: 3, angle: 0.029, power: 0.23, position: 0 },
   medium: { limit: 7, angle: 0.008, power: 0.1, position: 20 },
@@ -103,6 +104,57 @@ function random(seed: number) {
     return x / 2147483648 - 1;
   };
 }
+// The lag: straight up the table and back, as close as possible to the rail
+// without a second contact. The lane is empty, so the speed is found by
+// halving. The level spreads the shot, never the table.
+function lagShot({ state, match, level, seed }: Request, result: Result) {
+  const table = tableFor(match.mode),
+    { angle, power } = levels[level];
+  const at = (cueSpeedMps: number): Strike => ({
+    azimuthRad: 0,
+    cueSpeedMps,
+    elevationRad: 0.09,
+    tipOffsetXMeter: 0,
+    tipOffsetZMeter: 0,
+    ...(state.profile.dynamic ? { contactModel: "dynamic" } : {}),
+  });
+  const base = at(2);
+  if (!lift(state.balls, base, table)) return result;
+  const elevationRad = base.elevationRad ?? 0;
+  let slow = 0.6,
+    fast = 5;
+  for (let i = 0; i < 9; i++) {
+    const speed = (slow + fast) / 2,
+      world = new PhysicsWorld(
+        state.balls.filter((b) => !b.id),
+        state.profile,
+      );
+    world.applyCueStrike({ ...at(speed), elevationRad });
+    let back = false;
+    for (let t = 0; t < state.profile.hz * 24 && !world.isAtRest(); t += 32) {
+      world.step(32);
+      back ||= world
+        .drainEvents()
+        .some((e) => e.type === "rail" && (e.x ?? 0) < 0);
+      if (back) break;
+    }
+    result.tested++;
+    if (back) fast = speed;
+    else slow = speed;
+  }
+  const rnd = random(seed);
+  const cmd = {
+    ...at(slow * (1 + 0.5 * power * rnd())),
+    elevationRad,
+    azimuthRad: 0.6 * angle * rnd(),
+  };
+  result.plan = {
+    cmd: lift(state.balls, cmd, table) ? cmd : { ...at(slow), elevationRad },
+    kind: "break",
+    placement: null,
+  };
+  return result;
+}
 export function selectShot(
   { state, match, level, seed, retry }: Request,
   budget: Budget = {},
@@ -127,6 +179,8 @@ export function selectShot(
     !PhysicsWorld.restore(state).isAtRest()
   )
     return result;
+  if (match.phase === "lag")
+    return lagShot({ state, match, level, seed }, result);
   let best: Option | undefined;
   const stop = () => {
     if (budget.stop?.(!!best)) result.interrupted = true;

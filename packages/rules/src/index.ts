@@ -1,21 +1,24 @@
 import {
-  inactive,
-  type Event,
   type Ball,
   ball,
+  diameter,
+  type Event,
+  halfLength,
+  halfWidth,
+  inactive,
   PhysicsWorld,
   pool,
   type Table,
-  diameter,
-  halfLength,
-  halfWidth,
 } from "@rps/physics";
 
 import { adjudicate as cannon, exchange } from "./carom.js";
-import { home, modes, type Mode, racked, railed } from "./modes.js";
+import { judge, lagging, lined, settleLag } from "./lag.js";
+import { home, type Mode, modes, racked, railed } from "./modes.js";
 import * as frame from "./snooker.js";
+
 export { distance } from "./carom.js";
-export { home, modes, type Mode, railed, tableFor } from "./modes.js";
+export { lagging } from "./lag.js";
+export { home, type Mode, modes, railed, tableFor } from "./modes.js";
 export {
   baulk,
   called,
@@ -33,7 +36,8 @@ export interface Match {
   mode: Mode;
   turn: Seat;
   breaker: Seat;
-  phase: "break" | "play" | "choice" | "ended";
+  // "lag" decides who breaks: one ball each to the foot rail and back.
+  phase: "lag" | "break" | "play" | "choice" | "ended";
   solids: Seat | null;
   hand: "any" | "head" | null;
   choices: Choice[];
@@ -54,6 +58,9 @@ export interface Match {
   free: boolean;
   // Carom: the cue balls change numbers before the next shot.
   swap: boolean;
+  // Distance to the head rail that each seat left in the lag, in metres.
+  // Nothing before playing it and -1 when it does not count.
+  lag: (number | null)[];
 }
 export const head = -halfLength / 2;
 // The rival in a game of two.
@@ -85,7 +92,16 @@ export function start(
     stage: "reds",
     free: false,
     swap: false,
+    lag: [],
   };
+}
+// Who breaks in the next game: whoever lost this one. Among three, the next in
+// turn after the winner.
+export function loser(s: Match): Seat {
+  const winner = s.winner ?? s.breaker;
+  if (modes[s.mode].seats < 3) return other(winner);
+  const order = [1, 2].map((n) => (((winner - 1 + n) % 3) + 1) as Seat);
+  return order.find((n) => !s.gone.includes(n)) ?? winner;
 }
 // Cutthroat: 1-5, 6-10 and 11-15, in the order of the seats.
 export const owner = (id: number) => Math.ceil(id / 5) as Seat;
@@ -112,6 +128,7 @@ export const partner = (id: number) => (id > 8 ? id - 8 : id + 8);
 const halves = (ids: readonly number[]) =>
   ids.filter((i) => i && i !== 8 && !ids.includes(partner(i)));
 export function targets(s: Match, balls: readonly Ball[]) {
+  if (s.phase === "lag") return [];
   const ids = live(balls)
     .map((b) => b.id)
     .filter(Boolean);
@@ -135,9 +152,13 @@ export function targets(s: Match, balls: readonly Ball[]) {
   return ids.filter((i) => i !== 8 || empty);
 }
 // Shots are never called: any ball of the group counts in any pocket.
-export const playable = (s: Match) => s.phase === "break" || s.phase === "play";
+export const playable = (s: Match) =>
+  s.phase === "lag" || s.phase === "break" || s.phase === "play";
 export const layout = (seed: number, mode: Mode = "eight") =>
   racked(seed, mode);
+// The table with which a match starts: the balls of the lag, or the rack.
+export const opening = (s: Match, seed: number) =>
+  s.phase === "lag" ? lined(s) : layout(seed, s.mode);
 export function place(
   balls: readonly Ball[],
   id: number,
@@ -253,7 +274,10 @@ export function settle(s: Match, after: Ball[]) {
   );
 }
 // What the table and the match look like when the next player comes to it.
+// After a lag that decides, the phase is "break" and the rack is still to come.
 export function conclude(s: Match, after: Ball[]) {
+  if (s.phase === "lag")
+    return settleLag(s, after, (seat) => start(seat, s.mode, s.gone));
   const balls = settle(s, after);
   const free =
     s.mode === "snooker" && s.phase === "choice" && frame.snookered(s, balls);
@@ -266,7 +290,8 @@ export function abandon(s: Match, seat: Seat, balls: readonly Ball[]): Match {
   const ids = live(balls).map((b) => b.id);
   const rest = seats(s).filter(
     (n) =>
-      !gone.includes(n) && (s.mode !== "cutthroat" || standing(ids, n) > 0),
+      !gone.includes(n) &&
+      (s.mode !== "cutthroat" || s.phase === "lag" || standing(ids, n) > 0),
   );
   const [only] = rest;
   if (rest.length === 1 && only)
@@ -279,6 +304,8 @@ export function abandon(s: Match, seat: Seat, balls: readonly Ball[]): Match {
       choices: [],
       hand: null,
     };
+  // Those who stay lag again on a clean table.
+  if (s.phase === "lag") return lagging(s.mode, gone);
   if (s.turn !== seat) return { ...s, gone };
   const turn = following({ ...s, gone }, seat, ids);
   return s.phase === "break" ? start(turn, s.mode, gone) : { ...s, gone, turn };
@@ -303,6 +330,7 @@ export function adjudicate(
   events: readonly Fact[],
 ): Match {
   if (!playable(s)) throw Error("Tiro fuera de turno");
+  if (s.phase === "lag") return judge(s, events);
   if (s.mode === "snooker" || s.mode === "carom") {
     const ids = (type: Fact["type"]) => [
       ...new Set(events.filter((e) => e.type === type).map((e) => e.id)),
