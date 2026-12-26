@@ -412,7 +412,11 @@ export function home(host: Host) {
   el("me").onclick = () => {
     configure("account");
     if (current)
-      card.querySelector<HTMLElement>("form:not([hidden]) input")?.focus();
+      card
+        .querySelector<HTMLElement>(
+          "form:not([hidden]) input:not([type=radio])",
+        )
+        ?.focus();
   };
   el("learnShot").onclick = () => leave("tutorial");
   el("topics").replaceChildren(

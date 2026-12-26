@@ -32,7 +32,7 @@
 <div id="shade"></div>
 <header>
 <h1 aria-label="Real Pool"><svg class="wordmark" viewBox="0 0 440 96" aria-hidden="true"><use href="#logo"/></svg></h1>
-<nav><button type="button" id="me" aria-expanded="false" aria-controls="setup">Iniciar sesión</button>
+<nav><button type="button" id="me" aria-expanded="false" aria-controls="setup">Entrar o crear cuenta</button>
 <button type="button" id="lab" class="toolsOnly" title="Cambiar de modo y reiniciar la mesa"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3h8m-6 0v6L4 19q-1 2 2 2h12q3 0 2-2L14 9V3M8 14h8"/></svg><span>Laboratorio</span></button>
 <button type="button" id="debug" class="toolsOnly" aria-pressed="false" aria-label="Diagnóstico" title="Diagnóstico (D)"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg><span>Diagnóstico</span></button>
 <button type="button" id="settings" aria-label="Ajustes" aria-expanded="false" title="Ajustes"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 4 10 2h4l1 2 2 1 2 .2 2.1 3.5-1.3 2.2v2.2l1.3 2.2-2.1 3.5-2 .2-2 1-1 2h-4l-1-2-2-1-2-.2-2.1-3.5 1.3-2.2v-2.2L2.9 8.7 5 5.2 7 5Z"/><circle cx="12" cy="12" r="3.4"/></svg></button>
@@ -75,13 +75,13 @@
 <h3>Reglas, jugando</h3><div id="topics"></div></div>
 <div class="forAccount">
 <form id="signIn">
-<p class="note">Con una cuenta agregas amigos, ves quién está en línea y los invitas a jugar. Sin cuenta también puedes jugar a todo.</p>
-<label>Nombre<input id="accountName" maxlength="20" autocomplete="username" spellcheck="false" autocapitalize="none"></label>
-<label>Contraseña<input id="accountPassword" type="password" maxlength="128" autocomplete="current-password"></label>
-<button type="submit" class="start">Iniciar sesión</button>
-<button type="button" id="register">Crear una cuenta nueva</button>
-<p class="note">No guardamos correo. Si olvidas la contraseña, no se puede recuperar.</p></form>
+<div class="segment" id="accountMode" role="radiogroup" aria-label="Cuenta"><label><input type="radio" name="account" value="create" checked><span>Crear cuenta</span></label><label><input type="radio" name="account" value="login"><span>Ya tengo cuenta</span></label></div>
+<label>Nombre<input id="accountName" name="username" maxlength="20" autocomplete="username" spellcheck="false" autocapitalize="none"></label>
+<label>Contraseña<input id="accountPassword" name="password" type="password" maxlength="128" autocomplete="new-password"></label>
+<label>Repite la contraseña<input id="accountAgain" type="password" maxlength="128" autocomplete="new-password"></label>
+<button type="submit" class="start" id="accountEnter">Crear cuenta</button></form>
 <p class="note" id="accountNote" role="status"></p>
+<p class="note" id="accountAbout">Sirve para agregar amigos e invitarlos. Sin cuenta también juegas a todo. Si olvidas la contraseña, no se puede recuperar.</p>
 <div id="signedIn" hidden>
 <p>Entraste como <b id="accountTitle"></b></p>
 <form id="befriend"><label>Agregar a un amigo<input id="friendName" maxlength="20" placeholder="Nombre de su cuenta" autocomplete="off" spellcheck="false" autocapitalize="none"></label><button type="submit">Enviar solicitud</button></form>

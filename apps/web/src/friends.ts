@@ -113,7 +113,7 @@ export function friends(host: Host) {
     const here = list.filter((f) => f.status !== "offline").length;
     el("me").textContent = name
       ? `${name} · ${here} en línea`
-      : "Iniciar sesión";
+      : "Entrar o crear cuenta";
     el("lobbyFriends").hidden = !seating;
   }
   function requests(incoming: Person[], outgoing: Person[]) {
@@ -207,7 +207,7 @@ export function friends(host: Host) {
     old?.close();
     list = [];
     requests([], []);
-    el("signIn").hidden = !!name;
+    el("signIn").hidden = el("accountAbout").hidden = !!name;
     el("signedIn").hidden = !name;
     el("accountTitle").textContent = name ?? "";
     host.known(name);
@@ -227,44 +227,89 @@ export function friends(host: Host) {
     }
   }
   let busy = false;
-  async function enter(path: string, create: boolean) {
+  // One form for both, but never both at once: it always says what it will do.
+  const creating = () =>
+    !!document.querySelector("#accountMode [value=create]:checked");
+  function choose(create: boolean) {
+    const option = document.querySelector<HTMLInputElement>(
+      `#accountMode [value=${create ? "create" : "login"}]`,
+    );
+    if (option) option.checked = true;
+    const again = field("accountAgain");
+    for (const label of again.labels ?? []) label.hidden = !create;
+    again.value = "";
+    field("accountPassword").autocomplete = create
+      ? "new-password"
+      : "current-password";
+    el("accountEnter").textContent = create ? "Crear cuenta" : "Iniciar sesión";
+  }
+  // Whoever already entered from here comes back to enter, not to register.
+  const visited = "rps-account-v1";
+  const returning = () => {
+    try {
+      return !!localStorage.getItem(visited);
+    } catch {
+      return false;
+    }
+  };
+  function refused(status: number, create: boolean) {
+    if (status === 409)
+      return "Ese nombre ya está en uso. Elige otro o, si es tuyo, pulsa Ya tengo cuenta.";
+    if (status === 401)
+      return "El nombre o la contraseña no coinciden. Si todavía no tienes cuenta, pulsa Crear cuenta.";
+    if (status === 422)
+      return "Esa contraseña es muy fácil de adivinar. Prueba con otra.";
+    if (status === 429) return "Demasiados intentos. Espera un poco.";
+    if (status === 400)
+      return "El nombre no vale. Usa letras de un solo alfabeto, números, punto o guion.";
+    return create
+      ? "No se pudo crear la cuenta. Prueba de nuevo."
+      : "No se pudo iniciar sesión. Prueba de nuevo.";
+  }
+  async function enter() {
     if (busy) return;
-    const user = field("accountName").value.trim(),
+    const create = creating(),
+      user = field("accountName").value.trim(),
       password = field("accountPassword").value;
     if (!/^[\p{L}\p{N}._-]{3,20}$/u.test(user))
       return say("El nombre lleva de 3 a 20 letras o números, sin espacios.");
     if (password.length < 8)
       return say("La contraseña necesita al menos 8 caracteres.");
+    if (create && password !== field("accountAgain").value)
+      return say("Las dos contraseñas no son iguales.");
     busy = true;
     say("Un momento…");
     try {
-      const res = await call(path, { name: user, password });
-      if (typeof res.name !== "string") {
-        say(
-          res.status === 409
-            ? "Ese nombre ya está en uso."
-            : res.status === 401
-              ? "El nombre o la contraseña no coinciden."
-              : res.status === 429
-                ? "Demasiados intentos. Espera un minuto."
-                : "No se pudo entrar. Prueba de nuevo.",
-        );
-        return;
+      const res = await call(create ? "accounts" : "accounts/login", {
+        name: user,
+        password,
+      });
+      // What was typed stays: a refused name should not cost the password.
+      if (typeof res.name !== "string") return say(refused(res.status, create));
+      try {
+        localStorage.setItem(visited, "1");
+      } catch {
+        /* Local storage may be disabled. */
       }
+      choose(false);
+      field("accountPassword").value = "";
       say(create ? "¡Cuenta creada!" : "");
       become(res.name);
     } catch {
       say("No hay conexión con el servidor.");
     } finally {
       busy = false;
-      field("accountPassword").value = "";
     }
   }
+  choose(!returning());
+  el("accountMode").onchange = () => {
+    choose(creating());
+    say("");
+  };
   el("signIn").onsubmit = (e) => {
     e.preventDefault();
-    void enter("accounts/login", false);
+    void enter();
   };
-  el("register").onclick = () => enter("accounts", true);
   el("befriend").onsubmit = (e) => {
     e.preventDefault();
     const box = field("friendName"),

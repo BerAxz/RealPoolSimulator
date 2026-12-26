@@ -328,7 +328,10 @@ body:not(.home) #me {
 #lobbyNote:empty {
   display: none;
 }
-#register,
+.forAccount #accountNote {
+  font-size: 14px;
+  color: #fff;
+}
 #signOut {
   margin-top: 10px;
 }

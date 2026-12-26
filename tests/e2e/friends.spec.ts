@@ -17,6 +17,56 @@ async function person(browser: Browser) {
   await page.goto("/");
   return page;
 }
+test("NET-13 una persona nueva crea su cuenta, se equivoca y vuelve a entrar", async ({
+  browser,
+}) => {
+  const p = await person(browser);
+  const name = `Eva_${Date.now().toString(36)}`,
+    note = p.locator("#accountNote"),
+    submit = p.locator("#accountEnter"),
+    secret = p.locator("#accountPassword");
+  await p.click("#me");
+  // The first time it offers to register, also with the Enter key.
+  await expect(submit).toHaveText("Crear cuenta");
+  await expect(p.locator("#accountName")).toBeFocused();
+  await p.fill("#accountName", name);
+  await secret.fill("bola-ocho-8");
+  await p.fill("#accountAgain", "bola-ocho-9");
+  await p.press("#accountAgain", "Enter");
+  await expect(note).toContainText("no son iguales");
+  await expect(secret).toHaveValue("bola-ocho-8");
+  await p.screenshot({ path: "test-results/register.png" });
+  // Trying to enter without an account says what to do and loses nothing.
+  await p.locator("#accountMode label", { hasText: "Ya tengo" }).click();
+  await expect(p.locator("#accountAgain")).toBeHidden();
+  await p.press("#accountPassword", "Enter");
+  await expect(note).toContainText("pulsa Crear cuenta");
+  await expect(secret).toHaveValue("bola-ocho-8");
+  await p.locator("#accountMode label", { hasText: "Crear" }).click();
+  await p.fill("#accountAgain", "bola-ocho-8");
+  await p.press("#accountAgain", "Enter");
+  await expect(p.locator("#accountTitle")).toHaveText(name);
+  await p.click("#signOut");
+  // Whoever has been here before comes back to enter.
+  await p.reload();
+  await p.click("#me");
+  await expect(submit).toHaveText("Iniciar sesión");
+  await p.fill("#accountName", name.toUpperCase());
+  await secret.fill("bola-ocho-8");
+  await submit.click();
+  await expect(p.locator("#accountTitle")).toHaveText(name);
+  // The name is taken for everybody else, who keep what they typed.
+  const q = await person(browser);
+  await q.click("#me");
+  await q.fill("#accountName", name);
+  await q.fill("#accountPassword", "otra-clave-7");
+  await q.fill("#accountAgain", "otra-clave-7");
+  await q.click("#accountEnter");
+  await expect(q.locator("#accountNote")).toContainText("ya está en uso");
+  await expect(q.locator("#accountPassword")).toHaveValue("otra-clave-7");
+  expect(errors).toEqual([]);
+  for (const x of [p, q]) await x.context().close();
+});
 test("NET-13/14 dos cuentas se hacen amigas y una invita a la otra a su sala", async ({
   browser,
 }) => {
@@ -27,10 +77,11 @@ test("NET-13/14 dos cuentas se hacen amigas y una invita a la otra a su sala", a
     await p.click("#me");
     await p.fill("#accountName", names[i] ?? "");
     await p.fill("#accountPassword", "corta");
-    await p.click("#register");
+    await p.press("#accountPassword", "Enter");
     await expect(p.locator("#accountNote")).toContainText("8 caracteres");
     await p.fill("#accountPassword", "bola-ocho-8");
-    await p.click("#register");
+    await p.fill("#accountAgain", "bola-ocho-8");
+    await p.click("#accountEnter");
     await expect(p.locator("#accountTitle")).toHaveText(names[i] ?? "");
     await expect(p.locator("#me")).toContainText("0 en línea");
   }
@@ -79,7 +130,7 @@ test("NET-13/14 dos cuentas se hacen amigas y una invita a la otra a su sala", a
   await expect(a.locator("#home")).toBeVisible();
   await a.click("#me");
   await a.click("#signOut");
-  await expect(a.locator("#me")).toHaveText("Iniciar sesión");
+  await expect(a.locator("#me")).toHaveText("Entrar o crear cuenta");
   expect(errors).toEqual([]);
   for (const p of [a, b]) await p.context().close();
 });
