@@ -368,3 +368,11 @@ Ver [informe](TEST_REPORT.md), [ADR 0008](adr/0008-advanced.md) y [protocolo de 
 |---|---|---|
 | NET-13, T-32 | tests/e2e/friends.spec.ts, alta, errores sin perder lo escrito y regreso | Evaluación con usuarios |
 | RNF-05 | tests/integration/security.test.ts, inyección, permisos, sesiones, suplantación, avalanchas y errores | Auditoría externa |
+
+## Etapa 22 · personajes y paneles
+
+| Requisito | Evidencia | Pendiente |
+|---|---|---|
+| RF-02/05, CAM-01 | T-14 en player.test.ts, ambos Shift, diagonal, soltar, obstáculos y ajuste de tiro | Ergonomía con jugadores |
+| VIS-04/07, RNF-12 | figure.test.ts comprueba geometría, pesos y color. benchmarks/figure.mjs en Medio | T-24 prolongado y más equipos |
+| VIS-11/12, UX-01/02, RNF-07 | T-28 en menu.spec.ts, recorrido, pausa, teclado, zoom, selección y persistencia | Otros navegadores y lectores de pantalla |

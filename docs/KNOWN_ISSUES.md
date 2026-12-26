@@ -185,3 +185,10 @@ La previsión se oculta mientras cambia la pose si el worker no alcanza a respon
 - El despliegue corre como root y confía en develop. Proteger la rama y la cuenta de GitHub.
 - No se puede cambiar la contraseña ni cerrar todas las sesiones de una vez.
 - La prueba de actualización se hizo en x64. El servidor es ARM.
+
+## Etapa 22 · personajes, recorridos y carrera
+
+- Los personajes conservan una estilización visible. No hay captura facial ni simulación de tejidos. Los retratos tienen iluminación de estudio.
+- Los videos muestran pool en estilo Realista. Las miniaturas son estáticas y los recorridos dependen del soporte de WebM VP9 y de la política de reproducción del navegador. La vista 3D del taco usa luz de estudio.
+- El visor lee píxeles al girar o ampliar y puede tener latencia en equipos lentos. No se midió el coste de arranque en cada GPU ni se certifica un FPS mínimo.
+- La carrera del rival se infiere de las posiciones. Las variaciones de red pueden modificar el ritmo visible. El giro fino de Shift al caminar se sustituye por carrera.

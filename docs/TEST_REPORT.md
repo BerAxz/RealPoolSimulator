@@ -584,3 +584,36 @@ Verificación final sobre e21a1d8 con VITEST_MAX_WORKERS=3 npm run check, salida
 | --permission de Node | Bloquea consola y archivos en el hilo principal. Desde un Worker se evita |
 
 Fallos propios encontrados: una conexión ya cortada no tiene IP y daba error 500. Sin probar: servidor ARM, auditoría externa y ataques reales de volumen.
+
+## Etapa 22 · 26 de diciembre de 2026
+
+Fedora 43, i5-11400H, Node 22.22.2 y Playwright 1.66.0 con Chromium headless de respaldo para Ubuntu. npm ci sin vulnerabilidades informadas y npx playwright install chromium --only-shell. SHA-256 del SRS raíz y su copia 14af9382b52cf5e7d5a9f3e5b6298d29a057f602f736277906f17209a79e4c6f.
+
+### Modelos y tiempo de cuadro
+
+Triángulos del cuerpo vestido obtenidos con assemble(bodyParts(i), bones), sin sumar las dos manos que se conservan. Un solo envío de dibujo para el cuerpo.
+
+| Atuendo | deff5cb | Etapa 22 |
+|---|---:|---:|
+| Clásico | 47.152 | 45.852 |
+| Burdeos | 47.816 | 46.652 |
+| Azul | 50.820 | 49.660 |
+| Verde | 55.992 | 48.436 |
+
+Tres pasadas de node benchmarks/figure.mjs 1280 720 Medio,Medio,Medio con espera síncrona de GPU, antes y después de la malla nueva. Medianas por pasada en ms. El banco abrió el juego sin servidor de cuentas, con ECONNREFUSED en la consulta opcional. En la última parte de la serie inicial coincidió trabajo gráfico de generación de recursos, lo que limita la comparación.
+
+| Escena | Antes | Después |
+|---|---|---|
+| Local | 11,5 / 21,3 / 21,9 | 14,2 / 13,5 / 13,4 |
+| Con bot de pie | 17,0 / 20,4 / 69,5 | 16,4 / 16,3 / 15,5 |
+
+Sin aumento observado en las medianas con bot. La carga varió también en la escena local. No permite atribuir una mejora de FPS al personaje ni garantizar ausencia de regresiones en otros equipos. Sin prueba prolongada T-24, captura real ni conexiones domésticas.
+
+### Paneles y controles
+
+- Revisión de paneles a 1280 × 720 y de creación a 1024 × 700. La primera distribución cortaba el botón de empezar a 720p. Tras agrupar el equipo y compactar los modos, el panel del bot ocupó 526 px de alto y cabía sin desplazarlo. En la ventana estrecha se desplaza en vertical.
+- La prueba aislada de Chromium de vistas previas pasó en 7 s. Comprueba movimiento reducido, cambio de sala, reproducción y pausa, giro con teclado, zoom, retratos, categorías y persistencia. ffprobe confirmó una pista VP9 de 512 × 224 por sala sin audio.
+- T-14 comprueba ambos Shift, velocidad diagonal y normal, soltar la tecla, colisiones y precisión al apuntar. Se conserva el límite de subpasos y el motor.
+- Durante el desarrollo se corrigieron un error de lint por asignación en una expresión y el grupo de categorías, ahora un fieldset. La comprobación visual temporal que buscaba el retrato antes de abrir su nueva categoría se adaptó a la navegación por secciones.
+
+Verificación completa en 327b1f7 sobre deff5cb, con los cambios de cuentas y seguridad. VITEST_MAX_WORKERS=3 npm run check terminó con código 0. Formato, tipos y compilación correctos. Lint con 13 advertencias de CSS previas. Vitest 171/171 en 24 archivos. Chromium 35/35 en 9,2 minutos con dos procesos. Vite registró ECONNRESET en el proxy WebSocket sin fallos de aserción.

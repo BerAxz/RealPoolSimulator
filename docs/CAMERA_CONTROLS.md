@@ -4,7 +4,7 @@ En escritorio abre **Jugar en primera persona**. Empiezas detrás de la blanca, 
 
 | Estado | Controles |
 |---|---|
-| Exploración | WASD camina en el plano, ratón gira, Ctrl izquierdo baja y Espacio sube la vista. Mayús afina el movimiento. |
+| Exploración | WASD camina en el plano, ratón gira, Ctrl izquierdo baja y Espacio sube la vista. Mantén Mayús para correr. En postura de tiro y alineación manual conserva el ajuste fino. |
 | Puntería | E adopta la postura si miras hacia una blanca alcanzable. E vuelve a poner al jugador de pie. Ratón horizontal orienta, vertical y W/S cambian altura, A/D desplazan la cabeza. T alterna agarre normal y cerrado, solo visual. |
 | Gestos | De pie, X abre la lista y 1 a 5 eligen. La cámara sale al pasillo mientras dura. Caminar o E lo cortan. |
 | Contacto | Pulsa Q y mueve el ratón para elegir efecto en el disco. Q otra vez o un clic lo fijan. También vale mantener Q, o usar las flechas. La rueda inclina el taco en pasos de 0,5°. Si hay una banda o una bola detrás, el taco se eleva solo lo necesario y el indicador muestra el motivo. Recupera tu inclinación cuando el obstáculo deja de estorbar. |
@@ -25,7 +25,7 @@ El adaptador solicita [Pointer Lock con movimiento sin ajustar](https://develope
 
 Desde s = −0,045 m integrar s' = clamp(s − k Δy, −0,35, 0) con signo invertible. Agrupar deltas con igual tiempo, ignorar tiempos anteriores y reiniciar la ventana al retroceder o tras una pausa superior a 60 ms. Para avance Δs que alcanza la esfera, interpolar t* = t₀ + Δt (−s₀/Δs). En los últimos 40 ms del avance calcular la mediana de las pendientes hasta t*, interpolando el extremo inicial. Exigir recorrido superior o igual a la zona muerta y velocidad mínima de 0,05 m/s. Saturar a 8 m/s. El impacto requiere blanca en reposo, alcance y barrido libre. Tras un contacto demasiado lento hay que volver atrás.
 
-El cuerpo de radio 0,19 m se desplaza a 1,55 m/s con subpasos de hasta 2 cm y deslizamiento por ejes. La mesa usa un contorno rectangular conservador. La postura admite distancia longitudinal de 0,32 a 1,46 m y lateral de hasta 0,37 m. Fuera de ese margen el puente mecánico llega a 1,85 m y 1,02 m. Inclinar la cabeza desplaza la vista hasta 0,49 m sin trasladar los pies. La interpolación exponencial usa el tiempo del fotograma con límite de 100 ms para evitar saltos tras pausas. Los ensayos y limitaciones están en [el informe](TEST_REPORT.md) y [las incidencias](KNOWN_ISSUES.md).
+El cuerpo de radio 0,19 m se desplaza a 1,55 m/s al caminar o 2,85 m/s al correr, con subpasos de hasta 2 cm y deslizamiento por ejes. La mesa usa un contorno rectangular conservador. La postura admite distancia longitudinal de 0,32 a 1,46 m y lateral de hasta 0,37 m. Fuera de ese margen el puente mecánico llega a 1,85 m y 1,02 m. Inclinar la cabeza desplaza la vista hasta 0,49 m sin trasladar los pies. La interpolación exponencial usa el tiempo del fotograma con límite de 100 ms para evitar saltos tras pausas. Los ensayos y limitaciones están en [el informe](TEST_REPORT.md) y [las incidencias](KNOWN_ISSUES.md).
 
 ## Entrega 04 · controles de mesa
 

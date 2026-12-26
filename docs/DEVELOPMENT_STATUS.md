@@ -228,3 +228,7 @@ Rama feature/20-player-motion desde develop dcbe94e. Postura, marcha, agarre en 
 ## Etapa 21 · 26 de diciembre de 2026
 
 Rama feature/21-account-security desde develop dcbe94e, en paralelo con la etapa 20. Corrige el registro de cuentas y refuerza el servidor. Decisiones en [ADR 0022](adr/0022-account-security.md).
+
+## Etapa 22 · 26 de diciembre de 2026
+
+Rama feature/22-club desde develop deff5cb, con los cuatro commits de cuentas y seguridad de la etapa 21. Nuevos personajes, paneles, visor, recorridos y carrera. Ver [ADR 0023](adr/0023-club.md), [inventario](RENDERING.md), [pruebas](TEST_REPORT.md) y [límites](KNOWN_ISSUES.md). Sin cambios de SRS, motor ni protocolo de esta etapa.

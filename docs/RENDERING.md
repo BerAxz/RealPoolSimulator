@@ -58,3 +58,7 @@ Desde la revisión 1.6, en una sala se dibuja el escenario de sus ajustes y no e
 table.ts dibuja la mesa que diga bed.ts a partir de los mismos segmentos y troneras que usa el motor. Al cambiar de modo se rehacen mesa y sala, se cambia el juego de bolas, y luz y cámaras se alejan en proporción. En snooker el paño es siempre verde. Ver [ADR 0019](adr/0019-snooker-carom.md).
 
 La sombra bajo las bandas es una sola textura de 1536×768 sobre la forma del paño. Su intensidad depende de la distancia al caucho, así que dobla con las mandíbulas y no se corta en las troneras. Solo se calcula cerca de cada tramo: la mesa se construye dentro de un clic y, si tarda unos segundos, el navegador ya no entrega el ratón.
+
+## Etapa 22 · inventario de vistas previas
+
+Recursos propios generados con la escena y los personajes de este repositorio, sin fotografías ni audio externo. Los cuatro retratos WebP de 224 × 224 en apps/web/public/players muestran los atuendos en el orden de outfits con fondo transparente. Se obtuvieron renderizando el avatar de pie con cámara de 35°, luz frontal y contraluz. Los cuatro WebM VP9 de apps/web/public/tours y sus portadas WebP proceden de Chromium y FFmpeg. Cada clip muestra una mesa de pool en Realista con su sala. La cámara recorre un ciclo de cinco segundos entre dos posiciones mediante un coseno y vuelve al inicio. Son 80 cuadros a 16 FPS, 512 × 224, sin pista de audio. Los doce archivos suman 983.061 bytes y no forman parte del JS inicial. Al cambiar los modelos o el escenario, revisar también las previsualizaciones.

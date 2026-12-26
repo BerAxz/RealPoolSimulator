@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## Etapa 22 · 2026-12-26
+
+- Mantén Shift para correr alrededor de la mesa. Al apuntar se conserva la precisión.
+- Los cuatro personajes tienen nuevas facciones, cabello y pliegues en la ropa. Puedes elegirlos por su retrato.
+- Paneles de partida y ajustes renovados, recorridos de las cuatro salas y vista giratoria de los diez tacos. La portada se conserva.
+
 ## Personajes y puente · 2026-12-26
 
 - El extensor se mantiene en su sitio al ensayar. Ahora se ve la mano sujetando el mango en primera persona.

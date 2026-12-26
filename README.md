@@ -53,7 +53,7 @@ En la sala, abre **Invitar espectadores** y comparte ese enlace o código. Tambi
 
 ## Tacos y escenarios
 
-**Tacos y escenarios**, en el menú, ofrece diez tacos y cuatro sitios donde jugar: el club, una gran final con mesa azul, un sótano y una azotea. Solo cambia el aspecto. También se eligen al preparar cada partida. En una sala, el escenario lo elige quien la crea, hasta que empieza la partida, y lo ven todos. Cada uno elige su taco en la sala o en la pausa, y los demás lo ven. La música de cada sitio se regula en **Ajustes**.
+**Tacos y escenarios**, en el menú, ofrece diez tacos y cuatro sitios donde jugar: el club, una gran final con mesa azul, un sótano y una azotea. Solo cambia el aspecto. También se eligen al preparar cada partida. Pulsa la miniatura de una sala para ver su recorrido. Arrastra el taco 3D o usa las flechas para girarlo y pulsa o usa Intro para cambiar el zoom. En Ajustes → Jugador puedes elegir personaje por su retrato. En una sala, el escenario lo elige quien la crea, hasta que empieza la partida, y lo ven todos. Cada uno elige su taco en la sala o en la pausa, y los demás lo ven. La música de cada sitio se regula en **Ajustes**.
 
 ## Modos
 
@@ -93,7 +93,7 @@ El rival se ejecuta localmente sin servicios de IA externos. Consulta [algoritmo
 
 ## Tiro manual
 
-Usa WASD y ratón para caminar y mirar. Pulsa E para apuntar, mantén el botón izquierdo y mueve el ratón hacia atrás y hacia delante. La velocidad al tocar la blanca determina el tiro. Suelta antes del contacto para cancelar. Esc libera el ratón. Pulsa Q y mueve el ratón, o usa las flechas, para el efecto. Usa la rueda para elevación, Alt para mirar, C para inspección y V para alineación manual. La vista desde arriba (O) y la prolongación están activas desde el principio. Fuera de las salas se pueden apagar en Ajustes. Consulta [controles y calibración](docs/CAMERA_CONTROLS.md).
+Usa WASD y ratón para caminar y mirar. Mantén Shift para correr. Al apuntar o usar el taco como regla, Shift afina el ajuste. Pulsa E para apuntar, mantén el botón izquierdo y mueve el ratón hacia atrás y hacia delante. La velocidad al tocar la blanca determina el tiro. Suelta antes del contacto para cancelar. Esc libera el ratón. Pulsa Q y mueve el ratón, o usa las flechas, para el efecto. Usa la rueda para elevación, Alt para mirar, C para inspección y V para alineación manual. La vista desde arriba (O) y la prolongación están activas desde el principio. Fuera de las salas se pueden apagar en Ajustes. Consulta [controles y calibración](docs/CAMERA_CONTROLS.md).
 
 ## Laboratorio 3D
 
