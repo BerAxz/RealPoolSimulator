@@ -638,7 +638,7 @@ export class Player {
               ? this.stroke.s
               : -readyDistance;
         view.cue = cuePose(b.p, this.aim, s);
-        if (!view.bridge) view.stroke = s;
+        view.stroke = s;
       } else {
         this.message = reason;
         this.obstructed = true;
@@ -656,7 +656,7 @@ export class Player {
         this.struck.s = Math.max(-0.25, this.struck.s - dt * 0.9);
       view.cue = cuePose(white, aim, this.struck.s);
       view.bridge = bridge;
-      if (!bridge) view.stroke = this.struck.s;
+      view.stroke = this.struck.s;
     }
     if (this.joke) {
       // Real time from its first frame, so that a slow machine neither

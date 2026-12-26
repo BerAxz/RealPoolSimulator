@@ -23,6 +23,8 @@ import {
   bend,
   bridgeHand,
   bridgeRest,
+  supportPose,
+  stride,
   dodger,
   type FigureView,
   ownArm,
@@ -624,4 +626,90 @@ test("VIS-09 el bot contesta una sola vez y nunca durante su turno", () => {
   }
   expect(new Set(names).size).toBe(1);
   expect(bot.waiting).toBe(false);
+});
+
+test("RF-13 VIS-09 el extensor queda plantado y la mano sujeta el mango durante todo el ensayo", () => {
+  for (const left of [true, false]) {
+    const aim = {
+      azimuthRad: 0,
+      elevationRad: 0.08,
+      contactModel: "supported",
+    } as const;
+    const target = ball(0, 0, 0);
+    const world = [target, ball(1, -0.41, 0)];
+    const pose = (stroke: number, lean = 1) => {
+      const cue = cuePose(target.p, aim, stroke);
+      return stance(
+        {
+          x: -1.65,
+          y: 0,
+          yaw: 0,
+          pitch: 0,
+          crouch: 0,
+          cue,
+          stroke,
+          rest: true,
+          grip: "open",
+          left,
+          outfit: 0,
+          stick: 0,
+        },
+        { lean, closed: 0, phase: 0, pace: 0, heading: 0 },
+        world,
+      );
+    };
+    const start = pose(0);
+    const support = supportPose(
+      cuePose(target.p, aim, 0),
+      0,
+      left ? -1 : 1,
+      world,
+    );
+    for (const stroke of [0, -0.04, -0.16, -0.25, -0.35, -0.12, 0]) {
+      const p = pose(stroke);
+      const rest = p.rest;
+      if (!rest) throw new Error("Falta el extensor");
+      expect(rest.head.distanceTo(support.head)).toBeLessThan(1e-8);
+      expect(rest.end.distanceTo(support.end)).toBeLessThan(1e-8);
+      expect(rest.end.distanceTo(rest.handle)).toBeCloseTo(1.3, 8);
+      expect(room(rest.handle, rest.end, 0.0075, world)).toBeGreaterThan(0);
+      for (const foot of rest.feet) expect(foot.z).toBeCloseTo(0, 8);
+      for (const key of ["ground", "neck", "pelvis"] as const)
+        expect(p[key].distanceTo(start[key])).toBeLessThan(1e-8);
+      expect(p.wrists.front.distanceTo(start.wrists.front)).toBeLessThan(1e-8);
+      expect(p.cue.center).toEqual(cuePose(target.p, aim, stroke).center);
+    }
+    for (const lean of [0.7, 0.8, 0.95, 1]) {
+      const p = pose(-0.1, lean);
+      if (!p.rest) throw new Error("Falta el extensor");
+      const line = new T.Line3(p.rest.handle, p.rest.end),
+        grip = p.hands.front.place.origin;
+      expect(
+        line.closestPointToPoint(grip, true, new T.Vector3()).distanceTo(grip),
+      ).toBeLessThan(1e-8);
+    }
+  }
+});
+
+test("VIS-04 el pie de apoyo permanece plantado durante el paso", () => {
+  for (const t of [0, 0.1, 0.25, 0.5, 0.75, 0.9, 1]) {
+    const p = stance(
+      {
+        x: -1.7,
+        y: (t * stride) / 2,
+        yaw: Math.PI / 2,
+        pitch: 0,
+        crouch: 0,
+        stroke: 0,
+        rest: false,
+        grip: "open",
+        left: false,
+        outfit: 0,
+        stick: 0,
+      },
+      { lean: 0, pace: 1, phase: t * Math.PI, heading: Math.PI / 2, closed: 0 },
+    );
+    expect(p.legs[0]?.ankle.y).toBeCloseTo(stride / 4, 6);
+    expect(p.legs[0]?.ankle.z).toBeCloseTo(bed.floor + size.ankle, 6);
+  }
 });

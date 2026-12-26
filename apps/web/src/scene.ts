@@ -16,7 +16,7 @@ import type { PlayerView } from "./player/control.js";
 import { interpolate, position } from "./transform.js";
 import { diagnostics } from "./diagnostics.js";
 import type { Frame } from "./playback.js";
-import { bridgeRest, bridgeTurn, dodger } from "./figure/stance.js";
+import { dodger, supportPose } from "./figure/stance.js";
 import { queue } from "./queue.js";
 import { drawings } from "./ink.js";
 import { flights } from "./flight.js";
@@ -468,19 +468,24 @@ export function environment(
     const joking = self.update(own, seconds, eye, frame.to);
     const line = dodge(player?.cue, !!player?.bridge, frame.to, seconds);
     if (player && line) player = { ...player, cue: line };
+    const base =
+      player?.bridge && player.cue
+        ? supportPose(
+            player.cue,
+            player.stroke ?? 0,
+            player.left ? -1 : 1,
+            frame.to,
+          )
+        : undefined;
+    rest(base);
     animating =
-      palm(player, seconds, frame.to) || walking || joking || gone.active;
+      palm(player, seconds, frame.to, base) || walking || joking || gone.active;
     displayCue(
       player ? undefined : frame.to[0],
       player ? undefined : frame.strike,
       player?.cue,
       player?.stick,
     );
-    const hold = player?.left ? bridgeTurn : -bridgeTurn;
-    if (player?.bridge && player.cue) {
-      const { turn, back } = bridgeRest(player.cue, hold, frame.to);
-      rest(player.cue, turn, back);
-    } else rest();
     debug(inspect, frame.to, balls);
     if (sun.castShadow) {
       if (light()) {

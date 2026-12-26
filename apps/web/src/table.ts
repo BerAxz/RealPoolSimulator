@@ -8,12 +8,7 @@ import {
 import { baulk, semicircle, spots } from "@rps/rules";
 import * as T from "three";
 import { bed } from "./bed.js";
-import {
-  bridgeBack,
-  bridgeLength,
-  bridgeSlope,
-  bridgeTurn,
-} from "./figure/stance.js";
+import { type RestPose, bridgeLength } from "./figure/stance.js";
 import { paint, pbr } from "./materials.js";
 import { mergeStatic } from "./merge.js";
 import type { CuePose } from "./player/geometry.js";
@@ -593,23 +588,35 @@ export function table(s: Shapes, design: Design) {
 // Notched head and stick that hold the shaft when the open hand cannot reach.
 export function bridge(s: Shapes) {
   const group = new T.Group();
-  const brass = s.box(s.m.brass, 0, 0, 0, 0.014, 0.1, 0.012, 0.003);
+  const bar = s.box(s.m.brass, 0, 0, -0.017, 0.014, 0.1, 0.009, 0.003);
   const stick = s.cylinder(s.m.oak, 0, 0, 0, 0.0075, bridgeLength);
+  const socket = s.cylinder(s.m.brass, 0, 0, -0.006, 0.009, 0.026);
   const prongs = [-1, 1].map((n) =>
-    s.box(s.m.brass, 0, n * 0.018, 0.01, 0.01, 0.01, 0.026, 0.002),
+    s.box(s.m.brass, 0, n * 0.015, -0.005, 0.012, 0.009, 0.027, 0.003),
   );
-  stick.rotation.y = -Math.PI / 2 + bridgeSlope;
-  stick.position.set(-bridgeLength / 2, 0, 0.026);
-  group.add(brass, stick, ...prongs);
+  const feet = [-1, 1].map((n) =>
+    s.cylinder(s.m.brass, 0, n * 0.044, 0, 0.004, 1),
+  );
+  group.add(bar, stick, socket, ...prongs, ...feet);
   s.root.add(group);
-  // `turn` brings the stick to the side of the hand that holds it.
-  return (pose?: CuePose, turn = -bridgeTurn, back = bridgeBack, lift = 0) => {
+  const z = new T.Vector3(0, 0, 1);
+  return (pose?: RestPose) => {
     group.visible = !!pose;
     if (!pose) return;
-    const [x, y, z] = pose.center,
-      [u, v, w] = pose.direction;
-    group.position.set(x - u * back, y - v * back, z - w * back - 0.022 + lift);
-    group.rotation.z = Math.atan2(v, u) + turn;
+    const { head, handle, end, direction, side } = pose;
+    group.position.copy(head);
+    group.rotation.z = Math.atan2(-side.x, side.y);
+    const inverse = group.quaternion.clone().invert();
+    stick.position
+      .lerpVectors(handle, end, 0.5)
+      .sub(head)
+      .applyQuaternion(inverse);
+    stick.quaternion.setFromUnitVectors(z, direction).premultiply(inverse);
+    socket.position.y = handle.clone().sub(head).dot(side);
+    for (const [i, foot] of feet.entries()) {
+      foot.scale.z = head.z - 0.017 - (pose.feet[i]?.z ?? 0);
+      foot.position.z = -0.017 - foot.scale.z / 2;
+    }
   };
 }
 // The cube in the hand of whoever chalks the cue.

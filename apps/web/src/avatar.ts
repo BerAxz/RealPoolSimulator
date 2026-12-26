@@ -19,7 +19,10 @@ import {
   type FigureView,
   type Gait,
   ownArm,
+  restGrip,
+  type RestPose,
   stance,
+  stride,
 } from "./figure/stance.js";
 import type { PlayerView } from "./player/control.js";
 import type { Shapes } from "./shapes.js";
@@ -174,7 +177,8 @@ export function avatar(
       const moved = Math.hypot(dx, dy);
       // A long jump is a reconnection, not a stride.
       if (moved > 1e-5 && moved < 0.5) {
-        gait.phase = (gait.phase + (moved * 2 * Math.PI) / 1.3) % (2 * Math.PI);
+        gait.phase =
+          (gait.phase + (moved * 2 * Math.PI) / stride) % (2 * Math.PI);
         gait.heading = Math.atan2(dy, dx);
       }
       const { emote } = view;
@@ -288,12 +292,7 @@ export function avatar(
         pose(sign === 1 ? built.left : built.right, grasp, place, elbow);
       }
       stick(undefined, undefined, p.cue, view.stick);
-      rest(
-        aimed?.rest && progress > 0.6 ? line : undefined,
-        p.turn,
-        p.bridgeAt,
-        p.arc,
-      );
+      rest(progress > 0.6 ? p.rest : undefined);
       spot.position.set(p.pelvis.x, p.pelvis.y, bed.floor + 0.004);
       spot.rotation.z = view.yaw + Math.PI / 2;
       // Never fill the screen from inside another body.
@@ -323,6 +322,7 @@ export function ownHand(parent: T.Group, shop: Workshop, finish: Finish) {
     view: PlayerView | undefined,
     seconds: number,
     balls: readonly Ball[],
+    rest?: RestPose,
   ) => {
     root.visible = false;
     if (!view) return false;
@@ -356,13 +356,13 @@ export function ownHand(parent: T.Group, shop: Workshop, finish: Finish) {
     if (!held) return false;
     if (key !== next || !parts) return !shop.failed;
     root.visible = true;
-    const { grasp, place, wrist } = bridgeHand(
-      axis,
-      stroke,
-      ease(closed),
-      sign,
-      balls,
-    );
+    const { grasp, place, wrist } = rest
+      ? restGrip(
+          rest,
+          new T.Vector3(...view.eye).addScaledVector(rest.side, sign * 0.16),
+          sign,
+        )
+      : bridgeHand(axis, stroke, ease(closed), sign, balls);
     const { shoulder, elbow, side } = ownArm(
       view.eye,
       wrist,
