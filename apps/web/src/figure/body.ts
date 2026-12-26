@@ -210,7 +210,7 @@ export function bodyParts(index: number, bare = false): Part[] {
   const parts = [
     part(o.shirt, [0, 1, 3, 4, 5, 6], 0.075, {
       cones: [
-        cone([0, 0, 1.0], [0, 0, 1.3], 0.112, 0.134, [0.86, 1.2, 1]),
+        cone([0, 0, 1.0], [0, 0, 1.3], 0.106, 0.13, [0.86, 1.14, 1]),
         cone([-0.01, -0.12, 1.395], [-0.01, 0.12, 1.395], 0.074),
         cone([-0.006, 0, 1.43], [0.004, 0, 1.485], 0.066, 0.055),
         ...sides.flatMap(sleeve),
@@ -218,18 +218,64 @@ export function bodyParts(index: number, bare = false): Part[] {
       blend: 0.05,
       cell: 0.02,
     }),
-    part(o.vest, [0, 1], 0.075, {
+    part(o.vest, [0, 1, 3, 4, 5, 6], 0.075, {
       cones: [
         cone([0, 0, 0.985], [0, 0, 1.3], 0.124, 0.143, [0.87, 1.19, 1]),
-        cone([-0.008, -0.09, 1.395], [-0.008, 0.09, 1.395], 0.079),
+        cone([-0.008, -0.09, 1.395], [-0.008, 0.09, 1.395], 0.084),
+        ...sides.map((s) =>
+          cone(
+            [0, s * 0.085, 1.32],
+            [0, s * 0.089, 1.43],
+            0.081,
+            0.058,
+            [1.12, 0.8, 1],
+          ),
+        ),
       ],
       cuts: [
         cone([0.17, 0, 1.2], [0.115, 0, 1.5], 0.012, 0.085),
         ball([0, 0, 1.55], 0.115),
       ],
       blend: 0.045,
-      cell: 0.0095,
+      cell: 0.0125,
     }),
+    // Preserve sleeve volume where the bent elbow compresses the skin.
+    ...sides.map((s, i) =>
+      part(o.shirt, [limb.upperArm + i], 0.01, {
+        cones: [ball(arm(s, size.upperArm), 0.044)],
+        blend: 0.002,
+        cell: 0.009,
+      }),
+    ),
+    // Waistcoat buttons follow the taper of the chest.
+    part(0xc6aa73, [0, 1], 0.075, {
+      cones: [1.06, 1.115, 1.17, 1.225].map((z) =>
+        ball([0.108 + 0.055 * (z - 0.985), 0, z], 0.0075, [0.65, 1, 1]),
+      ),
+      blend: 0.001,
+      cell: 0.003,
+    }),
+    // Folded shirt collar and turned cuffs.
+    part(o.shirt, [limb.chest], 0.01, {
+      cones: sides.map((s) =>
+        cone(
+          [0.038, s * 0.049, 1.483],
+          [0.079, s * 0.046, 1.415],
+          0.022,
+          0.006,
+          [0.7, 1.15, 1],
+        ),
+      ),
+      blend: 0.002,
+      cell: 0.005,
+    }),
+    ...sides.map((s, i) =>
+      part(o.shirt, [limb.forearm + i], 0.01, {
+        cones: [cone(arm(s, 0.501), arm(s, 0.528), 0.039, 0.037)],
+        blend: 0.002,
+        cell: 0.008,
+      }),
+    ),
     ...(bare
       ? underwear(o.skin, part)
       : [
@@ -259,7 +305,7 @@ export function bodyParts(index: number, bare = false): Part[] {
         cone([-0.008, 0, 1.44], [-0.004, 0, 1.56], 0.05, 0.048),
         skull(0),
         ball([0.026, 0, 1.578], 0.057, [1.02, 0.95, 0.95]),
-        cone([0.092, 0, 1.632], [0.106, 0, 1.603], 0.007, 0.0135),
+        cone([0.087, 0, 1.632], [0.098, 0, 1.607], 0.007, 0.012),
         ...sides.map((s) =>
           ball([-0.004, s * 0.081, 1.622], 0.021, [0.8, 0.45, 1.35]),
         ),
@@ -282,10 +328,17 @@ export function bodyParts(index: number, bare = false): Part[] {
     }),
     part(dark, head, 0.01, {
       cones: sides.map((s) =>
-        ball([0.0845, s * 0.0305, eyeHeight - 0.0005], 0.0078),
+        ball([0.086, s * 0.03, eyeHeight - 0.0005], 0.0066),
       ),
       blend: 1e-5,
       cell: 0.0026,
+    }),
+    part(0xfff6e6, head, 0.01, {
+      cones: sides.map((s) =>
+        ball([0.0921, s * 0.03 - 0.002, eyeHeight + 0.001], 0.00165),
+      ),
+      blend: 0.0001,
+      cell: 0.001,
     }),
     part(o.hair, head, 0.01, {
       cones: sides.map((s) =>
@@ -311,7 +364,7 @@ export function bodyParts(index: number, bare = false): Part[] {
       cones: [
         cone([0.077, 0, 1.448], [0.071, 0.042, 1.45], 0.006, 0.017),
         cone([0.077, 0, 1.448], [0.071, -0.042, 1.45], 0.006, 0.017),
-        ball([0.08, 0, 1.448], 0.0105),
+        ball([0.085, 0, 1.448], 0.012),
       ],
       blend: 0.003,
       cell: 0.005,
