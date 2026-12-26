@@ -1,5 +1,5 @@
 import type { Part } from "./model.js";
-import { ball, cone, type Bone, type Point } from "./sculpt.js";
+import { type Bone, ball, cone, type Point } from "./sculpt.js";
 
 // A left hand, palm down. X points to the fingers and Y to the little finger.
 // The right hand is its mirror image.
@@ -20,7 +20,7 @@ const chain = (from: Point, angle: number, lengths: number[]): Point[] => {
     return [x, y, z];
   });
 };
-const digits: Point[][] = [
+export const digits: Point[][] = [
   chain(roots[0] ?? wrist, -0.72, [0.043, 0.032, 0.026]),
   chain(roots[1] ?? wrist, -0.16, [0.042, 0.025, 0.02]),
   chain(roots[2] ?? wrist, -0.01, [0.046, 0.028, 0.021]),

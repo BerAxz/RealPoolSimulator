@@ -1,11 +1,12 @@
 import * as T from "three";
 import { bones, roots, wrist } from "./hand-model.js";
+import type { FineMesh } from "./hd/build.js";
 import type { Mesh } from "./model.js";
-import { frame, rig, vector, type Rig } from "./rig.js";
+import { frame, type Rig, rig, vector } from "./rig.js";
 import type { Point } from "./sculpt.js";
 
 export type Hand = Rig;
-export const hand = (data: Mesh, mirrored: boolean) =>
+export const hand = (data: Mesh | FineMesh, mirrored: boolean) =>
   rig(
     data,
     bones,

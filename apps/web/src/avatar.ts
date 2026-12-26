@@ -4,40 +4,50 @@ import { bed } from "./bed.js";
 import {
   bones,
   limb,
+  outfits,
   references,
   size,
   sleeveBones,
   trouserBones,
 } from "./figure/body.js";
 import { type Emote, gestures } from "./figure/emotes.js";
-import { frame, rig, type Rig } from "./figure/rig.js";
-import type { Workshop } from "./figure/workshop.js";
-import { hand, pose } from "./figure/hand.js";
+import { blend, fist, hand, pose } from "./figure/hand.js";
+import { type Puppet, puppet } from "./figure/hd/puppet.js";
+import type { Mesh } from "./figure/model.js";
+import { frame, type Rig, rig } from "./figure/rig.js";
 import {
   bridgeHand,
   dodger,
   type FigureView,
   type Gait,
   ownArm,
-  restGrip,
   type RestPose,
+  restGrip,
   stance,
   stride,
 } from "./figure/stance.js";
+import type { Workshop } from "./figure/workshop.js";
 import type { PlayerView } from "./player/control.js";
 import type { Shapes } from "./shapes.js";
 import { bridge, chalk, cue } from "./table.js";
 
+type Pose = ReturnType<typeof stance>;
 const ease = (t: number) => t * t * (3 - 2 * t);
 const approach = (from: number, to: number, step: number) =>
   from + Math.max(-step, Math.min(step, to - from));
 type Finish = (group: T.Object3D) => void;
-function discard(mesh: Rig["mesh"]) {
+function discard(mesh: T.SkinnedMesh) {
   mesh.removeFromParent();
   mesh.geometry.dispose();
   mesh.skeleton.dispose();
-  mesh.material.dispose();
+  (mesh.material as T.Material).dispose();
 }
+
+// What a figure is made of: one skinned body, or the detailed one.
+type Built = { left: Rig; right: Rig } & (
+  | { body: Rig; fine?: undefined }
+  | { fine: Puppet; body?: undefined }
+);
 
 // Green balls of air that grow, rise and fade behind a figure.
 function cloud(parent: T.Object3D) {
@@ -82,6 +92,8 @@ export function avatar(
   shadow: T.Material,
   finish: Finish,
   noise?: (name: Emote, x: number, y: number) => void,
+  // Whether the detailed figures are wanted.
+  detailed: () => boolean = () => false,
 ) {
   const root = new T.Group();
   root.visible = false;
@@ -94,47 +106,189 @@ export function avatar(
   const spot = s.plane(shadow, 0, 0, bed.floor + 0.004, 0.95, 0.75);
   root.add(spot);
   const puff = cloud(root);
-  let built: { body: Rig; left: Rig; right: Rig } | undefined,
-    undressed: { bare: Rig; trousers: Rig } | undefined,
-    worn = -1;
+  let built: Built | undefined,
+    undressed: { bare: Rig | T.SkinnedMesh; trousers: Rig } | undefined,
+    worn = "";
+  const outfitOf = () => Number(worn.split("/")[1]);
+  const meshes = () => [
+    ...(built ? [built.left.mesh, built.right.mesh] : []),
+    ...(built?.body ? [built.body.mesh] : []),
+    ...(undressed
+      ? [
+          "mesh" in undressed.bare ? undressed.bare.mesh : undressed.bare,
+          undressed.trousers.mesh,
+        ]
+      : []),
+  ];
   // Only needed for one of the jokes, so it is made after everything else.
   function undress() {
     if (undressed || !built) return;
-    const bare = shop.get("bare", worn),
-      cloth = shop.get("trousers", worn);
-    if (!bare || !cloth) return;
-    undressed = {
-      bare: rig(bare, bones, references),
-      trousers: rig(
-        cloth,
-        trouserBones,
-        trouserBones.map(() => [1, 0, 0]),
-      ),
-    };
-    for (const { mesh } of Object.values(undressed)) {
+    const outfit = outfitOf(),
+      { fine } = built;
+    const cloth = shop.get(fine ? "fine-trousers" : "trousers", outfit);
+    if (fine) {
+      const bare = shop.get("fine-bare", outfit);
+      if (!bare || !cloth) return;
+      undressed = { bare: fine.share(bare), trousers: loose(cloth) };
+    } else {
+      const bare = shop.get("bare", outfit);
+      if (!bare || !cloth) return;
+      undressed = {
+        bare: rig(bare, bones, references),
+        trousers: loose(cloth),
+      };
+    }
+    for (const mesh of meshes().slice(-2)) {
       mesh.visible = false;
       root.add(mesh);
     }
     finish(root);
   }
-  // Keeps the previous figure until every piece of the new one is ready.
-  function dress(outfit: number) {
-    if (built && worn === outfit) return;
-    const figure = shop.get("body", outfit),
-      left = shop.get("far-left", outfit),
-      right = shop.get("far-right", outfit);
-    if (!figure || !left || !right) return;
-    for (const { mesh } of Object.values({ ...built, ...undressed }))
-      discard(mesh);
+  const loose = (cloth: Mesh) =>
+    rig(
+      cloth,
+      trouserBones,
+      trouserBones.map(() => [1, 0, 0]),
+    );
+  function wear(next: Built, name: string) {
+    for (const mesh of meshes()) discard(mesh);
+    built?.fine?.dispose();
     undressed = undefined;
-    built = {
-      body: rig(figure, bones, references),
-      left: hand(left, false),
-      right: hand(right, true),
-    };
-    worn = outfit;
-    for (const { mesh } of Object.values(built)) root.add(mesh);
+    built = next;
+    worn = name;
+    root.add(...meshes(), ...(next.fine?.meshes ?? []));
     finish(root);
+  }
+  // Keeps the previous figure until every piece of the new one is ready. The
+  // simple one stands in while the detailed one is being made.
+  function dress(outfit: number) {
+    const rich = detailed() && !shop.coarse,
+      name = `${rich ? "fine" : "simple"}/${outfit}`;
+    if (built && worn === name) return true;
+    if (!rich || worn !== `simple/${outfit}`) {
+      const figure = shop.get("body", outfit),
+        left = shop.get("far-left", outfit),
+        right = shop.get("far-right", outfit);
+      if (figure && left && right && !(rich && ready(outfit)))
+        wear(
+          {
+            body: rig(figure, bones, references),
+            left: hand(left, false),
+            right: hand(right, true),
+          },
+          `simple/${outfit}`,
+        );
+    }
+    const all = rich && ready(outfit);
+    if (all)
+      wear(
+        {
+          fine: puppet(all.upper, all.lower, outfits[outfit]?.style === "tail"),
+          left: hand(all.left, false),
+          right: hand(all.right, true),
+        },
+        name,
+      );
+    return worn === name;
+  }
+  function ready(outfit: number) {
+    const upper = shop.get("fine-upper", outfit),
+      lower = shop.get("fine-lower", outfit),
+      left = shop.get("fine-far-left", outfit),
+      right = shop.get("fine-far-right", outfit);
+    return upper && lower && left && right
+      ? { upper, lower, left, right }
+      : undefined;
+  }
+  // Joints of the simple figure straight from the pose.
+  function simple(figure: Rig, p: Pose, left: boolean) {
+    if (!built) return;
+    figure.set(limb.pelvis, p.pelvis, p.waist, p.left);
+    figure.set(limb.chest, p.waist, p.neck, p.shoulderLine);
+    figure.set(limb.head, p.neck, p.crown, p.left);
+    for (const [i, { hip, knee, ankle, toe }] of p.legs.entries()) {
+      figure.set(limb.thigh + i, hip, knee, p.left);
+      figure.set(limb.shin + i, knee, ankle, p.left);
+      figure.set(limb.foot + i, ankle, toe, p.left);
+    }
+    const spine = new T.Vector3(),
+      across = new T.Vector3(),
+      chest = new T.Vector3();
+    frame(p.neck.clone().sub(p.waist), p.shoulderLine).extractBasis(
+      spine,
+      across,
+      chest,
+    );
+    // The basis is spine, left and the back of the body.
+    chest.negate();
+    for (const [i, sign] of [1, -1].entries()) {
+      const role = (sign === 1) !== left ? "front" : "back";
+      const elbow = p.elbows[role],
+        shoulder = p.shoulders[role];
+      // The sleeve swings from its rest position without twisting.
+      const down = across.clone().multiplyScalar(sign).sub(spine).normalize();
+      const upper = elbow.clone().sub(shoulder).normalize(),
+        lower = p.wrists[role].clone().sub(elbow).normalize();
+      const side = chest
+        .clone()
+        .applyQuaternion(new T.Quaternion().setFromUnitVectors(down, upper));
+      figure.set(limb.upperArm + i, shoulder, elbow, side);
+      side.applyQuaternion(new T.Quaternion().setFromUnitVectors(upper, lower));
+      figure.set(limb.forearm + i, elbow, p.wrists[role], side);
+      const { grasp, place } = p.hands[role];
+      pose(sign === 1 ? built.left : built.right, grasp, place, elbow);
+    }
+  }
+  // The detailed figure adds its own life over the same pose.
+  function live(
+    figure: Puppet,
+    p: Pose,
+    view: FigureView,
+    balls: readonly Ball[],
+    seconds: number,
+    eye: readonly [number, number, number] | undefined,
+  ) {
+    if (!built) return;
+    const front = view.left ? -1 : 1,
+      free = (1 - gait.lean) * (1 - ease(weight));
+    // At rest the arms hang by the body and the cue stands closer to it.
+    const inward = p.left.clone().multiplyScalar(front);
+    for (const [role, by] of [
+      ["front", -0.04],
+      ["back", 0.062],
+    ] as const) {
+      p.hands[role].place.origin.addScaledVector(inward, by * free);
+      p.wrists[role].addScaledVector(inward, by * free);
+    }
+    const [x, y, z] = p.cue.center;
+    p.cue.center = [
+      x + inward.x * 0.062 * free,
+      y + inward.y * 0.062 * free,
+      z,
+    ];
+    clock += seconds;
+    const elbows = figure.update(p, {
+      seconds,
+      gait,
+      crouch: view.crouch,
+      front,
+      balls,
+      eye,
+      gesture: gait.act,
+    });
+    for (const [i, sign] of [1, -1].entries()) {
+      const role = sign === front ? "front" : "back";
+      const { grasp, place } = p.hands[role];
+      // An idle hand is never quite still.
+      const curl =
+        role === "front" ? free * (0.16 + 0.07 * Math.sin(clock * 0.9 + i)) : 0;
+      pose(
+        sign === 1 ? built.left : built.right,
+        curl ? blend(grasp, fist, curl) : grasp,
+        place,
+        elbows[role],
+      );
+    }
   }
   const dodge = dodger();
   const gait: Gait = { lean: 0, closed: 0, phase: 0, pace: 0, heading: 0 };
@@ -144,11 +298,16 @@ export function avatar(
   // The joke being played, by the clock of whoever watches it.
   let joke: { name: Emote; take: number; seconds: number } | undefined,
     weight = 0;
+  let clock = 0;
   let detour = 0,
     progress = 0,
     before: FigureView | undefined,
     aimed: FigureView | undefined;
   return {
+    // Has the pieces made before the figure is seen.
+    prepare(outfit: number) {
+      if (!root.visible && dress(outfit)) undress();
+    },
     // Returns whether the figure still has to move without new data.
     update(
       view: FigureView | undefined,
@@ -163,9 +322,10 @@ export function avatar(
         joke = undefined;
         aside.set(0, 0, 0);
         drift.set(0, 0, 0);
+        built?.fine?.reset();
         return false;
       }
-      dress(view.outfit);
+      const dressed = dress(view.outfit);
       undress();
       if (!built) {
         root.visible = false;
@@ -237,11 +397,10 @@ export function avatar(
       drift.subVectors(now, aside);
       aside.copy(now);
       const lowered = p.drop > 0.001 && undressed;
-      const figure = lowered ? lowered.bare : built.body;
-      built.body.mesh.visible = !lowered;
-      if (undressed)
-        undressed.bare.mesh.visible = undressed.trousers.mesh.visible =
-          !!lowered;
+      const legs = built.fine ? built.fine.legs : built.body.mesh;
+      legs.visible = !lowered;
+      for (const mesh of undressed ? meshes().slice(-2) : [])
+        mesh.visible = !!lowered;
       if (lowered) {
         // The cloth gathers downwards along the legs.
         const tops = p.legs.map(({ hip, knee, ankle }, i) => {
@@ -260,43 +419,13 @@ export function avatar(
       }
       puff(p.gas, p.pelvis, p.ahead);
       cube(p.chalk, p.hands.front.place.axes);
-      figure.set(limb.pelvis, p.pelvis, p.waist, p.left);
-      figure.set(limb.chest, p.waist, p.neck, p.shoulderLine);
-      figure.set(limb.head, p.neck, p.crown, p.left);
-      for (const [i, { hip, knee, ankle, toe }] of p.legs.entries()) {
-        figure.set(limb.thigh + i, hip, knee, p.left);
-        figure.set(limb.shin + i, knee, ankle, p.left);
-        figure.set(limb.foot + i, ankle, toe, p.left);
-      }
-      const spine = new T.Vector3(),
-        across = new T.Vector3(),
-        chest = new T.Vector3();
-      frame(p.neck.clone().sub(p.waist), p.shoulderLine).extractBasis(
-        spine,
-        across,
-        chest,
-      );
-      // The basis is spine, left and the back of the body.
-      chest.negate();
-      for (const [i, sign] of [1, -1].entries()) {
-        const role = (sign === 1) !== view.left ? "front" : "back";
-        const elbow = p.elbows[role],
-          shoulder = p.shoulders[role];
-        // The sleeve swings from its rest position without twisting.
-        const down = across.clone().multiplyScalar(sign).sub(spine).normalize();
-        const upper = elbow.clone().sub(shoulder).normalize(),
-          lower = p.wrists[role].clone().sub(elbow).normalize();
-        const side = chest
-          .clone()
-          .applyQuaternion(new T.Quaternion().setFromUnitVectors(down, upper));
-        figure.set(limb.upperArm + i, shoulder, elbow, side);
-        side.applyQuaternion(
-          new T.Quaternion().setFromUnitVectors(upper, lower),
+      if (built.fine) live(built.fine, p, view, balls, dt, eye);
+      else
+        simple(
+          lowered && "set" in lowered.bare ? lowered.bare : built.body,
+          p,
+          view.left,
         );
-        figure.set(limb.forearm + i, elbow, p.wrists[role], side);
-        const { grasp, place } = p.hands[role];
-        pose(sign === 1 ? built.left : built.right, grasp, place, elbow);
-      }
       stick(undefined, undefined, p.cue, view.stick);
       rest(progress > 0.6 ? p.rest : undefined);
       spot.position.set(p.pelvis.x, p.pelvis.y, bed.floor + 0.004);
@@ -307,7 +436,9 @@ export function avatar(
           Math.hypot(p.neck.x - eye[0], p.neck.y - eye[1]) > 0.36 &&
           Math.hypot(view.x - eye[0], view.y - eye[1]) > 0.36;
       return (
-        (worn !== view.outfit && !shop.failed) ||
+        (!dressed && !shop.failed) ||
+        // Breathing and looking around never end.
+        !!built.fine ||
         progress !== (view.cue ? 1 : 0) ||
         gait.pace > 0.01 ||
         weight > 0 ||
@@ -318,7 +449,12 @@ export function avatar(
 }
 
 // The player's own front hand under the cue.
-export function ownHand(parent: T.Group, shop: Workshop, finish: Finish) {
+export function ownHand(
+  parent: T.Group,
+  shop: Workshop,
+  finish: Finish,
+  detailed: () => boolean = () => false,
+) {
   const root = new T.Group();
   parent.add(root);
   let key = "",
@@ -335,11 +471,13 @@ export function ownHand(parent: T.Group, shop: Workshop, finish: Finish) {
     const { cue: axis, stroke, outfit } = view,
       sign = view.left ? -1 : 1,
       goal = view.grip === "closed" ? 1 : 0,
-      next = `${sign}/${outfit}`;
+      rich = detailed() && !shop.coarse,
+      next = `${sign}/${outfit}/${rich}`;
     if (key !== next) {
       // Asked for on entering the table, well before the first shot.
-      const skin = shop.get(sign < 0 ? "right" : "left", outfit),
-        cloth = shop.get("sleeve", outfit);
+      const side = sign < 0 ? "right" : "left",
+        skin = shop.get(rich ? (`fine-${side}` as const) : side, outfit),
+        cloth = shop.get(rich ? "fine-sleeve" : "sleeve", outfit);
       if (skin && cloth) {
         key = next;
         if (parts)
