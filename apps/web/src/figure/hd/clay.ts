@@ -16,7 +16,7 @@ export const cut = (shape: Cone, soft = 0.004): Stroke => ({
   soft,
   cut: true,
 });
-export type Relief = (x: number, y: number, z: number) => number;
+type Relief = (x: number, y: number, z: number) => number;
 export interface Box {
   lo: Point;
   hi: Point;

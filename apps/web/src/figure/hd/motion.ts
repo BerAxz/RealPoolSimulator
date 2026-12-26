@@ -6,7 +6,7 @@ import * as T from "three";
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 // Steps short enough for the stiffest spring at any refresh rate.
 const slice = 1 / 120;
-export const slices = (seconds: number) =>
+const slices = (seconds: number) =>
   Math.max(1, Math.min(12, Math.ceil(seconds / slice)));
 
 // A point tied to another one that moves. Its delay is what is drawn.
@@ -60,10 +60,9 @@ export function spring(hertz: number, damping: number, most: number) {
     },
   };
 }
-export type Spring = ReturnType<typeof spring>;
 
 // Something round that the hair cannot enter.
-export interface Capsule {
+interface Capsule {
   a: T.Vector3;
   b: T.Vector3;
   r: number;
@@ -143,4 +142,3 @@ export function chain(lengths: readonly number[], stiff: readonly number[]) {
     },
   };
 }
-export type Chain = ReturnType<typeof chain>;

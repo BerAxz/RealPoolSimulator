@@ -25,7 +25,7 @@ const unit = (a: V3): V3 => {
 };
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 // Always the same hair for the same person.
-export function dice(seed: number) {
+function dice(seed: number) {
   let s = seed * 2654435761;
   return () => {
     s = (s + 0x6d2b79f5) | 0;
@@ -53,7 +53,7 @@ function lay(clay: Clay, p: V3, height: number): V3 {
   return q;
 }
 
-export interface Locks {
+interface Locks {
   shell: Shell;
   // Colour factor, position along the lock and weight of what moves freely.
   tone: number[];
@@ -67,7 +67,7 @@ export const locks = (): Locks => ({
   free: [],
 });
 // A strip through some points, facing away from the skin.
-export function strand(
+function strand(
   out: Locks,
   points: V3[],
   up: (p: V3, i: number) => V3,
@@ -166,18 +166,6 @@ function scalp(clay: Clay, turn: number, height: number): V3 {
   }
   return plus(center, dir, r);
 }
-
-export const hairWeights =
-  (
-    free: (i: number) => number,
-  ): ((i: number, z: number) => [number, number][]) =>
-  (i, _z) => {
-    const f = free(i);
-    return [
-      [joint("head"), 1 - f],
-      [joint("hair"), f],
-    ];
-  };
 
 const kinds = { short: 0, tail: 1, beard: 2, cap: 3 } as const;
 export function hairSurfaces(p: Person, clay: Clay): Surface[] {
@@ -405,9 +393,7 @@ function ponytail(p: Person, random: () => number): Surface {
       0.7,
     );
   }
-  const weigh: Weigh = (x, y, z) => {
-    void x;
-    void y;
+  const weigh: Weigh = (_x, _y, z) => {
     // By height along the chain.
     const out: [number, number][] = [];
     for (let k = 0; k < 4; k++) {
@@ -611,9 +597,7 @@ function fringe(p: Person, clay: Clay, random: () => number): Surface[] {
   return [
     {
       shell: brows.shell,
-      weigh: (x, y, z) => {
-        void x;
-        void z;
+      weigh: (_x, y) => {
         const a = Math.abs(y);
         const inner = bell((a - 0.014) / 0.016),
           outer = bell((a - 0.044) / 0.016);

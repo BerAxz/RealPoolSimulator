@@ -39,11 +39,11 @@ import {
 type V3 = [number, number, number];
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const V = (a: Point, s: number): Point => [a[0], a[1] * s, a[2]];
-export const forearmEnd = size.upperArm + size.forearm;
+const forearmEnd = size.upperArm + size.forearm;
 const diagonal = Math.SQRT1_2;
 
 // Distance along the arm in its rest position, and away from it.
-export function onArm(x: number, y: number, z: number) {
+function onArm(x: number, y: number, z: number) {
   const a = Math.abs(y) - size.shoulder,
     b = size.shoulderHeight - z;
   return {
@@ -55,14 +55,14 @@ export function onArm(x: number, y: number, z: number) {
 }
 
 // ---- Weights ----
-export const armWeights = (s: number, l: number): [number, number][] => [
+const armWeights = (s: number, l: number): [number, number][] => [
   [sided("shoulder", s), 1 - smooth(-0.02, 0.09, l)],
   [sided("upper", s), smooth(-0.02, 0.09, l) * (1 - smooth(0.25, 0.292, l))],
   [sided("elbow", s), smooth(0.25, 0.288, l) * (1 - smooth(0.292, 0.33, l))],
   [sided("fore", s), smooth(0.288, 0.33, l) * (1 - smooth(0.4, 0.51, l))],
   [sided("twist", s), smooth(0.4, 0.51, l)],
 ];
-export const torsoWeights: Weigh = (x, y, z) => {
+const torsoWeights: Weigh = (x, y, z) => {
   const s = y >= 0 ? 1 : -1,
     a = Math.abs(y);
   const { along, off } = onArm(x, y, z);
@@ -87,7 +87,7 @@ export const torsoWeights: Weigh = (x, y, z) => {
     ),
   ];
 };
-export const legWeights: Weigh = (x, y, z) => {
+const legWeights: Weigh = (x, y, z) => {
   const left = smooth(-0.022, 0.022, y);
   const hip = smooth(0.85, 0.985, z + 0.12 * x),
     thigh = 1 - smooth(0.82, 0.93, z + 0.12 * x);
@@ -294,7 +294,7 @@ const sleeveFolds = (
     0.0009 * m
   );
 };
-export function sleeveStrokes(p: Person, s: number, grow = 0): Stroke[] {
+function sleeveStrokes(p: Person, s: number, grow = 0): Stroke[] {
   const k = lerp(1, 0.9, p.soft);
   const r = (v: number) => v * k + 0.0035 + grow;
   return [
@@ -330,7 +330,7 @@ export const shirtClay = (p: Person) =>
     },
     0.005,
   );
-export const vestHem = (x: number, y: number) =>
+const vestHem = (x: number, y: number) =>
   lerp(
     0.978,
     0.99 -
@@ -474,7 +474,7 @@ const around = (clay: Clay, q: V3): V3 => {
   ];
 };
 
-export interface Wardrobe {
+interface Wardrobe {
   shirt: Clay;
   vest: Clay;
   neck: Clay;
@@ -687,9 +687,7 @@ function collar(
     0.0028,
   );
   const leaf = sheet(fold, 84, 9, 0.0024);
-  const weigh: Weigh = (x, y, z) => {
-    void x;
-    void y;
+  const weigh: Weigh = (_x, _y, z) => {
     const n = 0.16 * smooth(1.455, 1.49, z);
     return [
       [joint("chest"), 1 - n],

@@ -29,7 +29,7 @@ const V = (a: Point, s: number): Point => [a[0], a[1] * s, a[2]];
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 export const mouth = { x: 0.0905, z: 1.5735, half: 0.0245 };
 
-export function headStrokes(p: Person): Stroke[] {
+function headStrokes(p: Person): Stroke[] {
   const f = p.soft,
     j = p.jaw,
     n = p.nose,
@@ -365,7 +365,7 @@ const ears: Box[] = sides.map((s) => ({
 }));
 
 // Movement of the face in the space of the head.
-export const faceWeights: Weigh = (x, y, z) => {
+const faceWeights: Weigh = (x, y, z) => {
   const s = y >= 0 ? 1 : -1,
     a = Math.abs(y);
   const out: [number, number][] = [];
