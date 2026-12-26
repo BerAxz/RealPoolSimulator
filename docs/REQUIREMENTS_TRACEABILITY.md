@@ -1,4 +1,4 @@
-# Trazabilidad de SRS 1.9
+# Trazabilidad de SRS 1.10
 
 Cada enlace apunta al requisito y su aceptación en el original. Las etapas indican implementación prevista y revisiones. Estado por defecto **pendiente**. Ver evidencias de etapas 0, 01, 02 y 03 en [el informe](TEST_REPORT.md) y el detalle al final. P0 rige la primera versión jugable, P1 completa la simulación. BOT hereda P0 del modo de §1.2. RNF es transversal. Las pruebas T se definen íntegramente en §11.
 
@@ -116,28 +116,29 @@ Cada enlace apunta al requisito y su aceptación en el original. Las etapas indi
 | [VIS-11](SRS.md#L350) | P1 | 16 | T-28 |
 | [VIS-12](SRS.md#L351) | P1 | 16 | T-28 |
 | [VIS-13](SRS.md#L352) | P1 | 17 | T-29 |
+| [VIS-14](SRS.md#L353) | P1 | 25 | T-28 |
 | [AUD-01](SRS.md#L333) | P0 | 3 | K |
 | [AUD-02](SRS.md#L334) | P1 | 6 | K |
 | [AUD-03](SRS.md#L335) | P1 | 16 | T-28 |
 | [UX-01](SRS.md#L336) | P0 | 3 | B |
 | [UX-02](SRS.md#L337) | P0 | 3 | B |
 | [UX-03](SRS.md#L338) | P1 | 24 | T-33 |
-| [RNF-01](SRS.md#L404) | RNF | 2/6 | T-17 |
-| [RNF-02](SRS.md#L405) | RNF | 2/6 | T-17 |
-| [RNF-03](SRS.md#L406) | RNF | 1 | T-07, T-23 |
-| [RNF-04](SRS.md#L407) | RNF | 2/6 | L |
-| [RNF-05](SRS.md#L408) | RNF | 5 | T-15 |
-| [RNF-06](SRS.md#L409) | RNF | 2/5 | M |
-| [RNF-07](SRS.md#L410) | RNF | 2/6 | B |
-| [RNF-08](SRS.md#L411) | RNF | 1/5 | I |
-| [RNF-09](SRS.md#L412) | RNF | 0–6 | CI |
-| [RNF-10](SRS.md#L413) | RNF | 5/6 | T-17 |
-| [RNF-11](SRS.md#L414) | RNF | 1–6 | T-07, T-15, T-25 |
-| [RNF-12](SRS.md#L415) | RNF | 2/6 | T-24 |
-| [RNF-13](SRS.md#L416) | RNF | 2/6 | T-24 |
-| [RNF-14](SRS.md#L417) | RNF | 1/6 | T-23, T-24 |
-| [RNF-15](SRS.md#L418) | RNF | 3/6 | T-24, T-25 |
-| [RNF-16](SRS.md#L419) | RNF | 1–6 | T-23 |
+| [RNF-01](SRS.md#L405) | RNF | 2/6 | T-17 |
+| [RNF-02](SRS.md#L406) | RNF | 2/6 | T-17 |
+| [RNF-03](SRS.md#L407) | RNF | 1 | T-07, T-23 |
+| [RNF-04](SRS.md#L408) | RNF | 2/6 | L |
+| [RNF-05](SRS.md#L409) | RNF | 5 | T-15 |
+| [RNF-06](SRS.md#L410) | RNF | 2/5 | M |
+| [RNF-07](SRS.md#L411) | RNF | 2/6 | B |
+| [RNF-08](SRS.md#L412) | RNF | 1/5 | I |
+| [RNF-09](SRS.md#L413) | RNF | 0–6 | CI |
+| [RNF-10](SRS.md#L414) | RNF | 5/6 | T-17 |
+| [RNF-11](SRS.md#L415) | RNF | 1–6 | T-07, T-15, T-25 |
+| [RNF-12](SRS.md#L416) | RNF | 2/6 | T-24 |
+| [RNF-13](SRS.md#L417) | RNF | 2/6 | T-24 |
+| [RNF-14](SRS.md#L418) | RNF | 1/6 | T-23, T-24 |
+| [RNF-15](SRS.md#L419) | RNF | 3/6 | T-24, T-25 |
+| [RNF-16](SRS.md#L420) | RNF | 1–6 | T-23 |
 
 ## Casos de uso y alternativas
 
@@ -399,3 +400,11 @@ Ver [informe](TEST_REPORT.md), [ADR 0008](adr/0008-advanced.md) y [protocolo de 
 | RF-09, UX-02 | phone.spec.ts, pausa con el botón y con el gesto de volver. Ajuste del golpe desde el menú principal, también en menu.spec.ts con ratón | Interrupciones reales, como una llamada |
 | UX-01 | phone.spec.ts, menús y controles dentro de la pantalla en cuatro tamaños, sin taparse | Muescas y barras de cada teléfono |
 | NET-01, RNF-04 | phone.spec.ts, teléfono y ordenador en la misma sala, con chat y golpe validado por el servidor | Safari en iPhone y red móvil |
+
+## Etapa 25 · bolas y tacos con relieve
+
+| Requisitos | Evidencia | Pendiente |
+|---|---|---|
+| VIS-14, T-28 | tests/unit/balls.test.ts, mismos juegos en cliente y protocolo, y los nueve colores de cada juego separados entre sí y de su franja. menu.spec.ts, ocho juegos, elección recordada y el mismo tiro con dos de ellos | Lectura con jugadores y con daltonismo |
+| VIS-14, NET-07 | tests/integration/online.test.ts, juego al crear la sala, valor inválido, cambio solo por quien la creó y ninguno durante la partida. spectator.spec.ts, dos jugadores y dos espectadores ven el mismo | Conexiones domésticas |
+| VIS-12, T-28 | balls.test.ts, ocho tacos con relieve, nombres únicos y sitio en la postura que se envía. menu.spec.ts, dieciocho tacos y elección recordada | Opinión de jugadores |
