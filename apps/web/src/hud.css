@@ -202,22 +202,6 @@
 #tray .off {
   opacity: 0.32;
 }
-#guest.onlooker :is(#joinRoom, #createRoom) {
-  display: none;
-}
-#inviteWatch {
-  margin-top: 14px;
-}
-#inviteWatch summary {
-  cursor: pointer;
-}
-#watchCode {
-  display: block;
-  margin-top: 8px;
-  letter-spacing: 3px;
-  text-align: center;
-  color: var(--mint);
-}
 #toast {
   position: absolute;
   top: 24vh;
@@ -376,8 +360,7 @@ body:has(#score:not([hidden])) #lesson {
 #degrees {
   color: #d5e5e0;
 }
-body:has(#score:not([hidden])) header h1,
-body:has(#desk[data-kind="match"]:not([hidden])) :is(#toast, #prompt) {
+body:has(#score:not([hidden])) header h1 {
   display: none;
 }
 @media (max-width: 960px) {

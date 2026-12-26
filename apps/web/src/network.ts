@@ -16,7 +16,10 @@ import {
 } from "@rps/protocol";
 import { type Mode, modes, type Seat } from "@rps/rules";
 import { ask } from "./dialog.js";
+import { farewell } from "./guard.js";
 import type { Frame } from "./playback.js";
+import { relabel } from "./rig.js";
+import { repaint } from "./segments.js";
 import { venues } from "./venues.js";
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) =>
@@ -100,16 +103,17 @@ export function network(
     el("roster").hidden = !!m;
     el("agreement").hidden = !!m || s.matched;
     el("again").hidden = !m?.winner;
-    el("leave").textContent =
-      m && !m.winner && !gone ? "Rendirse" : "Salir de la sala";
+    el("leave").hidden = false;
+    relabel(
+      el("leave"),
+      m && !m.winner && !gone ? "Rendirse" : "Salir de la sala",
+    );
     el("ready").textContent = s.players[(s.seat ?? 0) - 1]?.ready
       ? "Cancelar listo"
       : "¡Estoy listo!";
     guide.value = s.settings.aimGuide;
     mode.value = s.settings.mode;
     venue.value = s.settings.venue;
-    // Those who look on have no cue.
-    el("deskCue").hidden = !s.seat;
     for (const option of mode.options)
       option.disabled = modes[option.value as Mode].seats < s.players.length;
     breaker.replaceChildren(
@@ -136,6 +140,7 @@ export function network(
             : m
               ? ""
               : "Ya están todos. Confirmen para empezar.";
+    repaint();
   }
   function connect() {
     const ws = new WebSocket(
@@ -234,6 +239,7 @@ export function network(
       stop();
       if (e.code === 4000 || ++retries > 40) {
         sessionStorage.removeItem("room");
+        farewell();
         location.reload();
         return;
       }
@@ -247,7 +253,6 @@ export function network(
   let duration = 0;
   function resume(id: string) {
     sessionStorage.setItem("room", id);
-    el("desk").hidden = false;
     status.textContent = "Conectando…";
     connect();
   }
@@ -418,7 +423,6 @@ export function network(
     );
     field("invite").value = location.hash.split("=")[1] ?? "";
     history.replaceState(null, "", location.pathname);
-    el("desk").hidden = false;
   }
   let shown = "",
     sent = 0;

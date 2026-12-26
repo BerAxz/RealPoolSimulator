@@ -67,7 +67,7 @@ h1 {
 }
 .wordmark {
   display: block;
-  width: 184px;
+  width: 236px;
   aspect-ratio: 440 / 96;
   filter: drop-shadow(0 2px 5px #000a);
 }
@@ -86,7 +86,7 @@ button,
 }
 button,
 .choose,
-section,
+#metrics,
 #controls,
 #notice {
   border: var(--line);
@@ -236,7 +236,7 @@ h3 {
 #help svg {
   color: #fff;
 }
-section,
+#metrics,
 #notice {
   position: absolute;
   padding: 18px 20px;
@@ -254,7 +254,7 @@ section,
   width: auto;
   text-align: center;
 }
-section label {
+#metrics label {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -262,7 +262,7 @@ section label {
   margin-top: 12px;
   font-size: 13px;
 }
-section select {
+#metrics select {
   padding: 6px;
   border: var(--line);
   border-radius: 6px;
@@ -376,11 +376,6 @@ pre {
   inset: 0;
   pointer-events: none;
 }
-#calibrate {
-  width: 100%;
-  margin-top: 16px;
-  height: 38px;
-}
 body:not(.laboratory) :is(footer, .labOnly, #step),
 .laboratory .playerOnly,
 body:not(.locked) #overlay,
@@ -415,159 +410,6 @@ body:not(.laboratory) #view {
   border: 1px solid #0e4038;
   z-index: 1;
 }
-#options {
-  width: min(324px, 94vw);
-  max-height: calc(92vh - 70px);
-  z-index: 2;
-}
-#options h3 {
-  margin: 20px 0 12px;
-  border-top: var(--line);
-  padding-top: 15px;
-}
-#options .adjust {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 3px;
-}
-#options input {
-  margin: 0;
-  accent-color: var(--mint);
-  cursor: pointer;
-}
-#options input[type="range"] {
-  grid-column: 1 / 3;
-  width: 100%;
-}
-#options output {
-  color: var(--mint);
-  font-variant-numeric: tabular-nums;
-}
-[hidden]:not(#_) {
+[hidden]:not(#_):not(#_):not(#_) {
   display: none;
-}
-#calibrate,
-.main {
-  color: #07231d;
-  background: var(--mint);
-}
-:is(#calibrate, .main):hover {
-  background: #a5ffe8;
-}
-
-/* Pause, practice and online card */
-#desk {
-  left: 3vw;
-  width: 306px;
-  max-height: calc(96vh - 90px);
-  padding: 22px;
-  z-index: 2;
-  border-radius: 20px;
-  background: #0b1f1df2;
-}
-#desk[data-kind="match"] {
-  left: 50%;
-  top: 54%;
-  width: min(370px, 94vw);
-  max-height: 80vh;
-  transform: translate(-50%, -50%);
-  text-align: center;
-  box-shadow: 0 0 0 200vmax #04100f7a;
-}
-#desk h2 {
-  font-size: 23px;
-}
-#desk p,
-#desk output,
-#playerInfo {
-  display: block;
-  margin: 8px 0;
-  font-size: 13px;
-  line-height: 1.5;
-  color: #bed3cd;
-}
-#desk output {
-  color: var(--mint);
-}
-#desk :is(output, span):empty {
-  display: none;
-}
-#desk button {
-  width: 100%;
-  height: 40px;
-  margin-top: 10px;
-  font-size: 14px;
-}
-#desk button.main {
-  height: 48px;
-  font-size: 16px;
-}
-#desk .row {
-  display: flex;
-  gap: 8px;
-  align-items: end;
-}
-#desk .row button {
-  padding: 0 6px;
-  font-size: 13px;
-}
-#desk select {
-  max-width: 170px;
-}
-#desk :is(#practice, #net) {
-  margin: 14px 0;
-  text-align: left;
-}
-#net input:not([type="checkbox"]) {
-  width: 58%;
-  min-width: 0;
-  padding: 8px;
-  color: inherit;
-  background: #102b28;
-  border: 1px solid #52726a;
-  border-radius: 8px;
-}
-#roster {
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}
-#code {
-  display: block;
-  font-size: 25px;
-  letter-spacing: 4px;
-  text-align: center;
-  color: var(--mint);
-}
-body:has(#desk[data-kind="practice"]:not([hidden])) #view {
-  cursor: pointer;
-}
-#options .note {
-  font-size: 12px;
-  color: #a2b4b1;
-}
-.cuePick {
-  display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) 36px;
-  align-items: center;
-  gap: 8px;
-}
-.cuePick canvas {
-  display: block;
-  width: 100%;
-  height: 14px;
-}
-.cuePick > div output {
-  display: block;
-  margin-top: 4px;
-  font-size: 12px;
-  text-align: center;
-}
-#desk .cuePick button,
-#setup .cuePick button {
-  width: 36px;
-  height: 34px;
-  min-height: 0;
-  margin: 0;
-  padding: 0;
-  font-size: 20px;
 }

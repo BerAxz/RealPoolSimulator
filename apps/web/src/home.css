@@ -4,7 +4,6 @@
     header h1,
     #lab,
     #debug,
-    #desk,
     #score,
     #toast,
     #prompt,
@@ -21,18 +20,14 @@
 header {
   z-index: 3;
 }
-#options {
-  z-index: 4;
-}
 #home {
   position: absolute;
   inset: 0;
   z-index: 1;
   display: grid;
-  grid-template: "brand card" auto "list card" 1fr "extra extra" auto / minmax(
-      330px,
-      430px
-    ) 1fr;
+  grid-template:
+    "brand ." auto "list ." 1fr "extra extra" auto / minmax(330px, 430px)
+    1fr;
   gap: 2.6vh 0;
   padding: 5vh 5vw 3.2vh;
   overflow: hidden auto;
@@ -78,13 +73,13 @@ header {
 .option[hidden] {
   display: none;
 }
-.option:is(:hover, :focus-visible, [aria-expanded="true"]) {
+.option:is(:hover, :focus-visible) {
   transform: translateX(8px);
   border-color: var(--mint);
   background: linear-gradient(100deg, #14604f, #0d2a27);
   color: #fff;
 }
-#choices em {
+.option em {
   display: grid;
   place-items: center;
   flex: none;
@@ -100,7 +95,7 @@ header {
     radial-gradient(circle, #fffaf0 9.5px, transparent 10px),
     radial-gradient(circle at 60% 70%, transparent 45%, #0007), var(--ball);
 }
-#choices b {
+.option b {
   display: block;
   font-size: 18px;
   letter-spacing: 0.2px;
@@ -109,7 +104,7 @@ header {
 .letter {
   display: inline-block;
 }
-#choices small {
+.option small {
   margin-top: 4px;
   font-size: 12px;
   font-weight: 400;
@@ -189,86 +184,6 @@ header {
 .shot :is(.eight, .stick) {
   animation: none;
 }
-#setup {
-  position: relative;
-  z-index: 2;
-  grid-area: card;
-  max-height: calc(100vh - 104px);
-  margin-top: 56px;
-  overflow: auto;
-  align-self: center;
-  justify-self: end;
-  width: min(330px, 88vw);
-  padding: 22px 24px 26px;
-  border: var(--line);
-  border-radius: 20px;
-  background: #0b1f1df5;
-  box-shadow: 0 18px 50px #000a;
-  animation: arrive 0.25s ease-out;
-}
-#setup h2 {
-  font-size: 21px;
-}
-#setup :is([class^="for"]) {
-  display: none;
-}
-#setup[data-section="bot"] :is(.forBot, .forMatch),
-#setup[data-section="local"] .forMatch,
-#setup[data-section="online"] .forOnline,
-#setup[data-section="style"] .forStyle,
-#setup[data-section="tutorial"] .forTutorial,
-#setup[data-section="account"] .forAccount,
-#setup[data-section="style"] .forVenue,
-#setup:is([data-section="bot"], [data-section="local"], [data-section="online"])
-  :is(.forCue, .forVenue) {
-  display: block;
-}
-.segment {
-  display: flex;
-  gap: 6px;
-}
-.segment label {
-  flex: 1;
-}
-#modes {
-  flex-wrap: wrap;
-}
-#modes label {
-  flex: 1 0 30%;
-}
-.segment + .note {
-  min-height: 36px;
-  margin: 10px 0 0;
-  font-size: 13px;
-  line-height: 1.4;
-  color: #aec7c0;
-}
-.segment input {
-  position: absolute;
-  opacity: 0;
-}
-.segment span {
-  display: block;
-  padding: 11px 4px;
-  text-align: center;
-  border: var(--line);
-  border-radius: 11px;
-  cursor: pointer;
-}
-.segment input:checked + span {
-  color: #07231d;
-  font-weight: 700;
-  background: var(--mint);
-}
-.segment input:focus-visible + span {
-  outline: 2px solid #fff;
-}
-.segment label.wide {
-  flex-basis: 100%;
-}
-#firsts {
-  flex-wrap: wrap;
-}
 #me {
   max-width: 46vw;
   padding: 0 16px;
@@ -280,100 +195,6 @@ header {
   border-color: var(--mint);
 }
 body:not(.home) #me {
-  display: none;
-}
-:is(.forOnline, .forAccount) label:not([hidden]) {
-  display: block;
-  margin: 12px 0;
-  font-size: 13px;
-}
-.forOnline select {
-  width: 100%;
-  margin-top: 6px;
-  padding: 10px;
-  border: var(--line);
-  border-radius: 10px;
-}
-:is(.forOnline, .forAccount) input {
-  display: block;
-  width: 100%;
-  margin-top: 6px;
-  padding: 11px;
-  font: inherit;
-  color: inherit;
-  border: 1px solid #52726a;
-  border-radius: 10px;
-  background: #102b28;
-}
-:is(.forOnline, .forAccount) .note {
-  margin: 10px 0 14px;
-  line-height: 1.4;
-  font-size: 13px;
-  color: #aec7c0;
-}
-#setup button {
-  width: 100%;
-  height: 48px;
-}
-#setup .start {
-  margin-top: 18px;
-  color: #07231d;
-  background: var(--mint);
-}
-#setup .start:hover {
-  background: #a5ffe8;
-}
-#searchNote:empty,
-#accountNote:empty,
-#lobbyNote:empty {
-  display: none;
-}
-.forAccount #accountNote {
-  font-size: 14px;
-  color: #fff;
-}
-#signOut {
-  margin-top: 10px;
-}
-#signedIn details {
-  margin-top: 14px;
-  font-size: 13px;
-}
-#signedIn summary {
-  cursor: pointer;
-}
-#topics {
-  display: grid;
-  gap: 7px;
-}
-#setup #topics button {
-  display: block;
-  height: auto;
-  padding: 10px 14px;
-  text-align: left;
-}
-#topics small {
-  text-transform: none;
-  letter-spacing: 0;
-  display: block;
-  margin-top: 3px;
-  font-weight: 400;
-  line-height: 1.35;
-  color: #aec7c0;
-}
-#setup:is([data-section="style"], [data-section="tutorial"]) {
-  width: min(400px, 92vw);
-  overflow-y: auto;
-}
-#setup .forStyle h3 {
-  margin-top: 12px;
-}
-#setup .note {
-  font-size: 13px;
-  line-height: 1.4;
-  color: #aec7c0;
-}
-#venueNote:empty {
   display: none;
 }
 #extras {
@@ -395,50 +216,6 @@ body:not(.home) #me {
 #extras button {
   height: 34px;
   font-weight: 400;
-}
-#setup :is(#sticks, #venues) {
-  display: grid;
-  gap: 5px;
-}
-#setup :is(#sticks, #venues) button {
-  display: grid;
-  grid-template-columns: 1fr 74px;
-  gap: 12px;
-  height: auto;
-  min-height: 28px;
-  padding: 3px 12px;
-  font-size: 13px;
-  font-weight: 600;
-  text-align: left;
-  background: #0b1a19;
-}
-#setup :is(#sticks, #venues) [aria-checked="true"] {
-  border-color: var(--mint);
-  color: var(--mint);
-  background: #14403a;
-}
-#sticks canvas {
-  width: 100%;
-  height: 14px;
-}
-#setup #venues {
-  grid-template-columns: repeat(4, 1fr);
-}
-#setup #venues button {
-  grid-template-columns: 1fr;
-  justify-items: center;
-  gap: 4px;
-  min-height: 56px;
-  padding: 6px 2px;
-  font-size: 12px;
-  text-align: center;
-}
-#venues i {
-  width: 40px;
-  height: 26px;
-  border: 4px solid;
-  border-radius: 5px;
-  outline: 1px solid;
 }
 /* Friends, in the menu and beside the table */
 .friend {
@@ -476,9 +253,7 @@ body:not(.home) #me {
   letter-spacing: 0;
   color: #aec7c0;
 }
-.friend button,
-#setup .friend button,
-#desk .friend button {
+.friend button {
   grid-row: 1 / span 2;
   grid-column: 3;
   width: auto;
@@ -488,7 +263,7 @@ body:not(.home) #me {
   padding: 0 11px;
   font-size: 13px;
 }
-#setup .friend button + button {
+.friend button + button {
   grid-column: 4;
 }
 .friend.offline :is(b, small) {
@@ -577,21 +352,17 @@ body:not(.home) #me {
 }
 @media (max-width: 860px) {
   #home {
-    grid-template: "brand" auto "card" auto "list" 1fr "extra" auto / 100%;
-  }
-  #setup {
-    justify-self: start;
+    grid-template: "brand" auto "list" 1fr "extra" auto / 100%;
   }
   #choices {
     width: min(430px, 100%);
   }
-  .rig {
+  #choices .rig {
     left: calc(100% - 62px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
   #home,
-  #setup,
   .eight,
   .stick {
     animation: none;

@@ -23,6 +23,8 @@ type Host = {
   open: () => Promise<boolean>;
   // The name of the account, or none for a guest.
   known: (name: string | null) => void;
+  // The list changed: how many friends could play now.
+  changed: (text: string) => void;
 };
 async function call(path: string, body?: object) {
   const res = await fetch(`/api/v1/${path}`, {
@@ -115,6 +117,7 @@ export function friends(host: Host) {
       ? `${name} · ${here} en línea`
       : "Entrar o crear cuenta";
     el("lobbyFriends").hidden = !seating;
+    host.changed(name ? `${here} en línea` : "Crea tu cuenta o entra");
   }
   function requests(incoming: Person[], outgoing: Person[]) {
     el("requests").replaceChildren(
@@ -208,7 +211,7 @@ export function friends(host: Host) {
     list = [];
     requests([], []);
     el("signIn").hidden = el("accountAbout").hidden = !!name;
-    el("signedIn").hidden = !name;
+    el("signedIn").hidden = el("social").hidden = !name;
     el("accountTitle").textContent = name ?? "";
     host.known(name);
     if (name) connect();

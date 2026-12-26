@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="/src/style.css">
 <link rel="stylesheet" href="/src/hud.css">
 <link rel="stylesheet" href="/src/home.css">
-<link rel="stylesheet" href="/src/club.css">
+<link rel="stylesheet" href="/src/screen.css">
 </head>
 <body class="home">
 <main>
@@ -33,71 +33,24 @@
 <div id="shade"></div>
 <header>
 <h1 aria-label="Real Pool"><svg class="wordmark" viewBox="0 0 440 96" aria-hidden="true"><use href="#logo"/></svg></h1>
-<nav><button type="button" id="me" aria-expanded="false" aria-controls="setup">Entrar o crear cuenta</button>
+<nav><button type="button" id="me" aria-expanded="false" aria-controls="screen">Entrar o crear cuenta</button>
 <button type="button" id="lab" class="toolsOnly" title="Cambiar de modo y reiniciar la mesa"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3h8m-6 0v6L4 19q-1 2 2 2h12q3 0 2-2L14 9V3M8 14h8"/></svg><span>Laboratorio</span></button>
 <button type="button" id="debug" class="toolsOnly" aria-pressed="false" aria-label="Diagnóstico" title="Diagnóstico (D)"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg><span>Diagnóstico</span></button>
-<button type="button" id="settings" aria-label="Ajustes" aria-expanded="false" title="Ajustes"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 4 10 2h4l1 2 2 1 2 .2 2.1 3.5-1.3 2.2v2.2l1.3 2.2-2.1 3.5-2 .2-2 1-1 2h-4l-1-2-2-1-2-.2-2.1-3.5 1.3-2.2v-2.2L2.9 8.7 5 5.2 7 5Z"/><circle cx="12" cy="12" r="3.4"/></svg></button>
+<button type="button" id="settings" aria-label="Ajustes" aria-expanded="false" aria-controls="screen" title="Ajustes"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 4 10 2h4l1 2 2 1 2 .2 2.1 3.5-1.3 2.2v2.2l1.3 2.2-2.1 3.5-2 .2-2 1-1 2h-4l-1-2-2-1-2-.2-2.1-3.5 1.3-2.2v-2.2L2.9 8.7 5 5.2 7 5Z"/><circle cx="12" cy="12" r="3.4"/></svg></button>
 <button type="button" id="full" aria-label="Pantalla completa" title="Pantalla completa"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
 </nav>
 </header>
 <div id="home">
 <div id="brand"><h1 aria-label="Real Pool"><svg class="wordmark" viewBox="0 0 440 96" aria-hidden="true"><use href="#logo"/></svg></h1><p class="lead">Toma el taco. Tu pulso decide.</p></div>
 <div id="choices"><button type="button" class="option" data-go="resume" id="resume" hidden><em style="--ball:#15191c">8</em><span><b>Continuar partida</b><small>Vuelve a la mesa tal como quedó</small></span></button>
-<button type="button" class="option" data-go="online" aria-expanded="false" aria-controls="setup"><em style="--ball:#ffbc04">1</em><span><b>Jugar online</b><small>Busca rival o juega con amigos</small></span></button>
-<button type="button" class="option" data-go="bot" aria-expanded="false" aria-controls="setup"><em style="--ball:#2458dc">2</em><span><b>Contra el bot</b><small>Fácil, medio o difícil</small></span></button>
-<button type="button" class="option" data-go="local" aria-expanded="false" aria-controls="setup"><em style="--ball:#d62019">3</em><span><b>En este equipo</b><small>Dos o tres jugadores por turnos</small></span></button>
+<button type="button" class="option" data-go="online" aria-expanded="false" aria-controls="screen"><em style="--ball:#ffbc04">1</em><span><b>Jugar online</b><small>Busca rival o juega con amigos</small></span></button>
+<button type="button" class="option" data-go="bot" aria-expanded="false" aria-controls="screen"><em style="--ball:#2458dc">2</em><span><b>Contra el bot</b><small>Fácil, medio o difícil</small></span></button>
+<button type="button" class="option" data-go="local" aria-expanded="false" aria-controls="screen"><em style="--ball:#d62019">3</em><span><b>En este equipo</b><small>Dos o tres jugadores por turnos</small></span></button>
 <button type="button" class="option" data-go="train"><em style="--ball:#7a45b5">4</em><span><b>Práctica libre</b><small>Sin rival y sin prisa</small></span></button>
-<button type="button" class="option" data-go="style" aria-expanded="false" aria-controls="setup"><em style="--ball:#f7610a">5</em><span><b>Tacos y escenarios</b><small>Elige tu taco y dónde se juega</small></span></button>
-<button type="button" class="option" data-go="tutorial" aria-expanded="false" aria-controls="setup"><em style="--ball:#0b9a5b">6</em><span><b>Tutorial</b><small>Aprende a tirar y las reglas de cada modo</small></span></button>
+<button type="button" class="option" data-go="style" aria-expanded="false" aria-controls="screen"><em style="--ball:#f7610a">5</em><span><b>Tacos y escenarios</b><small>Elige tu taco y dónde se juega</small></span></button>
+<button type="button" class="option" data-go="tutorial" aria-expanded="false" aria-controls="screen"><em style="--ball:#0b9a5b">6</em><span><b>Tutorial</b><small>Aprende a tirar y las reglas de cada modo</small></span></button>
 <button type="button" class="option" data-go="settings"><em style="--ball:#8c1f2d">7</em><span><b>Ajustes</b><small>Controles, gráficos y sonido</small></span></button>
 </div>
-<fieldset id="setup" aria-labelledby="setupTitle" hidden>
-<h2 id="setupTitle">Partida</h2>
-<button type="button" class="closePanel" id="closeSetup" aria-label="Cerrar opciones de partida">×</button>
-<div class="loadout">
-<div class="forVenue"><h3>Escenario y mesa</h3>
-<div class="tour"><video id="tour" loop muted playsinline preload="none" aria-hidden="true"></video><b id="tourName"></b><button type="button" id="tourToggle" aria-label="Pausar recorrido">Ⅱ</button></div>
-<div id="venues" role="radiogroup" aria-label="Escenario"></div>
-<p class="note" id="venueNote"></p></div>
-<div class="forCue"><h3>Tu taco <small>Arrastra para girar · Clic para cambiar zoom</small></h3><div class="cuePick"></div></div>
-<div class="loadPlayer"><h3>Tu jugador</h3><div id="quickPlayer" role="radiogroup" aria-label="Personaje para la partida"></div></div>
-</div>
-<div class="forBot"><h3>Nivel</h3><div class="segment"><label><input type="radio" name="rival" value="easy"><span>Fácil</span></label><label><input type="radio" name="rival" value="medium" checked><span>Medio</span></label><label><input type="radio" name="rival" value="hard"><span>Difícil</span></label></div></div>
-<div class="forMatch"><h3>Modo de juego</h3><div class="segment" id="modes"><label><input type="radio" name="mode" value="eight" checked><span>Bola 8</span></label><label><input type="radio" name="mode" value="nine"><span>Bola 9</span></label><label><input type="radio" name="mode" value="colors"><span>Colores</span></label><label><input type="radio" name="mode" value="numbers"><span>Números</span></label><label><input type="radio" name="mode" value="cutthroat"><span>Cutthroat</span></label><label><input type="radio" name="mode" value="snooker"><span>Snooker</span></label><label><input type="radio" name="mode" value="carom"><span>Carambolas</span></label></div><p class="note" id="modeGoal"></p>
-<h3>¿Quién saca?</h3><div class="segment" id="firsts"><label class="wide"><input type="radio" name="first" value="0" checked><span>Tiro a banda</span></label><label><input type="radio" name="first" value="1"><span id="ownFirst">Tú</span></label><label><input type="radio" name="first" value="2"><span id="rivalFirst">El bot</span></label><label id="thirdFirst" hidden><input type="radio" name="first" value="3"><span id="thirdName">Jugador 3</span></label></div>
-<h3>Línea de puntería</h3><div class="segment"><label><input type="radio" name="aid" value="OFF" checked><span>Sin línea</span></label><label><input type="radio" name="aid" value="BASIC"><span>Corta</span></label><label><input type="radio" name="aid" value="EXTENDED"><span>Larga</span></label></div>
-<button type="button" id="begin" class="start">Empezar partida</button></div>
-<div class="forOnline"><label>Tu nombre<input id="homeAlias" maxlength="24" value="Invitado"></label>
-<h3>Partida rápida</h3>
-<label>Modo de juego<select id="searchMode"><option value="any">Cualquiera</option><option value="eight">Bola 8</option><option value="nine">Bola 9</option><option value="colors">Colores</option><option value="numbers">Números</option><option value="cutthroat">Cutthroat · 3 jugadores</option><option value="snooker">Snooker</option><option value="carom">Carambolas</option></select></label>
-<button type="button" id="search" class="start">Buscar partida</button>
-<p class="note" id="searchNote" role="status"></p>
-<h3>Sala privada con amigos</h3>
-<button type="button" id="homeCreate">Crear sala</button>
-<p class="note">Comparte el enlace o el código, o invita a tus amigos en línea.</p>
-<label>Código o enlace<input id="homeInvite" autocomplete="off" spellcheck="false"></label>
-<button type="button" id="homeJoin">Entrar en la sala</button>
-<button type="button" id="homeWatch">Ver como espectador</button></div>
-<div class="forTutorial"><button type="button" id="learnShot" class="start">Aprender a tirar</button>
-<h3>Reglas, jugando</h3><div id="topics"></div></div>
-<div class="forAccount">
-<form id="signIn">
-<div class="segment" id="accountMode" role="radiogroup" aria-label="Cuenta"><label><input type="radio" name="account" value="create" checked><span>Crear cuenta</span></label><label><input type="radio" name="account" value="login"><span>Ya tengo cuenta</span></label></div>
-<label>Nombre<input id="accountName" name="username" maxlength="20" autocomplete="username" spellcheck="false" autocapitalize="none"></label>
-<label>Contraseña<input id="accountPassword" name="password" type="password" maxlength="128" autocomplete="new-password"></label>
-<label>Repite la contraseña<input id="accountAgain" type="password" maxlength="128" autocomplete="new-password"></label>
-<button type="submit" class="start" id="accountEnter">Crear cuenta</button></form>
-<p class="note" id="accountNote" role="status"></p>
-<p class="note" id="accountAbout">Sirve para agregar amigos e invitarlos. Sin cuenta también juegas a todo. Si olvidas la contraseña, no se puede recuperar.</p>
-<div id="signedIn" hidden>
-<p>Entraste como <b id="accountTitle"></b></p>
-<form id="befriend"><label>Agregar a un amigo<input id="friendName" maxlength="20" placeholder="Nombre de su cuenta" autocomplete="off" spellcheck="false" autocapitalize="none"></label><button type="submit">Enviar solicitud</button></form>
-<div id="requests"></div>
-<h3>Amigos</h3><div class="friendList" data-kind="all"></div>
-<button type="button" id="signOut">Cerrar sesión</button>
-<details><summary>Eliminar la cuenta</summary><form id="eraseAccount"><p class="note">Se borran la cuenta y su lista de amigos. No se puede deshacer.</p><label>Contraseña<input id="erasePassword" type="password" maxlength="128" autocomplete="current-password"></label><button type="submit">Eliminar para siempre</button></form></details></div></div>
-<div class="forStyle"><h3>Colección de tacos</h3><div id="sticks" role="radiogroup" aria-label="Taco"></div></div>
-</fieldset>
 <div id="extras"><label>Estilo visual<select id="homeLook"><option>Realista</option><option>Cartoon</option></select></label>
 <button type="button" id="homeLab" class="toolsOnly">Laboratorio</button></div>
 </div>
@@ -116,87 +69,163 @@
 <div class="boardRow forInk"><div id="inks"></div><button type="button" id="erase">Borrar lo mío</button><button type="button" id="walk">Caminar por la sala</button><button type="button" id="quit">Salir</button></div>
 <div class="boardRow forBalls"><div class="chips" id="tray"></div><button type="button" id="blank">Vaciar mesa</button><button type="button" id="arranged" class="main">Listo, a jugar</button></div>
 </div>
-<section class="playerOnly" id="desk" data-kind="practice" hidden>
+<section id="screen" hidden>
+<div id="rail">
+<div id="setup" hidden><h2 id="setupTitle">Partida</h2></div>
+<div class="playerOnly" id="desk" data-kind="practice" hidden>
 <h2 id="title">Práctica</h2>
 <p id="result" hidden></p>
 <output id="feedback"></output>
-<button type="button" id="enter" class="main" disabled>Jugar</button>
-<span id="playerInfo"></span>
-<div id="deskCue"><h3>Tu taco <small>Arrastra para girar · Clic para cambiar zoom</small></h3><div class="cuePick"></div></div>
-<div id="net" hidden>
-<output id="network" aria-live="polite"></output>
-<div id="guest">
+<span id="playerInfo"></span></div>
+<div id="tabs">
+<button type="button" class="option main" id="enter" data-in="pause" disabled><em style="--ball:#15191c">8</em><span><b>Jugar</b><small>Toma el taco</small></span></button>
+<button type="button" class="option main" id="begin" data-in="bot local"><em style="--ball:#15191c">8</em><span><b>Empezar partida</b><small>Con lo elegido aquí</small></span></button>
+<button type="button" class="option main" id="learnShot" data-in="tutorial"><em style="--ball:#15191c">8</em><span><b>Aprender a tirar</b><small>Tu primer tiro, paso a paso</small></span></button>
+<button type="button" class="option main" id="again" data-in="pause" hidden><em style="--ball:#15191c">8</em><span><b>Jugar la revancha</b><small>Con los mismos rivales</small></span></button>
+<button type="button" class="option main" id="rematch" data-in="pause" hidden><em style="--ball:#15191c">8</em><span><b>Jugar la revancha</b><small>Saca quien perdió</small></span></button>
+<button type="button" class="option" data-page="net" aria-pressed="false" aria-controls="sheet" data-about="Quién juega, a qué y cómo invitar" data-in="pause"><em style="--ball:#ffbc04">1</em><span><b>Sala</b><small>Invitación, reglas y chat</small></span></button>
+<button type="button" class="option" data-page="practice" aria-pressed="false" aria-controls="sheet" data-about="Si fallas, R deja las bolas y a ti como antes del tiro" data-in="pause"><em style="--ball:#ffbc04">1</em><span><b>Ejercicios y mesa</b><small>Tiros para practicar</small></span></button>
+<button type="button" class="option" data-page="match" aria-pressed="false" aria-controls="sheet" data-about="A qué se juega y quién empieza" data-in="bot local"><em style="--ball:#ffbc04">1</em><span><b>Reglas de la partida</b><small></small></span></button>
+<button type="button" class="option" data-page="quick" aria-pressed="false" aria-controls="sheet" data-about="Encuentra rival o reúne a tus amigos" data-in="online"><em style="--ball:#ffbc04">1</em><span><b>Buscar partida o sala</b><small>Un rival cualquiera o tus amigos</small></span></button>
+<button type="button" class="option" data-page="people" aria-pressed="false" aria-controls="sheet" data-about="Sin cuenta también juegas a todo" data-in="online account"><em style="--ball:#2458dc">2</em><span><b>Cuenta y amigos</b><small></small></span></button>
+<button type="button" class="option" data-page="learn" aria-pressed="false" aria-controls="sheet" data-about="Situaciones reales de cada modo, con sus reglas" data-in="tutorial"><em style="--ball:#ffbc04">1</em><span><b>Reglas, jugando</b><small>Cada modo sobre su mesa</small></span></button>
+<button type="button" class="option" data-page="display" aria-pressed="false" aria-controls="sheet" data-about="Los cambios se ven al momento" data-in="settings pause"><em style="--ball:#2458dc">2</em><span><b>Imagen y sonido</b><small></small></span></button>
+<button type="button" class="option" data-page="control" aria-pressed="false" aria-controls="sheet" data-about="Ajusta el golpe y la mirada a tu mano" data-in="settings pause"><em style="--ball:#d62019">3</em><span><b>Controles</b><small></small></span></button>
+<button type="button" class="option" data-page="keys" aria-pressed="false" aria-controls="sheet" data-about="Durante el juego, H muestra u oculta la ayuda" data-in="tutorial settings pause"><em style="--ball:#7a45b5">4</em><span><b>Teclas</b><small>Todo lo que puedes hacer</small></span></button>
+<button type="button" class="option" data-page="player" aria-pressed="false" aria-controls="sheet" data-about="Así te ven los demás" data-in="bot local online style account settings pause"><em style="--ball:#f7610a">5</em><span><b>Tu jugador</b><small></small></span></button>
+<button type="button" class="option" data-page="cues" aria-pressed="false" aria-controls="sheet" data-about="Arrastra para girarlo y pulsa para cambiar el zoom" data-in="bot local online style account settings pause"><em style="--ball:#0b9a5b">6</em><span><b>Tu taco</b><small></small></span></button>
+<button type="button" class="option" data-page="places" aria-pressed="false" aria-controls="sheet" data-about="Solo cambia el aspecto. La mesa la pone el modo de juego" data-in="bot local online style"><em style="--ball:#8c1f2d">7</em><span><b>Escenario</b><small></small></span></button>
+<button type="button" class="option" data-page="rules" aria-pressed="false" aria-controls="sheet" data-about="Se eligen antes de empezar una partida" data-in="settings pause"><em style="--ball:#8c1f2d">7</em><span><b>Ayudas de mesa</b><small>Saltos, regla y vista desde arriba</small></span></button>
+<button type="button" class="option" id="draw" data-in="pause" hidden><em style="--ball:#f4efe0"></em><span><b>Rearmar la mesa</b><small>Empezar de nuevo sin ganador</small></span></button>
+<button type="button" class="option" id="leave" data-in="pause" hidden><em style="--ball:#f4efe0"></em><span><b>Salir de la sala</b><small></small></span></button>
+<button type="button" class="option" id="exit" data-in="pause"><em style="--ball:#f4efe0"></em><span><b>Menú principal</b><small>La partida te espera</small></span></button>
+<button type="button" class="option" id="closeSetup" data-in="bot local online style tutorial account settings"><em style="--ball:#f4efe0"></em><span><b>Volver</b><small>Al menú principal</small></span></button>
+</div>
+</div>
+<div id="sheet"><div id="sheetHead"><h2 id="sheetTitle">Opciones</h2><p id="sheetAbout"></p></div>
+<div class="page" id="match" hidden>
+<div class="group wide"><h3>Modo de juego</h3><div class="segment" id="modes"><label><input type="radio" name="mode" value="eight" checked><span><i class="ball " style="--ball:#15191c">8</i>Bola 8</span></label><label><input type="radio" name="mode" value="nine"><span><i class="ball stripe" style="--ball:#ffbc04">9</i>Bola 9</span></label><label><input type="radio" name="mode" value="colors"><span><i class="ball " style="--ball:#d62019">3</i>Colores</span></label><label><input type="radio" name="mode" value="numbers"><span><i class="ball stripe" style="--ball:#2458dc">10</i>Números</span></label><label><input type="radio" name="mode" value="cutthroat"><span><i class="ball " style="--ball:#0b9a5b">6</i>Cutthroat</span></label><label><input type="radio" name="mode" value="snooker"><span><i class="ball plain" style="--ball:#c0141e"></i>Snooker</span></label><label><input type="radio" name="mode" value="carom"><span><i class="ball plain" style="--ball:#fff5de"></i>Carambolas</span></label></div><p class="note" id="modeGoal"></p></div>
+<div class="group forBot"><h3>Nivel del bot</h3><div class="segment"><label><input type="radio" name="rival" value="easy"><span>Fácil</span></label><label><input type="radio" name="rival" value="medium" checked><span>Medio</span></label><label><input type="radio" name="rival" value="hard"><span>Difícil</span></label></div></div>
+<div class="group"><h3>Línea de puntería</h3><div class="segment"><label><input type="radio" name="aid" value="OFF" checked><span>Sin línea</span></label><label><input type="radio" name="aid" value="BASIC"><span>Corta</span></label><label><input type="radio" name="aid" value="EXTENDED"><span>Larga</span></label></div></div>
+<div class="group wide"><h3>¿Quién saca?</h3><div class="segment" id="firsts"><label><input type="radio" name="first" value="0" checked><span>Tiro a banda</span></label><label><input type="radio" name="first" value="1"><span id="ownFirst">Tú</span></label><label><input type="radio" name="first" value="2"><span id="rivalFirst">El bot</span></label><label id="thirdFirst" hidden><input type="radio" name="first" value="3"><span id="thirdName">Jugador 3</span></label></div><p class="note">En el tiro a banda saca quien deja su bola más cerca de la banda, como en los torneos.</p></div>
+</div>
+<div class="page" id="quick" hidden>
+<div class="group"><h3>Partida rápida</h3>
+<label>Tu nombre<input id="homeAlias" maxlength="24" value="Invitado"></label>
+<label>Modo de juego<select id="searchMode"><option value="any">Cualquiera</option><option value="eight">Bola 8</option><option value="nine">Bola 9</option><option value="colors">Colores</option><option value="numbers">Números</option><option value="cutthroat">Cutthroat · 3 jugadores</option><option value="snooker">Snooker</option><option value="carom">Carambolas</option></select></label>
+<button type="button" id="search" class="start">Buscar partida</button>
+<p class="note" id="searchNote" role="status"></p></div>
+<div class="group"><h3>Sala privada con amigos</h3>
+<button type="button" id="homeCreate" class="start">Crear sala</button>
+<p class="note">Comparte el enlace o el código, o invita a tus amigos en línea.</p>
+<label>Código o enlace<input id="homeInvite" autocomplete="off" spellcheck="false"></label>
+<div class="row"><button type="button" id="homeJoin">Entrar en la sala</button>
+<button type="button" id="homeWatch">Ver como espectador</button></div></div>
+</div>
+<div class="page" id="people" hidden>
+<div class="group"><h3>Tu cuenta</h3>
+<form id="signIn">
+<div class="segment" id="accountMode" role="radiogroup" aria-label="Cuenta"><label><input type="radio" name="account" value="create" checked><span>Crear cuenta</span></label><label><input type="radio" name="account" value="login"><span>Ya tengo cuenta</span></label></div>
+<label>Nombre<input id="accountName" name="username" maxlength="20" autocomplete="username" spellcheck="false" autocapitalize="none"></label>
+<label>Contraseña<input id="accountPassword" name="password" type="password" maxlength="128" autocomplete="new-password"></label>
+<label>Repite la contraseña<input id="accountAgain" type="password" maxlength="128" autocomplete="new-password"></label>
+<button type="submit" class="start" id="accountEnter">Crear cuenta</button></form>
+<p class="note" id="accountNote" role="status"></p>
+<div id="signedIn" hidden>
+<p>Entraste como <b id="accountTitle"></b></p>
+<button type="button" id="signOut">Cerrar sesión</button>
+<details><summary>Eliminar la cuenta</summary><form id="eraseAccount"><p class="note">Se borran la cuenta y su lista de amigos. No se puede deshacer.</p><label>Contraseña<input id="erasePassword" type="password" maxlength="128" autocomplete="current-password"></label><button type="submit">Eliminar para siempre</button></form></details></div></div>
+<div class="group"><h3>Amigos</h3>
+<p class="note" id="accountAbout">La cuenta sirve para agregar amigos e invitarlos. Si olvidas la contraseña, no se puede recuperar.</p>
+<div id="social" hidden><form id="befriend"><label>Agregar a un amigo<input id="friendName" maxlength="20" placeholder="Nombre de su cuenta" autocomplete="off" spellcheck="false" autocapitalize="none"></label><button type="submit">Enviar solicitud</button></form>
+<div id="requests"></div></div>
+<div class="friendList" data-kind="all"></div></div>
+</div>
+<div class="page" id="learn" hidden><div class="group wide"><div id="topics"></div></div></div>
+<div class="page" id="cues" hidden>
+<div class="group wide"><div class="cuePick"></div></div>
+<div class="group wide"><h3>Colección</h3><div id="sticks" role="radiogroup" aria-label="Taco"></div><select id="stick" class="ghost" aria-label="Taco" tabindex="-1"></select></div>
+</div>
+<div class="page" id="player" hidden>
+<div class="group wide"><h3>Personaje</h3><div id="players" role="radiogroup" aria-label="Personaje"></div><select id="outfit" class="ghost" aria-label="Personaje" tabindex="-1"></select></div>
+<div class="group"><h3>Modelos de los personajes</h3><label><select id="figuresToo" aria-label="Modelos de los personajes"></select></label>
+<p class="note">Los de alta resolución tienen rostro, ropa y pelo con más detalle, gestos y movimiento propio. Los de baja son los de siempre.</p></div>
+<div class="group"><h3>Tu juego</h3>
+<label>Agarre · T<select id="grip"><option value="open">Mano abierta</option><option value="closed">Índice con pulgar</option></select></label>
+<label class="switch">Soy zurdo<input id="left" type="checkbox"></label></div>
+</div>
+<div class="page" id="places" hidden><div class="group wide">
+<div class="tour"><video id="tour" loop muted playsinline preload="none" aria-hidden="true"></video><b id="tourName"></b><button type="button" id="tourToggle" aria-label="Pausar recorrido">Ⅱ</button></div>
+<div id="venues" role="radiogroup" aria-label="Escenario"></div>
+<p class="note" id="venueNote">En una sala, el escenario lo elige quien la crea y lo ven todos.</p></div></div>
+<div class="page" id="display" hidden>
+<div class="group"><h3>Sonido</h3><label class="adjust">Efectos<output for="volume"></output><input id="volume" type="range" min="0" max="100" value="35"></label>
+<label class="adjust">Música<output for="music"></output><input id="music" type="range" min="0" max="100" value="35"></label></div>
+<div class="group"><h3>Escenario</h3><label>Lugar<select id="venue"></select></label>
+<label>Estilo visual<select id="look"><option>Realista</option><option>Cartoon</option></select></label></div>
+<div class="group wide"><h3>Gráficos</h3>
+<label>Calidad gráfica<select id="quality"><option>Auto</option><option>Bajo</option><option>Medio</option><option>Alto</option><option>Ultra</option></select></label>
+<label>Personajes<select id="figures"><option value="high">Alta resolución</option><option value="low">Baja resolución</option></select></label>
+<label class="labOnly">Velocidad de reproducción<select id="rate"><option value="1">1×</option><option value="0.5">0,5×</option><option value="0.25">0,25×</option><option value="0.1">0,1×</option></select></label>
+</div>
+</div>
+<div class="page" id="control" hidden>
+<div class="group"><h3>Taco y ratón</h3><label class="adjust">Sensibilidad al mirar<output id="sensitivityValue"></output><input id="sensitivity" type="range" min="0.2" max="3" step="0.1" data-scale="1" data-unit="×"></label>
+<label class="adjust">Fuerza del golpe<output id="gainValue"></output><input id="gain" type="range" min="25" max="1000" step="5" data-scale="250000" data-unit=" %"></label>
+<label class="adjust">Firmeza del pulso<output id="deadZoneValue"></output><input id="deadZone" type="range" min="20" max="180" step="10" data-scale="100000" data-unit=" %"></label>
+<label class="switch">Invertir gesto de tiro<input id="reverse" type="checkbox"></label>
+<button type="button" id="calibrate">Ajustar a mi ratón en 3 golpes</button></div>
+<div class="group"><h3>Cámara</h3>
+<label class="adjust">Campo de visión<output id="fovValue"></output><input id="fov" type="range" min="42" max="85" step="1" data-scale="1" data-unit="°"></label>
+<label class="adjust">Altura<output id="eyeValue"></output><input id="eye" type="range" min="140" max="195" step="1" data-scale="100" data-unit=" cm"></label>
+<label class="switch">Invertir mirada vertical<input id="invertY" type="checkbox"></label>
+<label class="switch">Reducir movimiento<input id="reduced" type="checkbox"></label></div>
+<div class="group wide"><h3>Teclado</h3>
+<label class="switch">Jugar en pantalla completa<input id="immersive" type="checkbox"></label>
+<p class="note" id="immersiveNote">Así Ctrl + W no cierra el juego en Chrome, Edge, Opera, Brave y Firefox recientes. Para salir, mantén pulsado Esc.</p></div>
+</div>
+<div class="page" id="keys" hidden></div>
+<div class="page" id="rules" hidden><div class="group wide"><h3>Ayudas de mesa</h3>
+<label class="switch">Saltos y tiros curvos<input id="advanced" type="checkbox" checked></label>
+<label class="switch">Taco como regla con línea · L<input id="manualAxisExtensionEnabled" type="checkbox" checked></label>
+<label class="switch">Vista desde arriba · O<input id="overheadCameraEnabled" type="checkbox" checked></label>
+<p class="note">Vienen activadas. Solo se pueden quitar fuera de las salas y antes de empezar.</p></div></div>
+<div class="page" id="net" hidden>
+<div class="group"><output id="network" aria-live="polite"></output>
+<div id="guest"><h3>Entrar en una sala</h3>
 <label>Tu nombre<input id="alias" maxlength="24" value="Invitado"></label>
 <label>Código o enlace<input id="invite" autocomplete="off" spellcheck="false"></label>
-<button type="button" id="joinRoom" class="main">Entrar en la sala</button>
-<button type="button" id="watchRoom">Ver como espectador</button>
-<button type="button" id="createRoom">Crear una sala nueva</button></div>
+<button type="button" id="joinRoom" class="start">Entrar en la sala</button>
+<div class="row"><button type="button" id="watchRoom">Ver como espectador</button>
+<button type="button" id="createRoom">Crear una sala nueva</button></div></div>
 <div id="lobby" hidden>
-<div id="sharing"><strong id="code"></strong><label>Enlace<input id="link" readonly></label><button type="button" id="copyLink">Copiar enlace</button><p>La invitación dura 15 minutos.</p></div>
-<div id="lobbyFriends" hidden><h3>Invitar a tus amigos</h3><div class="friendList" data-kind="lobby"></div><p class="note" id="lobbyNote" role="status"></p></div>
 <p id="roster"></p>
 <div id="agreement">
+<button type="button" id="ready" class="start">¡Estoy listo!</button>
 <label>Modo de juego<select id="netMode"><option value="eight">Bola 8</option><option value="nine">Bola 9</option><option value="colors">Colores</option><option value="numbers">Números</option><option value="cutthroat">Cutthroat · 3 jugadores</option><option value="snooker">Snooker</option><option value="carom">Carambolas</option></select></label>
-<p id="goal"></p>
+<p class="note" id="goal"></p>
 <label>Escenario<select id="netVenue"></select></label>
 <label>¿Quién saca?<select id="netBreak"></select></label>
 <label>Línea de puntería<select id="netGuide"><option value="OFF">Sin línea</option><option value="BASIC">Corta</option><option value="EXTENDED">Larga</option></select></label>
-<p>Siempre activos: taco como regla (V y L), saltos y tiros curvos, y vista desde arriba (O).</p>
-<button type="button" id="ready" class="main">¡Estoy listo!</button></div>
-<details id="inviteWatch"><summary>Invitar espectadores</summary><strong id="watchCode"></strong><label>Enlace<input id="watchLink" readonly></label><button type="button" id="copyWatch">Copiar enlace</button><p>Miran la partida y pueden rayar la mesa. Los jugadores no ven los rayados.</p></details>
-<button type="button" id="again" class="main">Jugar la revancha</button>
-<button type="button" id="leave">Salir de la sala</button></div>
+<p class="note">Siempre activos: taco como regla (V y L), saltos y tiros curvos, y vista desde arriba (O).</p></div></div></div>
+<div class="group" id="company">
+<div id="sharing" hidden><h3>Invitar a jugar</h3><strong id="code"></strong><label>Enlace<input id="link" readonly></label><button type="button" id="copyLink">Copiar enlace</button><p class="note">La invitación dura 15 minutos.</p></div>
+<div id="lobbyFriends" hidden><h3>Invitar a tus amigos</h3><div class="friendList" data-kind="lobby"></div><p class="note" id="lobbyNote" role="status"></p></div>
+<details id="inviteWatch" hidden><summary>Invitar espectadores</summary><strong id="watchCode"></strong><label>Enlace<input id="watchLink" readonly></label><button type="button" id="copyWatch">Copiar enlace</button><p class="note">Miran la partida y pueden rayar la mesa. Los jugadores no ven los rayados.</p></details></div>
 </div>
-<div id="practice">
-<label>Ejercicio<select id="exercise"><option>Mesa completa</option><option>Solo la blanca</option><option>Tiro recto</option><option>Tiro de corte</option><option>Retroceso</option><option>Avance</option><option>Bandas y efecto</option><option>Encontrar la línea</option></select></label>
-<p id="task"></p>
-<label>Línea de puntería · G<select id="guide"><option value="OFF">Sin línea</option><option value="BASIC">Corta</option><option value="EXTENDED">Larga</option></select></label>
-<div class="row"><button type="button" id="undo">Volver atrás · R</button><button type="button" id="repeat">Ver el tiro otra vez</button></div>
-<p>Si fallas, R deja las bolas y a ti como antes del tiro.</p>
+<div class="page" id="practice" hidden>
+<div class="group"><h3>Ejercicio</h3><label><select id="exercise" aria-label="Ejercicio"><option>Mesa completa</option><option>Solo la blanca</option><option>Tiro recto</option><option>Tiro de corte</option><option>Retroceso</option><option>Avance</option><option>Bandas y efecto</option><option>Encontrar la línea</option></select></label>
+<p class="note" id="task"></p>
+<h3>Línea de puntería · G</h3><label><select id="guide" aria-label="Línea de puntería"><option value="OFF">Sin línea</option><option value="BASIC">Corta</option><option value="EXTENDED">Larga</option></select></label></div>
+<div class="group"><h3>Tu último tiro</h3>
+<div class="row"><button type="button" id="undo">Volver atrás · R</button><button type="button" id="repeat">Verlo otra vez</button></div>
+<h3>La mesa</h3>
 <button type="button" id="arrange">Acomodar bolas · M</button>
-<p>También puedes tomar una bola con un clic y dejarla con otro.</p>
-<div class="row"><button type="button" id="add">Agregar bola</button><button type="button" id="remove">Quitar bola</button></div>
-<div class="row"><button type="button" id="save">Guardar mesa</button><button type="button" id="load">Abrir</button><select id="slot" aria-label="Mesa guardada"><option>1</option><option>2</option><option>3</option></select></div>
+<p class="note">Pon, mueve o quita bolas viéndolas desde arriba.</p>
+<label>Mesas guardadas<select id="slot"><option value="1">Mesa 1</option><option value="2">Mesa 2</option><option value="3">Mesa 3</option></select></label>
+<div class="row"><button type="button" id="save">Guardar aquí</button><button type="button" id="load">Abrir</button></div></div>
 </div>
-<button type="button" id="rematch" class="main">Jugar la revancha</button>
-<button type="button" id="draw">Rearmar la mesa</button>
-<button type="button" id="exit">Menú principal</button>
-</section>
-<section id="options" hidden>
-<h2>Ajustes</h2><button type="button" class="closePanel" id="closeOptions" aria-label="Cerrar ajustes">×</button>
-<fieldset id="categories" class="playerOnly" aria-label="Categorías de ajustes">
-<button type="button" data-page="display" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="3"/><path d="M12 17v4m-5 0h10"/></svg>Imagen y audio</button>
-<button type="button" data-page="player" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M3 21a9 8 0 0 1 18 0Z"/></svg>Jugador</button>
-<button type="button" data-page="control" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></svg>Controles</button>
-<button type="button" data-page="rules" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h12v6H6z"/></svg>Mesa</button>
-</fieldset>
-<div id="display"><h3>Audio</h3><label>Sonido<input id="volume" type="range" min="0" max="100" value="35"></label>
-<label>Música<input id="music" type="range" min="0" max="100" value="35"></label>
-<h3>Gráficos</h3><label>Escenario<select id="venue"></select></label>
-<label>Estilo visual<select id="look"><option>Realista</option><option>Cartoon</option></select></label>
-<label>Calidad gráfica<select id="quality"><option>Auto</option><option>Bajo</option><option>Medio</option><option>Alto</option><option>Ultra</option></select></label>
-<label class="labOnly">Velocidad de reproducción<select id="rate"><option value="1">1×</option><option value="0.5">0,5×</option><option value="0.25">0,25×</option><option value="0.1">0,1×</option></select></label>
 </div>
-<div id="control" class="playerOnly" hidden><h3>Taco y ratón</h3><label class="adjust">Sensibilidad al mirar<output id="sensitivityValue"></output><input id="sensitivity" type="range" min="0.2" max="3" step="0.1" data-scale="1" data-unit="×"></label>
-<label class="adjust">Fuerza del golpe<output id="gainValue"></output><input id="gain" type="range" min="25" max="1000" step="5" data-scale="250000" data-unit=" %"></label>
-<label class="adjust">Firmeza del pulso<output id="deadZoneValue"></output><input id="deadZone" type="range" min="20" max="180" step="10" data-scale="100000" data-unit=" %"></label>
-<button type="button" id="calibrate">Ajustar a mi ratón en 3 golpes</button>
-<h3>Cámara</h3>
-<label class="adjust">Campo de visión<output id="fovValue"></output><input id="fov" type="range" min="42" max="85" step="1" data-scale="1" data-unit="°"></label>
-<label class="adjust">Altura<output id="eyeValue"></output><input id="eye" type="range" min="140" max="195" step="1" data-scale="100" data-unit=" cm"></label>
-<label>Invertir mirada vertical<input id="invertY" type="checkbox"></label><label>Invertir gesto de tiro<input id="reverse" type="checkbox"></label><label>Reducir movimiento<input id="reduced" type="checkbox"></label>
-<p class="note">Mantén Shift con WASD para correr. Al apuntar, Shift permite ajustar con precisión.</p></div>
-<div id="player" class="playerOnly" hidden><label>Personaje<select id="outfit"></select></label>
-<div id="players" role="radiogroup" aria-label="Personaje"></div>
-<label>Taco<select id="stick"></select></label>
-<canvas id="optionCue"></canvas><p class="note">Arrastra para girar el taco o pulsa para cambiar el zoom.</p>
-<label>Agarre · T<select id="grip"><option value="open">Normal, mano abierta</option><option value="closed">Cerrado, índice con pulgar</option></select></label>
-<label>Soy zurdo<input id="left" type="checkbox"></label></div>
-<div id="rules" class="playerOnly" hidden><h3>Opciones de mesa</h3>
-<label>Saltos y tiros curvos<input id="advanced" type="checkbox" checked></label>
-<label>Taco como regla con línea · L<input id="manualAxisExtensionEnabled" type="checkbox" checked></label>
-<label>Vista desde arriba · O<input id="overheadCameraEnabled" type="checkbox" checked></label>
-<p class="note">Vienen activadas. Solo se pueden quitar fuera de las salas y antes de empezar.</p></div>
 </section>
 <section id="metrics" hidden>
 <h2>Diagnóstico</h2>

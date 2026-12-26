@@ -9,16 +9,21 @@ import { friends } from "./friends.js";
 import { game } from "./game.js";
 import { guides } from "./guides.js";
 import { home } from "./home.js";
+import { keyboard } from "./keys.js";
 import { music } from "./music.js";
 import { network } from "./network.js";
 import { opponent } from "./opponent.js";
 import { type Frame, hz, type Request, scenarios } from "./playback.js";
 import { bindPlayer } from "./player/input.js";
+import { cueShot } from "./rig.js";
 import { angles, environment, type Look, type Quality } from "./scene.js";
+import { screen as shell } from "./screen.js";
+import { mirror, segments } from "./segments.js";
 import { sketch } from "./sketch.js";
 import { sounds } from "./sound.js";
 import { sticks } from "./sticks.js";
 import { venueAt, venues } from "./venues.js";
+import { wardrobe } from "./wardrobe.js";
 
 function find<T extends HTMLElement = HTMLElement>(selector: string) {
   const node = document.querySelector<T>(selector);
@@ -71,8 +76,7 @@ function mount(context: WebGL2RenderingContext) {
   const play = find<HTMLButtonElement>("#play"),
     debug = find("#debug"),
     settings = find("#settings");
-  const metrics = find("#metrics"),
-    options = find("#options");
+  const metrics = find("#metrics");
   let frame: Frame | undefined;
   let dirty = true;
   let lab = false,
@@ -95,6 +99,7 @@ function mount(context: WebGL2RenderingContext) {
     placing: () => session.placing,
     movable: () => session.movable,
     practising: () => session.practising,
+    playing: () => session.playing,
     returnable: () => session.returnable,
     talk: () => talk.focus(),
     typing: () => talk.open,
@@ -129,13 +134,22 @@ function mount(context: WebGL2RenderingContext) {
     },
     closePanels() {
       session.panel(false);
-      metrics.hidden = options.hidden = true;
+      screen.close();
+      metrics.hidden = true;
       debug.setAttribute("aria-pressed", "false");
-      settings.setAttribute("aria-expanded", "false");
       dirty = true;
     },
     redraw() {
       dirty = true;
+    },
+  });
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  const still = () => player.current.settings.reduced || calm.matches;
+  const shot = cueShot((speed) => audio.knock(speed), still);
+  const screen = shell(shot, {
+    closed(from) {
+      menu.closed(from);
+      settings.setAttribute("aria-expanded", "false");
     },
   });
   const rival = opponent(
@@ -196,6 +210,10 @@ function mount(context: WebGL2RenderingContext) {
     release: () => player.release(),
     clear: () => prediction.clear(),
     learn: () => menu.open("tutorial"),
+    pause(open, page) {
+      if (open) screen.open("pause", page);
+      else if (screen.place === "pause") screen.close();
+    },
   });
   // An invitation or a room in progress goes straight to the table.
   const direct =
@@ -305,9 +323,9 @@ function mount(context: WebGL2RenderingContext) {
     { hear: talk.receive, refuse: talk.warn },
   );
   const menu = home({
-    preview: renderer.preview,
+    shot,
+    screen,
     playing: () => session.playing,
-    knock: (speed) => audio.knock(speed),
     lab: () => find("#lab").click(),
     search: (mode, tell, end) =>
       connection.search(mode, tell, end, () => {
@@ -315,10 +333,6 @@ function mount(context: WebGL2RenderingContext) {
         session.lobby();
       }),
     go(section, { level, breaker, aid, mode, topic }) {
-      if (section === "settings") {
-        if (options.hidden) panels(options);
-        return;
-      }
       renderer.view(0);
       dirty = true;
       if (section === "online") return session.lobby();
@@ -347,12 +361,17 @@ function mount(context: WebGL2RenderingContext) {
       if (section !== "train") player.enter();
     },
   });
+  let social = "";
   const people = friends({
     known(name) {
       for (const id of ["homeAlias", "alias"]) {
         const box = find<HTMLInputElement>(`#${id}`);
         for (const label of box.labels ?? []) label.hidden = !!name;
       }
+    },
+    changed(text) {
+      social = text;
+      screen.refresh();
     },
     async open() {
       if (online || !(await menu.free())) return false;
@@ -372,7 +391,7 @@ function mount(context: WebGL2RenderingContext) {
   else menu.show();
   find("#exit").onclick = () => {
     session.panel(false);
-    metrics.hidden = options.hidden = true;
+    metrics.hidden = true;
     menu.show();
   };
   document.addEventListener("pointerlockchange", () => {
@@ -391,7 +410,7 @@ function mount(context: WebGL2RenderingContext) {
     furnish(0);
     document.body.classList.toggle("laboratory", lab);
     find("#lab span").textContent = lab ? "Volver" : "Laboratorio";
-    if (!options.hidden) panels(options);
+    screen.close();
     rate = lab ? Number(select("#rate").value) : 1;
     renderer.view(0);
     camera.selectedIndex = 0;
@@ -419,7 +438,6 @@ function mount(context: WebGL2RenderingContext) {
     turned = 0,
     seen: string | undefined,
     strained = 0;
-  const calm = matchMedia("(prefers-reduced-motion: reduce)");
   for (const [name] of scenarios) scenario.add(new Option(name));
   for (const [i, name] of angles.entries())
     camera.add(new Option(i ? name : "Vista general"));
@@ -655,10 +673,9 @@ function mount(context: WebGL2RenderingContext) {
       seen = key;
     }
     if (menu.visible && !view && !document.hidden) {
-      const reduced = player.current.settings.reduced || calm.matches;
       // Slow machines keep a still table so the menu itself stays fluid.
       if (turned && now - turned > 40) strained++;
-      if (!reduced && !menu.shooting && strained < 6) {
+      if (!still() && !shot.shooting && strained < 6) {
         renderer.orbit(Math.min(50, now - turned) * 0.012, 0);
         dirty = true;
       }
@@ -760,33 +777,24 @@ function mount(context: WebGL2RenderingContext) {
     find("#angle").textContent = camera.value;
     dirty = true;
   };
-  const categories =
-    options.querySelectorAll<HTMLButtonElement>("#categories button");
-  function category(active: HTMLButtonElement) {
-    for (const button of categories) {
-      button.ariaPressed = String(button === active);
-      find(`#${button.dataset.page}`).hidden = button !== active;
-    }
-    options.scrollTop = 0;
-  }
-  for (const button of categories) button.onclick = () => category(button);
-  function panels(show: HTMLElement) {
-    const open = show.hidden;
-    metrics.hidden = !(open && show === metrics);
-    options.hidden = !(open && show === options);
-    if (!options.hidden && lab && categories[0]) category(categories[0]);
-    debug.setAttribute("aria-pressed", String(!metrics.hidden));
-    settings.setAttribute("aria-expanded", String(!options.hidden));
+  function measure(open: boolean) {
+    metrics.hidden = !open;
+    if (open) screen.close();
+    debug.setAttribute("aria-pressed", String(open));
     dirty = true;
   }
-  debug.onclick = () => panels(metrics);
-  settings.onclick = () => panels(options);
-  find("#closeOptions").onclick = () => panels(options);
+  debug.onclick = () => measure(!!metrics.hidden);
+  settings.onclick = () => {
+    if (screen.place === "settings") return screen.back();
+    measure(false);
+    if (menu.visible) menu.configure("settings");
+    else screen.open("settings");
+    settings.setAttribute("aria-expanded", "true");
+  };
   // Presentation choices survive a reload. They never reach the engine.
   const visual = "rps-visual-v1";
   const look = select("#look"),
     quality = select("#quality"),
-    homeLook = select("#homeLook"),
     venue = select("#venue");
   for (const v of venues) venue.add(new Option(v.name, v.id));
   const levels = [
@@ -802,7 +810,6 @@ function mount(context: WebGL2RenderingContext) {
     dirty = true;
   }
   function restyle() {
-    homeLook.value = look.value;
     renderer.style(look.value as Look);
     dirty = true;
   }
@@ -836,11 +843,6 @@ function mount(context: WebGL2RenderingContext) {
     restyle();
     remember();
   };
-  homeLook.onchange = () => {
-    look.value = homeLook.value;
-    restyle();
-    remember();
-  };
   try {
     const saved = JSON.parse(localStorage.getItem(visual) ?? "{}") ?? {};
     for (const [box, value] of [
@@ -860,13 +862,32 @@ function mount(context: WebGL2RenderingContext) {
   if (quality.value !== "Auto") renderer.graphics(quality.value as Quality);
   if (look.value !== "Realista") restyle();
   decorate();
+  wardrobe(renderer.preview, still);
+  keyboard(find("#keys"));
+  mirror(look, select("#homeLook"));
+  mirror(select("#figures"), select("#figuresToo"));
+  for (const list of document.querySelectorAll<HTMLSelectElement>(
+    "#sheet select:not(.ghost)",
+  ))
+    segments(list);
+  const text = (id: string) => select(id).selectedOptions[0]?.text ?? "";
+  screen.caption("display", () => `${text("#look")} · ${text("#quality")}`);
+  screen.caption(
+    "control",
+    () => `Mirada ${find("#sensitivityValue").textContent}`,
+  );
+  screen.caption("player", () => text("#outfit"));
+  screen.caption("cues", () => text("#stick"));
+  screen.caption("places", () => text("#venue"));
+  screen.caption("practice", () => text("#exercise"));
+  screen.caption("people", () => social);
+  screen.caption("closeSetup", () =>
+    menu.visible ? "Al menú principal" : "A la mesa",
+  );
   select("#rate").onchange = () => {
     rate = Number(select("#rate").value);
   };
-  find("#full").onclick = () => {
-    if (document.fullscreenElement) document.exitFullscreen();
-    else document.documentElement.requestFullscreen();
-  };
+  find("#full").onclick = () => player.shield.toggle();
   const pointer = (e: PointerEvent) =>
     renderer.cloth(
       e.clientX / canvas.clientWidth,
@@ -880,10 +901,8 @@ function mount(context: WebGL2RenderingContext) {
     else if (!lab && !player.captured) {
       // Nothing to click and no mouse: a way back into the game.
       if (!menu.visible && !session.paused) player.enter();
-      else session.grab(pointer(e));
     }
     if (lab || board) canvas.setPointerCapture(e.pointerId);
-    if (!options.hidden) panels(options);
   };
   canvas.onpointerup = (e) => {
     if (board === "ink") pencil.end(e.timeStamp);
@@ -927,7 +946,7 @@ function mount(context: WebGL2RenderingContext) {
       e.altKey
     )
       return;
-    if (e.code === "KeyD" && lab) panels(metrics);
+    if (e.code === "KeyD" && lab) measure(!!metrics.hidden);
     if (e.code === "Escape" && session.arranging) {
       session.arrange(false);
       return;
@@ -936,12 +955,16 @@ function mount(context: WebGL2RenderingContext) {
       e.preventDefault();
       return;
     }
-    if (e.code === "Escape" && !lab && !menu.visible && !session.viewing)
-      session.panel(true);
+    if (e.code === "Escape" && !lab && !menu.visible && !session.viewing) {
+      // With the keyboard lent the same key opens the pause and closes it.
+      if (session.paused && player.shield.safe && !session.blocked)
+        player.enter();
+      else session.panel(true);
+      return;
+    }
     if (!lab && !menu.visible) session.command(e.code);
     if (e.code === "KeyR" && lab) reset();
-    if (e.code === "Escape" && (!metrics.hidden || !options.hidden))
-      panels(metrics.hidden ? options : metrics);
+    if (e.code === "Escape" && !metrics.hidden) measure(false);
     if (
       lab &&
       e.code === "Space" &&

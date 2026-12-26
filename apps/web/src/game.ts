@@ -68,6 +68,8 @@ type Host = {
   clear: () => void;
   // Back to the list of what can be learned.
   learn: () => void;
+  // Shows or hides the pause, and on which of its pages when it matters.
+  pause: (open: boolean, page?: string) => void;
 };
 export type Setup = {
   match?: Match | undefined;
@@ -80,6 +82,8 @@ const el = <T extends HTMLElement = HTMLElement>(id: string) =>
 const select = (id: string) => el<HTMLSelectElement>(id);
 const input = (id: string) => el<HTMLInputElement>(id);
 const button = (id: string) => el<HTMLButtonElement>(id);
+const tab = (page: string) =>
+  document.querySelector(`#tabs [data-page=${page}]`) as HTMLButtonElement;
 // Speed used to draw the aiming line. The gesture always decides the real one.
 const reference = 2;
 const levels = { easy: "fácil", medium: "medio", hard: "difícil" };
@@ -424,8 +428,8 @@ export function game(host: Host) {
     guide.disabled = freeze;
     button("undo").disabled = !returnable();
     button("repeat").disabled = !last || !!active;
-    el("net").hidden = !remote && !lobby;
-    el("practice").hidden = !!match || !!remote || lobby;
+    tab("net").hidden = !remote && !lobby;
+    tab("practice").hidden = !!match || !!remote || lobby;
     button("draw").hidden =
       !!remote || !!course || match?.phase !== "play" || !!active;
     button("rematch").hidden = !!remote || !match?.winner;
@@ -459,11 +463,22 @@ export function game(host: Host) {
           ? `${other(match.winner) === me ? "Perdiste" : `${name(other(match.winner))} perdió`} la mesa. ${match.message}.`
           : `${modes[match.mode].name} · ${match.message}.`;
     show();
+    // With nothing under way there is only the room, or the table to practise.
+    host.pause(
+      !desk.hidden,
+      remote || lobby
+        ? match && !match.winner
+          ? undefined
+          : "net"
+        : match
+          ? undefined
+          : "practice",
+    );
   }
   // Whoever looks on, or arranges the balls, has a bar instead of this card.
   function panel(open: boolean) {
     desk.hidden = !open || viewer() || arranging;
-    if (open) desk.scrollTop = 0;
+    permissions();
   }
   function load(balls: Ball[], repeat?: Strike, fresh = false) {
     host.clear();
@@ -748,29 +763,6 @@ export function game(host: Host) {
     host.carry();
     load(balls);
   }
-  tool("remove", () => {
-    if (!held?.id) {
-      feedback.textContent = "Primero haz clic en la bola que quieras quitar.";
-      return;
-    }
-    const { id } = held;
-    edit(
-      new PhysicsWorld(host.balls().filter((b) => b.id !== id)).snapshot()
-        .balls,
-    );
-  });
-  tool("add", () => {
-    const used = live(host.balls()).map((b) => b.id);
-    const id = Array.from({ length: 16 }, (_, i) => i).find(
-      (i) => !used.includes(i) && i !== held?.id,
-    );
-    if (id === undefined) {
-      feedback.textContent = "Ya están todas las bolas en la mesa.";
-      return;
-    }
-    lift(id);
-    feedback.textContent = "Haz clic en la mesa para dejarla.";
-  });
   // Free arrangement of the practice table, seen from above.
   function tray() {
     const on = live(host.balls()).map((b) => b.id);
@@ -1172,17 +1164,6 @@ export function game(host: Host) {
           });
       }
       tray();
-    },
-    // Free practice with the pointer over the table.
-    grab(p: readonly [number, number] | null) {
-      if (!p || match || remote || active || desk.hidden) return;
-      if (held) {
-        hover(p);
-        drop();
-        return;
-      }
-      const id = nearest(p);
-      if (id !== undefined) lift(id);
     },
     begin(cmd: Strike) {
       active = {
