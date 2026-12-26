@@ -42,7 +42,7 @@ test("UX el menú muestra la bola y el taco, golpea y abre la partida elegida", 
   await page.locator(".forBot label", { hasText: "Difícil" }).click();
   await page.click("#tabs [data-page=cues]");
   await page.click("#sheet [aria-label='Taco anterior']");
-  await expect(page.locator("#sheet .cuePick output")).toHaveText("Calavera");
+  await expect(page.locator("#sheet .cuePick output")).toHaveText("Damasco");
   await page.click("#tabs [data-page=places]");
   await page.click("#venues [data-value=sotano]");
   await page.click("#begin");
@@ -77,12 +77,14 @@ test("RNF-07 teclado, movimiento reducido y estilo recordado sin tocar la físic
   await expect(page.locator("#setupTitle")).toHaveText("En este equipo");
   await page.keyboard.press("Escape");
   await expect(page.locator("#setup")).toBeHidden();
-  const run = async (style: string, venue: string) => {
+  const run = async (style: string, venue: string, balls: string) => {
     await page.selectOption("#homeLook", style);
     await page.selectOption("#venue", venue, { force: true });
+    await page.selectOption("#ballSet", balls, { force: true });
     await page.reload();
     await expect(page.locator("#look")).toHaveValue(style);
     await expect(page.locator("#view")).toHaveAttribute("data-venue", venue);
+    await expect(page.locator("#view")).toHaveAttribute("data-set", balls);
     await page.click("#homeLab");
     await page.selectOption("#quality", "Bajo", { force: true });
     await page.selectOption("#scenario", "Tronera lateral");
@@ -99,10 +101,12 @@ test("RNF-07 teclado, movimiento reducido y estilo recordado sin tocar la físic
     await page.reload();
     return [events, tick];
   };
-  expect(await run("Cartoon", "arena")).toEqual(await run("Realista", "club"));
+  expect(await run("Cartoon", "arena", "dragon")).toEqual(
+    await run("Realista", "club", "clasicas"),
+  );
 });
 
-test("VIS-11/12 el taco y el escenario se eligen en el menú y se recuerdan", async ({
+test("VIS-11/12/14 el taco, las bolas y el escenario se eligen en el menú y se recuerdan", async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -111,7 +115,8 @@ test("VIS-11/12 el taco y el escenario se eligen en el menú y se recuerdan", as
   await page.goto("/");
   await page.selectOption("#quality", "Bajo", { force: true });
   await page.click("[data-go=style]");
-  await expect(page.locator("#sticks button")).toHaveCount(10);
+  await expect(page.locator("#sticks button")).toHaveCount(18);
+  await expect(page.locator("#ballSets button")).toHaveCount(8);
   await expect(page.locator("#venues button")).toHaveCount(4);
   const view = page.locator("#view");
   await page.click("#tabs [data-page=places]");
@@ -121,11 +126,23 @@ test("VIS-11/12 el taco y el escenario se eligen en el menú y se recuerdan", as
     await expect(card).toHaveAttribute("aria-checked", "true");
     await expect(view).toHaveAttribute("data-venue", venue);
   }
+  await page.click("#tabs [data-page=balls]");
+  for (const set of ["television", "granito", "galaxia", "marmol"]) {
+    const card = page.locator(`#ballSets [data-value=${set}]`);
+    await card.click();
+    await expect(card).toHaveAttribute("aria-checked", "true");
+    await expect(view).toHaveAttribute("data-set", set);
+  }
+  await page.screenshot({ path: "test-results/menu-balls.png" });
   await page.click("#tabs [data-page=cues]");
+  // One of those carved in relief, and then a painted one.
+  await page.locator("#sticks button", { hasText: "Celta" }).click();
+  await expect(page.locator("#stick")).toHaveValue("13");
   await page.locator("#sticks button", { hasText: "Galaxia" }).click();
   await page.screenshot({ path: "test-results/menu-style.png" });
   await page.reload();
   await expect(view).toHaveAttribute("data-venue", "azotea");
+  await expect(view).toHaveAttribute("data-set", "marmol");
   await expect(page.locator("#stick")).toHaveValue("3");
   await expect(view).toHaveAttribute("data-balls", "16");
   // What used to be optional is on for whoever never chose.

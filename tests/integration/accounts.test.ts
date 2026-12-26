@@ -299,7 +299,7 @@ test("NET-15 la cola respeta el orden, el modo, la cuenta y a quien ya se fue", 
   expect(queue.take(1000)).toEqual({
     guests: [a, c],
     mode: "eight",
-    venue: "club",
+    decor: {},
   });
   // Three for cutthroat, and silence leaves the queue.
   const e = guest(),
@@ -310,6 +310,10 @@ test("NET-15 la cola respeta el orden, el modo, la cuenta y a quien ya se fue", 
   expect(queue.take(2000)).toBeUndefined();
   queue.put(f, { mode: "cutthroat", venue: "arena" }, 8000);
   expect(queue.take(8500)?.guests).toEqual([d, e, f]);
+  // The place and the balls of whoever has waited the longest.
+  queue.put(d, { mode: "eight", venue: "arena", balls: "marmol" }, 8600);
+  queue.put(e, { mode: "eight", balls: "dragon" }, 8700);
+  expect(queue.take(8800)?.decor).toEqual({ venue: "arena", balls: "marmol" });
   queue.put(d, { mode: "eight" }, 9000);
   queue.put(e, { mode: "eight" }, 20000);
   expect(queue.take(20000)).toBeUndefined();

@@ -30,6 +30,8 @@ test("NET-09/10 un espectador mira y raya, otro lo ve y los jugadores no", async
   // The place belongs to the match, whatever each one had chosen.
   await a.click("#tabs [data-page=places]");
   await a.click("#venues [data-value=arena]");
+  await a.click("#tabs [data-page=balls]");
+  await a.click("#ballSets [data-value=television]");
   await a.click("#tabs [data-page=quick]");
   await a.click("#homeCreate");
   await expect(a.locator("#link")).toHaveValue(/#join=/);
@@ -39,11 +41,15 @@ test("NET-09/10 un espectador mira y raya, otro lo ve y los jugadores no", async
   await b.goto(await a.inputValue("#link"));
   await b.click("#joinRoom");
   await expect(a.locator("#roster")).toContainText("Invitado · Sin confirmar");
-  for (const p of [a, b])
+  for (const p of [a, b]) {
     await expect(p.locator("#view")).toHaveAttribute("data-venue", "arena");
+    await expect(p.locator("#view")).toHaveAttribute("data-set", "television");
+  }
   await expect(b.locator("#netVenue")).toBeDisabled();
+  await expect(b.locator("#netBalls")).toBeDisabled();
   await b.screenshot({ path: "test-results/lobby.png" });
   await a.selectOption("#netVenue", "azotea");
+  await a.selectOption("#netBalls", "campeonato");
   // Each one takes the cue they like, and the other sees it.
   await b.click("#tabs [data-page=cues]");
   await b.click("#sheet [aria-label='Taco siguiente']");
@@ -63,8 +69,10 @@ test("NET-09/10 un espectador mira y raya, otro lo ve y los jugadores no", async
     await expect(p.locator("#board")).toBeVisible();
     await expect(p.locator("#desk")).toBeHidden();
   }
-  for (const p of [a, b, v, w])
+  for (const p of [a, b, v, w]) {
     await expect(p.locator("#view")).toHaveAttribute("data-venue", "azotea");
+    await expect(p.locator("#view")).toHaveAttribute("data-set", "campeonato");
+  }
   await expect(a.locator("#crowd")).toContainText("2");
   await expect(v.locator("#boardHint")).toContainText("Esperando");
   await a.click("#ready");
