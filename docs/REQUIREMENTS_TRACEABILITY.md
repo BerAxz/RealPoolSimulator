@@ -361,3 +361,10 @@ Ver [informe](TEST_REPORT.md), [ADR 0008](adr/0008-advanced.md) y [protocolo de 
 |---|---|---|
 | RF-13, VIS-09, BOT-06 | T-22 parcial y tests/unit/figure.test.ts. El puente conserva el apoyo durante el ensayo con ambas manos dominantes. El mango gira junto a la banda y el taco mantiene su eje. | Comparación con gestos reales y mesas muy pobladas |
 | VIS-04, VIS-07 | figure.test.ts comprueba el pie de apoyo, longitudes y mallas. benchmarks/figure.mjs compara escenas con y sin bot. | T-24 completo y otros equipos |
+
+## Etapa 21 · cuentas y seguridad
+
+| Requisitos | Evidencia | Pendiente |
+|---|---|---|
+| NET-13, T-32 | tests/e2e/friends.spec.ts, alta, errores sin perder lo escrito y regreso | Evaluación con usuarios |
+| RNF-05 | tests/integration/security.test.ts, inyección, permisos, sesiones, suplantación, avalanchas y errores | Auditoría externa |

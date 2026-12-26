@@ -6,6 +6,12 @@
 - Mejoran los pasos, la inclinación al apuntar y el movimiento del codo al tirar. El rival y el bot pueden girar el extensor junto a la banda.
 - Los cuatro personajes tienen más detalle en el rostro y la ropa en Realista y Cartoon.
 
+## Sin publicar · etapa 21 · 2026-12-26
+
+- Corregido: crear cuenta. El formulario separa **Crear cuenta** de **Ya tengo cuenta**, Intro hace lo que dice el botón y un error no borra la contraseña.
+- Más seguridad: contraseñas fáciles y nombres que imitan a otros se rechazan, más límites de intentos y sesiones viejas anuladas.
+- Servidor sin privilegios, sin escritura fuera de sus datos y sin salida a Internet.
+
 ## Sin publicar · etapa 18 · 2026-12-25
 
 - El saque se decide como en los torneos: cada uno golpea una bola a la banda del fondo y saca quien la deje más cerca. También puedes elegir quién saca.

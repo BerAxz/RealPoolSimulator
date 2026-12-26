@@ -178,3 +178,10 @@ La previsión se oculta mientras cambia la pose si el worker no alcanza a respon
 - La manga propia de la etapa 13 ya conserva la longitud del brazo. El hombro bajo la cámara se aproxima y puede quedar adelantado en tiros largos.
 - La horquilla tiene patas de altura variable. El modelo comprueba posiciones discretas y volúmenes aproximados. En mesas congestionadas puede quedar algún roce, cambiar el apoyo al apuntar o faltar alcance para sostener el mango. La bajada del taco y el extensor se resuelven por separado.
 - La marcha recta tiene apoyo fijo a ritmo constante. En giros cerrados y cambios de velocidad aún puede deslizarse un pie. Falta validación con jugadores y captura de movimiento.
+
+## Etapa 21 · cuentas y seguridad
+
+- El modo de permisos de Node se puede evitar desde un Worker. La protección firme es la del contenedor.
+- El despliegue corre como root y confía en develop. Proteger la rama y la cuenta de GitHub.
+- No se puede cambiar la contraseña ni cerrar todas las sesiones de una vez.
+- La prueba de actualización se hizo en x64. El servidor es ARM.

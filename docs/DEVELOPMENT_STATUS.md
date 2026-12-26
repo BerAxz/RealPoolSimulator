@@ -224,3 +224,7 @@ Rama feature/19-accounts-lag desde develop c0cc7c2. Tiro a banda, saque de quien
 ## Personajes y puente · 26 de diciembre de 2026
 
 Rama feature/20-player-motion desde develop dcbe94e. Postura, marcha, agarre en primera persona y extensor del rival y del bot. Ver [ADR 0021](adr/0021-player-motion.md), [pruebas](TEST_REPORT.md) y [límites](KNOWN_ISSUES.md). SRS 1.8, física y protocolo sin cambios.
+
+## Etapa 21 · 26 de diciembre de 2026
+
+Rama feature/21-account-security desde develop dcbe94e, en paralelo con la etapa 20. Corrige el registro de cuentas y refuerza el servidor. Decisiones en [ADR 0022](adr/0022-account-security.md).

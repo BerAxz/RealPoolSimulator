@@ -41,7 +41,7 @@ Para jugar con cualquiera, elige **Jugar online** y pulsa **Buscar partida**. Em
 
 ### Cuenta y amigos
 
-La cuenta es opcional. Créala con **Iniciar sesión**, arriba a la derecha del menú. Agrega amigos por el nombre exacto de su cuenta. Cuando acepten, verás si están en línea y podrás invitarlos. La contraseña no se puede recuperar.
+La cuenta es opcional. Créala con **Entrar o crear cuenta**, arriba a la derecha del menú. Agrega amigos por el nombre exacto de su cuenta. Cuando acepten, verás si están en línea y podrás invitarlos. La contraseña no se puede recuperar.
 
 ### Chat
 

@@ -76,3 +76,9 @@ docker compose -p realpool exec server rm /data/copia.db
 ```
 
 La copia contiene nombres y contraseñas derivadas. Guardarla en privado. Requiere Node 22.13 o posterior fuera de Docker.
+
+## Aislamiento
+
+Los contenedores corren sin privilegios, con archivos de solo lectura salvo sus volúmenes. El servidor de juego no tiene salida a Internet. Si una función futura la necesita, hay que añadirle la red outside en compose.yaml. HSTS obliga al navegador a usar HTTPS durante un año en este dominio.
+
+Fuera de lo que protege el juego, en el servidor conviene: acceso SSH solo con clave, cortafuegos con 80 y 443, actualizaciones automáticas y verificación en dos pasos en GitHub. Quien pueda escribir en develop puede publicar código, porque el despliegue corre como root.

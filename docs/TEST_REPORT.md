@@ -568,3 +568,19 @@ Medición corta con node benchmarks/figure.mjs 1280 720 Bajo,Medio,Alto,Ultra en
 Sin validación biomecánica, pruebas con personas, dos conexiones domésticas ni perfil de 30 minutos.
 
 Verificación final sobre e21a1d8 con VITEST_MAX_WORKERS=3 npm run check, salida 0. Tipos, formato y compilación correctos. Lint con 13 avisos de CSS preexistentes. Vitest 165/165 en 23 archivos. Chromium 33/33 en 10 minutos, incluidos bot, gestos, golpe, estilos y salas. Vite registró ECONNRESET en el proxy WebSocket durante las pruebas de navegador sin fallos de aserción.
+
+## Etapa 21 · cuentas y seguridad
+
+26 de diciembre de 2026, mismo equipo, Node 22.22.2. Copia de trabajo aparte, puertos en una red aislada para no chocar con la etapa 20.
+
+| Verificación | Resultado |
+|---|---|
+| Fallo de alta reproducido en dcbe94e | Con un nombre nuevo, Intro y el botón principal inician sesión, responden 401 y borran la contraseña. Pulsar después Crear cuenta avisa de contraseña corta |
+| Vitest | 167/167 antes de unir la etapa 20. Después, 170/170 |
+| Playwright, 2 procesos | 34/34 en 8,3 min antes de unir la etapa 20. Después, 34/34 en 8,4 min |
+| Actualización con Compose desde la versión publicada, x64 | La cuenta y la sesión siguen. Capacidades 0 en el servidor y solo NET_BIND_SERVICE en Caddy. Sin escritura en /pool, sin salida a Internet, administración de Caddy cerrada |
+| tls-smoke.sh con las imágenes reforzadas | Dos clientes, WSS y tiro remoto |
+| Cuerpo de 9 KB | 413 en Caddy |
+| --permission de Node | Bloquea consola y archivos en el hilo principal. Desde un Worker se evita |
+
+Fallos propios encontrados: una conexión ya cortada no tiene IP y daba error 500. Sin probar: servidor ARM, auditoría externa y ataques reales de volumen.

@@ -122,3 +122,5 @@ Protocolo 10, 25 de diciembre de 2026. Ver [ADR 0020](adr/0020-lag-accounts-sear
 La cookie de cuenta es HttpOnly, SameSite Strict y Secure con prefijo __Host- en HTTPS. Por minuto: 5 altas y 10 entradas por IP, 30 entradas por nombre.
 
 /ws/v1/social exige cuenta y el mismo origen. Entrada: friend.add con name, friend.answer con id y accept, friend.remove y friend.invite con id. Salida: social.state con friends (online, playing u offline), incoming y outgoing; social.invite con name, mode e invite; y social.notice con text. Un mensaje inválido cierra el socket. Máximo 8 páginas por cuenta, 60 mensajes por minuto y 20 solicitudes o invitaciones.
+
+Desde la etapa 21, POST /api/v1/accounts responde también 400 si el nombre mezcla alfabetos, 422 si la contraseña es fácil de adivinar y 503 si hay demasiadas contraseñas en proceso. Se añaden por hora 20 altas y 60 entradas por red. Los errores no llevan cuerpo. El protocolo de partida sigue siendo el 10. Ver [ADR 0022](adr/0022-account-security.md).
