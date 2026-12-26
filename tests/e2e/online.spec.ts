@@ -180,6 +180,8 @@ test("T-11/12/15/19 dos invitados, rack legal, recuperación y revancha", async 
   );
   // The other side sees this player bend over the cue.
   await expect(b.locator("#view")).toHaveAttribute("data-figure", "aiming");
+  // The length of the stroke must not depend on where the button was.
+  await a.mouse.move(410, 238);
   await a.mouse.down();
   await a.mouse.move(410, 550);
   await a.mouse.move(410, 50);
