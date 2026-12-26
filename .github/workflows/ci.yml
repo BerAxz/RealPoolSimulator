@@ -57,6 +57,8 @@ jobs:
         orden:
           - node benchmarks/stress.mjs
           - node benchmarks/stress.mjs 1000 3d
+          - node benchmarks/stress.mjs 300 3d snooker
+          - node benchmarks/stress.mjs 1000 3d carom
           - npm run benchmark:bot
     steps:
       - *checkout

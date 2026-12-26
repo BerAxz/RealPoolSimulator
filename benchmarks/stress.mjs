@@ -1,12 +1,7 @@
+// node benchmarks/stress.mjs [shots] [3d] [eight|snooker|carom]
 import { inside, overWell } from "../packages/physics/dist/table.js";
-import {
-  inactive,
-  PhysicsWorld,
-  diameter,
-  energy,
-  gravity,
-  radius,
-} from "@rps/physics";
+import { inactive, PhysicsWorld, energy, gravity } from "@rps/physics";
+import { layout, tableFor } from "@rps/rules";
 import {
   isMainThread,
   Worker,
@@ -14,16 +9,25 @@ import {
   workerData,
 } from "node:worker_threads";
 import { strict as assert } from "node:assert";
-function run(start, stride, count, dynamic) {
+function run(start, stride, count, dynamic, mode) {
+  const table = tableFor(mode),
+    { radius, diameter, halfLength, halfWidth, railTop } = table;
   let maxOverlap = 0,
     ticks = 0,
     potted = 0,
     contacts = 0,
     maxGain = 0;
   for (let seed = start; seed < count; seed += stride) {
-    const world = PhysicsWorld.create({ dynamic }, seed);
+    const world =
+      mode === "eight"
+        ? PhysicsWorld.create({ dynamic }, seed)
+        : new PhysicsWorld(layout(seed, mode), { dynamic, table: table.id });
     world.applyCueStrike({
-      azimuthRad: 0.043 * ((2 * ((seed * 617) % 1000)) / 999 - 1),
+      // Towards the red in carom, ahead in the others.
+      azimuthRad:
+        (mode === "carom" ? Math.atan(0.1825 / 1.42) : 0) +
+        (mode === "carom" ? 0.03 : 0.043) *
+          ((2 * ((seed * 617) % 1000)) / 999 - 1),
       ...(dynamic
         ? {
             contactModel: "dynamic",
@@ -71,12 +75,16 @@ function run(start, stride, count, dynamic) {
           const [x, y] = a.p;
           assert(
             dynamic && a.state === "AIRBORNE"
-              ? Math.abs(x) < 1.45 &&
-                  Math.abs(y) < 0.815 &&
+              ? Math.abs(x) < halfLength + 0.18 &&
+                  Math.abs(y) < halfWidth + 0.18 &&
                   a.p[2] >= radius &&
                   a.p[2] <= radius + 1 &&
-                  (inside(a.p) || overWell(a.p) || a.p[2] >= radius + 0.055)
-              : Math.abs(x) < 1.4 && Math.abs(y) < 0.78 && a.p[2] <= radius,
+                  (inside(table, a.p) ||
+                    overWell(table, a.p) ||
+                    a.p[2] >= radius + railTop)
+              : Math.abs(x) < halfLength + 0.13 &&
+                  Math.abs(y) < halfWidth + 0.145 &&
+                  a.p[2] <= radius,
             "bounds",
           );
           assert(Math.abs(Math.hypot(...a.q) - 1) < 1e-8, "orientation");
@@ -131,6 +139,7 @@ if (isMainThread) {
               stride,
               count,
               Number(process.argv[3] === "3d"),
+              process.argv[4] ?? "eight",
             ],
           });
           worker.once("message", resolve);

@@ -498,3 +498,26 @@ En realpool.baalro.me, dos navegadores del mismo equipo entraron en una sala con
 ### Efecto con panel táctil y dibujo del taco
 
 24 de diciembre de 2026, mismo equipo. Copia limpia de 6b82e6e: lint, formato y tipos con salida 0, Vitest 129/129, Playwright 22/23 en 5,1 min. Falló la prueba del tutorial porque buscaba el texto antiguo de la lección del efecto, cambiado en esta corrección. Actualizada para pulsar Q en vez de mantenerla, pasó con el resto de game.spec.ts. El producto no cambió entre ambas pasadas. Los diez tacos se revisaron en capturas al apuntar. El equipo afectado usa Hyprland con disable_while_typing activo. No se probó con su panel táctil.
+
+## Etapa 17 · snooker y carambolas
+
+25 de diciembre de 2026, mismo equipo, Node 22.22.2. Copia limpia de 6bfcdda. Los cambios posteriores solo tocan benchmarks/stress.mjs, la CI y documentos.
+
+| Verificación | Resultado |
+|---|---|
+| npm ci, lint, formato, tipos y compilación | Salida 0. Dos avisos de estilo de CSS, anteriores |
+| Vitest | 146/146 en copia limpia de 3569912. La prueba añadida después en bot.test.ts, junto con srs y tables, 22/22 |
+| Playwright, 3 procesos | 28/28 en 7,0 min |
+| Mesa de pool | Mismo resultado bit a bit que en develop, 24 semillas por 2 perfiles. stress.mjs con 120 tiros, 428 525 pasos antes y después |
+| Tiros con saltos al azar | Pool 1092, carambolas 5107 y snooker 590, sin errores de energía, límites ni restauración |
+| stress.mjs con mesa elegida, 3d | Snooker 60 y carambolas 200. Ganancia de energía máxima 3,6e-15 J, solape máximo 9,6e-10 m |
+| Snooker entre bots | Fácil, 182 tiros, 80 a 53. Difícil, 66 tiros, 40 a 32, serie de 15. Medio, 114 tiros sin acabar en el tiempo dado. Ningún atasco |
+| Bot de snooker | Mediana de 1752 ms y p95 de 1765 ms en difícil |
+| Carambolas entre bots | Difícil termina a 15. Fácil hace 16 de 125 |
+| Salida del bot con 60 semillas por nivel | Siempre hay tiro en los niveles medidos. Snooker difícil no terminó la serie |
+| 1920×1080, calidad Alto, gráfica local, caminando 6 s | 60 cuadros por segundo en las tres mesas, límite de la pantalla. p95 de 16,7 ms |
+| advanced.mjs, bot.mjs en tres niveles y online.mjs | Salida 0 |
+
+Fallos encontrados y corregidos durante las pruebas. Al cambiar de mesa en una sala, la simulación local arrancaba con las bolas de la anterior. En snooker se podía colocar la blanca antes de elegir quién juega, y si se devolvía el tiro al bot la bola quedaba en la mano de la persona. Con el equipo muy cargado el bot agotaba su tiempo sin tiro. La primera pasada de Playwright dio 26 de 28: ese caso del bot y un mensaje de prueba con el protocolo 8 escrito a mano.
+
+Las dos mesas se revisaron en capturas en club, azotea, sótano y estilo Cartoon. Sin probar: gran final con las mesas nuevas, móvil, personas, ratón físico, conexiones domésticas y comparación con mesas reales.
