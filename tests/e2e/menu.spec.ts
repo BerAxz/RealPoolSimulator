@@ -194,3 +194,25 @@ test("VIS-04/11/12 recorrido, visor de taco y selección compartida de personaje
   await expect(page.locator("#outfit")).toHaveValue("3");
   expect(errors).toEqual([]);
 });
+test("UX-02 el golpe se ajusta al ratón desde el menú principal y se vuelve a él", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.click("[data-go=settings]");
+  await page.click("#tabs [data-page=control]");
+  await page.click("#calibrate");
+  await page.waitForFunction(() => !!document.pointerLockElement);
+  for (let i = 1; i < 4; i++) {
+    await expect(page.locator("#tip")).toContainText(`${i} de 3`);
+    await page.mouse.move(480, 320);
+    await page.mouse.down();
+    await page.mouse.move(480, 600, { steps: 4 });
+    await page.mouse.move(480, 60, { steps: 6 });
+    await page.mouse.up();
+  }
+  await page.waitForFunction(() => !document.pointerLockElement);
+  await expect(page.locator("#control")).toBeVisible();
+  await expect(page.locator("#closeSetup")).toBeVisible();
+  await page.click("#closeSetup");
+  await expect(page.locator("[data-go=bot]")).toBeVisible();
+});
