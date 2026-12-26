@@ -129,6 +129,7 @@ test("T-10/19 saque sin menús, saque flojo, falta y bola en mano con el ratón 
     prompt = page.locator("#prompt");
   await page.click("[data-go=local]");
   await page.locator("#setup label", { hasText: "Corta" }).click();
+  await page.locator("#setup label", { hasText: "Jugador 1" }).click();
   await page.click("#begin");
   await page.waitForFunction(() => document.body.classList.contains("locked"));
   await expect(score.locator(".seat").first()).toHaveClass(/active/);
@@ -159,6 +160,7 @@ test("RF-14 tutorial avanza por acciones de colocación, postura, efecto y gesto
   page,
 }) => {
   await page.click("[data-go=tutorial]");
+  await page.click("#learnShot");
   await page.waitForFunction(() => document.body.classList.contains("locked"));
   await leave(page);
   const lesson = page.locator("#lesson");

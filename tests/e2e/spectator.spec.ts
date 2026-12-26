@@ -33,6 +33,7 @@ test("NET-09/10 un espectador mira y raya, otro lo ve y los jugadores no", async
   await expect(a.locator("#link")).toHaveValue(/#join=/);
   await a.selectOption("#netMode", "nine");
   await expect(a.locator("#goal")).toContainText("Gana quien mete la 9");
+  await a.selectOption("#netBreak", { index: 1 });
   await b.goto(await a.inputValue("#link"));
   await b.click("#joinRoom");
   await expect(a.locator("#roster")).toContainText("Invitado · Sin confirmar");

@@ -15,6 +15,7 @@ test("VIS-09 los gestos se eligen con el teclado y caminar o apuntar los corta",
   await page.goto("/");
   await page.selectOption("#quality", "Bajo", { force: true });
   await page.click("[data-go=bot]");
+  await page.locator("#firsts label", { hasText: "Tú" }).click();
   await page.click("#begin");
   await page.waitForFunction(() => document.body.classList.contains("locked"));
   const list = page.locator("#emotes"),
@@ -85,6 +86,7 @@ test("VIS-09 NET-08 el rival en línea recibe el gesto y su fin", async ({
   await a.click("[data-go=online]");
   await a.click("#homeCreate");
   await expect(a.locator("#link")).toHaveValue(/#join=/);
+  await a.selectOption("#netBreak", { index: 1 });
   await b.goto(await a.inputValue("#link"));
   await b.selectOption("#quality", "Bajo", { force: true });
   await b.click("#joinRoom");
@@ -142,6 +144,7 @@ test("VIS-10 un salto que sale de la mesa golpea al rival y la partida sigue igu
   await a.click("[data-go=online]");
   await a.click("#homeCreate");
   await expect(a.locator("#link")).toHaveValue(/#join=/);
+  await a.selectOption("#netBreak", { index: 1 });
   await b.goto(await a.inputValue("#link"));
   await b.selectOption("#quality", "Bajo", { force: true });
   await b.click("#joinRoom");

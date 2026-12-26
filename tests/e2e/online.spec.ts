@@ -60,6 +60,7 @@ test("T-11/12/15/19 dos invitados, rack legal, recuperación y revancha", async 
   await a.click("[data-go=online]");
   await a.click("#homeCreate");
   await expect(a.locator("#link")).toHaveValue(/#join=/);
+  await a.selectOption("#netBreak", { index: 1 });
   await b.goto(await a.inputValue("#link"));
   await b.selectOption("#quality", "Bajo", { force: true });
   await b.click("#joinRoom");
@@ -152,6 +153,11 @@ test("T-11/12/15/19 dos invitados, rack legal, recuperación y revancha", async 
   await expect(b.locator("#score .chip.down")).not.toHaveCount(0);
   await b.click("#again");
   await a.waitForFunction(() => !window.room.match);
+  // Whoever lost breaks. The host may still change it.
+  expect((await read(a)).settings.breaker).toBe(2);
+  await a.selectOption("#netBreak", { index: 1 });
+  await b.waitForFunction(() => window.room.settings.breaker === 1);
+  await a.waitForFunction(() => window.room.settings.breaker === 1);
   await a.selectOption("#netGuide", "OFF");
   await b.waitForFunction(() => window.room.settings.aimGuide === "OFF");
   await send(b, { type: "room.ready", ready: true });

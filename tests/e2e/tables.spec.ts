@@ -13,7 +13,8 @@ for (const [mode, table, balls, opening] of [
     await page.goto("/");
     await page.selectOption("#quality", "Bajo", { force: true });
     await page.click("[data-go=bot]");
-    for (const label of [mode, "Difícil", "El bot"])
+    await page.locator("#modes label", { hasText: mode }).click();
+    for (const label of ["Difícil", "El bot"])
       await page.locator("#setup label", { hasText: label }).click();
     await page.click("#begin");
     const canvas = page.locator("#view"),
@@ -31,10 +32,10 @@ for (const [mode, table, balls, opening] of [
     });
     await expect(page.locator("#prompt")).not.toContainText("no encuentra");
     // Leaving puts the pool table back.
-    page.on("dialog", (d) => d.accept());
     await page.evaluate(() => document.exitPointerLock());
     await page.click("#exit");
     await page.click("[data-go=train]");
+    await page.click(".ask .main");
     await expect(canvas).toHaveAttribute("data-table", "0");
     await expect(canvas).toHaveAttribute("data-balls", "16");
     expect(errors).toEqual([]);
@@ -59,6 +60,7 @@ test("NET-11 VIS-13 al elegir modo en una sala los dos ven su mesa y sus bolas",
   await a.click("[data-go=online]");
   await a.click("#homeCreate");
   await expect(a.locator("#link")).toHaveValue(/#join=/);
+  await a.selectOption("#netBreak", { index: 1 });
   await b.goto(await a.inputValue("#link"));
   await b.selectOption("#quality", "Bajo", { force: true });
   await b.click("#joinRoom");
