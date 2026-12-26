@@ -39,6 +39,7 @@ export type Request = {
   revision: number;
   scenario: number;
   dynamic?: boolean;
+  table?: number;
   initial?: Ball[];
   target: number;
   start: boolean;
@@ -55,12 +56,17 @@ export type Frame = {
   strike?: Strike;
 };
 
-export function simulation(index: number, initial?: Ball[], dynamic = false) {
+export function simulation(
+  index: number,
+  initial?: Ball[],
+  dynamic = false,
+  table = 0,
+) {
   const fixture: Fixture = JSON.parse(
     scenarios[index === -1 ? 0 : index]?.[1] ?? "null",
   );
   const world = initial
-    ? new PhysicsWorld(initial, { dynamic: Number(dynamic) })
+    ? new PhysicsWorld(initial, { dynamic: Number(dynamic), table })
     : fixture.balls
       ? new PhysicsWorld(
           fixture.balls.map((b) => ball(b.id, b.x, b.y, b.v, b.w)),

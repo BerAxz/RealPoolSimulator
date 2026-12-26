@@ -4,7 +4,8 @@ import { workshop } from "./figure/workshop.js";
 import type { FigureView } from "./figure/stance.js";
 import { backdrop } from "./backdrop.js";
 import * as T from "three";
-import { type Ball, radius, halfLength } from "@rps/physics";
+import { type Ball, pool } from "@rps/physics";
+import { bed, count } from "./bed.js";
 import { palette, ballSkin, reflections, shared } from "./materials.js";
 import { type Venue, venueAt } from "./venues.js";
 import { bridge, table, cue } from "./table.js";
@@ -92,15 +93,27 @@ export function environment(
   function furnish(venue: Venue) {
     clear();
     place = venue;
-    const own = palette(venue.colors);
+    // Snooker is played on green, where its blue ball stands out anywhere.
+    const own = palette(
+      bed.table.id === 1
+        ? { ...venue.colors, felt: 0x0a6a3c, rubber: 0x0a5a34 }
+        : venue.colors,
+    );
     if (venue.id !== "club") comic.learn(own);
     else comic.match(own);
-    const s = new Shapes(root, own);
-    lamps = venue.build(s);
-    table(s, venue.design);
+    // The cloth never moves: the room goes down when the table is higher.
+    const room = new T.Group(),
+      k = bed.scale;
+    room.position.z = bed.floor + pool.height;
+    root.add(room);
+    lamps = venue.build(new Shapes(room, own));
+    lamps.scale.setScalar(k);
+    lamps.position.z = 1.24 * (1 - k) - room.position.z;
+    table(new Shapes(root, own), venue.design);
     mergeStatic(root);
+    mergeStatic(room);
     mergeStatic(lamps);
-    sconces = root.children.filter((o) => o instanceof T.PointLight);
+    sconces = room.children.filter((o) => o instanceof T.PointLight);
     comic.apply(root, look === "Cartoon");
   }
   furnish(place);
@@ -148,7 +161,12 @@ export function environment(
       if (!path) continue;
       const attr = line.geometry.getAttribute("position");
       for (const [j, [x, y, z]] of path.points.entries())
-        attr.setXYZ(j, x, Math.max(0.001, (z ?? radius) - radius + 0.001), -y);
+        attr.setXYZ(
+          j,
+          x,
+          Math.max(0.001, z === undefined ? 0 : z - bed.table.radius + 0.001),
+          -y,
+        );
       attr.needsUpdate = true;
       line.geometry.setDrawRange(0, path.points.length);
     }
@@ -173,7 +191,7 @@ export function environment(
     if (overhead) {
       camera.fov =
         (2 * Math.atan(Math.max(0.34, 0.53 / camera.aspect)) * 180) / Math.PI;
-      camera.position.set(0, 3.25, 0);
+      camera.position.set(0, 3.25 * bed.scale, 0);
       camera.lookAt(0, 0, 0);
     } else {
       camera.fov = fov;
@@ -188,29 +206,47 @@ export function environment(
     lamps.visible = !overhead;
   }
   const debug = diagnostics(moving);
-  const geometry = new Map<number, T.SphereGeometry>();
+  const geometry = new Map<string, T.SphereGeometry>();
   const sphere = (steps: number) => {
-    let g = geometry.get(steps);
+    const { radius } = bed.table,
+      key = `${radius}/${steps}`;
+    let g = geometry.get(key);
     if (!g) {
       g = new T.SphereGeometry(radius, steps, steps / 2).rotateX(-0.52);
-      geometry.set(steps, g);
+      geometry.set(key, g);
     }
     return g;
   };
-  const balls = Array.from({ length: 16 }, (_, i) => {
-    const mesh = new T.Mesh(sphere(32), ballSkin(i));
-    mesh.name = `ball-${i}`;
-    mesh.castShadow = true;
-    moving.add(mesh);
-    return mesh;
-  });
-  const rims = balls.map((ball) => {
-    const mesh = new T.Mesh(ball.geometry, comic.outline);
-    mesh.scale.setScalar(1.07);
-    mesh.visible = false;
-    ball.add(mesh);
-    return mesh;
-  });
+  // Every table has its own set, made the first time it is needed.
+  function set() {
+    const balls = Array.from({ length: count() }, (_, i) => {
+      const mesh = new T.Mesh(sphere(32), ballSkin(i, bed.table.id));
+      mesh.name = `ball-${i}`;
+      mesh.castShadow = true;
+      moving.add(mesh);
+      return mesh;
+    });
+    const rims = balls.map((ball) => {
+      const mesh = new T.Mesh(ball.geometry, comic.outline);
+      mesh.scale.setScalar(1.07);
+      mesh.visible = false;
+      ball.add(mesh);
+      return mesh;
+    });
+    return { balls, rims };
+  }
+  let { balls, rims } = set();
+  const sets = new Map([[0, { balls, rims }]]);
+  // In carom the cue balls change numbers with the turn, but not colours.
+  let swapped = false;
+  const meshOf = (id: number) => balls[swapped && id < 2 ? 1 - id : id];
+  // The contour of the cartoon look.
+  function outlined() {
+    for (const mesh of rims) {
+      mesh.material = comic.outline;
+      mesh.visible = look === "Cartoon";
+    }
+  }
   const contact = new T.MeshBasicMaterial({
     map: m.shadow,
     transparent: true,
@@ -223,7 +259,7 @@ export function environment(
     polygonOffsetUnits: -8,
   });
   const flat = new Shapes(shadowRoot, m);
-  const shadows = balls.map(() =>
+  const shadows = Array.from({ length: 22 }, () =>
     flat.plane(contact, 0, 0, 0.00012, 0.112, 0.112),
   );
   const dress = (group: T.Object3D) => comic.apply(group, look === "Cartoon");
@@ -286,31 +322,43 @@ export function environment(
     fill.color.set(side[0]);
     fill.intensity = side[1];
     fill.visible = !flat;
+    // Farther from a larger table and stronger, so that it is lit the same.
+    const k = bed.scale;
+    sun.position.set(-0.28 * k, 1.78 * k, 0.24 * k);
+    sun.distance = 3.4 * k;
+    sun.intensity *= k * k;
+    sun.shadow.camera.far = 4 * k;
+    fill.position.set(0.98 * k, 1.34 * k, -0.26 * k);
+    fill.distance = 3.7 * k;
+    fill.intensity *= k * k;
   }
   function cameraPose() {
     still = 0;
     cache.invalidate();
     const overhead = angle === 1;
     camera.up.set(0, overhead ? 0 : 1, overhead ? -1 : 0);
+    // The walls limit how far back it can go. A larger table then needs a
+    // wider lens.
+    const room = 3.12 / Math.abs(Math.cos(yaw) * Math.cos(pitch)),
+      d = Math.min(3.86 * bed.scale, room);
+    const wide = angle ? 1 : (bed.scale * Math.min(3.86, room)) / d;
     camera.fov =
       (2 *
-        Math.atan(Math.max(overhead ? 0.33 : 0.304, 0.525 / aspect) / zoom) *
+        Math.atan(
+          (Math.max(overhead ? 0.33 : 0.304, 0.525 / aspect) * wide) / zoom,
+        ) *
         180) /
       Math.PI;
     if (overhead) {
-      camera.position.set(0, 3.25, 0);
+      camera.position.set(0, 3.25 * bed.scale, 0);
       camera.lookAt(0, 0, 0);
     } else if (angle === 2) {
-      camera.position.set(-halfLength - 0.47, 0.36, 0.18);
+      camera.position.set(-bed.table.halfLength - 0.47, 0.36, 0.18);
       camera.lookAt(0, 0.03, 0);
     } else if (angle === 3) {
       camera.position.set(-0.12, 0.41, -0.02);
       camera.lookAt(0, 0, -0.59);
     } else {
-      const d = Math.min(
-        3.86,
-        3.12 / Math.abs(Math.cos(yaw) * Math.cos(pitch)),
-      );
       camera.position.set(
         Math.sin(yaw) * Math.cos(pitch) * d,
         Math.sin(pitch) * d,
@@ -369,7 +417,7 @@ export function environment(
     for (const mesh of balls) mesh.visible = false;
     for (const shadow of shadows) shadow.visible = false;
     for (const [i, b] of frame.to.entries()) {
-      const mesh = balls[b.id],
+      const mesh = meshOf(b.id),
         shadow = shadows[b.id],
         prev = frame.from[i];
       if (!mesh || !shadow || !prev) continue;
@@ -381,10 +429,10 @@ export function environment(
     // A ball held by the player is only drawn. The engine gets it once left.
     if (carried) {
       const { id, x, y } = carried,
-        mesh = balls[id],
+        mesh = meshOf(id),
         shadow = shadows[id];
       if (mesh && shadow) {
-        mesh.position.set(x, 0.045, -y);
+        mesh.position.set(x, bed.table.radius + 0.0165, -y);
         shadow.position.set(x, y, 0.00012);
         mesh.visible = shadow.visible = true;
       }
@@ -399,14 +447,14 @@ export function environment(
       if (at) hooks.struck(who - 1, at.x, at.y);
     });
     for (const { id, p, v } of gone.balls) {
-      const mesh = balls[id];
+      const mesh = meshOf(id);
       if (!mesh) continue;
       position(p, mesh.position);
       const speed = Math.hypot(...v);
       if (speed > 0.02)
         mesh.rotateOnWorldAxis(
           new T.Vector3(v[1], 0, v[0]).normalize(),
-          (-seconds * Math.hypot(v[0], v[1])) / radius,
+          (-seconds * Math.hypot(v[0], v[1])) / bed.table.radius,
         );
       mesh.visible = true;
     }
@@ -536,6 +584,28 @@ export function environment(
       paced = 0;
       resize();
     },
+    // The table of another game, with its own balls.
+    table() {
+      const { id, radius } = bed.table;
+      for (const mesh of balls) mesh.visible = false;
+      const next = sets.get(id) ?? set();
+      sets.set(id, next);
+      ({ balls, rims } = next);
+      swapped = false;
+      for (const mesh of balls) comic.apply(mesh, look === "Cartoon");
+      outlined();
+      const size = radius / pool.radius;
+      for (const shadow of shadows) shadow.scale.setScalar(size);
+      marker.scale.setScalar(size);
+      ink.clear(null);
+      furnish(place);
+      atmosphere();
+      resize();
+    },
+    // Whether whoever plays has the yellow ball.
+    exchange(on: boolean) {
+      swapped = on;
+    },
     // Another room with another table around the same balls.
     venue(id: string) {
       const next = venueAt(id);
@@ -548,10 +618,7 @@ export function environment(
       look = value;
       const flat = look === "Cartoon";
       comic.apply(scene, flat);
-      for (const mesh of rims) {
-        mesh.material = comic.outline;
-        mesh.visible = flat;
-      }
+      outlined();
       scene.environment = flat ? null : studio;
       gpu.toneMapping = flat ? T.NoToneMapping : T.ACESFilmicToneMapping;
       atmosphere();

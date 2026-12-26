@@ -6,59 +6,65 @@ import {
 } from "./figure/stance.js";
 import * as T from "three";
 import {
-  segments,
-  pockets,
-  radius,
+  type Pocket,
+  type Table,
   tipRadius,
-  diameter,
-  halfWidth,
-  halfLength,
   type Strike,
   type Ball,
 } from "@rps/physics";
+import { baulk, semicircle, spots } from "@rps/rules";
+import { bed } from "./bed.js";
 import type { CuePose } from "./player/geometry.js";
-import type { Shapes } from "./shapes.js";
+import { Shapes } from "./shapes.js";
 import type { Design } from "./venues.js";
+import { mergeStatic } from "./merge.js";
 import { pbr, paint } from "./materials.js";
 import { butt, shaft, stickAt } from "./sticks.js";
 
 const xy = (v: readonly [number, number, number]) => new T.Vector2(v[0], v[1]);
-const ordered = [...pockets].sort(
-  (a, b) =>
-    Math.atan2(a.center[1], a.center[0]) - Math.atan2(b.center[1], b.center[0]),
-);
+// One side of a pocket, from the cushion to the back or to the end of the cloth.
+function jaw(h: Pocket, sign: number, slate: boolean) {
+  const at = (depth: number, half: number) =>
+    xy(h.center)
+      .addScaledVector(xy(h.out), depth)
+      .addScaledVector(xy(h.side), sign * half);
+  const path: T.Vector2[] = [];
+  let before: readonly [number, number] | undefined;
+  for (const wall of h.walls) {
+    if (slate && wall[0] > h.shelf) {
+      if (before) {
+        const t = (h.shelf - before[0]) / (wall[0] - before[0]);
+        path.push(at(h.shelf, before[1] + (wall[1] - before[1]) * t));
+      }
+      break;
+    }
+    path.push(at(...wall));
+    before = wall;
+  }
+  return path;
+}
 // Splice the measured jaws into the cloth boundary up to the end of support.
 // Beyond the shelf the throat is bounded by the liner.
-export function outline(slate: boolean) {
-  return ordered.flatMap((h) => {
-    const halves = [-1, 1].map((sign) => {
-      const jaw = segments.find(
-        (s) =>
-          s.kind === "jaw" &&
-          xy(s.a).distanceTo(
-            xy(h.center).addScaledVector(xy(h.side), (sign * h.mouth) / 2),
-          ) < 1e-8,
-      );
-      if (!jaw) throw Error("Missing jaw");
-      const path = [xy(jaw.a)];
-      if (slate)
-        path.push(xy(jaw.a).lerp(xy(jaw.b), h.shelf / (h.shelf + radius)));
-      else {
-        const wall = segments.find(
-          (s) => s.kind === "liner" && xy(s.a).equals(xy(jaw.b)),
-        );
-        if (!wall) throw Error("Missing liner");
-        path.push(xy(jaw.b), xy(wall.b));
-      }
-      return path;
-    });
-    return [...(halves[0] ?? []), ...(halves[1] ?? []).reverse()];
-  });
+export function outline(slate: boolean, table: Table = bed.table) {
+  const { halfLength: x, halfWidth: y, pockets } = table;
+  if (!pockets.length)
+    return [
+      new T.Vector2(-x, -y),
+      new T.Vector2(x, -y),
+      new T.Vector2(x, y),
+      new T.Vector2(-x, y),
+    ];
+  return [...pockets]
+    .sort(
+      (a, b) =>
+        Math.atan2(a.center[1], a.center[0]) -
+        Math.atan2(b.center[1], b.center[0]),
+    )
+    .flatMap((h) => [...jaw(h, -1, slate), ...jaw(h, 1, slate).reverse()]);
 }
 function surround() {
-  const x = halfLength + 0.18,
-    y = halfWidth + 0.18,
-    r = 0.112;
+  const { borderX: x, borderY: y } = bed,
+    r = bed.table.pockets.length ? 0.112 : 0.02;
   const ring = new T.Shape();
   ring.moveTo(-x + r, -y);
   ring.lineTo(x - r, -y);
@@ -80,25 +86,27 @@ function pocketTrim(s: Shapes) {
     dashSize: 0.003,
     gapSize: 0.003,
   });
-  for (const h of pockets) {
+  for (const h of bed.table.pockets) {
     const corner = h.out[0] !== 0;
     const path = (offset: number) => {
       const point = (side: number, d: number) =>
         new T.Vector3(
           h.center[0] + side * h.side[0] + d * h.out[0],
           h.center[1] + side * h.side[1] + d * h.out[1],
-          0.042,
+          bed.table.railTop - 0.013,
         );
-      const width = h.mouth / 2 + offset;
+      const width =
+        (h.curved ? (h.walls.at(-1)?.[1] ?? 0) : h.mouth / 2) + offset;
+      const near = h.curved ? h.shelf : 0.042;
       const back = h.shelf + 0.115 + offset;
       return new T.CatmullRomCurve3([
-        point(-width, 0.042),
+        point(-width, near),
         point(-width, back - 0.018),
         point(-width + 0.015, back),
         point(0, back + 0.006),
         point(width - 0.015, back),
         point(width, back - 0.018),
-        point(width, 0.042),
+        point(width, near),
       ]);
     };
     s.mesh(new T.TubeGeometry(path(0.002), 40, 0.0055, 8), leather);
@@ -112,11 +120,17 @@ function pocketTrim(s: Shapes) {
     s.root.add(seam);
   }
 }
-const feet = [-1.1, 1.1].flatMap((x) =>
-  [-0.51, 0.51].map((y) => [x, y] as const),
-);
+// A snooker table needs eight of them.
+const footing = () => {
+  const x = bed.table.halfLength - 0.17,
+    y = bed.table.halfWidth - 0.125;
+  const along = bed.table.id === 1 ? [-1, -1 / 3, 1 / 3, 1] : [-1, 1];
+  return along.flatMap((i) => [-y, y].map((y) => [i * x, y] as const));
+};
 function legs(s: Shapes, { legs: kind, under }: Design) {
-  const { m } = s;
+  const { m } = s,
+    { halfLength, halfWidth } = bed.table,
+    feet = footing();
   if (kind === "posts")
     for (const [x, y] of feet) {
       s.box(m.dark, x, y, -0.457, 0.193, 0.193, 0.49, 0.025);
@@ -125,14 +139,15 @@ function legs(s: Shapes, { legs: kind, under }: Design) {
       s.cylinder(m.metal, x, y, -0.717, 0.091, 0.09);
     }
   if (kind === "pedestals")
-    for (const x of [-0.92, 0.92]) {
-      s.box(m.dark, x, 0, -0.47, 0.42, 0.86, 0.44, 0.03);
-      s.box(m.brass, x, 0, -0.3, 0.428, 0.868, 0.012, 0.004);
-      s.box(m.brass, x, 0, -0.66, 0.428, 0.868, 0.012, 0.004);
-      s.box(m.dark, x, 0, -0.715, 0.54, 1.1, 0.06, 0.02);
-      for (const y of [-0.46, 0.46])
+    for (const x of [0.35 - halfLength, halfLength - 0.35]) {
+      const wide = halfWidth - 0.635;
+      s.box(m.dark, x, 0, -0.47, 0.42, 0.86 + 2 * wide, 0.44, 0.03);
+      s.box(m.brass, x, 0, -0.3, 0.428, 0.868 + 2 * wide, 0.012, 0.004);
+      s.box(m.brass, x, 0, -0.66, 0.428, 0.868 + 2 * wide, 0.012, 0.004);
+      s.box(m.dark, x, 0, -0.715, 0.54, 1.1 + 2 * wide, 0.06, 0.02);
+      for (const y of [-0.46 - wide, 0.46 + wide])
         s.cylinder(m.brass, x, y, -0.75, 0.05, 0.022);
-      for (const y of [-0.436, 0.436])
+      for (const y of [-0.436 - wide, 0.436 + wide])
         s.box(m.metal, x, y, -0.48, 0.2, 0.012, 0.26, 0.004);
     }
   if (kind === "turned")
@@ -160,8 +175,24 @@ function legs(s: Shapes, { legs: kind, under }: Design) {
   if (under === undefined) return;
   const strip = new T.MeshBasicMaterial({ color: under });
   for (const way of [-1, 1]) {
-    s.box(strip, 0, way * 0.762, -0.268, 2.72, 0.012, 0.012);
-    s.box(strip, way * 1.392, 0, -0.268, 0.012, 1.46, 0.012);
+    s.box(
+      strip,
+      0,
+      way * (halfWidth + 0.127),
+      -0.268,
+      2 * halfLength + 0.18,
+      0.012,
+      0.012,
+    );
+    s.box(
+      strip,
+      way * (halfLength + 0.122),
+      0,
+      -0.268,
+      0.012,
+      2 * halfWidth + 0.19,
+      0.012,
+    );
   }
   const color = new T.Color(under).getStyle();
   s.plane(
@@ -181,12 +212,61 @@ function legs(s: Shapes, { legs: kind, under }: Design) {
     0,
     0,
     -0.757,
-    5.2,
-    3.8,
+    5.2 * bed.scale,
+    3.8 * bed.scale,
   );
 }
+// What is painted on the cloth: the baulk line and the D, and the spots.
+function marks(s: Shapes) {
+  const { id, halfLength, halfWidth } = bed.table;
+  if (!id) return;
+  const chalk = new T.MeshBasicMaterial({
+    color: id === 1 ? 0xe9e6cf : 0x10131a,
+    transparent: true,
+    opacity: id === 1 ? 0.75 : 0.6,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -4,
+  });
+  const z = 0.00006;
+  if (id === 1) {
+    s.plane(chalk, baulk, 0, z, 0.003, 2 * halfWidth);
+    s.mesh(
+      new T.RingGeometry(
+        semicircle - 0.0015,
+        semicircle + 0.0015,
+        96,
+        1,
+        Math.PI / 2,
+        Math.PI,
+      ),
+      chalk,
+      baulk,
+      0,
+      z,
+    );
+  }
+  const places =
+    id === 1
+      ? spots
+      : ([
+          [-halfLength / 2, 0],
+          [-halfLength / 2, 0.1825],
+          [-halfLength / 2, -0.1825],
+          [0, 0],
+          [halfLength / 2, 0],
+        ] as const);
+  for (const [x, y] of places)
+    s.mesh(new T.CircleGeometry(id === 1 ? 0.005 : 0.004, 20), chalk, x, y, z);
+}
 export function table(s: Shapes, design: Design) {
+  const { segments, pockets, halfLength, halfWidth, railTop } = bed.table;
+  const closed = !pockets.length;
+  // The wood follows the height of the cushion.
+  const rise = railTop - 0.055;
   pocketTrim(s);
+  marks(s);
   const { m } = s;
   const slab = new T.Shape(outline(true));
   s.mesh(
@@ -196,9 +276,8 @@ export function table(s: Shapes, design: Design) {
     0,
     -0.0602,
   );
-  const bed = new T.ShapeGeometry(slab);
-  s.mesh(bed, m.felt).name = "cloth";
-  const top = 0.635 * diameter;
+  s.mesh(new T.ShapeGeometry(slab), m.felt).name = "cloth";
+  const top = bed.table.cushion;
   const rim = new T.ExtrudeGeometry(surround(), {
     depth: 0.153,
     bevelEnabled: false,
@@ -206,9 +285,11 @@ export function table(s: Shapes, design: Design) {
   const frame = s.mesh(rim, m.leather, 0, 0, top - 0.153);
   frame.name = "pocket-surround";
   frame.castShadow = true;
-  s.box(m.black, 0, 0, -0.149, 2.85, 1.59, 0.058, 0.025);
-  s.box(m.brass, 0, 0, -0.174, 2.837, 1.58, 0.008, 0.004);
-  s.box(m.wood, 0, 0, -0.224, 2.77, 1.51, 0.095, 0.023);
+  const long = 2 * halfLength,
+    wide = 2 * halfWidth;
+  s.box(m.black, 0, 0, -0.149, long + 0.31, wide + 0.32, 0.058, 0.025);
+  s.box(m.brass, 0, 0, -0.174, long + 0.297, wide + 0.31, 0.008, 0.004);
+  s.box(m.wood, 0, 0, -0.224, long + 0.23, wide + 0.24, 0.095, 0.023);
   for (const seg of segments) {
     const { a, b, length, axis } = seg;
     const x = (a[0] + b[0]) / 2,
@@ -248,16 +329,40 @@ export function table(s: Shapes, design: Design) {
       return mesh;
     }
     // Nose at the segment, sloped up to the wood. Trim ends away from the opening.
+    const deep = 0.051,
+      normal = new T.Vector2(nx, ny);
     const pts = [xy(a), xy(b)];
-    for (const point of [b, a]) {
-      const face = segments.find(
-        (j) => j.kind === "jaw" && xy(j.a).distanceTo(xy(point)) < 1e-8,
-      );
-      if (!face) throw Error("Missing facing");
-      const outer = xy(face.b);
-      const dist = outer.clone().sub(xy(point)).dot(new T.Vector2(nx, ny));
-      const tip = xy(point).lerp(outer, Math.min(0.051 / dist, 1));
-      pts.push(tip);
+    let cornerAt = pts.length;
+    for (const [point, way] of [
+      [b, 1],
+      [a, -1],
+    ] as const) {
+      const nose = xy(point);
+      if (closed) {
+        // Mitred against the next cushion.
+        pts.push(
+          nose
+            .addScaledVector(normal, deep)
+            .addScaledVector(xy(axis), way * deep),
+        );
+        continue;
+      }
+      const side = pockets
+        .flatMap((h) => [jaw(h, -1, false), jaw(h, 1, false)])
+        .find((path) => path[0] && path[0].distanceTo(nose) < 1e-8);
+      if (!side) throw Error("Missing facing");
+      let from = nose;
+      // The last stretch is the back of the pocket.
+      for (const to of side.slice(1, -1)) {
+        const done = from.clone().sub(nose).dot(normal),
+          next = to.clone().sub(nose).dot(normal);
+        const t = next > deep ? (deep - done) / (next - done) : 1;
+        from = from.clone().lerp(to, t);
+        pts.push(from);
+        if (t < 1) break;
+      }
+      if (way < 0) pts.push(...pts.splice(cornerAt).reverse());
+      cornerAt = pts.length;
     }
     const cushion = s.mesh(
       new T.ExtrudeGeometry(new T.Shape(pts), {
@@ -271,30 +376,75 @@ export function table(s: Shapes, design: Design) {
     );
     cushion.name = `face-${seg.id}`;
     cushion.castShadow = true;
-    strip(m.oak, 0.112, 0.033, length - 0.014, 0.128, 0.041, 0.009);
-    strip(m.brass, 0.056, 0.053, length - 0.043, 0.003, 0.002);
-    strip(m.brass, 0.166, 0.053, length - 0.04, 0.002, 0.002);
-    strip(m.dark, 0.179, -0.026, length - 0.024, 0.007, 0.087, 0.003);
-    strip(m.brass, 0.183, -0.066, length - 0.042, 0.002, 0.004);
-    for (let i = -1; i <= 1; i++) {
-      const along = (i * halfLength) / 4;
+    // Without pockets the long pieces of wood reach the corners.
+    const whole = Math.abs(axis[0]) > 0.5;
+    const span = closed ? length + (whole ? 0.352 : 0.096) : length - 0.014;
+    strip(
+      m.oak,
+      0.112,
+      0.033 + rise,
+      span,
+      0.128,
+      0.041,
+      closed ? 0.002 : 0.009,
+    );
+    strip(
+      m.brass,
+      0.056,
+      0.053 + rise,
+      closed ? length + 0.11 : length - 0.043,
+      0.003,
+      0.002,
+    );
+    strip(
+      m.brass,
+      0.166,
+      0.053 + rise,
+      closed ? length + 0.33 : length - 0.04,
+      0.002,
+      0.002,
+    );
+    strip(
+      m.dark,
+      0.179,
+      -0.026 + rise,
+      closed ? length + 0.35 : length - 0.024,
+      0.007,
+      0.087,
+      0.003,
+    );
+    strip(
+      m.brass,
+      0.183,
+      -0.066 + rise,
+      closed ? length + 0.34 : length - 0.042,
+      0.002,
+      0.004,
+    );
+    // Snooker tables have none.
+    const eighth = halfLength / 4,
+      most =
+        bed.table.id === 1 ? -1 : closed ? Math.floor(length / 2 / eighth) : 1;
+    for (let i = -most; i <= most; i++) {
+      const along = i * eighth;
       const diamond = s.box(
         m.ivory,
         x + nx * 0.104 + axis[0] * along,
         y + ny * 0.104 + axis[1] * along,
-        0.054,
+        0.054 + rise,
         0.014,
         0.014,
         0.001,
       );
       diamond.rotation.z = Math.PI / 4;
     }
+    if (closed) continue;
     for (const side of [-1, 1]) {
       const brass = s.box(
         m.brass,
         x + nx * 0.114 + side * axis[0] * (length / 2 - 0.014),
         y + ny * 0.114 + side * axis[1] * (length / 2 - 0.014),
-        0.048,
+        0.048 + rise,
         0.009,
         0.119,
         0.012,
@@ -303,16 +453,23 @@ export function table(s: Shapes, design: Design) {
       brass.rotation.z = angle;
     }
   }
-  legs(s, design);
+  // The legs stretch or shrink to the height of the cloth.
+  const under = new T.Group(),
+    low = new Shapes(under, m);
+  const k = (-bed.floor - 0.2) / 0.562;
+  under.scale.z = k;
+  under.position.z = 0.2 * (k - 1);
+  s.root.add(under);
+  legs(low, design);
   const shade = new T.MeshBasicMaterial({
     map: m.shadow,
     transparent: true,
     opacity: 0.97,
     depthWrite: false,
   });
-  s.plane(shade, 0, 0, -0.76, 5.8, 3.65);
-  for (const x of [-1.1, 1.1])
-    for (const y of [-0.51, 0.51]) s.plane(shade, x, y, -0.759, 0.86, 0.86);
+  low.plane(shade, 0, 0, -0.76, 5.8 * bed.scale, 3.65 * bed.scale);
+  for (const [x, y] of footing()) low.plane(shade, x, y, -0.759, 0.86, 0.86);
+  mergeStatic(under);
   const railShade = new T.MeshBasicMaterial({
     map: paint(4, 128, (c) => {
       const g = c.createLinearGradient(0, 0, 0, 128);
@@ -345,10 +502,26 @@ export function table(s: Shapes, design: Design) {
   // A pair of chalk cubes rests on the near rail.
   const chalk = pbr(0x317694, 0.9);
   for (const x of [-0.91, -0.88]) {
-    s.box(m.dark, x, -0.747, 0.063, 0.021, 0.021, 0.018, 0.002).rotation.z =
-      x * 17;
-    s.box(chalk, x, -0.747, 0.073, 0.02, 0.02, 0.004, 0.001).rotation.z =
-      x * 17;
+    s.box(
+      m.dark,
+      x,
+      -halfWidth - 0.112,
+      0.063 + rise,
+      0.021,
+      0.021,
+      0.018,
+      0.002,
+    ).rotation.z = x * 17;
+    s.box(
+      chalk,
+      x,
+      -halfWidth - 0.112,
+      0.073 + rise,
+      0.02,
+      0.02,
+      0.004,
+      0.001,
+    ).rotation.z = x * 17;
   }
   const [ground, edging, letters] = design.plaque;
   const plaque = paint(512, 128, (c) => {
@@ -365,7 +538,7 @@ export function table(s: Shapes, design: Design) {
   s.plane(
     pbr(0xffffff, 0.36, 0, plaque),
     0,
-    -0.816,
+    -halfWidth - 0.181,
     -0.085,
     0.18,
     0.045,

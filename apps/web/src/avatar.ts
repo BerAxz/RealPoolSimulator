@@ -1,5 +1,6 @@
 import type { Ball } from "@rps/physics";
 import * as T from "three";
+import { bed } from "./bed.js";
 import {
   bones,
   limb,
@@ -16,7 +17,6 @@ import {
   bridgeHand,
   dodger,
   type FigureView,
-  floor,
   type Gait,
   ownArm,
   stance,
@@ -88,7 +88,7 @@ export function avatar(
   const stick = cue(shapes, finish),
     rest = bridge(shapes);
   const cube = chalk(shapes);
-  const spot = s.plane(shadow, 0, 0, floor + 0.004, 0.95, 0.75);
+  const spot = s.plane(shadow, 0, 0, bed.floor + 0.004, 0.95, 0.75);
   root.add(spot);
   const puff = cloud(root);
   let built: { body: Rig; left: Rig; right: Rig } | undefined,
@@ -294,7 +294,7 @@ export function avatar(
         p.bridgeAt,
         p.arc,
       );
-      spot.position.set(p.pelvis.x, p.pelvis.y, floor + 0.004);
+      spot.position.set(p.pelvis.x, p.pelvis.y, bed.floor + 0.004);
       spot.rotation.z = view.yaw + Math.PI / 2;
       // Never fill the screen from inside another body.
       if (eye)

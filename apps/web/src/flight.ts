@@ -1,6 +1,5 @@
-import { type Ball, radius, railTop, type Vec } from "@rps/physics";
-import { borderX, borderY } from "@rps/shared";
-import { floor } from "./figure/stance.js";
+import type { Ball, Vec } from "@rps/physics";
+import { bed } from "./bed.js";
 
 export interface Body {
   x: number;
@@ -19,7 +18,6 @@ export interface Loose {
 const gravity = 9.81,
   // Half the width of a person and the height of the head.
   girth = 0.17,
-  height = floor + 1.78,
   room: readonly [number, number] = [3.98, 2.96];
 export function advance(
   ball: Loose,
@@ -27,6 +25,9 @@ export function advance(
   bodies: readonly (Body | undefined)[],
   struck: (who: number, speed: number) => void,
 ) {
+  const { borderX, borderY, floor } = bed,
+    { radius, railTop } = bed.table,
+    height = floor + 1.78;
   ball.left -= seconds;
   const { p, v } = ball;
   for (let rest = Math.min(0.1, seconds); rest > 1e-6; rest -= 0.004) {
@@ -118,7 +119,7 @@ export function flights() {
         const k = flat < 0.5 ? 0.5 / flat : 1;
         loose.set(id, {
           id,
-          p: [p[0], p[1], Math.max(p[2], railTop + radius)],
+          p: [p[0], p[1], Math.max(p[2], bed.table.railTop + bed.table.radius)],
           v: [last[0] * k, last[1] * k, last[2]],
           left: 6,
           hit: false,

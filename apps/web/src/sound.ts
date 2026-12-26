@@ -10,6 +10,7 @@ import {
   tap,
   thud,
 } from "./acoustics.js";
+import { bed } from "./bed.js";
 import type { Frame } from "./playback.js";
 
 type Kind = "clack" | "tap" | "thud" | "drop" | "fart";
@@ -20,7 +21,8 @@ const loud = (speed: number, full: number) => Math.min(1, speed / full) ** 0.85;
 
 // Which wave each contact makes and how loud, from what the engine measured.
 export function voice(e: Event): Sound | undefined {
-  const j = e.impulseNs;
+  // As if the balls weighed what those of pool do.
+  const j = (e.impulseNs * standard.mass) / bed.mass;
   switch (e.type) {
     case "ball": {
       const speed = closing.ball(j);

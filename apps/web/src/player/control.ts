@@ -1,7 +1,7 @@
 import {
   steepLimit,
   maxElevation,
-  maxOffset,
+  offsetLimit,
   type Aim,
   type Ball,
   type Strike,
@@ -22,6 +22,7 @@ import {
 } from "./geometry.js";
 import type { Grip } from "../figure/hand.js";
 import type { Emote, Pose } from "@rps/protocol";
+import { ballName, bed } from "../bed.js";
 import { gestures } from "../figure/emotes.js";
 import { stage } from "./stage.js";
 import { Stroke, clamp, readyDistance } from "./stroke.js";
@@ -90,7 +91,7 @@ const level = (5 * Math.PI) / 180;
 // The follow-through keeps pushing the mouse. The head stays down meanwhile.
 export const holdSeconds = 0.7;
 function describe(o: Obstacle) {
-  if (o.kind === "ball") return `la bola ${o.id}`;
+  if (o.kind === "ball") return ballName(o.id);
   return o.kind === "rail" ? "la banda" : "el paño";
 }
 const initialAim = (yaw: number, dynamic = false) =>
@@ -102,7 +103,7 @@ const initialAim = (yaw: number, dynamic = false) =>
     contactModel: dynamic ? ("dynamic" as const) : ("supported" as const),
   }) satisfies Aim;
 export class Player {
-  body = { x: -1.74, y: 0, yaw: 0, pitch: -0.45 };
+  body = { x: -bed.borderX - 0.29, y: 0, yaw: 0, pitch: -0.45 };
   mode: Mode = "EXPLORING";
   dynamic = false;
   aim = initialAim(0);
@@ -141,7 +142,7 @@ export class Player {
     | undefined;
   private takes = 0;
   private rise = 0;
-  private eye: Vec = [this.body.x, this.body.y, this.settings.eye - 0.762];
+  private eye: Vec = [this.body.x, this.body.y, this.settings.eye + bed.floor];
   private pitch = this.body.pitch;
   private yaw = this.body.yaw;
   get preparing() {
@@ -324,10 +325,12 @@ export class Player {
         return;
       }
       if (this.aiming) this.body.yaw = this.aim.azimuthRad;
-      const { x, y, yaw } = this.body;
+      const { x, y, yaw } = this.body,
+        length = bed.table.halfLength - 0.01,
+        width = bed.table.halfWidth - 0.01;
       this.reference = {
-        x: clamp(x + 0.92 * Math.cos(yaw), -1.26, 1.26),
-        y: clamp(y + 0.92 * Math.sin(yaw), -0.625, 0.625),
+        x: clamp(x + 0.92 * Math.cos(yaw), -length, length),
+        y: clamp(y + 0.92 * Math.sin(yaw), -width, width),
         yaw,
         height: 0.13,
       };
@@ -466,7 +469,10 @@ export class Player {
   private contact(side: number, up: number) {
     const u = this.aim.tipOffsetXMeter + side,
       v = this.aim.tipOffsetZMeter + up;
-    const factor = Math.max(1, Math.hypot(u, v) / maxOffset);
+    const factor = Math.max(
+      1,
+      Math.hypot(u, v) / offsetLimit(bed.table.radius),
+    );
     this.aim.tipOffsetXMeter = u / factor;
     this.aim.tipOffsetZMeter = v / factor;
   }
@@ -573,7 +579,7 @@ export class Player {
       } else walk(this.body, scale * f * 1.55, scale * r * 1.55);
     }
     let { x, y, yaw, pitch } = this.body;
-    let z = clamp(this.settings.eye - 0.762 + this.height, 0.16, 1.18);
+    let z = clamp(this.settings.eye + bed.floor + this.height, 0.16, 1.18);
     const b = this.white(balls);
     const view: PlayerView = {
       eye: [x, y, z],

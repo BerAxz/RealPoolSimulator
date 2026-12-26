@@ -1,22 +1,30 @@
-import { borderX, borderY, type Planar } from "@rps/shared";
+import type { Planar } from "@rps/shared";
+import { bed } from "../bed.js";
 
 const turnTo = (from: number, to: number, step: number) => {
   const d = Math.atan2(Math.sin(to - from), Math.cos(to - from));
   return from + Math.max(-step, Math.min(step, d));
 };
 // Clear of the table and of the seats along the walls.
-const a = borderX + 0.32,
-  b = borderY + 0.32;
 type Spot = readonly [number, number];
-const corners: Spot[] = [
-  [a, b],
-  [-a, b],
-  [-a, -b],
-  [a, -b],
-];
-const perimeter = 4 * (a + b);
+function aisle() {
+  const a = bed.borderX + 0.32,
+    b = bed.borderY + 0.32;
+  const corners: Spot[] = [
+    [a, b],
+    [-a, b],
+    [-a, -b],
+    [a, -b],
+  ];
+  return {
+    corners,
+    perimeter: 4 * (a + b),
+    edges: [0, 2 * a, 2 * a + 2 * b, 4 * a + 2 * b],
+  };
+}
+type Aisle = ReturnType<typeof aisle>;
 // Position of the closest point of the aisle, measured from the first corner.
-function project(x: number, y: number) {
+function project({ corners }: Aisle, x: number, y: number) {
   let best = { d: Infinity, s: 0 },
     s = 0;
   for (const [i, p] of corners.entries()) {
@@ -38,12 +46,11 @@ function project(x: number, y: number) {
   }
   return best.s;
 }
-const edges = [0, 2 * a, 2 * a + 2 * b, 4 * a + 2 * b];
-function at(s: number): Spot {
+function at({ corners, edges, perimeter }: Aisle, s: number): Spot {
   const n = ((s % perimeter) + perimeter) % perimeter;
   let i = 3;
   while (i && n < (edges[i] ?? 0)) i--;
-  const p = corners[i] ?? [a, b],
+  const p = corners[i] ?? ([0, 0] as const),
     q = corners[(i + 1) % 4] ?? p,
     t = n - (edges[i] ?? 0),
     l = Math.hypot(q[0] - p[0], q[1] - p[1]);
@@ -52,17 +59,19 @@ function at(s: number): Spot {
 // Shortest way round the table, never across it.
 export function route(from: Planar, to: Planar): Spot[] {
   if (Math.hypot(from.x - to.x, from.y - to.y) < 0.5) return [[to.x, to.y]];
-  const start = project(from.x, from.y);
-  let span = project(to.x, to.y) - start;
+  const way = aisle(),
+    { perimeter, edges } = way;
+  const start = project(way, from.x, from.y);
+  let span = project(way, to.x, to.y) - start;
   if (Math.abs(span) > perimeter / 2) span -= Math.sign(span) * perimeter;
   const passed = [-1, 0, 1]
     .flatMap((k) => edges.map((e) => e + k * perimeter - start))
     .filter((s) => s * span > 0 && Math.abs(s) < Math.abs(span))
     .sort((p, q) => Math.abs(p) - Math.abs(q));
   return [
-    at(start),
-    ...passed.map((s) => at(start + s)),
-    at(start + span),
+    at(way, start),
+    ...passed.map((s) => at(way, start + s)),
+    at(way, start + span),
     [to.x, to.y],
   ];
 }

@@ -1,5 +1,10 @@
 import type { Plan, Result, Request } from "@rps/bot";
-import { cuePose, reach, type CuePose, type Planar } from "@rps/shared";
+import {
+  cuePose,
+  reach,
+  type CuePose,
+  type Planar,
+} from "./player/geometry.js";
 import type { FigureView } from "./figure/stance.js";
 import { type Emote, gestures, jokes } from "./figure/emotes.js";
 import { Walker } from "./figure/walker.js";

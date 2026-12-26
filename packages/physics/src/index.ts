@@ -16,6 +16,7 @@ import { simulate, type Event } from "./solver.js";
 import { gap, inside, overWell, beyondFrame, tableOf } from "./table.js";
 export {
   ball,
+  profile,
   standard,
   experimental,
   inactive,

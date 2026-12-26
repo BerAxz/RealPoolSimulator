@@ -1,4 +1,5 @@
 import type { Drawing, Ink } from "@rps/protocol";
+import { bed } from "./bed.js";
 import { inks } from "./ink.js";
 
 type Point = [number, number];
@@ -10,6 +11,10 @@ type Host = {
 };
 const clamp = (v: number, most: number) =>
   Math.round(Math.max(-most, Math.min(most, v)) * 1e4) / 1e4;
+const onCloth = (p: readonly [number, number]): Point => [
+  clamp(p[0], bed.table.halfLength),
+  clamp(p[1], bed.table.halfWidth),
+];
 const longest = 48,
   every = 80;
 
@@ -53,11 +58,11 @@ export function sketch(host: Host) {
       if (!p) return;
       stroke++;
       sent = now;
-      points = [[clamp(p[0], 1.27), clamp(p[1], 0.635)]];
+      points = [onCloth(p)];
     },
     move(p: readonly [number, number] | null, now: number) {
       if (!points || !p) return;
-      const next: Point = [clamp(p[0], 1.27), clamp(p[1], 0.635)];
+      const next: Point = onCloth(p);
       const last = points.at(-1);
       if (last && Math.hypot(next[0] - last[0], next[1] - last[1]) < 0.003)
         return;

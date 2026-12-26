@@ -13,6 +13,7 @@ import { bindPlayer } from "./player/input.js";
 import { angles, environment, type Look, type Quality } from "./scene.js";
 import { sketch } from "./sketch.js";
 import { sounds } from "./sound.js";
+import { bed, lay, places } from "./bed.js";
 import { chat } from "./chat.js";
 import { music } from "./music.js";
 import { sticks } from "./sticks.js";
@@ -23,11 +24,6 @@ function find<T extends HTMLElement = HTMLElement>(selector: string) {
   if (!node) throw Error(selector);
   return node;
 }
-// Along the side of the table, facing whoever breaks.
-const aside = { x: 0.85, y: -1.5, yaw: 2.35 };
-// The third player waits across the table, and those who look on by its foot.
-const across = { x: 0.85, y: 1.5, yaw: -2.35 },
-  stand = { x: 2.3, y: 0, yaw: Math.PI };
 const select = (id: string) => find<HTMLSelectElement>(id);
 const canvas = find<HTMLCanvasElement>("#view");
 const notice = find("#notice");
@@ -165,7 +161,15 @@ function mount(context: WebGL2RenderingContext) {
     },
     send: (piece) => connection.sketch(piece),
   });
+  function furnish(table: number) {
+    if (bed.table.id === table) return false;
+    lay(table);
+    renderer.table();
+    dirty = true;
+    return true;
+  }
   const session = game({
+    furnish,
     cancelBot: () => {
       rival.cancel();
       dirty = true;
@@ -199,7 +203,9 @@ function mount(context: WebGL2RenderingContext) {
     seated = false;
   const connection = network(
     (s, send, data) => {
-      if (!online) {
+      const other = furnish(s.snapshot.profile.table ?? 0);
+      if (other) seated = false;
+      if (!online || other) {
         player.release();
         player.reset();
       }
@@ -235,10 +241,10 @@ function mount(context: WebGL2RenderingContext) {
         Object.assign(
           player.current.body,
           !s.seat
-            ? stand
+            ? places().foot
             : (s.seat - s.match.turn + 3) % 3 === 1 || s.players.length < 3
-              ? aside
-              : across,
+              ? places().aside
+              : places().across,
         );
       seated = !!s.match;
       player.current.dynamic = session.dynamic;
@@ -310,10 +316,8 @@ function mount(context: WebGL2RenderingContext) {
           level: section === "bot" ? level : undefined,
         });
         if (section === "bot") {
-          rival.stand(
-            breaker !== 1 ? { x: -1.74, y: 0.8, yaw: -0.5 } : { ...aside },
-          );
-          if (breaker !== 1) Object.assign(player.current.body, aside);
+          rival.stand(breaker !== 1 ? places().breaker : places().aside);
+          if (breaker !== 1) Object.assign(player.current.body, places().aside);
         }
       }
       // The panel stays open if the browser refuses the mouse.
@@ -341,6 +345,7 @@ function mount(context: WebGL2RenderingContext) {
   find("#lab").onclick = () => {
     session.panel(false);
     lab = !lab;
+    furnish(0);
     document.body.classList.toggle("laboratory", lab);
     find("#lab span").textContent = lab ? "Volver" : "Laboratorio";
     if (!options.hidden) panels(options);
@@ -397,6 +402,7 @@ function mount(context: WebGL2RenderingContext) {
       revision,
       ...(!lab && !frame && initial ? { initial } : {}),
       dynamic: session.dynamic,
+      table: bed.table.id,
       scenario: lab ? scenario.selectedIndex : -1,
       ...(shot ? { shot } : {}),
       target,
@@ -555,6 +561,7 @@ function mount(context: WebGL2RenderingContext) {
         ...search,
         state: new PhysicsWorld(frame.to, {
           dynamic: Number(session.dynamic),
+          table: bed.table.id,
         }).snapshot(),
       });
     }
@@ -632,6 +639,7 @@ function mount(context: WebGL2RenderingContext) {
     if (!lost && frame && dirty && (step?.contact || !renderer.late)) {
       if (drawn && !menu.open) renderer.pace(now - drawn);
       drawn = now;
+      renderer.exchange(session.yellow);
       const visible = renderer.draw(
         frame,
         !metrics.hidden,
@@ -663,6 +671,7 @@ function mount(context: WebGL2RenderingContext) {
         previous = 0;
         request({ seq: ++seq, cmd: step.cmd });
       }
+      canvas.dataset.table = String(bed.table.id);
       canvas.dataset.tick = String(frame.tick);
       canvas.dataset.balls = String(visible);
       dirty = renderer.animating;

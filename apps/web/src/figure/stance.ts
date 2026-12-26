@@ -1,12 +1,6 @@
-import {
-  type Ball,
-  halfLength,
-  inactive,
-  halfWidth,
-  radius,
-  railTop,
-} from "@rps/physics";
-import { type CuePose, walkable } from "@rps/shared";
+import { type Ball, inactive } from "@rps/physics";
+import { bed } from "../bed.js";
+import { type CuePose, walkable } from "../player/geometry.js";
 import * as T from "three";
 import { size } from "./body.js";
 import { act, type Emote } from "./emotes.js";
@@ -57,7 +51,6 @@ export interface HandPose {
   place: Placement;
   wrist: T.Vector3;
 }
-export const floor = -0.762;
 // Mechanical bridge: distance of its head to the tip, stick and inclination.
 export const bridgeBack = 0.3,
   bridgeLength = 1.3,
@@ -108,7 +101,7 @@ export function room(
     if (inactive(ball)) continue;
     p.set(...ball.p);
     line.closestPointToPoint(p, true, at);
-    least = Math.min(least, at.distanceTo(p) - radius - thick);
+    least = Math.min(least, at.distanceTo(p) - bed.table.radius - thick);
   }
   return least;
 }
@@ -229,8 +222,9 @@ export function dodger() {
 }
 
 function surface(p: T.Vector3) {
-  return Math.abs(p.x) > halfLength + 0.02 || Math.abs(p.y) > halfWidth + 0.02
-    ? railTop
+  return Math.abs(p.x) > bed.table.halfLength + 0.02 ||
+    Math.abs(p.y) > bed.table.halfWidth + 0.02
+    ? bed.table.railTop
     : 0;
 }
 // The front hand under the shaft. It stays put while the cue slides over it
@@ -260,7 +254,7 @@ export function bridgeHand(
       least = Math.min(
         least,
         Math.max(-0.075 - along, along - 0.1, -0.02 - across, across - 0.1) -
-          radius,
+          bed.table.radius,
       );
     }
     return least;
@@ -349,7 +343,7 @@ export function stance(v: FigureView, g: Gait, balls: readonly Ball[] = []) {
     w = joke ? (g.act?.weight ?? 0) * (1 - lean) : 0;
   const direct = ([a, b, c]: Point) =>
     V().addScaledVector(ahead, a).addScaledVector(outward, b).setZ(c);
-  const feet = V(v.x, v.y, floor);
+  const feet = V(v.x, v.y, bed.floor);
   const contact = v.cue
     ? plus(V(...v.cue.center), [V(...v.cue.direction), -v.stroke])
     : plus(feet, [own, 1]);
@@ -367,7 +361,7 @@ export function stance(v: FigureView, g: Gait, balls: readonly Ball[] = []) {
       [V(...v.cue.direction), -1.3],
       [aim, -0.12],
       [across, front * 0.17],
-    ).setZ(floor);
+    ).setZ(bed.floor);
     let best = goal.distanceTo(feet);
     for (let i = 1; i <= 8; i++)
       for (const drift of [0, 0.15, -0.15, 0.3, -0.3]) {

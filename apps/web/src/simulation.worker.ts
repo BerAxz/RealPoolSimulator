@@ -5,7 +5,7 @@ self.onmessage = ({ data }: MessageEvent<Request>) => {
   if (data.revision < revision) return;
   if (data.revision !== revision) {
     revision = data.revision;
-    run = simulation(data.scenario, data.initial, data.dynamic);
+    run = simulation(data.scenario, data.initial, data.dynamic, data.table);
   }
   self.postMessage(run(data));
 };

@@ -131,33 +131,66 @@ export function palette(colors: Partial<Record<string, number>> = {}) {
 }
 export type Palette = ReturnType<typeof palette>;
 
-export function ballSkin(id: number) {
+// Snooker balls are plain. The carom ones carry spots so that the spin shows.
+const plain = [
+  0xfff5de, 0xf2c200, 0x0b7a43, 0x6b3a1e, 0x1d5fd0, 0xf08cb0, 0x111115,
+];
+const ringed = [0xfff5de, 0xffc21a, 0xc81a1a];
+function skinOf(table: number, id: number) {
+  if (table === 1)
+    return paint(16, 16, (c) => {
+      const color = id > 0 && id < 16 ? 0xb3121b : plain[id && id - 15];
+      c.fillStyle = new T.Color(color ?? 0).getStyle();
+      c.fillRect(0, 0, 16, 16);
+    });
+  return paint(512, 256, (c) => {
+    c.fillStyle = new T.Color(ringed[id] ?? 0).getStyle();
+    c.fillRect(0, 0, 512, 256);
+    c.fillStyle = id === 2 ? "#fff6df" : "#c81a1a";
+    for (const [x, y] of [
+      [64, 128],
+      [192, 128],
+      [320, 128],
+      [448, 128],
+    ] as const) {
+      c.beginPath();
+      c.arc(x, y, 15, 0, 2 * Math.PI);
+      c.fill();
+    }
+    // The poles stretch to a round spot.
+    c.fillRect(0, 0, 512, 15);
+    c.fillRect(0, 241, 512, 15);
+  });
+}
+export function ballSkin(id: number, table = 0) {
   const swatch = [
     0xfff5de, 0xffbc04, 0x1345bb, 0xd62019, 0x623491, 0xf7610a, 0x087645,
     0x821320, 0x111115,
   ];
   const ink = new T.Color(swatch[id > 8 ? id - 8 : id] ?? 0).getStyle();
-  const map = paint(512, 256, (c) => {
-    c.fillStyle = id > 8 ? "#fff6df" : ink;
-    c.fillRect(0, 0, 512, 256);
-    if (id > 8) {
-      c.fillStyle = ink;
-      c.fillRect(0, 78, 512, 100);
-    }
-    if (!id) return;
-    for (const x of [128, 384]) {
-      c.beginPath();
-      c.fillStyle = "#fff9e9";
-      c.arc(x, 128, 37, 0, 2 * Math.PI);
-      c.fill();
-      c.fillStyle = "#101016";
-      c.font = `bold ${id >= 10 ? 46 : 54}px Arial`;
-      c.textAlign = "center";
-      c.textBaseline = "middle";
-      c.fillText(String(id), x, 131);
-      if (id === 6 || id === 9) c.fillRect(x - 11, 153, 22, 3);
-    }
-  });
+  const map = table
+    ? skinOf(table, id)
+    : paint(512, 256, (c) => {
+        c.fillStyle = id > 8 ? "#fff6df" : ink;
+        c.fillRect(0, 0, 512, 256);
+        if (id > 8) {
+          c.fillStyle = ink;
+          c.fillRect(0, 78, 512, 100);
+        }
+        if (!id) return;
+        for (const x of [128, 384]) {
+          c.beginPath();
+          c.fillStyle = "#fff9e9";
+          c.arc(x, 128, 37, 0, 2 * Math.PI);
+          c.fill();
+          c.fillStyle = "#101016";
+          c.font = `bold ${id >= 10 ? 46 : 54}px Arial`;
+          c.textAlign = "center";
+          c.textBaseline = "middle";
+          c.fillText(String(id), x, 131);
+          if (id === 6 || id === 9) c.fillRect(x - 11, 153, 22, 3);
+        }
+      });
   return new T.MeshPhysicalMaterial({
     map,
     roughness: 0.22,

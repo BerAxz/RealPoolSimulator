@@ -1,6 +1,6 @@
 import type { Ball, Vec } from "@rps/physics";
 import type { Pose } from "@rps/protocol";
-import { cuePose } from "@rps/shared";
+import { cuePose } from "../player/geometry.js";
 import type { FigureView } from "./stance.js";
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;

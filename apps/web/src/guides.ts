@@ -1,4 +1,5 @@
 import { PhysicsWorld, type Strike, type Ball } from "@rps/physics";
+import { bed } from "./bed.js";
 import type { Guide, Path, Query, Result } from "@rps/prediction";
 
 // At most one in flight and one latest intent. Invalidating is synchronous.
@@ -46,7 +47,10 @@ export function guides(draw: (paths: Path[]) => void) {
         revision,
         level,
         cmd,
-        state: new PhysicsWorld(balls, { dynamic: Number(dynamic) }).snapshot(),
+        state: new PhysicsWorld(balls, {
+          dynamic: Number(dynamic),
+          table: bed.table.id,
+        }).snapshot(),
       } satisfies Query);
     },
   };

@@ -25,7 +25,6 @@ import {
   bridgeRest,
   dodger,
   type FigureView,
-  floor,
   ownArm,
   room,
   stance,
@@ -34,6 +33,7 @@ import { opponent } from "../../apps/web/src/opponent.js";
 import { Walker } from "../../apps/web/src/figure/walker.js";
 import { Player } from "../../apps/web/src/player/control.js";
 import { stage } from "../../apps/web/src/player/stage.js";
+import { bed } from "../../apps/web/src/bed.js";
 import { emotes, gestures, jokes } from "../../apps/web/src/figure/emotes.js";
 import { type Body, flights } from "../../apps/web/src/flight.js";
 
@@ -468,7 +468,7 @@ test("VIS-10 una bola que sale de la mesa vuela, golpea a quien está delante y 
     }
     expect(world.snapshot().balls[0]?.state).toBe("OFF_TABLE");
     // It reached the floor, stayed on it and then stopped being drawn.
-    expect(lowest).toBeCloseTo(floor + 0.028575, 3);
+    expect(lowest).toBeCloseTo(bed.floor + 0.028575, 3);
     expect(air.active).toBe(false);
     return hits;
   };

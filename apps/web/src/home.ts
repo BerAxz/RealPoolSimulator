@@ -196,7 +196,7 @@ export function home(host: Host) {
       current === "online"
         ? "Si creas la sala, se juega aquí y lo ven todos. Si entras en otra, verás el de quien la creó."
         : current === "style"
-          ? "Todas las mesas miden y juegan igual. En una sala, lo elige quien la crea."
+          ? "Solo cambia el aspecto. La mesa la pone el modo de juego. En una sala, lo elige quien la crea."
           : "";
     rules();
     for (const b of buttons)

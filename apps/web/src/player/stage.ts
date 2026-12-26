@@ -1,12 +1,13 @@
-import { borderX, borderY, type Planar } from "@rps/shared";
+import type { Planar } from "@rps/shared";
+import { bed } from "../bed.js";
 
 // Whether the table hides the legs from there.
 function hidden(x: number, y: number, body: Planar) {
   for (let i = 0; i <= 20; i++) {
     const t = i / 20;
     if (
-      Math.abs(x + (body.x - x) * t) < borderX + 0.02 &&
-      Math.abs(y + (body.y - y) * t) < borderY + 0.02
+      Math.abs(x + (body.x - x) * t) < bed.borderX + 0.02 &&
+      Math.abs(y + (body.y - y) * t) < bed.borderY + 0.02
     )
       return true;
   }

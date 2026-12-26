@@ -1,6 +1,7 @@
 // Match overlay: both players with their balls, short announcements, choices
 // and the discreet key list. Presentation only, it never decides anything.
 import type { Group } from "@rps/rules";
+import { bed } from "./bed.js";
 import { type Emote, gestures, jokes } from "./figure/emotes.js";
 
 const colors = [
@@ -14,6 +15,11 @@ const colors = [
   "#8c1f2d",
   "#15191c",
 ];
+// By value, from the red to the black, and the three of carom.
+const plain = [
+  ["#c0141e", "#f2c200", "#0b7a43", "#6b3a1e", "#1d5fd0", "#f08cb0", "#15191c"],
+  ["#fff5de", "#ffc21a", "#c81a1a"],
+] as const;
 export const ids = (g: Group) =>
   Array.from({ length: 7 }, (_, i) => i + (g === "lisas" ? 1 : 9));
 const make = (tag: string, name = "", text = "") => {
@@ -25,6 +31,16 @@ const make = (tag: string, name = "", text = "") => {
 const el = (id: string) => document.getElementById(id) as HTMLElement;
 
 export function chip(id: number) {
+  const { id: table } = bed.table;
+  if (table) {
+    const node = make("i", "chip plain");
+    node.style.setProperty(
+      "--c",
+      (table === 2 ? plain[1][id] : plain[0][Math.max(0, id - 15)]) ?? "",
+    );
+    node.dataset.id = String(id);
+    return node;
+  }
   const node = make("i", `chip${id > 8 ? " stripe" : ""}`);
   node.style.setProperty("--c", colors[id > 8 ? id - 8 : id] ?? "");
   node.append(make("span", "", id ? String(id) : ""));

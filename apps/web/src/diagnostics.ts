@@ -1,5 +1,6 @@
 import * as T from "three";
 import { segments, pockets, diameter, radius, type Ball } from "@rps/physics";
+import { bed } from "./bed.js";
 import { position } from "./transform.js";
 
 export function diagnostics(scene: T.Group) {
@@ -53,8 +54,9 @@ export function diagnostics(scene: T.Group) {
     );
   }
   return (enabled: boolean, balls: Ball[], meshes: T.Mesh[]) => {
-    layer.visible = enabled;
-    if (!enabled) return;
+    // Built for the table of the laboratory.
+    layer.visible = enabled && !bed.table.id;
+    if (!layer.visible) return;
     for (const { wire, v, w } of markers)
       wire.visible = v.visible = w.visible = false;
     for (const b of balls) {

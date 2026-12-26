@@ -2,20 +2,21 @@ import { type Level, type Plan, pose } from "@rps/bot";
 import {
   type Ball,
   ball,
-  halfLength,
-  halfWidth,
   inactive,
   type Event as PhysicsEvent,
   PhysicsWorld,
-  radius,
   type Strike,
 } from "@rps/physics";
 import type { Guide } from "@rps/prediction";
 import type { Action, State } from "@rps/protocol";
 import {
   adjudicate,
+  baulk,
+  called,
   type Choice,
   choose,
+  conclude,
+  distance,
   group,
   head,
   headOptions,
@@ -29,12 +30,14 @@ import {
   playable,
   type Seat,
   seats,
-  settle,
+  semicircle,
   spot,
   stalemate,
   start,
+  tableFor,
   targets,
 } from "@rps/rules";
+import { bed, places } from "./bed.js";
 import { chip, hud, ids, type Option, type SeatView } from "./hud.js";
 import type { Player } from "./player/control.js";
 
@@ -47,6 +50,8 @@ type Shot = {
   body: Stand;
 };
 type Host = {
+  // Brings the table of a game.
+  furnish: (table: number) => void;
   cancelBot: () => void;
   // A fresh table sends the player back to the head rail.
   load: (balls: Ball[], repeat?: Strike, fresh?: boolean) => void;
@@ -164,6 +169,20 @@ export function game(host: Host) {
     const seat = (n: Seat): SeatView => {
       const base = { name: name(n), active: !m.winner && m.turn === n };
       const score = m.scores[n - 1] ?? 0;
+      const series = base.active && m.run ? ` · serie de ${m.run}` : "";
+      if (m.mode === "snooker")
+        return {
+          ...base,
+          balls: [],
+          label: `${score} ${score === 1 ? "punto" : "puntos"}${series}`,
+        };
+      if (m.mode === "carom")
+        return {
+          ...base,
+          // The colour of the cue ball of each seat.
+          balls: [{ id: n - 1, down: false }],
+          label: `${score} de ${distance}${series}`,
+        };
       if (m.mode === "nine") {
         const fouls = m.fouls[n - 1] ?? 0;
         return {
@@ -232,13 +251,26 @@ export function game(host: Host) {
     const ordered =
       m.mode === "nine" ||
       m.mode === "numbers" ||
+      m.mode === "snooker" ||
       (m.mode === "colors" && left.some((id) => alone(id, left)));
     view.seats(
       seats(m).map(seat),
       status,
-      ordered && !m.winner ? targets(m, host.balls()).slice(0, 4) : [],
+      !ordered || m.winner
+        ? []
+        : m.mode === "snooker"
+          ? on(m)
+          : targets(m, host.balls()).slice(0, 4),
     );
   }
+  // The balls that may be played in snooker, with one red for all of them.
+  const on = (m: Match) => {
+    const list = targets(m, host.balls());
+    return [
+      ...list.filter((id) => id < 16).slice(0, 1),
+      ...list.filter((id) => id > 15),
+    ];
+  };
   // Tell what the last shot changed, from the point of view of this screen.
   function announce(before: Match | undefined, after: Match) {
     view.quiet();
@@ -253,7 +285,7 @@ export function game(host: Host) {
     }
     // Whoever has to choose already reads the reason next to the options.
     if (after.phase === "choice" && (!me || after.turn === me)) return;
-    const foul = /^(Falta|Pillo de \d+) · /.exec(after.message);
+    const foul = /^(Falta(?: de \d+)?|Pillo de \d+) · /.exec(after.message);
     if (foul || after.phase === "choice")
       view.say({
         kind: "bad",
@@ -276,32 +308,50 @@ export function game(host: Host) {
     const eight = !!g && next.every((id) => id === 8);
     // What the mode asks of the next shot.
     const goal =
-      after.mode === "cutthroat"
-        ? "Mete las bolas de los otros"
-        : after.mode === "colors"
-          ? next.length === 1
-            ? `Busca la pareja: la ${next[0]}`
-            : "Cualquier color, menos la 8"
-          : after.mode !== "eight" && next[0]
-            ? `Toca primero la ${next[0]}`
-            : "";
+      after.mode === "snooker"
+        ? after.free
+          ? "Bola libre: juega la que quieras"
+          : after.stage === "reds"
+            ? "Juega una roja"
+            : after.stage === "colour"
+              ? "Ahora un color"
+              : `Juega la ${called(next[0] ?? 0)}`
+        : after.mode === "carom"
+          ? "Toca las otras dos bolas"
+          : after.mode === "cutthroat"
+            ? "Mete las bolas de los otros"
+            : after.mode === "colors"
+              ? next.length === 1
+                ? `Busca la pareja: la ${next[0]}`
+                : "Cualquier color, menos la 8"
+              : after.mode !== "eight" && next[0]
+                ? `Toca primero la ${next[0]}`
+                : "";
     view.say({
-      title: stays ? "¡Buena!" : turn(after.turn),
-      text: after.hand
-        ? after.turn === me || !me
-          ? "Bola en mano · coloca la blanca"
-          : "Coloca la blanca"
-        : goal
-          ? goal
-          : eight
-            ? "Solo queda la 8"
-            : stays
-              ? "Sigue tirando"
-              : g
-                ? g === "lisas"
-                  ? "Lisas"
-                  : "Rayadas"
-                : "Mesa abierta",
+      title: stays
+        ? after.mode === "carom"
+          ? "¡Carambola!"
+          : after.mode === "snooker"
+            ? `¡${after.message}!`
+            : "¡Buena!"
+        : turn(after.turn),
+      text: after.message.startsWith("Empate")
+        ? after.message
+        : after.hand
+          ? after.turn === me || !me
+            ? "Bola en mano · coloca la blanca"
+            : "Coloca la blanca"
+          : goal
+            ? goal
+            : eight
+              ? "Solo queda la 8"
+              : stays
+                ? "Sigue tirando"
+                : g
+                  ? g === "lisas"
+                    ? "Lisas"
+                    : "Rayadas"
+                  : "Mesa abierta",
       kind: stays ? "good" : "",
     });
   }
@@ -362,19 +412,28 @@ export function game(host: Host) {
   }
   // Ball in hand. It follows the gaze over the cloth and a click leaves it.
   function lay(id: number, x: number, y: number) {
-    return place(host.balls(), id, x, y, match?.hand ?? "any");
+    return place(host.balls(), id, x, y, match?.hand ?? "any", bed.table);
   }
   function hover(p: readonly [number, number] | null) {
     if (!held || !p) return;
     const limit = (v: number, a: number, b: number) =>
       Math.min(b, Math.max(a, v));
-    const edge = 1e-4;
-    const x = limit(
+    const edge = 1e-4,
+      { halfLength, halfWidth, radius } = bed.table,
+      kitchen = match?.hand === "head",
+      snooker = match?.mode === "snooker";
+    let x = limit(
         p[0],
         radius + edge - halfLength,
-        (match?.hand === "head" ? head : halfLength - radius) - edge,
+        (!kitchen ? halfLength - radius : snooker ? baulk : head) - edge,
       ),
       y = limit(p[1], radius + edge - halfWidth, halfWidth - radius - edge);
+    if (kitchen && snooker) {
+      // Inside the D.
+      const k = Math.max(1, Math.hypot(x - baulk, y) / (semicircle - edge));
+      x = baulk + (x - baulk) / k;
+      y /= k;
+    }
     if (x === held.x && y === held.y) return;
     let ok = true;
     try {
@@ -388,7 +447,11 @@ export function game(host: Host) {
   function lift(id: number) {
     const b = host.balls().find((b) => b.id === id && !inactive(b));
     held = { id, x: NaN, y: NaN, ok: false };
-    hover(b && !match ? [b.p[0], b.p[1]] : [-0.7, 0]);
+    hover(
+      b && !match
+        ? [b.p[0], b.p[1]]
+        : [bed.table.id === 1 ? baulk - 0.1 : -0.7, 0],
+    );
     host.clear();
   }
   const nearest = (p: readonly [number, number]) =>
@@ -436,7 +499,8 @@ export function game(host: Host) {
     view.quiet();
     held = undefined;
     host.carry();
-    hand = !!s || tutorial;
+    hand = !!s?.hand || tutorial;
+    host.furnish(s ? tableFor(s.mode).id : 0);
     if (s) lockedGuide = guide.value as Guide;
     const box = select("exercise");
     if (tutorial) box.selectedIndex = 1;
@@ -454,10 +518,10 @@ export function game(host: Host) {
   // Rearm after the break without letting go of the mouse.
   function rack(s: Match) {
     match = s;
-    hand = true;
+    hand = !!s.hand;
     load(layout(seed, s.mode));
     seed = Math.imul(seed, 1879) >>> 0;
-    if (!robot()) lift(0);
+    if (hand && !robot()) lift(0);
     announce(undefined, s);
     ask();
   }
@@ -490,11 +554,16 @@ export function game(host: Host) {
             },
           });
         }
+      const snooker = match.mode === "snooker";
       const labels: Record<Choice, string> = {
-        accept: "Jugar así",
+        accept: !snooker
+          ? "Jugar así"
+          : match.free
+            ? "Jugar con bola libre"
+            : "Jugar yo",
         head: "Bola en mano",
         again: "Sacar yo",
-        pass: "Que saque el rival",
+        pass: snooker ? "Que tire el rival" : "Que saque el rival",
       };
       for (const choice of match.choices) {
         title = `${match.message} · ¿Qué hacemos?`;
@@ -692,20 +761,21 @@ export function game(host: Host) {
       match = adjudicate(match, shot.before, shot.events);
       retry = stuck = false;
       seed = (seed + 11743) >>> 0;
-      const respot = match.respot.length > 0;
-      if (respot) after = settle(match, after);
+      const table = conclude(match, after),
+        moved = table.balls !== after;
+      ({ match, balls: after } = table);
       announce(before, match);
       if (robot() && match.phase === "choice")
         match = choose(
           match,
           match.choices.includes("head") ? "head" : "accept",
         );
-      hand = !!match.hand;
+      hand = !!match.hand && playable(match);
       if (robot() && hand) {
         const id = headOptions(match, after)[0];
         if (id !== undefined) after = spot(after, id);
       }
-      if (respot || hand || robot()) load(after);
+      if (moved || hand || robot()) load(after);
       if (hand && !robot()) lift(0);
       ask();
       if (match.winner) {
@@ -756,7 +826,7 @@ export function game(host: Host) {
         input(key).checked = true;
       input("advanced").checked = true;
       held = undefined;
-      hand = !!match?.hand && !s.placed && !observer();
+      hand = !!match?.hand && playable(match) && !s.placed && !observer();
       host.clear();
       host.carry();
       if (hand) lift(0);
@@ -830,6 +900,10 @@ export function game(host: Host) {
     get placing() {
       return !!held;
     },
+    // Whoever plays has the yellow ball of carom.
+    get yellow() {
+      return match?.mode === "carom" && match.turn === 2;
+    },
     get versus() {
       return !!difficulty && !!match;
     },
@@ -844,9 +918,9 @@ export function game(host: Host) {
     accept(plan: Plan) {
       if (!robot() || !match || active || !!plan.placement !== hand) return;
       const balls = plan.placement
-        ? place(host.balls(), 0, ...plan.placement, match.hand)
+        ? place(host.balls(), 0, ...plan.placement, match.hand, bed.table)
         : host.balls();
-      const body = pose(balls, plan.cmd);
+      const body = pose(balls, plan.cmd, bed.table);
       if (!body || !playable(match)) return;
       hand = false;
       if (plan.placement) load(balls);
@@ -893,7 +967,11 @@ export function game(host: Host) {
       if (code === "KeyM") return arrange(!arranging);
       if (code === "KeyR") return back();
       if (code === "KeyB" && !held && !active) {
-        if (match ? match.hand && !robot() && !observer() : !remote) {
+        if (
+          match
+            ? match.hand && playable(match) && !robot() && !observer()
+            : !remote
+        ) {
           hand = true;
           lift(0);
         }
@@ -911,7 +989,9 @@ export function game(host: Host) {
       return (
         !held &&
         !active &&
-        (match ? !!match.hand && !robot() && !observer() : !remote)
+        (match
+          ? !!match.hand && playable(match) && !robot() && !observer()
+          : !remote)
       );
     },
     hover,
@@ -929,8 +1009,8 @@ export function game(host: Host) {
       const { id } = held;
       const out =
         !p ||
-        Math.abs(p[0]) > halfLength + 0.1 ||
-        Math.abs(p[1]) > halfWidth + 0.1;
+        Math.abs(p[0]) > bed.table.halfLength + 0.1 ||
+        Math.abs(p[1]) > bed.table.halfWidth + 0.1;
       if (!out && held.ok) drop();
       else {
         held = undefined;
@@ -981,7 +1061,8 @@ export function game(host: Host) {
     tutorial(p: Player) {
       if (
         (lesson === 1 &&
-          (Math.abs(p.body.x + 1.74) > 0.005 || Math.abs(p.body.y) > 0.005)) ||
+          (Math.abs(p.body.x - places().breaker.x) > 0.005 ||
+            Math.abs(p.body.y) > 0.005)) ||
         (lesson === 2 && p.aiming) ||
         (lesson === 3 &&
           Math.hypot(p.aim.tipOffsetXMeter, p.aim.tipOffsetZMeter) > 0.0002) ||
