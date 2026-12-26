@@ -270,14 +270,19 @@ export function environment(
   const figures: ReturnType<typeof avatar>[] = [];
   const gone = flights(),
     dodge = dodger();
-  const self = avatar(
+  let detailed = false;
+  const wanted = () => detailed;
+  const person = () =>
+    avatar(
       new Shapes(shadowRoot, m),
       shop,
       contact,
       dress,
       hooks.noise,
-    ),
-    palm = ownHand(shadowRoot, shop, dress);
+      wanted,
+    );
+  const self = person(),
+    palm = ownHand(shadowRoot, shop, dress, wanted);
   let clock = 0,
     animating = false;
   const hemi = new T.HemisphereLight(0xffe6ce, 0x9592a9, 0.5);
@@ -460,10 +465,7 @@ export function environment(
         );
       mesh.visible = true;
     }
-    while (figures.length < others.length)
-      figures.push(
-        avatar(new Shapes(shadowRoot, m), shop, contact, dress, hooks.noise),
-      );
+    while (figures.length < others.length) figures.push(person());
     let walking = false;
     for (const [i, figure] of figures.entries())
       walking = figure.update(others[i], seconds, eye, frame.to) || walking;
@@ -480,8 +482,10 @@ export function environment(
           )
         : undefined;
     rest(base);
-    animating =
-      palm(player, seconds, frame.to, base) || walking || joking || gone.active;
+    const posing = palm(player, seconds, frame.to, base);
+    animating = posing || walking || joking || gone.active;
+    // The own body is made in time for the first gesture.
+    if (detailed && player && !posing && !own) self.prepare(player.outfit);
     displayCue(
       player ? undefined : frame.to[0],
       player ? undefined : frame.strike,
@@ -590,6 +594,21 @@ export function environment(
     magnify(delta: number) {
       zoom = T.MathUtils.clamp(zoom * Math.exp(-delta * 0.001), 0.82, 4);
       cameraPose();
+    },
+    // Without a graphics card everything is drawn by the processor.
+    get modest() {
+      const info = context.getExtension("WEBGL_debug_renderer_info");
+      return (
+        !!info &&
+        /swiftshader|llvmpipe|softpipe|basic render|software/i.test(
+          String(context.getParameter(info.UNMASKED_RENDERER_WEBGL)),
+        )
+      );
+    },
+    // Detailed figures or the simple ones.
+    figures(high: boolean) {
+      detailed = high;
+      canvas.dataset.figures = high ? "high" : "low";
     },
     graphics(value: Quality) {
       quality = value;

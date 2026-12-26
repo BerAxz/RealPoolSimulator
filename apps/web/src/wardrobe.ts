@@ -134,9 +134,19 @@ export function wardrobe(draw: DrawCue, calm: () => boolean) {
     const art = document.createElement("img");
     art.alt = "";
     art.loading = "lazy";
-    art.src = src;
+    if (src) art.src = src;
     return art;
   };
+  // The portraits are of the kind of figures that will be seen.
+  const models = el<HTMLSelectElement>("figures"),
+    portraits = outfits.map(() => picture(""));
+  const sit = () => {
+    const kind = models.value === "high" ? "high-" : "";
+    for (const [i, art] of portraits.entries())
+      art.src = `/players/${kind}${i}.webp`;
+  };
+  models.addEventListener("change", sit);
+  sit();
   const marks = [
     gallery(
       "players",
@@ -144,7 +154,7 @@ export function wardrobe(draw: DrawCue, calm: () => boolean) {
       outfits.map((o, i) => ({
         value: String(i),
         name: o.name,
-        art: picture(`/players/${i}.webp`),
+        art: portraits[i] as HTMLElement,
       })),
     ),
     gallery(

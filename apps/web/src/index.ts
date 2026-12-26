@@ -795,6 +795,7 @@ function mount(context: WebGL2RenderingContext) {
   const visual = "rps-visual-v1";
   const look = select("#look"),
     quality = select("#quality"),
+    models = select("#figures"),
     venue = select("#venue");
   for (const v of venues) venue.add(new Option(v.name, v.id));
   const levels = [
@@ -820,6 +821,7 @@ function mount(context: WebGL2RenderingContext) {
         JSON.stringify({
           look: look.value,
           quality: quality.value,
+          figures: models.value,
           venue: venue.value,
           volume: levels[0].value,
           music: levels[1].value,
@@ -839,15 +841,26 @@ function mount(context: WebGL2RenderingContext) {
     dirty = true;
     remember();
   };
+  function cast() {
+    renderer.figures(models.value === "high");
+    dirty = true;
+  }
+  models.onchange = () => {
+    cast();
+    remember();
+  };
   look.onchange = () => {
     restyle();
     remember();
   };
+  // The detailed figures are too much for a processor drawing on its own.
+  if (renderer.modest) models.value = "low";
   try {
     const saved = JSON.parse(localStorage.getItem(visual) ?? "{}") ?? {};
     for (const [box, value] of [
       [look, saved.look],
       [quality, saved.quality],
+      [models, saved.figures],
       [venue, saved.venue],
     ] as const)
       if ([...box.options].some((o) => o.value === value)) box.value = value;
@@ -861,11 +874,12 @@ function mount(context: WebGL2RenderingContext) {
   }
   if (quality.value !== "Auto") renderer.graphics(quality.value as Quality);
   if (look.value !== "Realista") restyle();
+  cast();
   decorate();
   wardrobe(renderer.preview, still);
   keyboard(find("#keys"));
   mirror(look, select("#homeLook"));
-  mirror(select("#figures"), select("#figuresToo"));
+  mirror(models, select("#figuresToo"));
   for (const list of document.querySelectorAll<HTMLSelectElement>(
     "#sheet select:not(.ghost)",
   ))
