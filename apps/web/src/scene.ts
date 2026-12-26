@@ -1,3 +1,4 @@
+import { showcase, type DrawCue } from "./showcase.js";
 import type { Path } from "@rps/prediction";
 import { avatar, ownHand } from "./avatar.js";
 import { workshop } from "./figure/workshop.js";
@@ -54,6 +55,7 @@ export function environment(
   const scene = new T.Scene();
   scene.background = new T.Color(0x101616);
   const studio = reflections();
+  let display: ReturnType<typeof showcase> | undefined;
   scene.environment = studio;
   scene.environmentIntensity = 0.52;
   const camera = new T.PerspectiveCamera(38, 1, 0.025, 22);
@@ -530,9 +532,15 @@ export function environment(
     comic.dispose();
     sun.shadow.dispose();
     cache.dispose();
+    display?.dispose();
     gpu.dispose();
   }
+  const preview: DrawCue = (...args) => {
+    display ??= showcase(gpu, m, studio);
+    display.draw(...args);
+  };
   return {
+    preview,
     draw,
     // Every state of the table, drawn or not.
     follow: (balls: readonly Ball[]) => gone.follow(balls),

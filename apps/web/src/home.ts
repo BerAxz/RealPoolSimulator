@@ -4,6 +4,8 @@ import type { Level } from "@rps/bot";
 import { type Mode, modes, type Seat } from "@rps/rules";
 import { type Topic, topics } from "./course.js";
 import { ask } from "./dialog.js";
+import { bindPreview, type DrawCue } from "./showcase.js";
+import { outfits } from "./figure/body.js";
 import { preview, sticks } from "./sticks.js";
 import { venues } from "./venues.js";
 
@@ -25,6 +27,7 @@ type Choice = {
   topic?: Topic | undefined;
 };
 type Host = {
+  preview: DrawCue;
   go: (section: Section, options: Choice) => void;
   lab: () => void;
   knock: (speed: number) => void;
@@ -50,15 +53,13 @@ function piece(name: string) {
   return node;
 }
 // One cue at a time, with arrows. Every copy follows the list of the settings.
-function carousel(box: HTMLElement, select: HTMLSelectElement) {
+function carousel(box: HTMLElement, select: HTMLSelectElement, draw: DrawCue) {
   const art = document.createElement("canvas"),
     name = document.createElement("output");
-  art.width = 420;
-  art.height = 22;
+  bindPreview(art, select, draw);
   const paint = () => {
     const stick = sticks[select.selectedIndex];
     if (!stick) return;
-    preview(stick, art);
     name.textContent = stick.name;
   };
   const arrow = (way: number, text: string, label: string) => {
@@ -211,7 +212,11 @@ export function home(host: Host) {
               : current === "account"
                 ? "Tu cuenta y tus amigos"
                 : "En este equipo";
-    if (current) wardrobe();
+    if (current) {
+      if (!el("options").hidden) el("closeOptions").click();
+      wardrobe();
+    }
+    card.scrollTop = 0;
     el("venueNote").textContent =
       current === "online"
         ? "Si creas la sala, se juega aquí y lo ven todos. Si entras en otra, verás el de quien la creó."
@@ -262,8 +267,82 @@ export function home(host: Host) {
     mark();
     return mark;
   }
+  el("closeSetup").onclick = () => configure(current);
+  const venue = el<HTMLSelectElement>("venue"),
+    video = el<HTMLVideoElement>("tour"),
+    toggle = el<HTMLButtonElement>("tourToggle");
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  let visible = false,
+    paused = false;
+  function tour() {
+    if (!visible || document.hidden || root.hidden) {
+      video.pause();
+      return;
+    }
+    const room = venues.find((v) => v.id === venue.value);
+    if (!room) return;
+    const file = `/tours/${room.id}`;
+    if (video.dataset.room !== room.id) {
+      video.pause();
+      video.removeAttribute("src");
+      video.poster = `${file}.webp`;
+      video.dataset.room = room.id;
+      video.load();
+      el("tourName").textContent = room.name;
+    }
+    if (paused || calm()) {
+      video.pause();
+      toggle.hidden = calm();
+      return;
+    }
+    toggle.hidden = false;
+    if (!video.hasAttribute("src")) video.src = `${file}.webm`;
+    video.muted = true;
+    void video.play().catch(() => {});
+  }
+  const playback = () => {
+    toggle.textContent = video.paused ? "▶" : "Ⅱ";
+    toggle.ariaLabel = video.paused
+      ? "Reproducir recorrido"
+      : "Pausar recorrido";
+  };
+  video.onplay = video.onpause = playback;
+  toggle.onclick = () => {
+    paused = !video.paused;
+    tour();
+  };
+  new IntersectionObserver((entries) => {
+    visible = entries.at(-1)?.isIntersecting ?? false;
+    tour();
+  }).observe(video);
+  document.addEventListener("visibilitychange", tour);
+  motion.addEventListener("change", tour);
+  el("reduced").addEventListener("change", tour);
+  venue.addEventListener("change", tour);
+  const picture = (src: string) => {
+    const art = document.createElement("img");
+    art.alt = "";
+    art.loading = "lazy";
+    art.src = src;
+    return art;
+  };
+  for (const panel of ["players", "quickPlayer"])
+    gallery(
+      panel,
+      "outfit",
+      outfits.map((o, i) => ({
+        value: String(i),
+        name: o.name,
+        art: picture(`/players/${i}.webp`),
+      })),
+    );
+  bindPreview(
+    el<HTMLCanvasElement>("optionCue"),
+    el<HTMLSelectElement>("stick"),
+    host.preview,
+  );
   for (const box of document.querySelectorAll<HTMLElement>(".cuePick"))
-    carousel(box, el<HTMLSelectElement>("stick"));
+    carousel(box, el<HTMLSelectElement>("stick"), host.preview);
   let marks: (() => void)[] | undefined;
   // Painted the first time it opens.
   function wardrobe() {
@@ -287,11 +366,7 @@ export function home(host: Host) {
         "venues",
         "venue",
         venues.map((v) => {
-          const art = document.createElement("i"),
-            css = (n?: number) => `#${(n ?? 0).toString(16).padStart(6, "0")}`;
-          art.style.background = css(v.colors.felt ?? 0x036855);
-          art.style.borderColor = css(v.colors.oak ?? 0x814021);
-          art.style.outlineColor = css(v.colors.brass ?? 0xdaa965);
+          const art = picture(`/tours/${v.id}.webp`);
           return { value: v.id, name: v.name, art, about: v.table };
         }),
       ),
@@ -314,6 +389,7 @@ export function home(host: Host) {
     (await ask("¿Abandonar la partida en curso?", "Abandonar"));
   async function leave(section: Section, topic?: Topic) {
     if (section !== "resume" && !(await free())) return;
+    if (!el("options").hidden) el("closeOptions").click();
     hide();
     host.go(section, {
       level: pick("rival") as Level,
@@ -356,7 +432,9 @@ export function home(host: Host) {
         ) {
           configure(section);
           if (!card.hidden)
-            card.querySelector<HTMLElement>(".start:not([hidden])")?.focus();
+            card
+              .querySelector<HTMLElement>(".start:not([hidden])")
+              ?.focus({ preventScroll: true });
         } else leave(section);
       });
   }

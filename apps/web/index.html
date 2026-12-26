@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="/src/style.css">
 <link rel="stylesheet" href="/src/hud.css">
 <link rel="stylesheet" href="/src/home.css">
+<link rel="stylesheet" href="/src/club.css">
 </head>
 <body class="home">
 <main>
@@ -52,9 +53,15 @@
 </div>
 <fieldset id="setup" aria-labelledby="setupTitle" hidden>
 <h2 id="setupTitle">Partida</h2>
-<div class="forCue"><h3>Tu taco</h3><div class="cuePick"></div></div>
-<div class="forVenue"><h3>Escenario y mesa</h3><div id="venues" role="radiogroup" aria-label="Escenario"></div>
+<button type="button" class="closePanel" id="closeSetup" aria-label="Cerrar opciones de partida">×</button>
+<div class="loadout">
+<div class="forVenue"><h3>Escenario y mesa</h3>
+<div class="tour"><video id="tour" loop muted playsinline preload="none" aria-hidden="true"></video><b id="tourName"></b><button type="button" id="tourToggle" aria-label="Pausar recorrido">Ⅱ</button></div>
+<div id="venues" role="radiogroup" aria-label="Escenario"></div>
 <p class="note" id="venueNote"></p></div>
+<div class="forCue"><h3>Tu taco <small>Arrastra para girar · Clic para cambiar zoom</small></h3><div class="cuePick"></div></div>
+<div class="loadPlayer"><h3>Tu jugador</h3><div id="quickPlayer" role="radiogroup" aria-label="Personaje para la partida"></div></div>
+</div>
 <div class="forBot"><h3>Nivel</h3><div class="segment"><label><input type="radio" name="rival" value="easy"><span>Fácil</span></label><label><input type="radio" name="rival" value="medium" checked><span>Medio</span></label><label><input type="radio" name="rival" value="hard"><span>Difícil</span></label></div></div>
 <div class="forMatch"><h3>Modo de juego</h3><div class="segment" id="modes"><label><input type="radio" name="mode" value="eight" checked><span>Bola 8</span></label><label><input type="radio" name="mode" value="nine"><span>Bola 9</span></label><label><input type="radio" name="mode" value="colors"><span>Colores</span></label><label><input type="radio" name="mode" value="numbers"><span>Números</span></label><label><input type="radio" name="mode" value="cutthroat"><span>Cutthroat</span></label><label><input type="radio" name="mode" value="snooker"><span>Snooker</span></label><label><input type="radio" name="mode" value="carom"><span>Carambolas</span></label></div><p class="note" id="modeGoal"></p>
 <h3>¿Quién saca?</h3><div class="segment" id="firsts"><label class="wide"><input type="radio" name="first" value="0" checked><span>Tiro a banda</span></label><label><input type="radio" name="first" value="1"><span id="ownFirst">Tú</span></label><label><input type="radio" name="first" value="2"><span id="rivalFirst">El bot</span></label><label id="thirdFirst" hidden><input type="radio" name="first" value="3"><span id="thirdName">Jugador 3</span></label></div>
@@ -89,7 +96,7 @@
 <h3>Amigos</h3><div class="friendList" data-kind="all"></div>
 <button type="button" id="signOut">Cerrar sesión</button>
 <details><summary>Eliminar la cuenta</summary><form id="eraseAccount"><p class="note">Se borran la cuenta y su lista de amigos. No se puede deshacer.</p><label>Contraseña<input id="erasePassword" type="password" maxlength="128" autocomplete="current-password"></label><button type="submit">Eliminar para siempre</button></form></details></div></div>
-<div class="forStyle"><h3>Tu taco</h3><div id="sticks" role="radiogroup" aria-label="Taco"></div></div>
+<div class="forStyle"><h3>Colección de tacos</h3><div id="sticks" role="radiogroup" aria-label="Taco"></div></div>
 </fieldset>
 <div id="extras"><label>Estilo visual<select id="homeLook"><option>Realista</option><option>Cartoon</option></select></label>
 <button type="button" id="homeLab" class="toolsOnly">Laboratorio</button></div>
@@ -115,7 +122,7 @@
 <output id="feedback"></output>
 <button type="button" id="enter" class="main" disabled>Jugar</button>
 <span id="playerInfo"></span>
-<div id="deskCue"><h3>Tu taco</h3><div class="cuePick"></div></div>
+<div id="deskCue"><h3>Tu taco <small>Arrastra para girar · Clic para cambiar zoom</small></h3><div class="cuePick"></div></div>
 <div id="net" hidden>
 <output id="network" aria-live="polite"></output>
 <div id="guest">
@@ -156,24 +163,36 @@
 <button type="button" id="exit">Menú principal</button>
 </section>
 <section id="options" hidden>
-<h2>Ajustes</h2><label>Sonido<input id="volume" type="range" min="0" max="100" value="35"></label>
+<h2>Ajustes</h2><button type="button" class="closePanel" id="closeOptions" aria-label="Cerrar ajustes">×</button>
+<fieldset id="categories" class="playerOnly" aria-label="Categorías de ajustes">
+<button type="button" data-page="display" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="3"/><path d="M12 17v4m-5 0h10"/></svg>Imagen y audio</button>
+<button type="button" data-page="player" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M3 21a9 8 0 0 1 18 0Z"/></svg>Jugador</button>
+<button type="button" data-page="control" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></svg>Controles</button>
+<button type="button" data-page="rules" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h12v6H6z"/></svg>Mesa</button>
+</fieldset>
+<div id="display"><h3>Audio</h3><label>Sonido<input id="volume" type="range" min="0" max="100" value="35"></label>
 <label>Música<input id="music" type="range" min="0" max="100" value="35"></label>
-<label>Escenario<select id="venue"></select></label>
+<h3>Gráficos</h3><label>Escenario<select id="venue"></select></label>
 <label>Estilo visual<select id="look"><option>Realista</option><option>Cartoon</option></select></label>
 <label>Calidad gráfica<select id="quality"><option>Auto</option><option>Bajo</option><option>Medio</option><option>Alto</option><option>Ultra</option></select></label>
 <label class="labOnly">Velocidad de reproducción<select id="rate"><option value="1">1×</option><option value="0.5">0,5×</option><option value="0.25">0,25×</option><option value="0.1">0,1×</option></select></label>
-<div class="playerOnly"><h3>Taco y ratón</h3><label class="adjust">Sensibilidad al mirar<output id="sensitivityValue"></output><input id="sensitivity" type="range" min="0.2" max="3" step="0.1" data-scale="1" data-unit="×"></label>
+</div>
+<div id="control" class="playerOnly" hidden><h3>Taco y ratón</h3><label class="adjust">Sensibilidad al mirar<output id="sensitivityValue"></output><input id="sensitivity" type="range" min="0.2" max="3" step="0.1" data-scale="1" data-unit="×"></label>
 <label class="adjust">Fuerza del golpe<output id="gainValue"></output><input id="gain" type="range" min="25" max="1000" step="5" data-scale="250000" data-unit=" %"></label>
 <label class="adjust">Firmeza del pulso<output id="deadZoneValue"></output><input id="deadZone" type="range" min="20" max="180" step="10" data-scale="100000" data-unit=" %"></label>
 <button type="button" id="calibrate">Ajustar a mi ratón en 3 golpes</button>
-<h3>Tu jugador</h3>
+<h3>Cámara</h3>
 <label class="adjust">Campo de visión<output id="fovValue"></output><input id="fov" type="range" min="42" max="85" step="1" data-scale="1" data-unit="°"></label>
 <label class="adjust">Altura<output id="eyeValue"></output><input id="eye" type="range" min="140" max="195" step="1" data-scale="100" data-unit=" cm"></label>
-<label>Personaje<select id="outfit"></select></label>
+<label>Invertir mirada vertical<input id="invertY" type="checkbox"></label><label>Invertir gesto de tiro<input id="reverse" type="checkbox"></label><label>Reducir movimiento<input id="reduced" type="checkbox"></label>
+<p class="note">Mantén Shift con WASD para correr. Al apuntar, Shift permite ajustar con precisión.</p></div>
+<div id="player" class="playerOnly" hidden><label>Personaje<select id="outfit"></select></label>
+<div id="players" role="radiogroup" aria-label="Personaje"></div>
 <label>Taco<select id="stick"></select></label>
+<canvas id="optionCue"></canvas><p class="note">Arrastra para girar el taco o pulsa para cambiar el zoom.</p>
 <label>Agarre · T<select id="grip"><option value="open">Normal, mano abierta</option><option value="closed">Cerrado, índice con pulgar</option></select></label>
-<label>Soy zurdo<input id="left" type="checkbox"></label><label>Invertir mirada vertical<input id="invertY" type="checkbox"></label><label>Invertir gesto de tiro<input id="reverse" type="checkbox"></label><label>Reducir movimiento<input id="reduced" type="checkbox"></label>
-<h3>Opciones de mesa</h3>
+<label>Soy zurdo<input id="left" type="checkbox"></label></div>
+<div id="rules" class="playerOnly" hidden><h3>Opciones de mesa</h3>
 <label>Saltos y tiros curvos<input id="advanced" type="checkbox" checked></label>
 <label>Taco como regla con línea · L<input id="manualAxisExtensionEnabled" type="checkbox" checked></label>
 <label>Vista desde arriba · O<input id="overheadCameraEnabled" type="checkbox" checked></label>

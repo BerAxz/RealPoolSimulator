@@ -305,6 +305,7 @@ function mount(context: WebGL2RenderingContext) {
     { hear: talk.receive, refuse: talk.warn },
   );
   const menu = home({
+    preview: renderer.preview,
     playing: () => session.playing,
     knock: (speed) => audio.knock(speed),
     lab: () => find("#lab").click(),
@@ -759,16 +760,28 @@ function mount(context: WebGL2RenderingContext) {
     find("#angle").textContent = camera.value;
     dirty = true;
   };
+  const categories =
+    options.querySelectorAll<HTMLButtonElement>("#categories button");
+  function category(active: HTMLButtonElement) {
+    for (const button of categories) {
+      button.ariaPressed = String(button === active);
+      find(`#${button.dataset.page}`).hidden = button !== active;
+    }
+    options.scrollTop = 0;
+  }
+  for (const button of categories) button.onclick = () => category(button);
   function panels(show: HTMLElement) {
     const open = show.hidden;
     metrics.hidden = !(open && show === metrics);
     options.hidden = !(open && show === options);
+    if (!options.hidden && lab && categories[0]) category(categories[0]);
     debug.setAttribute("aria-pressed", String(!metrics.hidden));
     settings.setAttribute("aria-expanded", String(!options.hidden));
     dirty = true;
   }
   debug.onclick = () => panels(metrics);
   settings.onclick = () => panels(options);
+  find("#closeOptions").onclick = () => panels(options);
   // Presentation choices survive a reload. They never reach the engine.
   const visual = "rps-visual-v1";
   const look = select("#look"),
