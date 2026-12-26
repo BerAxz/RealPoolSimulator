@@ -1,6 +1,8 @@
 import type { Ball, Strike } from "@rps/physics";
 import { outfits } from "../figure/body.js";
+import { guard } from "../guard.js";
 import { emoteMenu, type Hint } from "../hud.js";
+import { relabel } from "../rig.js";
 import { sticks } from "../sticks.js";
 import { Player, type PlayerView } from "./control.js";
 import { calibratedGain, Stroke } from "./stroke.js";
@@ -20,6 +22,8 @@ export interface Hooks {
   drop: () => void;
   hints: (items: readonly Hint[]) => void;
   denied: () => void;
+  // Whether closing the page now would lose something.
+  playing: () => boolean;
   observeGesture: (p: Player) => void;
   canShoot: () => boolean;
   balls: () => readonly Ball[];
@@ -42,6 +46,7 @@ function hints(
   movable: boolean,
   practising: boolean,
   returnable: boolean,
+  crouch: string,
 ): Hint[] {
   const again = returnable ? [["R", "Repetir el tiro"] as const] : [];
   if (p.joking) return [["W A S D", "Dejar el gesto"], jokeKey];
@@ -83,7 +88,7 @@ function hints(
       ["E", "Levantarse"],
     ];
   if (p.mode === "INSPECTING")
-    return [walkKeys, ["Ctrl Espacio", "Bajar o subir"], ["C", "Volver"]];
+    return [walkKeys, [crouch, "Bajar o subir"], ["C", "Volver"]];
   if (p.moving) return [...again, walkKeys, ["C", "Mirar de cerca"], jokeKey];
   return [
     walkKeys,
@@ -113,6 +118,10 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
   const setting = player.settings,
     policy = player.policy;
   const input = (id: string) => element<HTMLInputElement>(id);
+  const shield = guard(input("immersive"), {
+    busy: () => active || pending || hooks.playing(),
+    changed: () => hooks.redraw(),
+  });
   // Never over a shot nor with a ball in the hand.
   const jokes = emoteMenu((name) => {
     if (hooks.placing() || !locked() || calibrating) return false;
@@ -124,7 +133,13 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
     try {
       localStorage.setItem(
         "rps-controls-v1",
-        JSON.stringify({ ...setting, ...policy, hints: help, revision: 3 }),
+        JSON.stringify({
+          ...setting,
+          ...policy,
+          hints: help,
+          immersive: input("immersive").checked,
+          revision: 3,
+        }),
       );
     } catch {
       /* Local storage may be disabled. */
@@ -138,6 +153,8 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
     /* Use defaults. */
   }
   help = saved.hints !== false;
+  input("immersive").checked = saved.immersive !== false;
+  input("immersive").addEventListener("change", store);
   const grip = element<HTMLSelectElement>("grip"),
     outfit = element<HTMLSelectElement>("outfit"),
     stick = element<HTMLSelectElement>("stick");
@@ -231,7 +248,7 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
     if (active) return;
     pending = false;
     calibrating = false;
-    info.textContent = "Haz clic en Jugar para tomar el control con el ratón.";
+    info.textContent = "Pulsa otra vez para tomar el control con el ratón.";
     hooks.denied();
   }
   async function lock(training: boolean) {
@@ -277,9 +294,10 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
     active = true;
     last = 0;
     document.body.classList.add("locked");
+    void shield.enter();
     if (!calibrating) {
       playing = true;
-      enter.textContent = "Continuar";
+      relabel(enter, "Continuar");
       info.textContent = adjusted
         ? "Tu navegador acelera el ratón. Los golpes pueden variar un poco."
         : "";
@@ -314,7 +332,8 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
   // Firefox and its relatives (Zen) may report no buttons in the movements of
   // a captured mouse. Only a browser seen reporting this press is believed
   // when it stops doing so. Otherwise the release event ends the stroke.
-  let reported = false;
+  let reported = false,
+    warned = false;
   document.addEventListener("dragstart", (e) => {
     if (active) e.preventDefault();
   });
@@ -379,6 +398,8 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
   window.addEventListener("keydown", (e) => {
     if (!locked()) return;
     if (e.code === "Escape") {
+      // With the keyboard lent the browser leaves this key to the game.
+      e.preventDefault();
       release();
       return;
     }
@@ -389,8 +410,6 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
       player.keys.clear();
       return;
     }
-    if (e.ctrlKey && ["KeyW", "KeyR", "KeyD"].includes(e.code))
-      e.preventDefault();
     if (e.metaKey || e.code === "Tab") return;
     e.preventDefault();
     if (calibrating || e.repeat) return;
@@ -432,6 +451,11 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
       return;
     }
     player.key(e.code, true, hooks.balls());
+    if (e.code === "ControlLeft" && !shield.safe && !warned && !player.aiming) {
+      warned = true;
+      player.message =
+        "Agáchate con Z: aquí Ctrl + W es del navegador y cierra la pestaña";
+    }
     hooks.redraw();
   });
   window.addEventListener("keyup", (e) => {
@@ -466,6 +490,7 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
             hooks.movable(),
             hooks.practising(),
             hooks.returnable(),
+            shield.safe ? "Ctrl Espacio" : "Z Espacio",
           )),
       ...(help && hooks.online() ? [["Intro", "Chat"] as const] : []),
       ["H", help ? "Ocultar ayuda" : "Ayuda"],
@@ -493,7 +518,7 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
     playing = false;
     lastView = undefined;
     last = 0;
-    enter.textContent = "Jugar";
+    relabel(enter, "Jugar");
     info.textContent = "";
     hooks.restart();
   }
@@ -501,6 +526,7 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
     reset,
     release,
     enter: () => lock(false),
+    shield,
     get current() {
       return player;
     },

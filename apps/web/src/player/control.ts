@@ -559,7 +559,10 @@ export class Player {
       Number(this.keys.has(a)) - Number(this.keys.has(b));
     const f = axis("KeyW", "KeyS"),
       r = axis("KeyD", "KeyA");
-    const vertical = axis("Space", "ControlLeft");
+    // Z does the same as Ctrl, which with W closes the tab in some browsers.
+    const vertical =
+      Number(this.keys.has("Space")) -
+      Number(this.keys.has("ControlLeft") || this.keys.has("KeyZ"));
     const scale = (dt * (this.fine ? 0.32 : 1)) / Math.max(1, Math.hypot(f, r));
     if (!this.preparing && !this.overhead && !held) {
       this.height = clamp(this.height + vertical * dt * 0.65, -1.2, 0.32);
