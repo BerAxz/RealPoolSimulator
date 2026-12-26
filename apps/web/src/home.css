@@ -36,6 +36,8 @@ header {
     linear-gradient(90deg, #04100ff2 18%, #04100fb8 42%, transparent 78%);
   animation: arrive 0.45s ease-out;
 }
+/* Not over the hands either, while the stroke is calibrated from a menu. */
+.locked #home,
 #home[hidden] {
   display: none;
 }

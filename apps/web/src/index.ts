@@ -121,7 +121,7 @@ function mount(context: WebGL2RenderingContext) {
       dirty = true;
     },
     hints: (items) => session.hints(items),
-    denied: () => session.panel(true),
+    denied: panel,
     observeGesture: (p) => session.tutorial(p),
     canShoot: () => !busy && !running && session.canShoot(),
     balls: () => frame?.to ?? initial ?? [],
@@ -160,9 +160,15 @@ function mount(context: WebGL2RenderingContext) {
       if (player.captured) return;
       prediction.clear();
       audio.silent();
-      if (!menu.visible) session.panel(true);
+      panel();
     },
   });
+  // What there is to choose from when nobody has the controls. The stroke can
+  // be calibrated from the main menu too, and then it goes back there.
+  function panel() {
+    if (!menu.visible) session.panel(true);
+    else if (!screen.place) menu.configure("settings", "control");
+  }
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   const still = () => player.current.settings.reduced || calm.matches;
   const shot = cueShot((speed) => audio.knock(speed), still);

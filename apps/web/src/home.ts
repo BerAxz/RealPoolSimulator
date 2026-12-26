@@ -74,8 +74,8 @@ export function home({ shot, screen, ...host }: Host) {
     ].join(" · ");
   });
   el("modes").onchange = rules;
-  function configure(place: Place) {
-    screen.open(place);
+  function configure(place: Place, page?: string) {
+    screen.open(place, page);
     root.classList.add("inside");
     rules();
     el("me").ariaExpanded = String(place === "account");
