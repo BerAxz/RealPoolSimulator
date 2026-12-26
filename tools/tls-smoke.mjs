@@ -47,6 +47,7 @@ try {
   await a.click("[data-go=online]");
   await a.click("#homeCreate");
   await a.waitForFunction(() => document.querySelector("#link").value);
+  await a.selectOption("#netBreak", { index: 1 });
   await b.goto(await a.inputValue("#link"));
   await b.selectOption("#quality", "Bajo", { force: true });
   await b.click("#joinRoom");

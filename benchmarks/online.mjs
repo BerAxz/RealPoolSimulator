@@ -50,6 +50,10 @@ const rooms = await Promise.all(
         }
         const send = (p, action) =>
           room.handle(p, envelope(room.state(p), action));
+        send(a, {
+          type: "room.settings",
+          settings: { ...room.state(a).settings, breaker: 1 },
+        });
         for (const p of [a, b]) send(p, { type: "room.ready", ready: true });
         send(a, { type: "ball.place", x: -0.7, y: 0 });
         send(a, { type: "shot.commit", body, cmd, shotId: randomUUID() });

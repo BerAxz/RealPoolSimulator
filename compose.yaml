@@ -8,6 +8,9 @@ services:
       ORIGIN: https://${DOMAIN:?define DOMAIN}
       GRACE_SECONDS: ${GRACE_SECONDS:-90}
       VERSION: ${VERSION:-latest}
+      DATABASE: /data/realpool.db
+    volumes:
+      - accounts:/data
     restart: unless-stopped
     read_only: true
     healthcheck:
@@ -39,5 +42,6 @@ services:
       - config:/config
     restart: unless-stopped
 volumes:
+  accounts:
   certificates:
   config:

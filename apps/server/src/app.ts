@@ -1,19 +1,40 @@
-import Fastify, { type FastifyRequest } from "fastify";
 import websocket from "@fastify/websocket";
 import {
   create,
-  packet,
+  credentials,
+  type Found,
+  farewell,
   guest,
   ink,
   join,
+  type Person,
+  packet,
   presence,
+  type Social,
+  type SocialUpdate,
+  search,
+  social,
   talk,
 } from "@rps/protocol";
+import Fastify, { type FastifyReply, type FastifyRequest } from "fastify";
+import type { WebSocket } from "ws";
+import { Accounts, keyOf } from "./accounts.js";
+import { Queue } from "./queue.js";
 import { Guest, Room, token } from "./room.js";
+
+// An open page of somebody with an account.
+type Link = {
+  person: Person;
+  login: string;
+  socket: WebSocket;
+  alive: boolean;
+  shown: string;
+};
 export function createServer(
   origin = process.env.ORIGIN ?? "http://127.0.0.1:5173",
   seed?: () => number,
   grace = Number(process.env.GRACE_SECONDS ?? 90),
+  accounts = new Accounts(process.env.DATABASE || ":memory:"),
 ) {
   const url = new URL(origin);
   const secure = url.protocol === "https:";
@@ -49,15 +70,105 @@ export function createServer(
     }
     return ++slot.count <= max;
   }
-  function key(req: FastifyRequest) {
+  const member = `${cookie}-account`;
+  function key(req: FastifyRequest, name = cookie) {
     return (
       req.headers.cookie
         ?.split(/; */)
-        .find((c) => c.startsWith(`${cookie}=`))
-        ?.slice(cookie.length + 1) ?? ""
+        .find((c) => c.startsWith(`${name}=`))
+        ?.slice(name.length + 1) ?? ""
     );
   }
+  const bake = (name: string, value: string, seconds?: number) =>
+    `${name}=${value}; Path=/; HttpOnly; SameSite=Strict` +
+    (seconds === undefined ? "" : `; Max-Age=${seconds}`) +
+    (secure ? "; Secure" : "");
   const session = (req: FastifyRequest) => sessions.get(key(req));
+  const login = (req: FastifyRequest) => key(req, member);
+  const queue = new Queue();
+  const links = new Set<Link>();
+  const guestOf = (id: number) =>
+    [...sessions.values()].filter((p) => p.account === id);
+  function status(id: number) {
+    if (guestOf(id).some((p) => p.room && p.socket)) return "playing";
+    return [...links].some((l) => l.person.id === id) ? "online" : "offline";
+  }
+  const tell = (link: Link, data: SocialUpdate) => {
+    if (link.socket.readyState === 1) link.socket.send(JSON.stringify(data));
+  };
+  const reach = (id: number, data: SocialUpdate) => {
+    for (const l of links) if (l.person.id === id) tell(l, data);
+  };
+  // Friends and what they are doing, sent only when something changed.
+  function refresh() {
+    for (const link of links) {
+      const { id, name } = link.person;
+      const data: SocialUpdate = {
+        type: "social.state",
+        name,
+        friends: accounts
+          .friends(id)
+          .map((f) => ({ ...f, status: status(f.id) })),
+        incoming: accounts.incoming(id),
+        outgoing: accounts.outgoing(id),
+      };
+      const text = JSON.stringify(data);
+      if (text === link.shown) continue;
+      link.shown = text;
+      tell(link, data);
+    }
+  }
+  // What happens between friends. The answer is a notice, never an error.
+  function befriend({ id, name }: Person, msg: Social): string {
+    if (msg.type === "friend.add") {
+      const other = accounts.find(msg.name);
+      if (!other) return `No hay nadie con el nombre ${msg.name}.`;
+      if (other.id === id) return "Ese eres tú.";
+      if (accounts.friendly(id, other.id))
+        return `${other.name} ya es tu amigo.`;
+      if (
+        accounts.friends(id).length >= 200 ||
+        accounts.outgoing(id).length >= 50 ||
+        accounts.incoming(other.id).length >= 200
+      )
+        return "Hay demasiadas solicitudes pendientes.";
+      accounts.ask(id, other.id);
+      return accounts.friendly(id, other.id)
+        ? `${other.name} y tú ya son amigos.`
+        : `Solicitud enviada a ${other.name}.`;
+    }
+    if (msg.type === "friend.answer") {
+      accounts.answer(msg.id, id, msg.accept);
+      return "";
+    }
+    if (msg.type === "friend.remove") {
+      accounts.part(id, msg.id);
+      return "";
+    }
+    if (!accounts.friendly(id, msg.id)) return "Solo puedes invitar a amigos.";
+    const room = guestOf(id)
+      .map((p) => p.room)
+      .find((r) => r?.members.some((m) => m.account === id) && r.open);
+    const door = room?.welcome;
+    if (!door) return "La sala está llena o ya empezó la partida.";
+    const now = status(msg.id);
+    if (now !== "online")
+      return now === "playing"
+        ? "Tu amigo está en otra partida."
+        : "Tu amigo no está en línea.";
+    reach(msg.id, { type: "social.invite", name, ...door });
+    return "Invitación enviada.";
+  }
+  // Puts together those who are looking for a game while there is room.
+  function pair() {
+    while (rooms.size < 10) {
+      const group = queue.take();
+      if (!group) return;
+      const r = new Room(grace, seed, group.venue, group.mode);
+      rooms.set(r.id, r);
+      for (const p of group.guests) r.add(p);
+    }
+  }
   const sweep = setInterval(() => {
     const now = Date.now();
     for (const [id, r] of rooms) {
@@ -67,7 +178,9 @@ export function createServer(
     for (const [k, p] of sessions)
       if (!p.room && now - p.offline > 900000) sessions.delete(k);
     for (const [k, v] of limits) if (v.end <= now) limits.delete(k);
+    refresh();
   }, 1000);
+  const prune = setInterval(() => accounts.prune(), 3600000);
   const ping = setInterval(() => {
     for (const p of sessions.values())
       if (p.socket) {
@@ -77,11 +190,21 @@ export function createServer(
           p.socket.ping();
         }
       }
+    for (const l of links) {
+      if (!l.alive || !accounts.who(l.login)) l.socket.terminate();
+      else {
+        l.alive = false;
+        l.socket.ping();
+      }
+    }
   }, 10000);
   app.addHook("onClose", async () => {
     clearInterval(sweep);
     clearInterval(ping);
+    clearInterval(prune);
     for (const r of rooms.values()) r.close();
+    for (const l of links) l.socket.terminate();
+    accounts.close();
   });
   app.get("/health/live", async () => ({ status: "ok" }));
   // The deployment waits for open rooms and checks which version is running.
@@ -113,20 +236,155 @@ export function createServer(
       if (!data.success) return reply.code(400).send();
       const old = session(req);
       if (old?.room) return { roomId: old.room.id };
+      const person = accounts.who(login(req)),
+        name = person?.name ?? data.data.name,
+        account = person?.id ?? null;
+      if (old && old.name === name && old.account === account)
+        return { roomId: null };
       if (sessions.size >= 2048 || !allow(`new${req.ip}`, 30))
         return reply.code(429).send();
       const id = token(32);
-      sessions.set(id, new Guest(data.data.name));
-      reply.header(
-        "Set-Cookie",
-        cookie +
-          "=" +
-          id +
-          "; Path=/; HttpOnly; SameSite=Strict" +
-          (secure ? "; Secure" : ""),
-      );
+      if (old) {
+        queue.remove(old);
+        sessions.delete(key(req));
+      }
+      sessions.set(id, new Guest(name, account));
+      reply.header("Set-Cookie", bake(cookie, id));
       return { roomId: null };
     });
+    api.get("/api/v1/account", async (req) => ({
+      name: accounts.who(login(req))?.name ?? null,
+    }));
+    const enter = (person: Person, reply: FastifyReply) => {
+      reply.header(
+        "Set-Cookie",
+        bake(member, accounts.login(person.id), 30 * 86400),
+      );
+      return { name: person.name };
+    };
+    api.post("/api/v1/accounts", async (req, reply) => {
+      const data = credentials.safeParse(req.body);
+      if (!data.success) return reply.code(400).send();
+      if (!allow(`register${req.ip}`, 5)) return reply.code(429).send();
+      const { name, password } = data.data;
+      const person = await accounts.create(name, password);
+      return person ? enter(person, reply) : reply.code(409).send();
+    });
+    api.post("/api/v1/accounts/login", async (req, reply) => {
+      const data = credentials.safeParse(req.body);
+      // Counted before looking at anything, also for each name.
+      if (
+        !allow(`login${req.ip}`, 10) ||
+        (data.success && !allow(`login:${keyOf(data.data.name)}`, 30))
+      )
+        return reply.code(429).send();
+      if (!data.success) return reply.code(401).send();
+      const { name, password } = data.data;
+      const person = await accounts.check(name, password);
+      return person ? enter(person, reply) : reply.code(401).send();
+    });
+    const leave = (gone: (l: Link) => boolean, reply: FastifyReply) => {
+      for (const l of links) if (gone(l)) l.socket.close(4000, "closed");
+      reply.header("Set-Cookie", bake(member, "", 0));
+      return { name: null };
+    };
+    api.post("/api/v1/accounts/logout", async (req, reply) => {
+      const mine = login(req);
+      accounts.logout(mine);
+      return leave((l) => l.login === mine, reply);
+    });
+    api.post("/api/v1/accounts/delete", async (req, reply) => {
+      const person = accounts.who(login(req)),
+        data = farewell.safeParse(req.body);
+      if (!person || !data.success) return reply.code(401).send();
+      if (!allow(`login:${keyOf(person.name)}`, 10))
+        return reply.code(429).send();
+      if (!(await accounts.check(person.name, data.data.password)))
+        return reply.code(401).send();
+      accounts.remove(person.id);
+      return leave((l) => l.person.id === person.id, reply);
+    });
+    // Asked again and again while somebody waits. Silence leaves the queue.
+    api.post("/api/v1/match", async (req, reply) => {
+      const p = session(req),
+        data = search.safeParse(req.body);
+      if (!p) return reply.code(403).send();
+      if (!data.success) return reply.code(400).send();
+      if (!p.room) {
+        queue.put(p, data.data);
+        pair();
+      }
+      return {
+        roomId: p.room?.id ?? null,
+        waiting: queue.waiting(p),
+      } satisfies Found;
+    });
+    api.post("/api/v1/match/stop", async (req, reply) => {
+      const p = session(req);
+      if (!p) return reply.code(403).send();
+      queue.remove(p);
+      // The game may have been found just before.
+      return { roomId: p.room?.id ?? null, waiting: 0 } satisfies Found;
+    });
+    api.get(
+      "/ws/v1/social",
+      {
+        websocket: true,
+        preValidation: async (req, reply) => {
+          if (!accounts.who(login(req)) || req.headers.origin !== origin)
+            return reply.code(403).send();
+        },
+      },
+      (ws, req) => {
+        const mine = login(req),
+          person = accounts.who(mine);
+        if (
+          !person ||
+          [...links].filter((l) => l.person.id === person.id).length >= 8
+        ) {
+          ws.close(4001);
+          return;
+        }
+        const link: Link = {
+          ...{ person, login: mine, socket: ws, alive: true, shown: "" },
+        };
+        links.add(link);
+        ws.on("pong", () => {
+          link.alive = true;
+        });
+        ws.on("close", () => {
+          links.delete(link);
+          refresh();
+        });
+        ws.on("message", (raw, binary) => {
+          if (binary || !allow(`social${person.id}`, 60)) {
+            ws.terminate();
+            return;
+          }
+          let data: unknown;
+          try {
+            data = JSON.parse(raw.toString());
+          } catch {
+            /* Refused below. */
+          }
+          const msg = social.safeParse(data);
+          // The account may have been closed from another page.
+          if (!msg.success || !accounts.who(mine)) {
+            ws.terminate();
+            return;
+          }
+          const slow =
+            /^friend\.(add|invite)$/.test(msg.data.type) &&
+            !allow(`friends${person.id}`, 20);
+          const text = slow
+            ? "Vas muy rápido. Espera un momento."
+            : befriend(person, msg.data);
+          if (text) tell(link, { type: "social.notice", text });
+          refresh();
+        });
+        refresh();
+      },
+    );
     api.post("/api/v1/rooms", async (req, reply) => {
       const p = session(req);
       if (!p || p.room) return reply.code(403).send();
@@ -137,6 +395,7 @@ export function createServer(
       if ([...rooms.values()].some((x) => x.code === r.code))
         return reply.code(503).send();
       rooms.set(r.id, r);
+      queue.remove(p);
       r.add(p);
       return { roomId: r.id, invite: r.invite, code: r.code };
     });

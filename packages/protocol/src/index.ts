@@ -2,7 +2,7 @@ import type { Event, Snapshot, Strike } from "@rps/physics";
 import type { Match, Mode, Seat } from "@rps/rules";
 import { z } from "zod";
 
-export const protocolVersion = 9;
+export const protocolVersion = 10;
 const n = z.number(),
   index = z.int().nonnegative();
 export const guest = z.strictObject({
@@ -25,19 +25,21 @@ export const venueIds = ["club", "arena", "sotano", "azotea"] as const;
 const venue = z.enum(venueIds);
 export type VenueId = z.infer<typeof venue>;
 export const create = z.strictObject({ venue: venue.optional() });
+const mode = z.enum([
+  "eight",
+  "nine",
+  "colors",
+  "numbers",
+  "cutthroat",
+  "snooker",
+  "carom",
+] satisfies Mode[]);
 const settings = z.strictObject({
   venue,
-  mode: z.enum([
-    "eight",
-    "nine",
-    "colors",
-    "numbers",
-    "cutthroat",
-    "snooker",
-    "carom",
-  ] satisfies Mode[]),
+  mode,
   aimGuide: z.enum(["OFF", "BASIC", "EXTENDED"]),
-  breaker: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+  // Without a seat the break is decided by a lag, like in a tournament.
+  breaker: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]),
 });
 export type Settings = z.infer<typeof settings>;
 const shot = z.strictObject({
@@ -176,6 +178,8 @@ export interface State extends Omit<Packet, "action"> {
   // Nobody's seat for those who look on.
   seat: Seat | null;
   viewers: string[];
+  // The server put these players together. It starts without confirming.
+  matched: boolean;
   players: { name: string; online: boolean; ready: boolean }[];
   settings: Settings;
   match: Match | null;
@@ -224,6 +228,49 @@ export function envelope(
     action,
   };
 }
+
+// Accounts. They are optional: a guest plays everything except with friends.
+export const accountName = z
+  .string()
+  .trim()
+  .regex(/^[\p{L}\p{N}._-]{3,20}$/u);
+export const credentials = z.strictObject({
+  name: accountName,
+  password: z.string().min(8).max(128),
+});
+export const farewell = z.strictObject({ password: z.string().max(128) });
+// Public search. Repeated every couple of seconds while it lasts.
+export const search = z.strictObject({
+  mode: z.union([mode, z.literal("any")]),
+  venue: venue.optional(),
+});
+export type Search = z.infer<typeof search>;
+export type Found = { roomId: string | null; waiting: number };
+const person = z.int().positive();
+export const social = z.discriminatedUnion("type", [
+  z.strictObject({ type: z.literal("friend.add"), name: accountName }),
+  z.strictObject({
+    type: z.literal("friend.answer"),
+    id: person,
+    accept: z.boolean(),
+  }),
+  z.strictObject({ type: z.literal("friend.remove"), id: person }),
+  // To the room in which whoever asks is sitting.
+  z.strictObject({ type: z.literal("friend.invite"), id: person }),
+]);
+export type Social = z.infer<typeof social>;
+export type Person = { id: number; name: string };
+export type Friend = Person & { status: "online" | "playing" | "offline" };
+export type SocialUpdate =
+  | {
+      type: "social.state";
+      name: string;
+      friends: Friend[];
+      incoming: Person[];
+      outgoing: Person[];
+    }
+  | { type: "social.invite"; name: string; mode: Mode; invite: string }
+  | { type: "social.notice"; text: string };
 
 // FNV-1a over the ordered ASCII wire snapshot. Integrity diagnostic only.
 export function checksum(snapshot: Snapshot) {

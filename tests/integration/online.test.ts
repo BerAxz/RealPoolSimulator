@@ -79,7 +79,7 @@ test("T-15/19 revisión, identidad, turno, límites, posición y expiración", (
   send(b, ready);
   const settings = {
     type: "room.settings",
-    settings: { ...room.state(a).settings, aimGuide: "BASIC" },
+    settings: { ...room.state(a).settings, aimGuide: "BASIC", breaker: 1 },
   } as const;
   expect(() => send(b, settings)).toThrow();
   send(a, settings);
@@ -289,6 +289,15 @@ function table(names: string[], server = { Guest, Room }) {
   };
 }
 const ready = { type: "room.ready", ready: true } as const;
+// Without a lag, the first seat breaks.
+const breaks = (room: Room, host: Guest) =>
+  room.handle(
+    host,
+    envelope(room.state(host), {
+      type: "room.settings",
+      settings: { ...room.state(host).settings, breaker: 1 },
+    }),
+  );
 test("NET-09 los espectadores ven la partida, no juegan y no la interrumpen", async () => {
   const built = await import("../../apps/server/dist/room.js");
   const { room, people, enter, send, log } = table(
@@ -297,6 +306,7 @@ test("NET-09 los espectadores ven la partida, no juegan y no la interrumpen", as
   );
   const [a, b] = people;
   if (!a || !b) throw Error();
+  breaks(room, a);
   send(a, ready);
   send(b, ready);
   send(a, { type: "ball.place", x: -0.7, y: 0 });
@@ -369,11 +379,44 @@ test("NET-10 los rayados solo llegan a los espectadores", () => {
   expect(
     log(enter("Y", true)).filter((m) => m.type === "ink.draw"),
   ).toHaveLength(1);
+  // Drawings survive the lag, the rack and the next game.
+  const drawings = (name: string) =>
+    log(enter(name, true)).filter((m) => m.type === "ink.draw").length;
+  send(a, ready);
+  send(b, ready);
+  send(b, { type: "match.resign" });
+  send(a, { type: "match.rematch" });
+  send(a, ready);
+  send(b, ready);
+  expect(log(v).some((m) => m.type === "ink.clear" && !m.author)).toBe(false);
+  expect(drawings("Z")).toBe(1);
+  // A long line arrives in pieces and is kept as one, whole.
+  for (let i = 0; i < 50; i++)
+    room.draw(v, {
+      ...line,
+      stroke: 2,
+      points: [
+        [i / 100, 0],
+        [(i + 1) / 100, 0],
+      ],
+    });
+  const whole = log(enter("L", true)).filter((m) => m.type === "ink.draw");
+  expect(whole).toHaveLength(2);
+  expect(whole.at(-1)).toMatchObject({ stroke: 2 });
+  expect(whole.at(-1)?.points).toHaveLength(51);
+  // On another table they would be out of place.
+  send(b, { type: "match.resign" });
+  send(a, { type: "match.rematch" });
+  send(a, {
+    type: "room.settings",
+    settings: { ...room.state(a).settings, mode: "carom" },
+  });
   send(a, ready);
   send(b, ready);
   expect(log(v).findLast((m) => m.type === "ink.clear")).toMatchObject({
     author: null,
   });
+  expect(drawings("N")).toBe(0);
   expect(
     [...log(a), ...log(b)].filter((m) => m.type.startsWith("ink")),
   ).toEqual([]);
@@ -581,4 +624,91 @@ test("NET-12 el servidor frena a quien escribe demasiado rápido", async ({
   expect(heard.filter((m) => m.type === "chat.say")).toHaveLength(30);
   expect(ws.readyState).toBe(WebSocket.OPEN);
   ws.close();
+});
+
+// The table inside the compiled server, where the worker of a shot exists.
+const compiled = async () =>
+  (await import("../../apps/server/dist/room.js")) as unknown as {
+    Guest: typeof Guest;
+    Room: typeof Room;
+  };
+const lagShot = (y: number, cueSpeedMps: number): Action => ({
+  type: "shot.commit",
+  shotId: randomUUID(),
+  body: { x: -1.74, y },
+  cmd: {
+    cueSpeedMps,
+    azimuthRad: 0,
+    elevationRad: 0.12,
+    contactModel: "dynamic",
+  },
+});
+test("REG-13/14 la sala sortea el saque con el tiro a banda y en la revancha saca quien perdió", async () => {
+  const { room, people, send } = table(["A", "B"], await compiled());
+  const [a, b] = people;
+  if (!a || !b) throw Error();
+  expect(room.state(a).settings.breaker).toBe(0);
+  send(a, ready);
+  send(b, ready);
+  expect(room.state(a).match).toMatchObject({ phase: "lag", turn: 1 });
+  expect(room.state(a).snapshot.balls).toHaveLength(1);
+  const id = room.state(a).matchId;
+  const shoot = async (p: Guest, y: number, speed: number) => {
+    const { turnId } = room.state(p);
+    send(p, lagShot(y, speed));
+    await vi.waitFor(() => expect(room.state(p).turnId).toBe(turnId + 1), {
+      timeout: 15000,
+    });
+  };
+  // Only whoever has the turn. Too soft for the foot rail: it does not count.
+  expect(() => send(b, lagShot(-0.3175, 2))).toThrow();
+  await shoot(a, -0.3175, 0.6);
+  expect(room.state(a).match).toMatchObject({
+    phase: "lag",
+    turn: 2,
+    lag: [-1, null],
+  });
+  await shoot(b, 0.3175, 2);
+  const after = room.state(a);
+  expect(after.match).toMatchObject({ phase: "break", turn: 2, breaker: 2 });
+  expect(after.match?.lag[1]).toBeGreaterThan(0);
+  expect(after.snapshot.balls).toHaveLength(16);
+  expect(after.matchId).not.toBe(id);
+  // The winner of the lag lost the game, and then the other way round.
+  for (const [loser, seat] of [
+    [a, 1],
+    [b, 2],
+    [b, 2],
+  ] as const) {
+    send(loser, { type: "match.resign" });
+    send(a, { type: "match.rematch" });
+    expect(room.state(a).settings.breaker).toBe(seat);
+    send(a, ready);
+    send(b, ready);
+    expect(room.state(a).match).toMatchObject({ phase: "break", turn: seat });
+  }
+  room.close();
+}, 45000);
+test("REG-13 retirarse durante el tiro a banda", () => {
+  const { room, people, enter, send } = table(["A", "B"]);
+  const [a, b] = people;
+  if (!a || !b) throw Error();
+  send(a, {
+    type: "room.settings",
+    settings: { ...room.state(a).settings, mode: "cutthroat" },
+  });
+  const c = enter("C");
+  for (const p of [a, b, c]) send(p, ready);
+  expect(room.state(a).match).toMatchObject({ phase: "lag", turn: 1 });
+  // The two that stay lag again. When one more leaves, the last one wins.
+  send(a, { type: "match.resign" });
+  expect(room.state(b).match).toMatchObject({
+    phase: "lag",
+    turn: 2,
+    gone: [1],
+    lag: [null, null, null],
+  });
+  send(b, { type: "match.resign" });
+  expect(room.state(c).match).toMatchObject({ winner: 3 });
+  room.close();
 });

@@ -5,7 +5,7 @@
   X-Frame-Options DENY
   Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' wss://{$DOMAIN}; frame-ancestors 'none'; base-uri 'none'"
  }
- @api path /api/v1/* /ws/v1 /health/*
+ @api path /api/v1/* /ws/v1 /ws/v1/* /health/*
  handle @api {
   reverse_proxy server:3000
  }

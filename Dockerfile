@@ -11,6 +11,8 @@ WORKDIR /pool
 COPY --from=runtime /pool/node_modules ./node_modules
 COPY --from=runtime /pool/packages ./packages
 COPY --from=runtime /pool/apps/server ./apps/server
+# Accounts live in a volume that takes its owner from here.
+RUN install -d -o node -g node -m 700 /data
 USER node
 ENV HOST=0.0.0.0 PORT=3000 PROXY=1 NODE_ENV=production
 CMD ["node","apps/server/dist/index.js"]

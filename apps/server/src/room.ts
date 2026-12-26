@@ -20,9 +20,12 @@ import {
   choose,
   conclude,
   headOptions,
+  lagging,
   layout,
+  loser,
   type Match,
   modes,
+  opening,
   place,
   playable,
   type Seat,
@@ -40,7 +43,11 @@ export class Guest {
   socket: WebSocket | null = null;
   offline = Date.now();
   alive = true;
-  constructor(readonly name: string) {}
+  constructor(
+    readonly name: string,
+    // The account it plays with, if any.
+    readonly account: number | null = null,
+  ) {}
   send(data: Update) {
     const ws = this.socket;
     if (ws?.readyState !== 1) return;
@@ -49,7 +56,9 @@ export class Guest {
   }
 }
 const audience = 12,
-  drawings = 600,
+  // Points of drawings kept for each author and for the whole table.
+  penful = 6000,
+  boardful = 20000,
   remembered = 30;
 // All online tables use the engine with flight, spin curves and jumps.
 const engine = { dynamic: 1 };
@@ -75,7 +84,7 @@ export class Room {
     venue: "club",
     mode: "eight",
     aimGuide: "OFF",
-    breaker: 1,
+    breaker: 0,
   };
   private settingsRevision = 1;
   private revision = 0;
@@ -95,8 +104,11 @@ export class Room {
     readonly grace: number,
     private seed = () => randomInt(2 ** 32),
     venue: Settings["venue"] = "club",
+    // Mode of a game between players that the server put together.
+    private matched?: Settings["mode"] | undefined,
   ) {
     this.settings.venue = venue;
+    if (matched) this.settings.mode = matched;
   }
   get seats() {
     return modes[this.settings.mode].seats;
@@ -140,8 +152,32 @@ export class Room {
     for (const p of this.present)
       p.send({ type: "room.viewers", names: this.names });
   }
+  // Those who were put together already asked to play: nobody has to confirm.
+  private gather() {
+    if (
+      !this.matched ||
+      this.matchId ||
+      this.members.length < this.seats ||
+      !this.members.every((m) => m.socket)
+    )
+      return;
+    this.matched = undefined;
+    this.begin();
+  }
+  private begin() {
+    const { breaker, mode } = this.settings;
+    this.ready.clear();
+    this.rack(breaker ? start(breaker, mode) : lagging(mode));
+  }
+  // A seat for a friend, for as long as a new invitation lasts.
+  get welcome() {
+    if (this.closed || !this.open) return null;
+    this.expires = Math.max(this.expires, Date.now() + 900000);
+    return { invite: this.invite, mode: this.settings.mode };
+  }
   connect(p: Guest) {
     if (!this.viewers.includes(p)) {
+      this.gather();
       this.publish();
       this.recall(p);
       return;
@@ -180,10 +216,45 @@ export class Room {
       return;
     }
     const piece = { ...msg, author };
-    this.ink.push(piece);
-    if (this.ink.length > drawings) this.ink.shift();
+    this.keep(piece);
     for (const v of this.viewers)
       if (v !== p && (v.socket?.bufferedAmount ?? 0) < 65536) v.send(piece);
+  }
+  // The pieces of a line are stored together. Only an author who goes on and on
+  // loses lines, and the oldest ones first.
+  private keep(piece: Drawing & { author: number }) {
+    const { author, stroke, color, points } = piece;
+    const line = this.ink.findLast((d) => d.author === author);
+    const end = line?.points.at(-1),
+      [first] = points;
+    if (
+      line?.stroke === stroke &&
+      line.points.length < 1000 &&
+      line.color === color &&
+      end &&
+      first &&
+      end[0] === first[0] &&
+      end[1] === first[1]
+    )
+      line.points.push(...points.slice(1));
+    else this.ink.push({ ...piece, points: [...points] });
+    const size = (list: Drawing[]) =>
+      list.reduce((n, d) => n + d.points.length, 0);
+    const own = this.ink.filter((d) => d.author === author);
+    if (own.length > 1 && size(own) > penful)
+      this.ink.splice(this.ink.indexOf(own[0] as (typeof own)[0]), 1);
+    while (this.ink.length > 1 && size(this.ink) > boardful) this.ink.shift();
+  }
+  // What was drawn stays from one game to the next, unless the table changes
+  // or its author has left.
+  private tidy(another: boolean) {
+    if (another) {
+      this.wipe(null);
+      return;
+    }
+    const here = this.viewers.map((v) => this.authors.get(v));
+    for (const author of new Set(this.ink.map((d) => d.author)))
+      if (!here.includes(author)) this.wipe(author);
   }
   private wipe(author: number | null) {
     this.ink = author ? this.ink.filter((d) => d.author !== author) : [];
@@ -223,6 +294,7 @@ export class Room {
       turnId: this.turnId,
       settingsRevision: this.settingsRevision,
       settings: this.settings,
+      matched: !!this.matched,
       match: this.match,
       placed: this.placed,
       snapshot: this.snapshot,
@@ -266,6 +338,9 @@ export class Room {
     if (gone && this.match && !this.match.winner) this.resign(this.seat(gone));
     else if (
       (gone && !this.match) ||
+      // Whoever was found but never came does not hold up the others.
+      (this.matched &&
+        this.members.some((m) => !m.socket && now - m.offline > 15000)) ||
       (!this.match && this.members.length === 1 && now >= this.expires) ||
       now - this.touched > (this.match?.winner ? 300000 : 3600000)
     )
@@ -289,9 +364,11 @@ export class Room {
       return;
     }
     if (this.match && !this.match.winner) {
-      const { turn } = this.match;
+      const { turn, phase } = this.match;
       this.match = abandon(this.match, seat, this.snapshot.balls);
-      if (this.match.turn !== turn) {
+      // The rest lag again.
+      if (phase === "lag" && !this.match.winner) this.rack(this.match);
+      else if (this.match.turn !== turn) {
         this.turnId++;
         this.placed = false;
       }
@@ -301,10 +378,12 @@ export class Room {
   }
   private rack(match: Match) {
     this.matchId = token(16);
-    const seed = this.seed();
-    this.snapshot = new PhysicsWorld(layout(seed, this.settings.mode), {
+    const seed = this.seed(),
+      table = tableFor(match.mode).id;
+    this.tidy(this.snapshot.profile.table !== table);
+    this.snapshot = new PhysicsWorld(opening(match, seed), {
       ...engine,
-      table: tableFor(this.settings.mode).id,
+      table,
     }).snapshot();
     this.journal.push({
       seed,
@@ -318,7 +397,6 @@ export class Room {
     this.placed = false;
     this.last = null;
     this.leaving.clear();
-    this.wipe(null);
   }
   handle(p: Guest, msg: Packet) {
     if (this.viewers.includes(p)) {
@@ -375,18 +453,24 @@ export class Room {
         if (
           this.ready.size === this.seats &&
           this.members.every((x) => x.socket)
-        ) {
-          this.ready.clear();
-          this.rack(start(this.settings.breaker, this.settings.mode));
-        }
+        )
+          this.begin();
       }
     } else if (m.winner) {
       check(a.type === "match.rematch");
+      const lost = this.members[loser(m) - 1];
       this.matchId = null;
       this.match = null;
       // Seats of those who left are free again.
       const here = this.members.filter((x) => this.seated(x));
       this.members.splice(0, this.members.length, ...here);
+      // Whoever lost breaks. With somebody new, they lag again.
+      this.settings = {
+        ...this.settings,
+        breaker: (this.open || !lost
+          ? 0
+          : here.indexOf(lost) + 1) as Settings["breaker"],
+      };
       if (this.open) this.expires = Date.now() + 900000;
       this.ready.clear();
       this.settingsRevision++;
@@ -480,14 +564,19 @@ export class Room {
         this.worker = null;
         const after = conclude(adjudicate(m, before, events), snapshot.balls);
         this.match = after.match;
-        if (after.balls !== snapshot.balls)
-          this.snapshot = new PhysicsWorld(
-            after.balls,
-            snapshot.profile,
-          ).snapshot();
+        // The lag is over: now the balls of the game.
+        if (m.phase === "lag" && after.match.phase === "break")
+          this.rack(after.match);
+        else {
+          if (after.balls !== snapshot.balls)
+            this.snapshot = new PhysicsWorld(
+              after.balls,
+              snapshot.profile,
+            ).snapshot();
+          this.turnId++;
+          this.placed = false;
+        }
         this.journal.push(this.match);
-        this.turnId++;
-        this.placed = false;
         const leaving = [...this.leaving];
         this.leaving.clear();
         for (const seat of leaving) this.resign(seat);

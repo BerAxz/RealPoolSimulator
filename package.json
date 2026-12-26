@@ -4,7 +4,7 @@
   "type": "module",
   "packageManager": "npm@10.9.7",
   "engines": {
-    "node": ">=22.12 <23"
+    "node": ">=22.13 <23"
   },
   "workspaces": [
     "apps/*",
