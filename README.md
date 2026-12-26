@@ -58,6 +58,10 @@ En la sala, abre **Invitar espectadores** y comparte ese enlace o código. Tambi
 | Colores | Las bolas empiezan junto a las bandas. Completa cuatro parejas del mismo color. Tras meter una, busca su compañera |
 | Números | Las bolas empiezan junto a las bandas. Toca primero la más baja. Cada bola suma su número, cada falta da puntos al rival y se gana con 61 |
 | Cutthroat | Tres jugadores con cinco bolas cada uno. Gana el último con bolas en la mesa |
+| Snooker | En su mesa. Mete una roja, después un color, y así. Sin rojas, los colores de menor a mayor valor. Gana quien suma más puntos |
+| Carambolas | En una mesa sin troneras. Toca con tu bola las otras dos en el mismo tiro. Gana quien llega a 15 |
+
+En snooker no se canta: la primera bola que tocas es la que juegas, y arriba aparece cuál toca. Tras una falta del rival puedes jugar o hacer que repita. En carambolas el primer jugador lleva la bola blanca y el segundo la amarilla.
 
 ## Jugar en local
 

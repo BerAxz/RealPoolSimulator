@@ -29,3 +29,7 @@ uv pip install --python "$d/env/bin/python" --override "$d/override" pooltool-bi
 ```
 
 Se fijó Panda3D por falta de rueda de desarrollo compatible. El script usa una función privada de Pooltool 0.4.4. Comparar JSON parseado con la referencia antes de actualizarla. Versionar los cambios junto con los resultados y la explicación de cualquier divergencia.
+
+## Snooker y carambolas
+
+Sin ajuste ni medidas propias. Son provisionales la plantilla de troneras y la altura de banda de snooker, la separación de 182,5 mm de la salida de carambolas y todos los coeficientes de ambas, que son los de pool. El paño calefactado de carambolas rueda más de lo que se simula. Para calibrarlas hace falta repetir el procedimiento de arriba en cada mesa.

@@ -95,3 +95,10 @@ Protocolo 7, 24 de diciembre de 2026. Ver [ADR 0017](adr/0017-venues-cues-chat.m
 - Máximo 30 mensajes por minuto y sesión y 120 por IP. El exceso responde error CHAT_REJECTED y no cierra el socket.
 
 Protocolo 8, 24 de diciembre de 2026. settings añade venue (club, arena, sotano o azotea) y POST rooms acepta venue opcional, club si falta. Otro valor responde 400. Ver [ADR 0018](adr/0018-room-venue.md).
+
+Protocolo 9, 25 de diciembre de 2026. Ver [ADR 0019](adr/0019-snooker-carom.md).
+
+- settings.mode admite snooker y carom. El servidor fija profile.table según el modo, y valida postura, alcance y colocación con las medidas de esa mesa.
+- Match añade run, stage, free y swap. En carom, con swap las bolas 0 y 1 llegan ya intercambiadas.
+- ball.place en snooker solo vale dentro de la D. En carom no hay bola en mano. No se admite mientras haya una elección pendiente.
+- Los puntos de ink.draw llegan a ±1,79 y ±0,89 m.

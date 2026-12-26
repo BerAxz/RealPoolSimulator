@@ -39,3 +39,45 @@ for (const [mode, table, balls, opening] of [
     await expect(canvas).toHaveAttribute("data-balls", "16");
     expect(errors).toEqual([]);
   });
+
+test("NET-11 VIS-13 al elegir modo en una sala los dos ven su mesa y sus bolas", async ({
+  browser,
+}) => {
+  const people = [];
+  const errors: string[] = [];
+  for (let i = 0; i < 2; i++) {
+    const page = await browser.newPage({
+      viewport: { width: 820, height: 600 },
+    });
+    page.on("pageerror", (e) => errors.push(e.message));
+    people.push(page);
+  }
+  const [a, b] = people;
+  if (!a || !b) throw Error();
+  await a.goto("/");
+  await a.selectOption("#quality", "Bajo", { force: true });
+  await a.click("[data-go=online]");
+  await a.click("#homeCreate");
+  await expect(a.locator("#link")).toHaveValue(/#join=/);
+  await b.goto(await a.inputValue("#link"));
+  await b.selectOption("#quality", "Bajo", { force: true });
+  await b.click("#joinRoom");
+  await expect(b.locator("#roster")).toContainText("(tú)");
+  await a.selectOption("#netMode", "carom");
+  await expect(b.locator("#netMode")).toHaveValue("carom");
+  await expect(b.locator("#goal")).toContainText("otras dos bolas");
+  await a.click("#ready");
+  await expect(b.locator("#roster")).toContainText("Listo");
+  await b.click("#ready");
+  for (const p of people) {
+    await expect(p.locator("#view")).toHaveAttribute("data-table", "2");
+    await expect(p.locator("#view")).toHaveAttribute("data-balls", "3");
+    await expect(p.locator("#score")).toContainText("0 de 15");
+    // The first player has the white and the second the yellow, on any screen.
+    await expect(p.locator("#score .seat .chip").last()).toHaveAttribute(
+      "data-id",
+      "1",
+    );
+  }
+  expect(errors).toEqual([]);
+});

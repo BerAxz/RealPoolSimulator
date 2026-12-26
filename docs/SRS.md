@@ -1,10 +1,10 @@
 # Real Pool Simulator
 ## Especificación de requisitos de software (SRS)
 
-**Versión:** 1.6 — 24 de diciembre de 2026  
+**Versión:** 1.7 — 25 de diciembre de 2026  
 **Estado:** requisitos ampliados para implementación y validación
 
-**Historial 1.6:** a petición del propietario del producto, el escenario pertenece a la partida: lo elige quien la crea y lo ven todos, y cada jugador elige su taco desde la sala o al empezar (VIS-11, VIS-12 y T-28). La física no cambia. **Historial 1.5:** a petición del propietario del producto, práctica vuelve a la posición anterior con una tecla, taco como regla, vista desde arriba y tiros con salto vienen activados en todos los modos, y se añaden aspectos de taco, escenarios con mesa propia, música y chat de sala (RF-12, GUI-01, CAM-04, MOD-01, NET-12, VIS-11, VIS-12, AUD-03, T-19 y T-28). La física no cambia. **Historial 1.4:** a petición del propietario del producto, colores y números empiezan con las bolas en las bandas, números puntúa las faltas con pillos y una bola que sale de la mesa puede golpear a un personaje (REG-07 a REG-09 y VIS-09 a VIS-10). La física no cambia. **Historial 1.3:** a petición del propietario del producto, se añaden los modos bola 9, colores, números y cutthroat, los espectadores con rayado privado, las ayudas de sala siempre activas, la colocación de bolas con el ratón en práctica y el sonido derivado del contacto (§1.2, RF-12, GUI-01, GUI-02, CAM-04, REG-06 a REG-10, MOD-01, MOD-03 a MOD-05, NET-09 a NET-11, AUD-01, CU-01, CU-09, T-19, T-26 y T-27). La física no cambia. **Historial 1.2:** a petición del propietario del producto, el tiro no se canta y la interfaz de partida es de juego (RF-10, RF-11, REG-01, REG-03, REG-04, UX-01, CU-02 y T-10). La física no cambia. **Historial 1.1:** incorpora configuración de asistencia por partida, alineación manual con el taco, cámara de inspección realista, predicción física de guías y presupuestos de rendimiento web. Mantiene los requisitos anteriores salvo los cambios explícitos de política de ayudas y cámara.  
+**Historial 1.7:** a petición del propietario del producto, se añaden snooker y carambolas, cada uno con su mesa y sus bolas (§1.2, §3.1, FIS-15, REG-11, REG-12, MOD-03, VIS-11, VIS-13 y T-29). La física de la mesa de pool no cambia. **Historial 1.6:** a petición del propietario del producto, el escenario pertenece a la partida: lo elige quien la crea y lo ven todos, y cada jugador elige su taco desde la sala o al empezar (VIS-11, VIS-12 y T-28). La física no cambia. **Historial 1.5:** a petición del propietario del producto, práctica vuelve a la posición anterior con una tecla, taco como regla, vista desde arriba y tiros con salto vienen activados en todos los modos, y se añaden aspectos de taco, escenarios con mesa propia, música y chat de sala (RF-12, GUI-01, CAM-04, MOD-01, NET-12, VIS-11, VIS-12, AUD-03, T-19 y T-28). La física no cambia. **Historial 1.4:** a petición del propietario del producto, colores y números empiezan con las bolas en las bandas, números puntúa las faltas con pillos y una bola que sale de la mesa puede golpear a un personaje (REG-07 a REG-09 y VIS-09 a VIS-10). La física no cambia. **Historial 1.3:** a petición del propietario del producto, se añaden los modos bola 9, colores, números y cutthroat, los espectadores con rayado privado, las ayudas de sala siempre activas, la colocación de bolas con el ratón en práctica y el sonido derivado del contacto (§1.2, RF-12, GUI-01, GUI-02, CAM-04, REG-06 a REG-10, MOD-01, MOD-03 a MOD-05, NET-09 a NET-11, AUD-01, CU-01, CU-09, T-19, T-26 y T-27). La física no cambia. **Historial 1.2:** a petición del propietario del producto, el tiro no se canta y la interfaz de partida es de juego (RF-10, RF-11, REG-01, REG-03, REG-04, UX-01, CU-02 y T-10). La física no cambia. **Historial 1.1:** incorpora configuración de asistencia por partida, alineación manual con el taco, cámara de inspección realista, predicción física de guías y presupuestos de rendimiento web. Mantiene los requisitos anteriores salvo los cambios explícitos de política de ayudas y cámara.  
 **Plataforma:** web de escritorio, teclado y mouse  
 **Referencia de estructura:** ISO/IEC/IEEE 29148 (sin afirmar certificación ni conformidad auditada)  
 **Destinatario:** agente de desarrollo Astra 6.3
@@ -19,7 +19,8 @@ Desarrollar un simulador tridimensional de pool cuyo objetivo principal sea repr
 - P0: bola 8, mesa de 9 pies, física de contacto y rodadura, efectos básicos, primera persona, práctica, bot, salas privadas, reglas y reconexión, guías configurables, alineación manual, cámara de inspección y perfiles de calidad gráfica.
 - P1: calibración experimental, squirt, swerve, throw detallado, saltos y massé, respuesta avanzada de bandas y troneras, refinamiento de postura, audio y renderizado.
 - P1 desde 1.3: modos bola 9, colores, números y cutthroat, y espectadores en salas privadas.
-- P2: bola 10, más mesas, torneos, cuentas persistentes y móvil. No se incluyen apuestas, monetización ni matchmaking público en v1.
+- P1 desde 1.7: modos snooker y carambolas, con mesa propia.
+- P2: bola 10, mesas de otros tamaños, torneos, cuentas persistentes y móvil. No se incluyen apuestas, monetización ni matchmaking público en v1.
 - No se promete identidad perfecta con una mesa real: materiales, humedad, desgaste, taco, tiza y técnica varían. La fidelidad será cuantificada frente a un perfil de referencia y datos experimentales. El mouse mide desplazamiento/tiempo, no fuerza ni presión.
 
 ### 1.3 Actores
@@ -156,6 +157,19 @@ Dimensiones nominales de una mesa de 9 pies y equipo de pool, con referencias [1
 | Fricción punta-bola | 0.60 inicial, dependiente de tiza y material |
 | Restitución punta de cuero-bola | 0.73 inicial; intervalo 0.71–0.75 |
 
+Equipo de los modos con mesa propia, con referencias [7], [8] y [4]:
+
+| Parámetro | Snooker | Carambolas |
+|---|---|---|
+| Superficie útil | 3.569 × 1.778 m | 2.840 × 1.420 m |
+| Altura del paño | 0.812 m, valor elegido; con los 52 mm de banda queda en 0.864 m, dentro de 0.851–0.876 m | 0.740 m, valor elegido; con los 50 mm de banda queda en 0.790 m, dentro de 0.75–0.80 m |
+| Diámetro de bola | 0.0525 m | 0.0615 m |
+| Masa por bola | 0.140 kg, valor elegido | 0.210 kg, dentro de 0.205–0.220 kg |
+| Bolas | 22: blanca, 15 rojas y 6 colores | 3: blanca, amarilla y roja |
+| Altura de nariz de banda | 0.033 m, provisional | 0.037 m |
+| Troneras | 6 con mandíbulas curvas, provisionales | Ninguna |
+| Marcas | Línea a 0.737 m, D de 0.292 m, negra a 0.324 m | Diamantes cada octavo |
+
 Los coeficientes son aproximaciones de referencia, no constantes universales ni coeficientes que deban aplicarse dos veces en modelos avanzados. Los parámetros deben estar versionados y respaldados por mediciones. Definir además profundidad de repisa, facings, ángulos de entrada, radios de mandíbula, caída y materiales de tronera a partir de un perfil geométrico explícito; no inferirlos de las bocas solamente.
 
 ### 3.2 Estado y ecuaciones
@@ -181,6 +195,7 @@ Para el contacto con el paño, `r_c = (0,0,-R)` y `u = v + ω × r_c`. Si la com
 | FIS-12 | P0 | Exportar secuencia de eventos de contacto, embocada, fuera de mesa y reposo con tick, ID y magnitudes para reglas, audio y replays. |
 | FIS-13 | P0 | Una única implementación física compartida entre práctica, bot, servidor y reproducción. Render no puede modificar estados físicos. |
 | FIS-14 | P1 | Perfil calibrado, datasets versionados y reporte con errores de trayectoria, velocidad, giro, rebote y captura. No etiquetar 'realismo validado' si faltan datos. |
+| FIS-15 | P1 | El equipo de cada modo (medidas, troneras, bandas, radio y masa de bola) forma parte del perfil físico y del snapshot. Un solo motor simula todas las mesas con las mismas ecuaciones. Añadir una mesa no altera ningún resultado de las demás. Los valores sin fuente medida se declaran provisionales. |
 
 ### 3.4 Estrategia numérica
 Comenzar con motor de esferas especializado, no delegar todo a un rigid body genérico con damping. Usar CCD de bolas, segmentos, curvas y planos; predecir y resolver primer contacto dentro del intervalo; agrupar contactos simultáneos con tolerancias consistentes y resolver iterativamente. Modelar fricción con límites de impulso. Limitar penetración y verificar energía cinética lineal/rotacional. La simulación corre a tiempo real sin ralentizar visualmente el golpe; snapshots se interpolan solo en render. Documentar orden estable de eventos, tolerancias, presupuesto CPU y tradeoffs. El servidor es la verdad incluso si distintos runtimes no dan resultados bit a bit idénticos. Rapier u otro motor auxiliar puede usarse para colisiones de personaje, no como sustituto no validado del motor de billar.
@@ -214,13 +229,17 @@ Comenzar con motor de esferas especializado, no delegar todo a un rigid body gen
 
 **REG-10 (P1).** Cutthroat para tres jugadores con las bolas 1–5, 6–10 y 11–15. Salvo en el saque, tocar primero una bola rival. Embocar una rival conserva el turno; embocar solo propias lo pasa. Una falta devuelve a cada rival sus bolas caídas en ese tiro o, si no hubo, una perdida antes. Quien se queda sin bolas no tira, pero vuelve si recupera alguna. Gana el último con bolas en mesa.
 
+**REG-11 (P1).** Snooker con quince rojas de 1 punto y amarilla, verde, marrón, azul, rosa y negra de 2 a 7. Alternar roja y color mientras queden rojas; después, los colores por orden de valor. Los colores embocados vuelven a su punto, o al libre de más valor, mientras queden rojas o si hubo falta. Nada se canta: la primera bola tocada es la jugada. Una falta da al rival de 4 a 7 puntos según las bolas implicadas, y el rival elige jugar o que repita quien la cometió. Si la falta deja tapadas todas las bolas legales hay bola libre. La blanca embocada o fuera se coloca dentro de la D. Con solo la negra, el primer punto o falta acaba la partida; en empate se repone la negra. Gana quien suma más. Sin regla de «miss» ni restricción de tapar tras la bola libre.
+
+**REG-12 (P1).** Carambolas libres: cada jugador tira siempre con su blanca, una de color blanco y otra amarilla. Tocar en el mismo tiro las otras dos bolas suma una carambola y conserva el turno; si no, pasa. En la salida hay que tocar primero la roja. Una bola fuera de mesa es falta, no puntúa y devuelve las tres a su posición inicial. No hay bola en mano. Gana quien llega a 15. Sin zonas limitadas ni entrada de igualada.
+
 ## 5. Modos de juego
 
 | ID | Prioridad | Requisito / aceptación |
 |---|---|---|
 | MOD-01 | P0 | Práctica local sin necesidad de cuenta ni rival; permite colocar, mover o quitar cualquier bola con el ratón desde arriba, vaciar la mesa, reiniciar rack, deshacer tiro y repetir escenario. Una tecla devuelve bolas y jugador a la posición anterior al último tiro, también con las bolas en movimiento, y se puede repetir hacia atrás. Las posiciones se validan. |
 | MOD-02 | P0 | Práctica incluye ejercicios de tiro recto, cortes, retroceso, avance, bandas, control de posición y alineación manual; permite cambiar guía en reposo sin reiniciar ni modificar bolas; métricas de impacto. |
-| MOD-03 | P0 | Partida contra bot en todos los modos (dos bots en cutthroat), misma geometría, reglas y física que jugador. Dificultad fácil/media/difícil. |
+| MOD-03 | P0 | Partida contra bot en todos los modos (dos bots en cutthroat), misma geometría, reglas y física que jugador, también en las mesas de snooker y carambolas. Dificultad fácil/media/difícil. |
 | MOD-04 | P0 | Multijugador privado de dos jugadores, o tres en cutthroat, por enlace y código, sin instalación y sin cuenta obligatoria. Invitado puede poner nombre y entrar a sala disponible. |
 | MOD-05 | P0 | Sala: ver ocupantes, listo/no listo, configuración acordada, inicio, abandono y revancha. No permitir más jugadores que asientos tiene el modo. |
 | MOD-06 | P1 | Repetición de tiros y partida, incluida cámara libre, usando comandos/eventos/snapshots y versión física original. |
@@ -312,8 +331,9 @@ Snapshots incluyen `matchId`, `turnId`, `shotId`, `serverTick`, `physicsVersion`
 | VIS-08 | P0 | Evitar latencia visual: mover taco/cámara con entrada local inmediata; interpolar snapshots de bolas por tiempo de simulación y conservar contacto/caída visual coherentes. No inventar trayectoria para disimular latencia. |
 | VIS-09 | P1 | Manos y postura de jugador naturales, animación del acompañamiento, tiza visual y microdetalle; brazos, taco auxiliar y manos no atraviesan bolas en reposo; no bloquear juego por carga de estos recursos ni sustituir colisiones por animaciones. |
 | VIS-10 | P1 | Una bola que ya salió de la mesa sigue dibujándose hasta el suelo y puede golpear a un personaje, que reacciona. Solo es presentación: empieza donde termina la simulación y no cambia motor, reglas, turno ni resultado. |
-| VIS-11 | P1 | Escenarios seleccionables, cada uno con su sala, luz y mesa propia. Cambian materiales y adornos, nunca medidas, geometría de colisión, fricción ni resultado. Todos los paños mantienen legibles las bolas. El escenario pertenece a la partida: lo elige quien la crea, puede cambiarlo antes de empezar y lo ven todos los jugadores y espectadores. |
+| VIS-11 | P1 | Escenarios seleccionables, cada uno con su sala, luz y acabado de mesa. Cambian materiales y adornos, nunca medidas, geometría de colisión, fricción ni resultado. Todos los paños mantienen legibles las bolas. El escenario pertenece a la partida: lo elige quien la crea, puede cambiarlo antes de empezar y lo ven todos los jugadores y espectadores. |
 | VIS-12 | P1 | Aspectos de taco seleccionables por cada jugador con vista previa, desde el menú, al crear la partida, en la sala y durante la pausa, recordados y visibles para el rival. No cambian medidas, masa ni respuesta del taco. |
+| VIS-13 | P1 | Cada modo muestra su mesa a escala real, con las medidas, troneras, marcas y bolas que simula el motor. Jugador, rival, cámaras y luz se adaptan a ella. En carambolas se distingue la blanca de cada jugador. |
 
 ### 7.2 Estrategia de optimización del navegador
 
@@ -437,6 +457,7 @@ Los valores numéricos siguientes son metas de ingeniería propuestas, no result
 | T-26 Modos | REG-07–10, MOD-03 | Casos positivos y negativos de cada modo, partidas completas entre bots con ganador, tres turnos, eliminación, regreso y abandono. |
 | T-27 Espectadores | NET-09–11 | Un espectador ve la partida y no puede actuar; sus trazos llegan a otros espectadores y a ningún jugador; su entrada o salida no altera la partida. |
 | T-28 Presentación y chat | MOD-01, NET-12, VIS-11–12, AUD-03 | Volver a la posición anterior en reposo y en movimiento; misma simulación en todos los escenarios y tacos; elección recordada; jugadores y espectadores de una sala ven el escenario elegido al crearla y solo quien la creó puede cambiarlo; el rival recibe el taco elegido; mensajes de jugadores para todos y de espectadores solo entre ellos; límites y rechazo de texto inválido. |
+| T-29 Mesas propias | FIS-15, REG-11–12, MOD-03, VIS-13 | Resultado idéntico bit a bit en la mesa de pool; medidas de cada mesa; captura en las seis troneras de snooker; ninguna captura en carambolas; energía y límites en series de tiros; casos positivos y negativos de cada regla; partidas entre bots; paño dibujado igual al simulado; tiro validado por el servidor con las medidas de cada mesa. |
 
 ### 11.1 Definition of Done
 Requisito vinculado a test; implementación integrada sin placeholders en función declarada completa; pruebas ejecutadas con resultados reales; sin errores de tipo/lint; manual de juego; instrucciones de ejecución/despliegue; evidencia E2E (dos navegadores para online); licencias de assets; limitaciones físicas y de navegador documentadas. No afirmar que se cumple una meta no medida. Las metas P1 no aprobadas permanecen abiertas.
@@ -485,5 +506,7 @@ Dependencias: motor → controles y reglas → bot → autoridad online (puede d
 4. Pooltool, documentación y modelos físicos: https://pooltool.readthedocs.io/en/latest/autoapi/pooltool/physics/index.html y https://pooltool.readthedocs.io/en/latest/
 5. Mathavan, Jackson y Parkin (2014), colisiones de esferas sobre superficie rugosa: https://doi.org/10.1007/s12283-014-0158-y ; (2010), dinámica bola-banda: https://doi.org/10.1243/09544062JMES1964
 6. MDN, Pointer Lock API: https://developer.mozilla.org/en-US/docs/Web/API/Pointer_Lock_API
+7. Reglas oficiales de snooker, copia del club del CERN: https://club-snooker.web.cern.ch/club-snooker/rules.html
+8. Reglas de carambola, European Billiards Club, según la UMB (1989): https://ebc-billiard.com/rules/carom
 
-Referencias consultadas el 13 de diciembre de 2026. Los datos del perfil inicial se distinguen de las decisiones de diseño y valores de prueba propuestos.
+Referencias consultadas el 13 de diciembre de 2026, y las 7 y 8 el 25 de diciembre de 2026. Los datos del perfil inicial se distinguen de las decisiones de diseño y valores de prueba propuestos.

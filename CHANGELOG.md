@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## Sin publicar · etapa 17 · 2026-12-25
+
+- Modo snooker, con su mesa grande, quince rojas y seis colores, línea de saque y D. Con bola libre y opción de que repita el rival.
+- Modo carambolas, con mesa sin troneras y tres bolas más grandes. Cada jugador tira con la suya, blanca o amarilla. Gana quien llega a 15.
+- Los dos se juegan contra el bot, en el mismo equipo y en salas. SRS 1.7 y protocolo 9.
+
 ## Sin publicar · efecto y dibujo del taco · 2026-12-24
 
 - El efecto funciona con panel táctil: pulsa Q, mueve y pulsa Q otra vez. También con las flechas.

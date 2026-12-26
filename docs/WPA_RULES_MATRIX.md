@@ -44,3 +44,14 @@ Interpretación propia para REG-07–10 y T-26, probada en tests/unit/modes.test
 Desde la etapa 15 colores y números empiezan junto a las bandas y sin saque insuficiente. En números no hace falta llevar una bola a banda. El pillo vale la mitad, hacia arriba, de la bola tocada por error o de la que tocaba. Fuentes y diferencias en [ADR 0016](adr/0016-rails-jokes.md).
 
 Desviaciones de bola 9. Sin push-out y sin aviso previo a la tercera falta.
+
+## Snooker y carambolas · etapa 17
+
+REG-11, REG-12 y T-29, probadas en tests/unit/tables.test.ts. No proceden de WPA. Fuentes en las referencias 7 y 8 del [SRS](SRS.md).
+
+| Modo | Primer contacto | Sigue tirando | Falta | Gana |
+|---|---|---|---|---|
+| Snooker | Una roja, un color o el color más bajo, según toque | Al embocar lo que tocaba | De 4 a 7 puntos al rival, que juega o hace repetir. Bola libre si queda tapado | Más puntos al caer la negra |
+| Carambolas | La roja en la salida, después cualquiera | Al tocar las dos | Bola fuera: las tres a su sitio y pasa el turno | 15 carambolas |
+
+Simplificaciones de snooker: no se declara color, no hay regla de miss, no se sanciona tapar con la bola libre y en empate empieza quien no sacó, sin sorteo. Simplificaciones de carambolas: sin zonas limitadas, sin entrada de igualada y sin opciones con bolas pegadas.

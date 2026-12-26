@@ -18,3 +18,5 @@ El motor precede a los consumidores. Ejecutar las partes aplicables de pruebas t
 La entrega 04 implementa la fila 3 de §12 en local. La partida de prueba está en fixtures/local-match.json. La validación humana, la latencia en hardware objetivo y los aspectos remotos permanecen abiertos. La entrega 05 añade el bot local de la fila 4. Ver [modelo](BOT_AI.md) y T-13 en el [informe](TEST_REPORT.md). La entrega 06 implementa la fila 5. Ver [protocolo](NETWORK_PROTOCOL.md), pruebas de red y [despliegue](DEPLOYMENT.md). La validación pública sobre Internet queda abierta.
 
 La entrega 07 cubre física avanzada y herramientas de calibración de la fila 6. T-16 y T-18 siguen abiertos para datos medidos. Ver [procedimiento](CALIBRATION.md). No cierra repetición general, arte, accesibilidad ni los objetivos de rendimiento de la misma fila.
+
+La etapa 17 entrega snooker y carambolas, P1 desde la revisión 1.7 del SRS, cada uno con su mesa. Ver [ADR 0019](adr/0019-snooker-carom.md).

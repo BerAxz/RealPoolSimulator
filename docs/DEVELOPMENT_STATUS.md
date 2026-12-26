@@ -212,3 +212,7 @@ Rama feature/15-rails-and-jokes desde develop de60da2. Colores y números junto 
 Rama feature/16-venues-cues-chat desde develop 90845dd. Repetir el tiro, tacos, escenarios, música, chat y ayudas activas desde el principio. Revisión 1.5 del SRS por petición del propietario. Decisiones en [ADR 0017](adr/0017-venues-cues-chat.md), [resultados](TEST_REPORT.md) y [límites](KNOWN_ISSUES.md). packages/physics no cambia. Pendiente escuchar la música con personas y usar el chat entre varias conexiones domésticas.
 
 Corrección en feature/16-room-venue desde develop 2b33cdd: el escenario pasa a ser de la partida y el taco se elige en ella. Revisión 1.6 del SRS por petición del propietario. Ver [ADR 0018](adr/0018-room-venue.md).
+
+## Etapa 17 · 25 de diciembre de 2026
+
+Rama feature/17-snooker-carom desde develop bd9a7a1. Snooker y carambolas con mesa y bolas propias, en local, contra el bot y en salas. Revisión 1.7 del SRS por petición del propietario. Decisiones en [ADR 0019](adr/0019-snooker-carom.md), [resultados](TEST_REPORT.md) y [límites](KNOWN_ISSUES.md). packages/physics admite varias mesas y conserva bit a bit la de pool. Pendiente medir una mesa real de cada tipo y jugar los modos entre personas.

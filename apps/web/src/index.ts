@@ -206,6 +206,8 @@ function mount(context: WebGL2RenderingContext) {
       const other = furnish(s.snapshot.profile.table ?? 0);
       if (other) seated = false;
       if (!online || other) {
+        // Balls of the previous table may not fit on this one.
+        initial = data.to;
         player.release();
         player.reset();
       }

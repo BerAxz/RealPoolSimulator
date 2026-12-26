@@ -1,132 +1,136 @@
-# Trazabilidad de SRS 1.5
+# Trazabilidad de SRS 1.7
 
 Cada enlace apunta al requisito y su aceptación en el original. Las etapas indican implementación prevista y revisiones. Estado por defecto **pendiente**. Ver evidencias de etapas 0, 01, 02 y 03 en [el informe](TEST_REPORT.md) y el detalle al final. P0 rige la primera versión jugable, P1 completa la simulación. BOT hereda P0 del modo de §1.2. RNF es transversal. Las pruebas T se definen íntegramente en §11.
 
 | ID y fuente | Prioridad | Etapa | Verificación prevista |
 |---|---|---|---|
-| [RF-01](SRS.md#L35) | P0 | 3 | A |
-| [RF-02](SRS.md#L36) | P0 | 2 | T-14 |
-| [RF-03](SRS.md#L37) | P0 | 2 | T-14 |
-| [RF-04](SRS.md#L38) | P0 | 2 | T-14 |
-| [RF-05](SRS.md#L39) | P0 | 2 | T-14 |
-| [RF-06](SRS.md#L40) | P0 | 2 | T-09 |
-| [RF-07](SRS.md#L41) | P0 | 2 | T-09 |
-| [RF-08](SRS.md#L42) | P0 | 2 | T-04 |
-| [RF-09](SRS.md#L43) | P0 | 2 | T-09 |
-| [RF-10](SRS.md#L44) | P0 | 3 | T-10 |
-| [RF-11](SRS.md#L45) | P0 | 3 | B |
-| [RF-12](SRS.md#L46) | P0 | 3 | T-19 |
-| [RF-13](SRS.md#L47) | P0/P1 | 2/6 | T-22 |
-| [RF-14](SRS.md#L48) | P0 | 3 | C |
-| [RF-15](SRS.md#L75) | P0 | 2 | T-08 |
-| [RF-16](SRS.md#L77) | P0 | 2 | T-08 |
-| [RF-17](SRS.md#L79) | P0 | 2 | T-09 |
-| [RF-18](SRS.md#L81) | P0 | 1 | T-01 |
-| [RF-19](SRS.md#L83) | P0/P1 | 1/2/6 | D |
-| [RF-20](SRS.md#L85) | P0 | 2 | T-08 |
-| [GUI-01](SRS.md#L91) | P0 | 3/4/5 | T-19 |
-| [GUI-02](SRS.md#L92) | P0 | 5 | T-19 |
-| [GUI-03](SRS.md#L93) | P0 | 3 | T-19 |
-| [GUI-04](SRS.md#L94) | P0 | 3 | T-20 |
-| [GUI-05](SRS.md#L95) | P0 | 3 | T-20 |
-| [GUI-06](SRS.md#L96) | P0 | 3 | T-20 |
-| [GUI-07](SRS.md#L97) | P0 | 3 | T-20, T-25 |
-| [GUI-08](SRS.md#L98) | P0 | 3 | T-20, T-25 |
-| [GUI-09](SRS.md#L99) | P1 | 6 | T-20 |
-| [ALI-01](SRS.md#L109) | P0 | 2 | T-21 |
-| [ALI-02](SRS.md#L110) | P0 | 2 | T-21 |
-| [ALI-03](SRS.md#L111) | P0 | 2 | T-21 |
-| [ALI-04](SRS.md#L112) | P0 | 2 | T-21 |
-| [ALI-05](SRS.md#L113) | P0 | 2 | T-21 |
-| [ALI-06](SRS.md#L114) | P0 | 2 | T-21 |
-| [CAM-01](SRS.md#L122) | P0 | 2 | T-22 |
-| [CAM-02](SRS.md#L123) | P0 | 2 | T-22 |
-| [CAM-03](SRS.md#L124) | P0 | 2 | T-22 |
-| [CAM-04](SRS.md#L125) | P0 | 2/5 | T-22 |
-| [CAM-05](SRS.md#L126) | P0 | 2 | T-22 |
-| [CAM-06](SRS.md#L127) | P0 | 2 | T-22 |
-| [CAM-07](SRS.md#L128) | P1 | 6 | T-22, E |
-| [FIS-01](SRS.md#L170) | P0 | 1 | T-07, T-08 |
-| [FIS-02](SRS.md#L171) | P0 | 1 | T-01, T-02 |
-| [FIS-03](SRS.md#L172) | P0 | 1 | T-03 |
-| [FIS-04](SRS.md#L173) | P0 | 1 | T-04 |
-| [FIS-05](SRS.md#L174) | P0/P1 | 1/6 | T-05 |
-| [FIS-06](SRS.md#L175) | P0 | 1 | T-06 |
-| [FIS-07](SRS.md#L176) | P0 | 1 | T-07 |
-| [FIS-08](SRS.md#L177) | P1 | 6 | T-05, T-18 |
-| [FIS-09](SRS.md#L178) | P1 | 1/6 | T-18 |
-| [FIS-10](SRS.md#L179) | P0 | 1 | F |
-| [FIS-11](SRS.md#L180) | P0 | 1 | T-02, T-07 |
-| [FIS-12](SRS.md#L181) | P0 | 1 | G |
-| [FIS-13](SRS.md#L182) | P0 | 1/6 | T-23 |
-| [FIS-14](SRS.md#L183) | P1 | 6 | T-16 |
-| [REG-01](SRS.md#L197) | P0 | 3 | T-10 |
-| [REG-02](SRS.md#L199) | P0 | 3 | T-10 |
-| [REG-03](SRS.md#L201) | P0 | 3 | T-10 |
-| [REG-04](SRS.md#L203) | P0 | 3/6 | T-10 |
-| [REG-05](SRS.md#L205) | P0 | 3/5 | T-10, T-11 |
-| [REG-06](SRS.md#L207) | P0 | 3/5 | T-10, T-19 |
-| [REG-07](SRS.md#L209) | P1 | 14 | T-26 |
-| [REG-08](SRS.md#L211) | P1 | 14 | T-26 |
-| [REG-09](SRS.md#L213) | P1 | 14 | T-26 |
-| [REG-10](SRS.md#L215) | P1 | 14 | T-26 |
-| [MOD-01](SRS.md#L221) | P0 | 3 | H, T-28 |
-| [MOD-02](SRS.md#L222) | P0 | 3 | H, T-19 |
-| [MOD-03](SRS.md#L223) | P0 | 4 | T-13 |
-| [MOD-04](SRS.md#L224) | P0 | 5 | T-11 |
-| [MOD-05](SRS.md#L225) | P0 | 5 | T-11, T-19 |
-| [MOD-06](SRS.md#L226) | P1 | 6 | E |
-| [BOT-01](SRS.md#L229) | P0 | 4 | T-13 |
-| [BOT-02](SRS.md#L229) | P0 | 4 | T-13 |
-| [BOT-03](SRS.md#L229) | P0 | 4 | T-13 |
-| [BOT-04](SRS.md#L229) | P0 | 4 | T-13 |
-| [BOT-05](SRS.md#L229) | P0 | 4 | T-13 |
-| [BOT-06](SRS.md#L229) | P0 | 4 | T-13 |
-| [NET-01](SRS.md#L278) | P0 | 5 | T-11, T-15 |
-| [NET-02](SRS.md#L279) | P0 | 5 | T-15 |
-| [NET-03](SRS.md#L280) | P0 | 5 | T-11, T-15 |
-| [NET-04](SRS.md#L281) | P0 | 5 | T-11, T-12 |
-| [NET-05](SRS.md#L282) | P0 | 5 | T-11, T-12 |
-| [NET-06](SRS.md#L283) | P0 | 5 | T-12 |
-| [NET-07](SRS.md#L284) | P0 | 5 | T-11, T-19 |
-| [NET-08](SRS.md#L285) | P1 | 6 | T-15, I |
-| [NET-09](SRS.md#L286) | P1 | 14 | T-27 |
-| [NET-10](SRS.md#L287) | P1 | 14 | T-27 |
-| [NET-11](SRS.md#L288) | P1 | 14 | T-27 |
-| [NET-12](SRS.md#L289) | P1 | 16 | T-28 |
-| [VIS-01](SRS.md#L295) | P0 | 2 | J |
-| [VIS-02](SRS.md#L296) | P0 | 2 | J |
-| [VIS-03](SRS.md#L297) | P0 | 2 | T-22 |
-| [VIS-04](SRS.md#L298) | P1 | 6 | J |
-| [VIS-05](SRS.md#L309) | P0 | 2 | J |
-| [VIS-06](SRS.md#L310) | P0 | 2 | J |
-| [VIS-07](SRS.md#L311) | P0 | 2 | T-23, T-24 |
-| [VIS-08](SRS.md#L312) | P0 | 2 | T-17 |
-| [VIS-09](SRS.md#L313) | P1 | 6 | J |
-| [VIS-10](SRS.md#L314) | P1 | 6 | J |
-| [VIS-11](SRS.md#L315) | P1 | 16 | T-28 |
-| [VIS-12](SRS.md#L316) | P1 | 16 | T-28 |
-| [AUD-01](SRS.md#L299) | P0 | 3 | K |
-| [AUD-02](SRS.md#L300) | P1 | 6 | K |
-| [AUD-03](SRS.md#L301) | P1 | 16 | T-28 |
-| [UX-01](SRS.md#L302) | P0 | 3 | B |
-| [UX-02](SRS.md#L303) | P0 | 3 | B |
-| [RNF-01](SRS.md#L368) | RNF | 2/6 | T-17 |
-| [RNF-02](SRS.md#L369) | RNF | 2/6 | T-17 |
-| [RNF-03](SRS.md#L370) | RNF | 1 | T-07, T-23 |
-| [RNF-04](SRS.md#L371) | RNF | 2/6 | L |
-| [RNF-05](SRS.md#L372) | RNF | 5 | T-15 |
-| [RNF-06](SRS.md#L373) | RNF | 2/5 | M |
-| [RNF-07](SRS.md#L374) | RNF | 2/6 | B |
-| [RNF-08](SRS.md#L375) | RNF | 1/5 | I |
-| [RNF-09](SRS.md#L376) | RNF | 0–6 | CI |
-| [RNF-10](SRS.md#L377) | RNF | 5/6 | T-17 |
-| [RNF-11](SRS.md#L378) | RNF | 1–6 | T-07, T-15, T-25 |
-| [RNF-12](SRS.md#L379) | RNF | 2/6 | T-24 |
-| [RNF-13](SRS.md#L380) | RNF | 2/6 | T-24 |
-| [RNF-14](SRS.md#L381) | RNF | 1/6 | T-23, T-24 |
-| [RNF-15](SRS.md#L382) | RNF | 3/6 | T-24, T-25 |
-| [RNF-16](SRS.md#L383) | RNF | 1–6 | T-23 |
+| [RF-01](SRS.md#L36) | P0 | 3 | A |
+| [RF-02](SRS.md#L37) | P0 | 2 | T-14 |
+| [RF-03](SRS.md#L38) | P0 | 2 | T-14 |
+| [RF-04](SRS.md#L39) | P0 | 2 | T-14 |
+| [RF-05](SRS.md#L40) | P0 | 2 | T-14 |
+| [RF-06](SRS.md#L41) | P0 | 2 | T-09 |
+| [RF-07](SRS.md#L42) | P0 | 2 | T-09 |
+| [RF-08](SRS.md#L43) | P0 | 2 | T-04 |
+| [RF-09](SRS.md#L44) | P0 | 2 | T-09 |
+| [RF-10](SRS.md#L45) | P0 | 3 | T-10 |
+| [RF-11](SRS.md#L46) | P0 | 3 | B |
+| [RF-12](SRS.md#L47) | P0 | 3 | T-19 |
+| [RF-13](SRS.md#L48) | P0/P1 | 2/6 | T-22 |
+| [RF-14](SRS.md#L49) | P0 | 3 | C |
+| [RF-15](SRS.md#L76) | P0 | 2 | T-08 |
+| [RF-16](SRS.md#L78) | P0 | 2 | T-08 |
+| [RF-17](SRS.md#L80) | P0 | 2 | T-09 |
+| [RF-18](SRS.md#L82) | P0 | 1 | T-01 |
+| [RF-19](SRS.md#L84) | P0/P1 | 1/2/6 | D |
+| [RF-20](SRS.md#L86) | P0 | 2 | T-08 |
+| [GUI-01](SRS.md#L92) | P0 | 3/4/5 | T-19 |
+| [GUI-02](SRS.md#L93) | P0 | 5 | T-19 |
+| [GUI-03](SRS.md#L94) | P0 | 3 | T-19 |
+| [GUI-04](SRS.md#L95) | P0 | 3 | T-20 |
+| [GUI-05](SRS.md#L96) | P0 | 3 | T-20 |
+| [GUI-06](SRS.md#L97) | P0 | 3 | T-20 |
+| [GUI-07](SRS.md#L98) | P0 | 3 | T-20, T-25 |
+| [GUI-08](SRS.md#L99) | P0 | 3 | T-20, T-25 |
+| [GUI-09](SRS.md#L100) | P1 | 6 | T-20 |
+| [ALI-01](SRS.md#L110) | P0 | 2 | T-21 |
+| [ALI-02](SRS.md#L111) | P0 | 2 | T-21 |
+| [ALI-03](SRS.md#L112) | P0 | 2 | T-21 |
+| [ALI-04](SRS.md#L113) | P0 | 2 | T-21 |
+| [ALI-05](SRS.md#L114) | P0 | 2 | T-21 |
+| [ALI-06](SRS.md#L115) | P0 | 2 | T-21 |
+| [CAM-01](SRS.md#L123) | P0 | 2 | T-22 |
+| [CAM-02](SRS.md#L124) | P0 | 2 | T-22 |
+| [CAM-03](SRS.md#L125) | P0 | 2 | T-22 |
+| [CAM-04](SRS.md#L126) | P0 | 2/5 | T-22 |
+| [CAM-05](SRS.md#L127) | P0 | 2 | T-22 |
+| [CAM-06](SRS.md#L128) | P0 | 2 | T-22 |
+| [CAM-07](SRS.md#L129) | P1 | 6 | T-22, E |
+| [FIS-01](SRS.md#L184) | P0 | 1 | T-07, T-08 |
+| [FIS-02](SRS.md#L185) | P0 | 1 | T-01, T-02 |
+| [FIS-03](SRS.md#L186) | P0 | 1 | T-03 |
+| [FIS-04](SRS.md#L187) | P0 | 1 | T-04 |
+| [FIS-05](SRS.md#L188) | P0/P1 | 1/6 | T-05 |
+| [FIS-06](SRS.md#L189) | P0 | 1 | T-06 |
+| [FIS-07](SRS.md#L190) | P0 | 1 | T-07 |
+| [FIS-08](SRS.md#L191) | P1 | 6 | T-05, T-18 |
+| [FIS-09](SRS.md#L192) | P1 | 1/6 | T-18 |
+| [FIS-10](SRS.md#L193) | P0 | 1 | F |
+| [FIS-11](SRS.md#L194) | P0 | 1 | T-02, T-07 |
+| [FIS-12](SRS.md#L195) | P0 | 1 | G |
+| [FIS-13](SRS.md#L196) | P0 | 1/6 | T-23 |
+| [FIS-14](SRS.md#L197) | P1 | 6 | T-16 |
+| [FIS-15](SRS.md#L198) | P1 | 17 | T-29 |
+| [REG-01](SRS.md#L212) | P0 | 3 | T-10 |
+| [REG-02](SRS.md#L214) | P0 | 3 | T-10 |
+| [REG-03](SRS.md#L216) | P0 | 3 | T-10 |
+| [REG-04](SRS.md#L218) | P0 | 3/6 | T-10 |
+| [REG-05](SRS.md#L220) | P0 | 3/5 | T-10, T-11 |
+| [REG-06](SRS.md#L222) | P0 | 3/5 | T-10, T-19 |
+| [REG-07](SRS.md#L224) | P1 | 14 | T-26 |
+| [REG-08](SRS.md#L226) | P1 | 14 | T-26 |
+| [REG-09](SRS.md#L228) | P1 | 14 | T-26 |
+| [REG-10](SRS.md#L230) | P1 | 14 | T-26 |
+| [REG-11](SRS.md#L232) | P1 | 17 | T-29 |
+| [REG-12](SRS.md#L234) | P1 | 17 | T-29 |
+| [MOD-01](SRS.md#L240) | P0 | 3 | H, T-28 |
+| [MOD-02](SRS.md#L241) | P0 | 3 | H, T-19 |
+| [MOD-03](SRS.md#L242) | P0 | 4 | T-13 |
+| [MOD-04](SRS.md#L243) | P0 | 5 | T-11 |
+| [MOD-05](SRS.md#L244) | P0 | 5 | T-11, T-19 |
+| [MOD-06](SRS.md#L245) | P1 | 6 | E |
+| [BOT-01](SRS.md#L248) | P0 | 4 | T-13 |
+| [BOT-02](SRS.md#L248) | P0 | 4 | T-13 |
+| [BOT-03](SRS.md#L248) | P0 | 4 | T-13 |
+| [BOT-04](SRS.md#L248) | P0 | 4 | T-13 |
+| [BOT-05](SRS.md#L248) | P0 | 4 | T-13 |
+| [BOT-06](SRS.md#L248) | P0 | 4 | T-13 |
+| [NET-01](SRS.md#L297) | P0 | 5 | T-11, T-15 |
+| [NET-02](SRS.md#L298) | P0 | 5 | T-15 |
+| [NET-03](SRS.md#L299) | P0 | 5 | T-11, T-15 |
+| [NET-04](SRS.md#L300) | P0 | 5 | T-11, T-12 |
+| [NET-05](SRS.md#L301) | P0 | 5 | T-11, T-12 |
+| [NET-06](SRS.md#L302) | P0 | 5 | T-12 |
+| [NET-07](SRS.md#L303) | P0 | 5 | T-11, T-19 |
+| [NET-08](SRS.md#L304) | P1 | 6 | T-15, I |
+| [NET-09](SRS.md#L305) | P1 | 14 | T-27 |
+| [NET-10](SRS.md#L306) | P1 | 14 | T-27 |
+| [NET-11](SRS.md#L307) | P1 | 14 | T-27 |
+| [NET-12](SRS.md#L308) | P1 | 16 | T-28 |
+| [VIS-01](SRS.md#L314) | P0 | 2 | J |
+| [VIS-02](SRS.md#L315) | P0 | 2 | J |
+| [VIS-03](SRS.md#L316) | P0 | 2 | T-22 |
+| [VIS-04](SRS.md#L317) | P1 | 6 | J |
+| [VIS-05](SRS.md#L328) | P0 | 2 | J |
+| [VIS-06](SRS.md#L329) | P0 | 2 | J |
+| [VIS-07](SRS.md#L330) | P0 | 2 | T-23, T-24 |
+| [VIS-08](SRS.md#L331) | P0 | 2 | T-17 |
+| [VIS-09](SRS.md#L332) | P1 | 6 | J |
+| [VIS-10](SRS.md#L333) | P1 | 6 | J |
+| [VIS-11](SRS.md#L334) | P1 | 16 | T-28 |
+| [VIS-12](SRS.md#L335) | P1 | 16 | T-28 |
+| [VIS-13](SRS.md#L336) | P1 | 17 | T-29 |
+| [AUD-01](SRS.md#L318) | P0 | 3 | K |
+| [AUD-02](SRS.md#L319) | P1 | 6 | K |
+| [AUD-03](SRS.md#L320) | P1 | 16 | T-28 |
+| [UX-01](SRS.md#L321) | P0 | 3 | B |
+| [UX-02](SRS.md#L322) | P0 | 3 | B |
+| [RNF-01](SRS.md#L388) | RNF | 2/6 | T-17 |
+| [RNF-02](SRS.md#L389) | RNF | 2/6 | T-17 |
+| [RNF-03](SRS.md#L390) | RNF | 1 | T-07, T-23 |
+| [RNF-04](SRS.md#L391) | RNF | 2/6 | L |
+| [RNF-05](SRS.md#L392) | RNF | 5 | T-15 |
+| [RNF-06](SRS.md#L393) | RNF | 2/5 | M |
+| [RNF-07](SRS.md#L394) | RNF | 2/6 | B |
+| [RNF-08](SRS.md#L395) | RNF | 1/5 | I |
+| [RNF-09](SRS.md#L396) | RNF | 0–6 | CI |
+| [RNF-10](SRS.md#L397) | RNF | 5/6 | T-17 |
+| [RNF-11](SRS.md#L398) | RNF | 1–6 | T-07, T-15, T-25 |
+| [RNF-12](SRS.md#L399) | RNF | 2/6 | T-24 |
+| [RNF-13](SRS.md#L400) | RNF | 2/6 | T-24 |
+| [RNF-14](SRS.md#L401) | RNF | 1/6 | T-23, T-24 |
+| [RNF-15](SRS.md#L402) | RNF | 3/6 | T-24, T-25 |
+| [RNF-16](SRS.md#L403) | RNF | 1–6 | T-23 |
 
 ## Casos de uso y alternativas
 
@@ -319,3 +323,14 @@ Ver [informe](TEST_REPORT.md), [ADR 0008](adr/0008-advanced.md) y [protocolo de 
 | VIS-11, T-28 | tests/integration/online.test.ts, escenario al crear, cambio solo por quien la creó y valor inválido. tests/e2e/spectator.spec.ts, dos jugadores y dos espectadores ven el mismo | Conexiones domésticas |
 | VIS-12, T-28 | spectator.spec.ts, cada jugador elige taco en la sala y el otro lo recibe. menu.spec.ts, taco y escenario al preparar la partida | Revisión con usuarios |
 | RF-08 | tests/unit/player.test.ts y tests/e2e/player.spec.ts, efecto con Q suelta y con flechas | Panel táctil real |
+
+## Etapa 17 · revisión 1.7
+
+| Requisitos | Evidencia | Pendiente |
+|---|---|---|
+| FIS-15, T-29 | tests/unit/tables.test.ts, mesa de pool idéntica bit a bit, medidas, capturas y alcance. Serie de tiros con saltos en el informe | Mesas reales, plantilla de troneras y altura de banda de snooker |
+| REG-11, T-29 | tables.test.ts, colocación, D, orden, faltas, bola libre, reposición, final y empate | Regla de miss. Partidas entre personas |
+| REG-12, T-29 | tables.test.ts, carambola, salida, bola fuera y cambio de bola | Partidas entre personas |
+| MOD-03, T-29 | tables.test.ts y tests/e2e/tables.spec.ts, el bot saca en ambas mesas | Nivel del bot evaluado por personas |
+| VIS-13, T-29 | tests/unit/beds.test.ts, paño dibujado igual al simulado, recorridos y postura. practice.spec.ts y tables.spec.ts | Revisión con usuarios |
+| NET-11, T-29 | tests/integration/online.test.ts, mesa, D, alcance y tiro validados por el servidor | Conexiones domésticas |

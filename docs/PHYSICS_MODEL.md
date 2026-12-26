@@ -103,3 +103,7 @@ Todos los cuerpos bajo 0.001 m/s y 0.05 rad/s durante 250 ms consecutivos, sin c
 - [Pooltool 0.4.4, Mathavan 2010](https://pooltool.readthedocs.io/en/v0.4.4/_modules/pooltool/physics/resolve/ball_cushion/mathavan_2010/model.html). Oráculo externo de movimiento y rebote. Datos numéricos generados por [reference.py](../benchmarks/reference.py). No se incorporaron textos, diagramas ni código de terceros al motor.
 
 Desde la etapa 16 el perfil experimental es el inicial en todas las mesas de juego. El cambio es de selección, no de modelo: sigue sin datos medidos de una mesa real. El laboratorio y los fixtures conservan su perfil.
+
+## Varias mesas
+
+Desde la etapa 17 `profile.table` elige la mesa: 0 pool, 1 snooker, 2 carambolas. table.ts describe cada una con sus segmentos de banda y sus troneras, y model.ts da radio y masa. Las mandíbulas curvas de snooker se aproximan con tramos rectos. Fricción, restitución y rodadura son las del perfil de pool. El offset máximo de la punta escala con el radio. Ver [ADR 0019](adr/0019-snooker-carom.md) y las medidas en §3.1 del [SRS](SRS.md).
