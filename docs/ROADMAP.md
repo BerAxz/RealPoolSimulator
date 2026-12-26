@@ -24,3 +24,5 @@ La etapa 17 entrega snooker y carambolas, P1 desde la revisión 1.7 del SRS, cad
 La etapa 18 entrega el tiro a banda, el tutorial de los modos, las cuentas con amigos y la búsqueda pública, P1 desde la revisión 1.8 del SRS. Ver [ADR 0020](adr/0020-lag-accounts-search.md).
 
 La etapa 24 entrega el juego en el navegador de un teléfono, P1 desde la revisión 1.9 del SRS. Ver [ADR 0025](adr/0025-phone.md).
+
+La etapa 25 entrega los juegos de bolas por partida y los tacos con relieve, P1 desde la revisión 1.10 del SRS. Ver [ADR 0026](adr/0026-ball-sets-carved-cues.md).

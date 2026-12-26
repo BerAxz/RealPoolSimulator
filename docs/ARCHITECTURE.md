@@ -93,3 +93,7 @@ lag.ts, en rules, resuelve el tiro a banda y es puro como el resto. En el servid
 ## Etapa 24
 
 En la web, touch.ts decide una vez si la página está en un teléfono y pad.ts dibuja los controles en pantalla. pad.ts no conoce la partida: entrega dirección, recorrido del dedo con su hora y acciones a input.ts, que las pasa al mismo Player y al mismo Stroke que el teclado y el ratón.
+
+## Etapa 25
+
+En la web, balls.ts describe y pinta los juegos de bolas. scene.ts, hud.ts y el menú leen de ahí el juego puesto. lathe.ts reúne los pinceles de los tacos, sticks.ts la lista y carved.ts los tallados. En el servidor, balls viaja junto a venue desde app.ts y queue.ts hasta los ajustes de la sala. Ni el motor ni las reglas los conocen. Ver [ADR 0026](adr/0026-ball-sets-carved-cues.md).

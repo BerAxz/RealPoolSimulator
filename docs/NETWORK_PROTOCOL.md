@@ -20,7 +20,7 @@ Mensajes de texto JSON. Ejemplo de comando de saque con datos ilustrativos.
 
 ```json
 {
-  "protocolVersion": 8,
+  "protocolVersion": 11,
   "roomId": "00000000000000000000000000000001",
   "matchId": "00000000000000000000000000000002",
   "turnId": 1, "revision": 7, "settingsRevision": 1,
@@ -37,7 +37,7 @@ Cada acción cita el último estado. revision es la secuencia global de mutacion
 
 | Acción | Condición y efecto |
 |---|---|
-| room.settings | J1 en espera envía settings con mode (eight, nine, colors, numbers o cutthroat), aimGuide OFF, BASIC o EXTENDED y breaker de 1 a 3. Incrementa settingsRevision y borra confirmaciones |
+| room.settings | J1 en espera envía settings con mode (eight, nine, colors, numbers o cutthroat), aimGuide OFF, BASIC o EXTENDED, breaker de 0 a 3, venue y balls. Incrementa settingsRevision y borra confirmaciones |
 | room.ready | Cada jugador envía ready booleano. Las confirmaciones vigentes de todos los asientos, conectados, inician el rack con [reglas fijas](WPA_RULES_MATRIX.md) |
 | ball.place, ball.spot | Jugador activo coloca la blanca con x,y, y puede recolocarla hasta el tiro, en la región adjudicada o solicita reposición previa de id habilitado |
 | match.choose | choice de las opciones adjudicadas accept, head, again o pass |
@@ -116,7 +116,7 @@ Protocolo 10, 25 de diciembre de 2026. Ver [ADR 0020](adr/0020-lag-accounts-sear
 | POST /api/v1/accounts/login | name y password | name y cookie, o 401 |
 | POST /api/v1/accounts/logout | {} | name null. Cierra esa sesión |
 | POST /api/v1/accounts/delete | password | Borra cuenta, sesiones y amistades |
-| POST /api/v1/match | mode, o any, y venue opcional. Sesión de juego | roomId o null, y waiting. Repetir cada 2 s; 7 s sin repetir salen de la cola |
+| POST /api/v1/match | mode, o any, y venue y balls opcionales. Sesión de juego | roomId o null, y waiting. Repetir cada 2 s; 7 s sin repetir salen de la cola |
 | POST /api/v1/match/stop | {} | roomId si la partida se encontró justo antes |
 
 La cookie de cuenta es HttpOnly, SameSite Strict y Secure con prefijo __Host- en HTTPS. Por minuto: 5 altas y 10 entradas por IP, 30 entradas por nombre.
@@ -124,3 +124,5 @@ La cookie de cuenta es HttpOnly, SameSite Strict y Secure con prefijo __Host- en
 /ws/v1/social exige cuenta y el mismo origen. Entrada: friend.add con name, friend.answer con id y accept, friend.remove y friend.invite con id. Salida: social.state con friends (online, playing u offline), incoming y outgoing; social.invite con name, mode e invite; y social.notice con text. Un mensaje inválido cierra el socket. Máximo 8 páginas por cuenta, 60 mensajes por minuto y 20 solicitudes o invitaciones.
 
 Desde la etapa 21, POST /api/v1/accounts responde también 400 si el nombre mezcla alfabetos, 422 si la contraseña es fácil de adivinar y 503 si hay demasiadas contraseñas en proceso. Se añaden por hora 20 altas y 60 entradas por red. Los errores no llevan cuerpo. El protocolo de partida sigue siendo el 10. Ver [ADR 0022](adr/0022-account-security.md).
+
+Protocolo 11, 26 de diciembre de 2026. settings añade balls (clasicas, television, campeonato, salon, marmol, granito, galaxia o dragon). POST rooms y POST match aceptan balls opcional, clasicas si falta. Otro valor responde 400. Lo cambia el anfitrión antes de empezar, como venue. Al buscar partida se usan el escenario y las bolas de quien esperaba primero. Ver [ADR 0026](adr/0026-ball-sets-carved-cues.md).

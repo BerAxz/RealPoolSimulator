@@ -211,3 +211,11 @@ La previsión se oculta mientras cambia la pose si el worker no alcanza a respon
 - El teléfono se reconoce al abrir la página. Conectar un ratón a una tableta no cambia los controles hasta recargar, y entonces solo si el navegador deja de presentarse como táctil.
 - La finura del golpe depende de cuántas posiciones por segundo mida la pantalla. No se comparó con la de un ratón.
 - Tras un golpe muy rápido, el navegador puede tomar el primer toque en un menú como el que frena el dedo. Hay que tocar otra vez. Los botones de la partida no se ven afectados.
+
+## Etapa 25 · bolas y tacos con relieve
+
+- El relieve es luz sobre una superficie lisa. El contorno del taco no cambia, y muy de cerca y de perfil se nota.
+- La primera vez que se usa un taco tallado se tarda entre 0,16 y 0,33 s en pintarlo en el equipo de pruebas. En equipos lentos puede notarse un tirón. Los juegos de mármol y granito tardan algo más de 0,1 s.
+- Los colores de cada juego se separan con una medida de color, no con personas. No se comprobó con daltonismo. Salón 1920 y Galaxia son los más apagados: para distinguir mejor, Clásicas o Campeonato.
+- Una página abierta antes de actualizar usa el protocolo 10 y no puede entrar en salas hasta recargarla.
+- Falta la opinión de jugadores y ver los juegos en teléfonos reales.

@@ -1,5 +1,12 @@
 # Historial de cambios
 
+## Etapa 25 · 2026-12-26
+
+- Ocho juegos de bolas: Clásicas, Final de TV, Campeonato, Salón 1920, Mármol, Granito, Galaxia y Dragón. Se eligen al preparar la partida. En una sala los elige quien la crea y los ven todos.
+- Ocho tacos nuevos con incrustaciones y relieve: Ébano y plata, Nácar, Arce rizado, Celta, Barroco, Rosas, Azteca y Damasco.
+- El marcador muestra las bolas con los colores del juego elegido.
+- SRS 1.10 y protocolo 11. Física y reglas sin cambios. Hay que recargar las páginas abiertas.
+
 ## Etapa 24 · 2026-12-26
 
 - El juego se puede usar en el teléfono. Lo reconoce solo y muestra una palanca para caminar, el taco para golpear con el dedo y botones para cada acción. La vista se mueve deslizando el dedo.

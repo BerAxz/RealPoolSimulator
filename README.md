@@ -35,7 +35,7 @@ Para jugar con cualquiera, elige **Jugar online** y pulsa **Buscar partida**. Em
 
 1. Elige **Jugar online**, escribe tu nombre y pulsa **Crear sala**. Comparte el enlace o el código antes de 15 minutos, o invita a tus amigos en línea.
 2. Tu rival abre el enlace, o pega el código en **Jugar online**, y pulsa **Entrar en la sala**.
-3. El anfitrión elige modo, escenario, quién saca y la línea de puntería. El taco como regla (V y L), los saltos y la vista desde arriba (O) están siempre activos. Todos pulsan **¡Estoy listo!**. Cada cambio requiere volver a confirmar.
+3. El anfitrión elige modo, escenario, bolas, quién saca y la línea de puntería. El taco como regla (V y L), los saltos y la vista desde arriba (O) están siempre activos. Todos pulsan **¡Estoy listo!**. Cada cambio requiere volver a confirmar.
 4. Pulsa **Jugar** para tomar el control. Mientras tira tu rival puedes caminar y mirar.
 5. Si pierdes conexión, conserva el perfil de navegador. El asiento se recupera automáticamente. Por defecto hay 90 segundos desde que el servidor detecta la ausencia. Puedes rendirte en la sala o proponer revancha tras el resultado.
 
@@ -51,9 +51,9 @@ Escribe a la derecha, bajo el marcador, o pulsa **Intro** sin soltar el ratón. 
 
 En la sala, abre **Invitar espectadores** y comparte ese enlace o código. También se puede pegar en **Jugar online** y pulsar **Ver como espectador**. Los espectadores rayan la mesa arrastrando con el ratón. Los jugadores no ven los rayados.
 
-## Tacos y escenarios
+## Tacos, bolas y escenarios
 
-**Tacos y escenarios**, en el menú, ofrece diez tacos y cuatro sitios donde jugar: el club, una gran final con mesa azul, un sótano y una azotea. Solo cambia el aspecto. También se eligen al preparar cada partida. Pulsa la miniatura de una sala para ver su recorrido. Arrastra el taco 3D o usa las flechas para girarlo y pulsa o usa Intro para cambiar el zoom. En Ajustes → Tu jugador eliges personaje por su retrato, y si los quieres en alta o en baja resolución. En una sala, el escenario lo elige quien la crea, hasta que empieza la partida, y lo ven todos. Cada uno elige su taco en la sala o en la pausa, y los demás lo ven. La música de cada sitio se regula en **Ajustes**.
+**Tacos, bolas y escenarios**, en el menú, ofrece dieciocho tacos, ocho de ellos con incrustaciones y relieve, ocho juegos de bolas y cuatro sitios donde jugar: el club, una gran final con mesa azul, un sótano y una azotea. Solo cambia el aspecto. También se eligen al preparar cada partida. Pulsa la miniatura de una sala para ver su recorrido. Arrastra el taco 3D o usa las flechas para girarlo y pulsa o usa Intro para cambiar el zoom. En Ajustes → Tu jugador eliges personaje por su retrato, y si los quieres en alta o en baja resolución. En una sala, el escenario y las bolas los elige quien la crea, hasta que empieza la partida, y los ven todos. Snooker y carambolas usan siempre sus propias bolas. Cada uno elige su taco en la sala o en la pausa, y los demás lo ven. La música de cada sitio se regula en **Ajustes**.
 
 ## Modos
 

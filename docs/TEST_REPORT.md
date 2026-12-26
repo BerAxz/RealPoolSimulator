@@ -679,3 +679,33 @@ El teléfono es simulado: Chromium con la pantalla, el agente y los toques de un
 | Acomodar bolas con el dedo | Comprobado aparte, fuera de la suite: al arrastrar 20 y 30 px, la blanca se mueve lo mismo con 2 px de margen, en horizontal y en vertical |
 
 Sin validar: teléfonos reales, Safari, teclado del chat en iPhone, red móvil, batería y fotogramas por segundo en un teléfono.
+
+## Etapa 25 · 26 de diciembre de 2026
+
+Mismo equipo y versiones que la etapa 24. npm ci sin vulnerabilidades informadas. SHA-256 del SRS raíz y su copia e15cde4aba8f1b5a50831689eb4be47734bfba43421d8a04a39d6834a40e8fee. packages/physics, rules y bot sin cambios respecto a develop, por lo que no se repiten aquí resistencia, bot ni física avanzada. El CI sí los ejecuta.
+
+### Fallos encontrados y corregidos
+
+- La prueba de colores encontró dos bolas demasiado parecidas en Mármol, la azul y la morada. Se cambiaron los colores, no el límite.
+- Pintar Mármol tardaba 1,1 s. Ahora tarda 0,12 s.
+- En Galaxia no se distinguían lisas de rayadas y las escamas de Dragón parecían rayas. Se volvieron a dibujar.
+- «Taco anterior» desde el primero lleva al último de la lista, que ahora es Damasco. La prueba esperaba Calavera.
+
+### Verificación
+
+| Comprobación | Resultado |
+|---|---|
+| Formato, lint, tipos y compilación | Correctos, sin avisos de lint |
+| Vitest | 193/193 en 28 archivos. Tres pruebas nuevas en tests/unit/balls.test.ts |
+| Playwright, 49 pruebas | Ninguna pasada completa salió limpia en este equipo. Con 4 procesos, 48/49: falló la del taco anterior, ya corregida. Con 5, 47/49. Con 3, 48/49. Ver la nota |
+| Las tres que fallaron con 3 y 5 procesos, solas y dos veces cada una | 6/6 en 5,1 min |
+| Arranque del menú frente a develop | Igual, 3,6 a 4,3 s en ambos con dibujo por software, siete medidas de cada uno |
+| JavaScript inicial | Unos 293 kB comprimidos, 10 más que develop. Límite, 2 MB |
+| Playwright con dos núcleos y un proceso, como el CI | 11/11 de menús, pantallas y espectadores en 5,2 min |
+| Mismo tiro con Clásicas y Dragón | Mismo resultado en menu.spec.ts |
+| Tiempo de pintar un taco tallado | 0,16 a 0,33 s la primera vez, en escritorio |
+| Revisión visual | Los ocho juegos y los ocho tacos, menús en 1366 × 768 y en un Pixel 7 simulado, y partida en Realista y Cartoon |
+
+Nota sobre Playwright. Con 5 procesos fallaron el ajuste del golpe con ratón y la pantalla única, y con 3, T-11/12/15/19. Son pruebas distintas en cada pasada, por esperas agotadas y golpes de ratón que no llegaron a contar. El dibujo por software ocupaba el equipo, con carga 35 en 12 núcleos, y el golpe se mide con reloj real. Las tres pasan solas y habían pasado en la primera pasada. El CI ejecuta las 49 de una en una y sin él no se despliega.
+
+Sin validar: jugadores reales, daltonismo, teléfonos reales y tiempo de pintado en equipos lentos.

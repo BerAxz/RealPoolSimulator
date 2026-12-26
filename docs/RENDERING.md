@@ -53,6 +53,10 @@ venues.ts construye la gran final, el sótano y la azotea, y room.ts el club. Ca
 
 Desde la revisión 1.6, en una sala se dibuja el escenario de sus ajustes y no el guardado en el equipo. Ver [ADR 0018](adr/0018-room-venue.md).
 
+## Juegos de bolas y relieve
+
+balls.ts describe ocho juegos para la mesa de pool y los pinta en Canvas 2D sobre la bola desenrollada, con el mismo dibujo para la escena, el marcador y la miniatura del menú. carved.ts pinta ocho tacos en color, altura y pulido. De la altura sale el mapa de normales, y del pulido, el de rugosidad y metal. La malla no cambia. En el teléfono las texturas del taco van a la mitad. Todo es original. Ver [ADR 0026](adr/0026-ball-sets-carved-cues.md).
+
 ## Mesas por modo
 
 table.ts dibuja la mesa que diga bed.ts a partir de los mismos segmentos y troneras que usa el motor. Al cambiar de modo se rehacen mesa y sala, se cambia el juego de bolas, y luz y cámaras se alejan en proporción. En snooker el paño es siempre verde. Ver [ADR 0019](adr/0019-snooker-carom.md).

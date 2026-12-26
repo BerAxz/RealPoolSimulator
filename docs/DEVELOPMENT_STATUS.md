@@ -240,3 +240,7 @@ Rama feature/23-screens-hd-players desde develop, a partir de 3bc7f0d. Pantalla 
 ## Etapa 24 · 26 de diciembre de 2026
 
 Rama feature/24-phone desde develop, a partir de 41242bf. Juego en teléfonos con palanca, taco y botones en pantalla. SRS 1.9 (UX-03 y T-33). Decisiones en [ADR 0025](adr/0025-phone.md), [controles](CAMERA_CONTROLS.md), [pruebas](TEST_REPORT.md) y [límites](KNOWN_ISSUES.md). Física, reglas, servidor y protocolo sin cambios. Pendiente probar con teléfonos reales y con jugadores.
+
+## Etapa 25 · 26 de diciembre de 2026
+
+Rama feature/25-ball-sets-carved-cues desde develop, a partir de 9059e46. Ocho juegos de bolas por partida y ocho tacos con relieve. SRS 1.10 (VIS-12, VIS-14, NET-07 y T-28) y protocolo 11: cliente y servidor se despliegan juntos y las páginas abiertas deben recargarse. Decisiones en [ADR 0026](adr/0026-ball-sets-carved-cues.md), [recursos](RENDERING.md), [pruebas](TEST_REPORT.md) y [límites](KNOWN_ISSUES.md). Física, reglas y bot sin cambios. Pendiente la opinión de jugadores y verlo en teléfonos reales.
