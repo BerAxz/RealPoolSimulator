@@ -58,6 +58,14 @@ body:has(#desk:not([hidden]))
   line-height: 1.45;
   color: #c6dad4;
 }
+.cuePick output {
+  display: block;
+  margin-top: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--mint);
+}
 #desk output {
   color: #ffcf63;
 }
@@ -88,17 +96,94 @@ body:has(#desk:not([hidden]))
     radial-gradient(circle at 33% 26%, #fff, transparent 30%),
     radial-gradient(circle at 60% 70%, transparent 45%, #0006), var(--ball);
 }
+/* Buttons, the same everywhere: also in the questions and the invitations. */
+:is(#sheet, #invited, .ask) button {
+  border-radius: 14px;
+  background: linear-gradient(145deg, #204941, #122f30);
+  box-shadow:
+    inset 0 1px 0 #ffffff0f,
+    0 3px 0 #04131280;
+}
+.segment label > span,
+#sheet .segment button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  min-height: 40px;
+  padding: 7px 11px;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  cursor: pointer;
+  border: 1px solid #b1efdb35;
+  border-radius: 13px;
+  background: #0b2323;
+  box-shadow: none;
+}
+.segment label:hover > span {
+  border-color: var(--mint);
+}
+.segment button.on:disabled {
+  opacity: 0.85;
+}
+.segment input:checked + span,
+#sheet .segment button.on {
+  color: #231801;
+  font-weight: 700;
+  border-color: #ffe198;
+  background: linear-gradient(#ffdd7d, #ffb920);
+  box-shadow: 0 2px 0 #a66b0d;
+}
+.segment input:focus-visible + span {
+  outline: 2px solid #fff;
+}
+#modes label > span {
+  flex-direction: column;
+  min-height: 74px;
+}
 #tabs .option > span {
   min-width: 0;
 }
+.tour b {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  padding: 28px 14px 11px;
+  font-size: 20px;
+  font-style: italic;
+  background: linear-gradient(transparent, #021413e0);
+}
 #tabs .option b {
   font-size: 17px;
+}
+.segment button small {
+  font-size: 11px;
+  font-weight: 400;
+  text-transform: none;
+  opacity: 0.8;
+}
+#topics small {
+  display: block;
+  margin-top: 3px;
+  font-weight: 400;
+  line-height: 1.35;
+  text-transform: none;
+  color: #aec7c0;
 }
 #tabs .option small {
   margin-top: 3px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+#tabs .main small {
+  color: #0c4a3d;
 }
 #tabs .option small:empty,
 #tabs .away {
@@ -119,9 +204,6 @@ body:has(#desk:not([hidden]))
   box-shadow:
     0 4px 0 #1f7f6a,
     0 8px 20px #29e99a24;
-}
-#tabs .main small {
-  color: #0c4a3d;
 }
 #tabs .main:disabled {
   opacity: 0.55;
@@ -238,14 +320,6 @@ body:has(#desk:not([hidden]))
 body:not(.laboratory) #sheet .labOnly {
   display: none;
 }
-/* Buttons, the same everywhere: also in the questions and the invitations. */
-:is(#sheet, #invited, .ask) button {
-  border-radius: 14px;
-  background: linear-gradient(145deg, #204941, #122f30);
-  box-shadow:
-    inset 0 1px 0 #ffffff0f,
-    0 3px 0 #04131280;
-}
 :is(#sheet, #invited, .ask) :is(button.main, button.start, #calibrate) {
   color: #042a24;
   font-weight: 800;
@@ -256,17 +330,34 @@ body:not(.laboratory) #sheet .labOnly {
     0 4px 0 #20836d,
     0 6px 16px #29e99a1f;
 }
+#sheet button:disabled {
+  cursor: default;
+}
+#sheet .segment button {
+  width: auto;
+}
+#sheet .cuePick button {
+  width: 42px;
+  min-width: 0;
+  height: 42px;
+  padding: 0;
+  font-size: 22px;
+  border-radius: 50%;
+}
 :is(#sheet, #invited, .ask) button:not(:disabled):hover {
   filter: brightness(1.12);
   border-color: var(--mint);
+}
+/* Everything there is to choose from, in sight and in the same row. */
+.segment {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 :is(#sheet, .ask) :is(button, canvas, summary):focus-visible,
 .pick select:focus-visible + .segment {
   outline: 2px solid #ffd26d;
   outline-offset: 2px;
-}
-#sheet button:disabled {
-  cursor: default;
 }
 #sheet .row {
   display: grid;
@@ -299,65 +390,12 @@ body:not(.laboratory) #sheet .labOnly {
 #sheet details[open] summary {
   margin-bottom: 10px;
 }
-/* Everything there is to choose from, in sight and in the same row. */
-.segment {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
 .segment :is(label, button) {
   flex: 1 1 auto;
 }
 .segment input {
   position: absolute;
   opacity: 0;
-}
-.segment label > span,
-#sheet .segment button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  width: 100%;
-  min-width: 0;
-  height: auto;
-  min-height: 40px;
-  padding: 7px 11px;
-  font-size: 13.5px;
-  font-weight: 600;
-  line-height: 1.15;
-  text-align: center;
-  cursor: pointer;
-  border: 1px solid #b1efdb35;
-  border-radius: 13px;
-  background: #0b2323;
-  box-shadow: none;
-}
-.segment button small {
-  font-size: 11px;
-  font-weight: 400;
-  text-transform: none;
-  opacity: 0.8;
-}
-#sheet .segment button {
-  width: auto;
-}
-.segment label:hover > span {
-  border-color: var(--mint);
-}
-.segment input:checked + span,
-#sheet .segment button.on {
-  color: #231801;
-  font-weight: 700;
-  border-color: #ffe198;
-  background: linear-gradient(#ffdd7d, #ffb920);
-  box-shadow: 0 2px 0 #a66b0d;
-}
-.segment button.on:disabled {
-  opacity: 0.85;
-}
-.segment input:focus-visible + span {
-  outline: 2px solid #fff;
 }
 .pick {
   position: relative;
@@ -380,10 +418,6 @@ body:not(.laboratory) #sheet .labOnly {
 #modes {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
-}
-#modes label > span {
-  flex-direction: column;
-  min-height: 74px;
 }
 .ball {
   display: grid;
@@ -577,14 +611,6 @@ body:not(.laboratory) #sheet .labOnly {
   align-items: center;
   gap: 10px;
 }
-#sheet .cuePick button {
-  width: 42px;
-  min-width: 0;
-  height: 42px;
-  padding: 0;
-  font-size: 22px;
-  border-radius: 50%;
-}
 .cue3d {
   display: block;
   width: 100%;
@@ -600,14 +626,6 @@ body:not(.laboratory) #sheet .labOnly {
 .cue3d:active {
   cursor: grabbing;
 }
-.cuePick output {
-  display: block;
-  margin-top: 8px;
-  font-size: 15px;
-  font-weight: 700;
-  text-align: center;
-  color: var(--mint);
-}
 .tour {
   position: relative;
   overflow: hidden;
@@ -620,16 +638,6 @@ body:not(.laboratory) #sheet .labOnly {
   max-height: 44vh;
   aspect-ratio: 16 / 7;
   object-fit: cover;
-}
-.tour b {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  padding: 28px 14px 11px;
-  font-size: 20px;
-  font-style: italic;
-  background: linear-gradient(transparent, #021413e0);
 }
 #sheet #tourToggle {
   position: absolute;
@@ -668,14 +676,6 @@ body:not(.laboratory) #sheet .labOnly {
   font-size: 20px;
   font-style: italic;
   color: #ffce5b;
-}
-#topics small {
-  display: block;
-  margin-top: 3px;
-  font-weight: 400;
-  line-height: 1.35;
-  text-transform: none;
-  color: #aec7c0;
 }
 .keys {
   display: grid;

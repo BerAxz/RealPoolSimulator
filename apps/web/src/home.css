@@ -213,6 +213,19 @@ body:not(.home) #me {
   border: var(--line);
   border-radius: 8px;
 }
+.friend button {
+  grid-row: 1 / span 2;
+  grid-column: 3;
+  width: auto;
+  min-width: 34px;
+  height: 32px;
+  margin: 0;
+  padding: 0 11px;
+  font-size: 13px;
+}
+.friend button + button {
+  grid-column: 4;
+}
 #extras button {
   height: 34px;
   font-weight: 400;
@@ -252,19 +265,6 @@ body:not(.home) #me {
   text-transform: none;
   letter-spacing: 0;
   color: #aec7c0;
-}
-.friend button {
-  grid-row: 1 / span 2;
-  grid-column: 3;
-  width: auto;
-  min-width: 34px;
-  height: 32px;
-  margin: 0;
-  padding: 0 11px;
-  font-size: 13px;
-}
-.friend button + button {
-  grid-column: 4;
 }
 .friend.offline :is(b, small) {
   opacity: 0.62;
