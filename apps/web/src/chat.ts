@@ -1,4 +1,5 @@
 import type { Message } from "@rps/protocol";
+import { by, held } from "./touch.js";
 
 const kept = 60;
 // Messages of the room. The text is always written as text, never as markup.
@@ -10,6 +11,7 @@ export function chat(send: (text: string) => boolean) {
     form = el<HTMLFormElement>("talk"),
     input = el<HTMLInputElement>("say");
   let last = 0;
+  input.placeholder = by("Intro para escribir", "Escribe un mensaje");
   function add(name: string, text: string, kind = "") {
     const row = document.createElement("p"),
       who = document.createElement("b");
@@ -31,7 +33,7 @@ export function chat(send: (text: string) => boolean) {
     }
     input.value = "";
     // Back to the game, or ready for another one with the mouse free.
-    if (!text || document.pointerLockElement) close();
+    if (!text || held()) close();
   };
   input.onkeydown = (e) => {
     if (e.key === "Escape") close();

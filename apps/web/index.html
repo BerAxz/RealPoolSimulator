@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0c1414">
 <title>Real Pool</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="/src/hud.css">
 <link rel="stylesheet" href="/src/home.css">
 <link rel="stylesheet" href="/src/screen.css">
+<link rel="stylesheet" href="/src/touch.css">
 </head>
 <body class="home">
 <main>
@@ -151,7 +152,7 @@
 <div class="group"><h3>Modelos de los personajes</h3><label><select id="figuresToo" aria-label="Modelos de los personajes"></select></label>
 <p class="note">Los de alta resolución tienen rostro, ropa y pelo con más detalle, gestos y movimiento propio. Los de baja son los de siempre.</p></div>
 <div class="group"><h3>Tu juego</h3>
-<label>Agarre · T<select id="grip"><option value="open">Mano abierta</option><option value="closed">Índice con pulgar</option></select></label>
+<label><span>Agarre<span class="byKeys"> · T</span></span><select id="grip"><option value="open">Mano abierta</option><option value="closed">Índice con pulgar</option></select></label>
 <label class="switch">Soy zurdo<input id="left" type="checkbox"></label></div>
 </div>
 <div class="page" id="places" hidden><div class="group wide">
@@ -170,25 +171,26 @@
 </div>
 </div>
 <div class="page" id="control" hidden>
-<div class="group"><h3>Taco y ratón</h3><label class="adjust">Sensibilidad al mirar<output id="sensitivityValue"></output><input id="sensitivity" type="range" min="0.2" max="3" step="0.1" data-scale="1" data-unit="×"></label>
+<div class="group"><h3>Taco<span class="byKeys">y ratón</span></h3><label class="adjust">Sensibilidad al mirar<output id="sensitivityValue"></output><input id="sensitivity" type="range" min="0.2" max="3" step="0.1" data-scale="1" data-unit="×"></label>
 <label class="adjust">Fuerza del golpe<output id="gainValue"></output><input id="gain" type="range" min="25" max="1000" step="5" data-scale="250000" data-unit=" %"></label>
 <label class="adjust">Firmeza del pulso<output id="deadZoneValue"></output><input id="deadZone" type="range" min="20" max="180" step="10" data-scale="100000" data-unit=" %"></label>
 <label class="switch">Invertir gesto de tiro<input id="reverse" type="checkbox"></label>
-<button type="button" id="calibrate">Ajustar a mi ratón en 3 golpes</button></div>
+<button type="button" id="calibrate"><span class="byKeys">Ajustar a mi ratón en 3 golpes</span><span class="byTouch">Ajustar a mi dedo en 3 golpes</span></button></div>
 <div class="group"><h3>Cámara</h3>
 <label class="adjust">Campo de visión<output id="fovValue"></output><input id="fov" type="range" min="42" max="85" step="1" data-scale="1" data-unit="°"></label>
 <label class="adjust">Altura<output id="eyeValue"></output><input id="eye" type="range" min="140" max="195" step="1" data-scale="100" data-unit=" cm"></label>
 <label class="switch">Invertir mirada vertical<input id="invertY" type="checkbox"></label>
 <label class="switch">Reducir movimiento<input id="reduced" type="checkbox"></label></div>
-<div class="group wide"><h3>Teclado</h3>
+<div class="group wide" id="wide"><h3><span class="byKeys">Teclado</span><span class="byTouch">Pantalla</span></h3>
 <label class="switch">Jugar en pantalla completa<input id="immersive" type="checkbox"></label>
-<p class="note" id="immersiveNote">Así Ctrl + W no cierra el juego en Chrome, Edge, Opera, Brave y Firefox recientes. Para salir, mantén pulsado Esc.</p></div>
+<p class="note byTouch">Oculta las barras del navegador y pone el juego en horizontal.</p>
+<p class="note byKeys" id="immersiveNote">Así Ctrl + W no cierra el juego en Chrome, Edge, Opera, Brave y Firefox recientes. Para salir, mantén pulsado Esc.</p></div>
 </div>
 <div class="page" id="keys" hidden></div>
 <div class="page" id="rules" hidden><div class="group wide"><h3>Ayudas de mesa</h3>
 <label class="switch">Saltos y tiros curvos<input id="advanced" type="checkbox" checked></label>
-<label class="switch">Taco como regla con línea · L<input id="manualAxisExtensionEnabled" type="checkbox" checked></label>
-<label class="switch">Vista desde arriba · O<input id="overheadCameraEnabled" type="checkbox" checked></label>
+<label class="switch"><span>Taco como regla con línea<span class="byKeys"> · L</span></span><input id="manualAxisExtensionEnabled" type="checkbox" checked></label>
+<label class="switch"><span>Vista desde arriba<span class="byKeys"> · O</span></span><input id="overheadCameraEnabled" type="checkbox" checked></label>
 <p class="note">Vienen activadas. Solo se pueden quitar fuera de las salas y antes de empezar.</p></div></div>
 <div class="page" id="net" hidden>
 <div class="group"><output id="network" aria-live="polite"></output>
@@ -207,7 +209,7 @@
 <label>Escenario<select id="netVenue"></select></label>
 <label>¿Quién saca?<select id="netBreak"></select></label>
 <label>Línea de puntería<select id="netGuide"><option value="OFF">Sin línea</option><option value="BASIC">Corta</option><option value="EXTENDED">Larga</option></select></label>
-<p class="note">Siempre activos: taco como regla (V y L), saltos y tiros curvos, y vista desde arriba (O).</p></div></div></div>
+<p class="note">Siempre activos: taco como regla<span class="byKeys"> (V y L)</span>, saltos y tiros curvos, y vista desde arriba<span class="byKeys"> (O)</span>.</p></div></div></div>
 <div class="group" id="company">
 <div id="sharing" hidden><h3>Invitar a jugar</h3><strong id="code"></strong><label>Enlace<input id="link" readonly></label><button type="button" id="copyLink">Copiar enlace</button><p class="note">La invitación dura 15 minutos.</p></div>
 <div id="lobbyFriends" hidden><h3>Invitar a tus amigos</h3><div class="friendList" data-kind="lobby"></div><p class="note" id="lobbyNote" role="status"></p></div>
@@ -216,11 +218,11 @@
 <div class="page" id="practice" hidden>
 <div class="group"><h3>Ejercicio</h3><label><select id="exercise" aria-label="Ejercicio"><option>Mesa completa</option><option>Solo la blanca</option><option>Tiro recto</option><option>Tiro de corte</option><option>Retroceso</option><option>Avance</option><option>Bandas y efecto</option><option>Encontrar la línea</option></select></label>
 <p class="note" id="task"></p>
-<h3>Línea de puntería · G</h3><label><select id="guide" aria-label="Línea de puntería"><option value="OFF">Sin línea</option><option value="BASIC">Corta</option><option value="EXTENDED">Larga</option></select></label></div>
+<h3>Línea de puntería<span class="byKeys">· G</span></h3><label><select id="guide" aria-label="Línea de puntería"><option value="OFF">Sin línea</option><option value="BASIC">Corta</option><option value="EXTENDED">Larga</option></select></label></div>
 <div class="group"><h3>Tu último tiro</h3>
-<div class="row"><button type="button" id="undo">Volver atrás · R</button><button type="button" id="repeat">Verlo otra vez</button></div>
+<div class="row"><button type="button" id="undo">Volver atrás<span class="byKeys">· R</span></button><button type="button" id="repeat">Verlo otra vez</button></div>
 <h3>La mesa</h3>
-<button type="button" id="arrange">Acomodar bolas · M</button>
+<button type="button" id="arrange">Acomodar bolas<span class="byKeys">· M</span></button>
 <p class="note">Pon, mueve o quita bolas viéndolas desde arriba.</p>
 <label>Mesas guardadas<select id="slot"><option value="1">Mesa 1</option><option value="2">Mesa 2</option><option value="3">Mesa 3</option></select></label>
 <div class="row"><button type="button" id="save">Guardar aquí</button><button type="button" id="load">Abrir</button></div></div>

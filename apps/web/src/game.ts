@@ -44,6 +44,7 @@ import { type Lesson, lessons, type Topic, topics } from "./course.js";
 import { ask as confirm } from "./dialog.js";
 import { chip, hud, ids, type Option, type SeatView } from "./hud.js";
 import type { Player } from "./player/control.js";
+import { by, held as captured, touch } from "./touch.js";
 
 type Stand = { x: number; y: number; yaw: number; pitch: number };
 type Shot = {
@@ -92,10 +93,10 @@ const exercises = [
   "Pasea la blanca y controla dónde queda.",
   "Golpea de lleno y controla la parada.",
   "Roza la bola por un lado para cambiar su dirección.",
-  "Baja el punto de golpe con Q para que la blanca retroceda.",
-  "Sube el punto de golpe con Q para que la blanca siga avanzando.",
-  "Lleva el punto de golpe a un lado con Q y mira el rebote.",
-  "Con V usa el taco como regla y busca la línea a la tronera.",
+  `Baja el punto de golpe${by(" con Q", "")} para que la blanca retroceda.`,
+  `Sube el punto de golpe${by(" con Q", "")} para que la blanca siga avanzando.`,
+  `Lleva el punto de golpe a un lado${by(" con Q", "")} y mira el rebote.`,
+  `Con ${by("V", "Regla")} usa el taco como regla y busca la línea a la tronera.`,
 ];
 function exercise(i: number) {
   const white = ball(0, -0.68, 0);
@@ -104,13 +105,22 @@ function exercise(i: number) {
   return [white, ball(1, i === 3 ? -0.25 : -0.34, i === 3 ? 0.035 : 0)];
 }
 const basics = [
-  "Mira hacia la mesa: la blanca sigue tu vista. Haz clic para dejarla.",
-  "Camina con W, A, S y D hasta quedar detrás de la blanca.",
-  "Mira hacia la blanca y pulsa E para apuntar.",
-  "Pulsa Q y mueve el ratón, o usa las flechas, para elegir dónde golpear. Pulsa Q otra vez.",
-  "Mantén el clic izquierdo y lleva el ratón hacia ti para retirar el taco.",
-  "Sin soltar el clic, empuja el ratón hacia delante para golpear.",
-  "¡Tu primer tiro! Pulsa Esc para volver al menú.",
+  `Mira hacia la mesa: la blanca sigue tu vista. ${by("Haz clic para dejarla", "Desliza el dedo para mirar y toca Dejar aquí")}.`,
+  `Camina con ${by("W, A, S y D", "la palanca de la izquierda")} hasta quedar detrás de la blanca.`,
+  `Mira hacia la blanca y ${by("pulsa E para apuntar", "toca Apuntar")}.`,
+  by(
+    "Pulsa Q y mueve el ratón, o usa las flechas, para elegir dónde golpear. Pulsa Q otra vez.",
+    "Desliza para girar el taco. En la bola de la izquierda, mueve el punto para elegir dónde golpear.",
+  ),
+  by(
+    "Mantén el clic izquierdo y lleva el ratón hacia ti para retirar el taco.",
+    "Pon el dedo en el taco de la derecha y bájalo para retirarlo.",
+  ),
+  by(
+    "Sin soltar el clic, empuja el ratón hacia delante para golpear.",
+    "Sin levantar el dedo, súbelo para golpear. Cuanto más rápido, más fuerte.",
+  ),
+  `¡Tu primer tiro! ${by("Pulsa Esc", "Toca la pausa")} para volver al menú.`,
 ];
 const far = (d: number) =>
   d < 0 ? "Tiro nulo" : `A ${Math.round(d * 100)} cm`;
@@ -544,7 +554,8 @@ export function game(host: Host) {
     live(host.balls())
       .map((b) => ({ id: b.id, d: Math.hypot(b.p[0] - p[0], b.p[1] - p[1]) }))
       .sort((a, b) => a.d - b.d)
-      .find((b) => b.d < 0.06)?.id;
+      // A fingertip hides more than one ball and is less exact than a mouse.
+      .find((b) => b.d < (touch ? 0.11 : 0.06))?.id;
   function drop() {
     if (!held) return;
     if (!held.ok) {
@@ -925,10 +936,10 @@ export function game(host: Host) {
         lift(0);
         view.say({
           title: "Blanca dentro",
-          text: "Vuelve a colocarla, o R para repetir",
+          text: `Vuelve a colocarla${by(", o R para repetir", " o toca Repetir")}`,
         });
       }
-      if (!document.pointerLockElement) panel(true);
+      if (!captured()) panel(true);
     }
     permissions();
   }

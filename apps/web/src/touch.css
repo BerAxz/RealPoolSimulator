@@ -1,0 +1,621 @@
+/* What only a phone or a tablet has: the controls drawn over the table, and
+   the menus fitted to a small screen. */
+html,
+body {
+  overscroll-behavior: none;
+}
+.touch .byKeys,
+body:not(.touch) .byTouch,
+.windowed :is(#full, #wide) {
+  display: none;
+}
+.touch {
+  --left: max(14px, env(safe-area-inset-left));
+  --right: max(14px, env(safe-area-inset-right));
+  --low: max(14px, env(safe-area-inset-bottom));
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.touch :is(button, label, summary, select, .option) {
+  touch-action: manipulation;
+}
+/* Nothing zooms in when a field takes the keyboard of the phone. */
+.touch :is(input:not([type]), input[type="password"], #say) {
+  font-size: 16px;
+}
+/* Controls */
+#pad {
+  position: absolute;
+  inset: 0;
+}
+#pad > *,
+.touch #white {
+  pointer-events: auto;
+  touch-action: none;
+}
+.lane i {
+  position: absolute;
+  top: 0;
+  left: calc(50% - 11px);
+  width: 22px;
+  height: 100%;
+  clip-path: polygon(27% 0, 73% 0, 100% 100%, 0 100%);
+  background:
+    linear-gradient(90deg, #fff5, transparent 45%, #0007),
+    linear-gradient(
+      #5fb7e8 6px,
+      #fff4da 6px 18px,
+      #eec283 18px,
+      #d79a55 58%,
+      var(--mint) 58% 60%,
+      #6d2f1a 60%,
+      #331208
+    );
+}
+#joystick {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: calc(var(--left) + 170px);
+  height: 190px;
+}
+#joystick > i {
+  position: absolute;
+  bottom: calc(var(--low) + 8px);
+  left: calc(var(--left) + 8px);
+  width: 124px;
+  height: 124px;
+  border: 2px solid #ffffff3d;
+  border-radius: 50%;
+  background: radial-gradient(circle, #0c1f1d73 58%, #0c1f1db3);
+}
+#joystick > .on {
+  border-color: #71efd099;
+}
+#joystick > .fast {
+  border-color: #ffc845;
+}
+#joystick > i > i {
+  position: absolute;
+  inset: 34px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 33% 26%, #fff, transparent 32%),
+    radial-gradient(circle at 60% 70%, transparent 45%, #0005), #ece7d8;
+  box-shadow: 0 6px 12px #0009;
+}
+/* The cue, in its lane. The white waits at the end of it. */
+#strike {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: calc(var(--right) + 92px);
+  padding: 14px var(--right) var(--low) 14px;
+}
+#strike em {
+  z-index: 1;
+  width: 30px;
+  height: 30px;
+  margin-bottom: -3px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, #e8e7d8 60%, #77766b);
+  box-shadow: 0 3px 7px #0009;
+}
+.lane {
+  position: relative;
+  width: 62px;
+  overflow: hidden;
+  border: 2px solid #ffffff33;
+  border-radius: 20px;
+  background:
+    repeating-linear-gradient(#ffffff2e 0 1px, transparent 1px 25%),
+    linear-gradient(#0c1f1dcc, #0c1f1d73);
+}
+[data-mode="STROKING"] .lane {
+  border-color: var(--mint);
+}
+/* Where to hit the white, and how high the cue is held */
+.touch #contact {
+  right: auto;
+  bottom: var(--low);
+  left: var(--left);
+  max-width: 124px;
+  gap: 4px;
+}
+.touch #white {
+  width: 108px;
+  height: 108px;
+  box-shadow: 0 6px 16px #000a;
+}
+.touch #point {
+  width: 15px;
+  height: 15px;
+}
+#tilt {
+  position: absolute;
+  bottom: calc(var(--low) + 18px);
+  left: calc(var(--left) + 122px);
+  display: grid;
+  gap: 3px;
+  justify-items: center;
+}
+#pad[data-kind="rule"] #tilt {
+  right: calc(var(--right) + 104px);
+  left: auto;
+}
+#tilt small {
+  font-size: 11px;
+  text-transform: none;
+  text-shadow: 0 1px 3px #000;
+}
+#tilt button {
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  font-size: 24px;
+  touch-action: none;
+  border-radius: 50%;
+  background: #0c1f1dcc;
+}
+/* Buttons for what can be done now, from the corner of the right thumb */
+#acts {
+  position: absolute;
+  right: var(--right);
+  bottom: var(--low);
+  display: flex;
+  flex-wrap: wrap-reverse;
+  flex-direction: row-reverse;
+  gap: 8px 6px;
+  width: 200px;
+}
+#acts.open {
+  width: 270px;
+}
+#pad[data-kind="aim"] #acts {
+  right: calc(var(--right) + 84px);
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: center;
+  width: 72px;
+}
+#acts button {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2px;
+  width: 62px;
+  height: 58px;
+  padding: 0;
+  font-size: 11px;
+  font-weight: 600;
+  touch-action: none;
+  border-radius: 18px;
+  background: #0c1f1dcc;
+}
+#acts svg {
+  width: 23px;
+  height: 23px;
+}
+#acts .main {
+  flex: none;
+  width: 92px;
+  height: 92px;
+  margin-left: 100px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #04271f;
+  border-color: #c4fff0;
+  border-radius: 50%;
+  background: linear-gradient(#8dffde, #45dfb7);
+  box-shadow:
+    0 4px 0 #1f7f6a,
+    0 8px 20px #0007;
+}
+#acts.open .main {
+  margin-left: 170px;
+}
+#acts .main svg {
+  width: 32px;
+  height: 32px;
+}
+#acts :is([data-icon="above"], [data-icon="rack"], [data-icon="more"]) svg,
+#acts [data-icon="joke"] svg {
+  stroke-width: 2.1;
+}
+#acts button:active {
+  filter: brightness(1.25);
+}
+#stop {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  right: var(--right);
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border-radius: 50%;
+  background: #0c1f1dcc;
+}
+/* The rest of the match, out of the way of the thumbs */
+.touch #score {
+  top: max(8px, env(safe-area-inset-top));
+}
+.touch #score.three {
+  width: calc(100vw - 2 * var(--right) - 116px);
+}
+.touch .seat {
+  width: min(190px, 27vw);
+  padding: 5px 10px 6px;
+  border-radius: 13px;
+}
+.touch .seat b {
+  font-size: 13px;
+}
+.touch .chips {
+  gap: 2px;
+  margin: 4px 0;
+}
+.touch :is(.seat, .status) .chip {
+  width: 17px;
+  height: 17px;
+}
+.touch :is(.seat, .status) .chip span {
+  width: 11px;
+  height: 11px;
+  font-size: 7.5px;
+}
+.touch .status {
+  min-width: 74px;
+  font-size: 12px;
+}
+.touch #toast {
+  padding: 8px 22px 10px;
+}
+.touch #toast b {
+  font-size: 20px;
+}
+.touch #toast span {
+  font-size: 13px;
+}
+.touch :is(#tip, #lesson, #prompt) {
+  bottom: var(--low);
+  width: max-content;
+  max-width: calc(100vw - 440px);
+  padding: 8px 14px;
+  font-size: 13px;
+}
+.touch #lesson {
+  top: max(10px, env(safe-area-inset-top));
+  bottom: auto;
+  max-width: min(560px, calc(100vw - 150px));
+}
+body.touch:has(#score:not([hidden])) #lesson {
+  top: 76px;
+  font-size: 13px;
+}
+.touch kbd {
+  font-size: 12px;
+}
+.touch :is(#prompt, #emotes) kbd {
+  display: none;
+}
+.touch #emotes {
+  right: calc(var(--right) + 210px);
+  bottom: var(--low);
+  gap: 5px;
+  padding: 7px;
+}
+.touch #emotes button {
+  grid-template-columns: 26px auto;
+  height: 42px;
+  padding: 0 12px 0 8px;
+}
+.touch #crowd {
+  top: max(10px, env(safe-area-inset-top));
+  left: var(--left);
+}
+.touch #board p {
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+.touch.locked #chat {
+  top: 66px;
+  right: auto;
+  left: var(--left);
+  width: min(230px, 34vw);
+  pointer-events: none;
+}
+.touch.locked #messages {
+  max-height: 74px;
+}
+.touch.locked #messages p {
+  padding: 4px 9px;
+  font-size: 12px;
+}
+/* The button opens it, and then it stays above the keyboard. */
+.touch.locked #say {
+  position: fixed;
+  top: max(8px, env(safe-area-inset-top));
+  left: 50%;
+  width: min(420px, 60vw);
+  transform: translateX(-50%);
+  pointer-events: auto;
+}
+.touch.locked #say:not(:focus) {
+  opacity: 0;
+  pointer-events: none;
+}
+.touch #board {
+  bottom: var(--low);
+  padding: 7px 12px 9px;
+}
+#pad[data-kind="aim"] #acts button {
+  width: 72px;
+}
+/* The menus need all the room there is */
+body.touch:has(#screen:not([hidden])) #score,
+.touch:has(#emotes:not([hidden])) #tip {
+  display: none;
+}
+/* Menus on a phone held sideways */
+@media (orientation: landscape) and (max-height: 350px) {
+  .touch {
+    --low: max(6px, env(safe-area-inset-bottom));
+  }
+  #strike {
+    padding-top: 4px;
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .touch nav button {
+    height: 40px;
+  }
+  /* The table goes a little to the left of this bar. */
+  .touch #board {
+    top: 62px;
+    right: var(--right);
+    bottom: auto;
+    left: auto;
+    width: 158px;
+    transform: none;
+  }
+  .touch .boardRow {
+    gap: 7px;
+  }
+  .touch .boardRow > button {
+    width: 100%;
+    height: 40px;
+    padding: 0 6px;
+    font-size: 13px;
+  }
+  .touch header {
+    top: 10px;
+  }
+  body.touch:not(.home):has(#screen:not([hidden])) header h1 {
+    display: block;
+  }
+  .touch header,
+  body.touch:has(#screen:not([hidden])) header {
+    right: max(3vw, env(safe-area-inset-right));
+    left: max(3vw, env(safe-area-inset-left));
+  }
+  .touch #home {
+    grid-template: "brand" auto "list" 1fr "extra" auto / 100%;
+    gap: 12px;
+    padding: 12px max(3vw, env(safe-area-inset-right)) var(--low)
+      max(3vw, env(safe-area-inset-left));
+  }
+  .touch #brand .wordmark {
+    width: 206px;
+  }
+  .touch #brand .lead {
+    display: none;
+  }
+  .touch #choices {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 54px;
+    gap: 10px 14px;
+    align-content: center;
+    width: min(760px, 100%);
+  }
+  .touch #choices .option {
+    height: 54px;
+  }
+  .touch #choices .option b {
+    font-size: 16px;
+  }
+  .touch #choices .option span {
+    min-width: 0;
+  }
+  .touch #choices .option small {
+    margin-top: 2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .touch #choices .rig {
+    left: calc(100% - 56px);
+  }
+  .touch #extras {
+    justify-content: flex-end;
+  }
+  .touch #screen {
+    grid-template-columns: minmax(212px, 29vw) minmax(0, 1fr);
+    padding: 60px max(3vw, env(safe-area-inset-right)) var(--low)
+      max(3vw, env(safe-area-inset-left));
+  }
+  .touch :is(#home.inside, header) .wordmark {
+    width: 158px;
+  }
+  .touch #rail {
+    --gap: 52px;
+  }
+  .touch #rail h2 {
+    font-size: 19px;
+  }
+  .touch #desk :is(p, output, span) {
+    margin-top: 3px;
+    font-size: 12px;
+  }
+  .touch #tabs {
+    --tall: 42px;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .touch #tabs .option {
+    gap: 9px;
+    padding: 0 10px 0 7px;
+  }
+  .touch #tabs .option b {
+    font-size: clamp(12.5px, 1.65vw, 14px);
+  }
+  .touch #tabs .option small {
+    display: none;
+  }
+  .touch #tabs .option em {
+    display: grid;
+    width: 28px;
+    height: 28px;
+    font-size: 11px;
+  }
+  .touch #sheet {
+    gap: 12px;
+    padding: 12px 16px 16px;
+    border-radius: 20px;
+  }
+  .touch #sheetHead::before {
+    width: 32px;
+    height: 32px;
+  }
+  .touch #sheetHead h2 {
+    font-size: 19px;
+  }
+  .touch #sheetHead p {
+    font-size: 12px;
+  }
+  .touch #sheet .page {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (orientation: landscape) and (max-width: 760px) {
+  .touch #rail {
+    --gap: 34px;
+  }
+  .touch #tabs .option {
+    padding: 0 13px;
+  }
+  .touch #tabs .option em {
+    display: none;
+  }
+}
+/* Held upright: the options in a row that slides, and the page under them */
+@media (orientation: portrait) and (max-width: 720px) {
+  .touch header {
+    top: max(12px, env(safe-area-inset-top));
+  }
+  .touch header h1 {
+    display: none;
+  }
+  .touch #home {
+    padding-top: calc(max(12px, env(safe-area-inset-top)) + 54px);
+  }
+  .touch #home.inside .wordmark {
+    width: 0;
+  }
+  .touch #screen {
+    grid-template: auto minmax(0, 1fr) / 100%;
+    padding: calc(max(12px, env(safe-area-inset-top)) + 50px) 14px var(--low);
+  }
+  .touch #rail {
+    --gap: 0px;
+  }
+  .touch #tabs {
+    flex-direction: row;
+    margin: 8px -14px 10px;
+    padding: 3px 14px 7px;
+    overflow: auto hidden;
+  }
+  .touch #tabs .option {
+    height: 44px;
+    padding: 0 16px 0 7px;
+  }
+  .touch #tabs .option:has(.rig) {
+    padding-right: 66px;
+  }
+  .touch #tabs .rig {
+    left: calc(100% - 56px);
+  }
+  .touch #tabs .option em {
+    display: grid;
+    width: 30px;
+    height: 30px;
+  }
+  .touch #tabs .option:is(:hover, :focus-visible) {
+    transform: none;
+  }
+  .touch #sheet {
+    width: 100%;
+    padding: 14px 16px 18px;
+  }
+  /* The hands are below, so what has to be read goes above them. */
+  .touch :is(#tip, #prompt) {
+    bottom: calc(var(--low) + 300px);
+    width: max-content;
+    max-width: 92vw;
+  }
+  .touch .seat {
+    width: 31vw;
+  }
+  .touch #score {
+    left: 14px;
+    gap: 6px;
+    width: calc(100vw - 84px);
+    transform: none;
+  }
+  .touch #score.three {
+    width: calc(100vw - 84px);
+  }
+  .touch #score.three .seat {
+    padding: 5px 4px 6px;
+  }
+  .touch #score.three .seat b {
+    font-size: 12px;
+  }
+  .touch .status {
+    flex: 1;
+    min-width: 0;
+    white-space: normal;
+  }
+  .touch .seat .chip span {
+    display: none;
+  }
+  .touch .seat .chip {
+    width: 10px;
+    height: 10px;
+  }
+  .touch #lesson {
+    top: calc(max(12px, env(safe-area-inset-top)) + 52px);
+    max-width: 92vw;
+  }
+  .touch #toast {
+    width: max-content;
+  }
+  .touch #emotes {
+    right: var(--right);
+    bottom: calc(var(--low) + 300px);
+  }
+  .touch.locked #chat {
+    top: 84px;
+    width: 58vw;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .touch :is(#strike, #joystick, #tilt, #acts, #contact) {
+    animation: arrive 0.18s ease-out;
+  }
+}

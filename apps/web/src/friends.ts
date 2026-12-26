@@ -1,5 +1,6 @@
 import type { Friend, Person, Social, SocialUpdate } from "@rps/protocol";
 import { modes } from "@rps/rules";
+import { by } from "./touch.js";
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
@@ -170,7 +171,11 @@ export function friends(host: Host) {
     box.replaceChildren(
       make("b", "", `${data.name} te invita a jugar`),
       make("span", "", modes[data.mode].name),
-      make("small", "", "Con el ratón capturado, pulsa Esc para responder"),
+      make(
+        "small",
+        "",
+        by("Con el ratón capturado, pulsa Esc para responder", ""),
+      ),
       row,
     );
     box.hidden = false;

@@ -1,5 +1,8 @@
+import { touch } from "./touch.js";
+
+type Groups = Record<string, readonly (readonly [string, string])[]>;
 // Every key at a glance, for the settings, the pause and the tutorial.
-const groups: Record<string, readonly (readonly [string, string])[]> = {
+const keys: Groups = {
   Moverse: [
     ["W A S D", "Caminar"],
     ["Shift", "Correr. Al apuntar, ajustar con precisión"],
@@ -32,20 +35,49 @@ const groups: Record<string, readonly (readonly [string, string])[]> = {
     ["Esc", "Pausa, con todas las opciones"],
   ],
 };
+// The same for whoever plays on a phone.
+const fingers: Groups = {
+  Moverse: [
+    ["Palanca", "Caminar. A fondo, correr"],
+    ["Deslizar", "Mirar alrededor, en cualquier parte de la pantalla"],
+    ["Arriba", "Ver la mesa desde arriba"],
+  ],
+  Tirar: [
+    ["Apuntar", "Ponerse detrás de la blanca"],
+    ["Deslizar", "Girar el taco. Despacio, con más precisión"],
+    ["Taco", "Bajar el dedo para retirarlo y subirlo para golpear"],
+    ["Blanca", "Tocar o arrastrar el punto donde se golpea"],
+    ["+ −", "Inclinar el taco"],
+    ["Levantarse", "Volver a caminar"],
+  ],
+  "La mesa": [
+    ["Blanca", "Tomar la blanca cuando está en mano"],
+    ["Dejar\u00a0aquí", "Soltarla donde miras"],
+    ["Regla", "Usar el taco como regla"],
+    ["Línea", "Línea de puntería"],
+    ["Repetir", "Volver a antes del tiro en la práctica"],
+    ["Bolas", "Acomodar las bolas en la práctica"],
+  ],
+  "Y además": [
+    ["Gestos", "Gestos para tu rival"],
+    ["Chat", "Escribir en el chat de la sala"],
+    ["Pausa", "Todas las opciones de la partida"],
+  ],
+};
 export function keyboard(page: HTMLElement) {
   page.replaceChildren(
-    ...Object.entries(groups).map(([name, rows]) => {
+    ...Object.entries(touch ? fingers : keys).map(([name, rows]) => {
       const group = document.createElement("div"),
         title = document.createElement("h3"),
         list = document.createElement("dl");
       group.className = "group";
       title.textContent = name;
       list.className = "keys";
-      for (const [keys, label] of rows) {
+      for (const [names, label] of rows) {
         const row = document.createElement("div"),
           key = document.createElement("dt"),
           text = document.createElement("dd");
-        for (const k of keys.split(" ")) {
+        for (const k of names.split(" ")) {
           const cap = document.createElement("kbd");
           cap.textContent = k;
           key.append(cap);
