@@ -14,7 +14,9 @@ export function spring(hertz: number, damping: number, most: number) {
   const w = 2 * Math.PI * hertz,
     at = V(),
     speed = V(),
-    lag = V();
+    lag = V(),
+    last = V(),
+    now = V();
   let ready = false;
   return {
     lag,
@@ -30,20 +32,24 @@ export function spring(hertz: number, damping: number, most: number) {
       // A jump is a reconnection or another place, not a movement.
       if (!ready || at.distanceTo(target) > 0.5) {
         at.copy(target);
+        last.copy(target);
         speed.set(0, 0, 0);
         ready = true;
       }
       if (seconds > 0) {
         const n = slices(seconds),
           h = seconds / n;
-        for (let i = 0; i < n; i++) {
+        for (let i = 1; i <= n; i++) {
+          // What it follows also advances little by little within a frame.
+          now.lerpVectors(last, target, i / n);
           // Implicit in the speed, so it cannot blow up.
           speed
-            .addScaledVector(target, w * w * h)
+            .addScaledVector(now, w * w * h)
             .addScaledVector(at, -w * w * h)
             .divideScalar(1 + 2 * damping * w * h + w * w * h * h);
           at.addScaledVector(speed, h);
         }
+        last.copy(target);
       }
       lag.subVectors(at, target);
       if (lag.length() > most) {
