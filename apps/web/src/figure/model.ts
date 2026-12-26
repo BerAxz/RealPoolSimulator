@@ -5,6 +5,8 @@ export interface Part {
   color: number;
   bones: number[];
   soft: number;
+  // Baked once in bind space. No extra material, texture or shader pass.
+  shade?: (x: number, y: number, z: number, nz: number) => number;
 }
 export interface Mesh {
   position: Float32Array<ArrayBuffer>;
@@ -36,7 +38,16 @@ export function assemble(parts: Part[], bones: Bone[], mirrored = false): Mesh {
     for (const n of mesh.index) index.push(base + n);
     for (const n of skin.skinIndex) skinIndex.push(n);
     for (const n of skin.skinWeight) skinWeight.push(n);
-    for (let i = 0; i < mesh.position.length; i += 3) color.push(...tint);
+    for (let i = 0; i < mesh.position.length; i += 3) {
+      const light =
+        part.shade?.(
+          mesh.position[i] ?? 0,
+          mesh.position[i + 1] ?? 0,
+          mesh.position[i + 2] ?? 0,
+          mesh.normal[i + 2] ?? 0,
+        ) ?? 1;
+      for (const c of tint) color.push(c * light);
+    }
   }
   if (mirrored) {
     for (let i = 1; i < position.length; i += 3) {

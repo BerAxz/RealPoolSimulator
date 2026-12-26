@@ -15,6 +15,8 @@ export interface Mold {
   // Width of the blend between cones and size of the sampling cell, in metres.
   blend: number;
   cell: number;
+  // Small relief on the surface, sampled for both positions and normals.
+  relief?: (x: number, y: number, z: number) => number;
 }
 export interface Bone {
   a: Point;
@@ -60,7 +62,7 @@ function distance(c: Cone, x: number, y: number, z: number) {
     (c.ra + t * (c.rb - c.ra))
   );
 }
-function field({ cones, cuts = [], blend }: Mold) {
+function field({ cones, cuts = [], blend, relief }: Mold) {
   return (x: number, y: number, z: number) => {
     let d = Infinity;
     for (const c of cones) {
@@ -69,7 +71,7 @@ function field({ cones, cuts = [], blend }: Mold) {
       d = Math.min(d, e) - (h * h) / (4 * blend);
     }
     for (const c of cuts) d = Math.max(d, -distance(c, x, y, z));
-    return d;
+    return relief && Math.abs(d) < 0.025 ? d - relief(x, y, z) : d;
   };
 }
 

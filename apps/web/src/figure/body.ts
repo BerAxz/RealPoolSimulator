@@ -195,6 +195,15 @@ function underwear(
     }),
   ];
 }
+// The sculptor samples these folds and locks only while building the mesh.
+const bell = (x: number) => Math.exp(-x * x);
+const locks = (x: number, y: number, z: number) =>
+  Math.sin(280 * (y + 0.32 * x + 0.026 * Math.sin(32 * z + 13 * x)));
+const pleats = (x: number, y: number, z: number) => {
+  const arm = Math.abs(y) > 0.17;
+  const at = arm ? Math.abs(y) - 0.38 : z - 0.46;
+  return 0.0028 * Math.sin(125 * at + 30 * x + 12 * z) * bell(at / 0.105);
+};
 export function bodyParts(index: number, bare = false): Part[] {
   const o = outfits[index] ?? outfits[0];
   const part = (
@@ -202,7 +211,38 @@ export function bodyParts(index: number, bare = false): Part[] {
     use: number[],
     soft: number,
     mold: Part["mold"],
-  ): Part => ({ color, bones: use, soft, mold });
+  ): Part => {
+    const piece: Part = { color, bones: use, soft, mold };
+    if (color === o.skin)
+      piece.shade = (x, y, z, nz) => {
+        const eye =
+          bell((Math.abs(y) - 0.031) / 0.019) * bell((z - eyeHeight) / 0.013);
+        const beard = o.style === "tail" ? 0 : 0.24 * bell((z - 1.553) / 0.034);
+        return (
+          0.87 +
+          0.14 * nz -
+          (x > 0.04 ? 0.4 * eye + beard : 0) -
+          0.31 * bell((z - 1.514) / 0.026)
+        );
+      };
+    if (color === o.hair) {
+      piece.shade = (x, y, z, nz) => 0.98 + 0.44 * locks(x, y, z) + 0.25 * nz;
+      if (mold.cell >= 0.006)
+        mold.relief = (x, y, z) => 0.0016 * locks(x, y, z);
+    }
+    if (color === o.shirt || color === o.trousers) {
+      piece.shade = (x, y, z, nz) =>
+        0.89 + 0.12 * nz + 24 * pleats(x, y, z) - 0.2 * bell((z - 1.43) / 0.05);
+      if (use.length > 2) mold.relief = pleats;
+    }
+    if (color === o.vest)
+      piece.shade = (x, y, z, nz) =>
+        0.96 +
+        0.15 * nz +
+        0.12 * Math.cos(155 * y + 3 * x) -
+        0.35 * bell((Math.abs(y) - 0.14) / 0.035) * bell((z - 1.32) / 0.1);
+    return piece;
+  };
   const head = [limb.head];
   const skull = (grow: number) =>
     ball([-0.006, 0, 1.655], 0.09 + grow, [1.08, 0.86, 1.1]);
@@ -233,18 +273,18 @@ export function bodyParts(index: number, bare = false): Part[] {
         ),
       ],
       cuts: [
-        cone([0.17, 0, 1.2], [0.115, 0, 1.5], 0.012, 0.085),
+        cone([0.17, 0, 1.18], [0.115, 0, 1.5], 0.012, 0.085),
         ball([0, 0, 1.55], 0.115),
       ],
       blend: 0.045,
-      cell: 0.0125,
+      cell: 0.0145,
     }),
     // Preserve sleeve volume where the bent elbow compresses the skin.
     ...sides.map((s, i) =>
       part(o.shirt, [limb.upperArm + i], 0.01, {
         cones: [ball(arm(s, size.upperArm), 0.044)],
         blend: 0.002,
-        cell: 0.009,
+        cell: 0.0095,
       }),
     ),
     // Waistcoat buttons follow the taper of the chest.
@@ -253,7 +293,7 @@ export function bodyParts(index: number, bare = false): Part[] {
         ball([0.108 + 0.055 * (z - 0.985), 0, z], 0.0075, [0.65, 1, 1]),
       ),
       blend: 0.001,
-      cell: 0.003,
+      cell: 0.004,
     }),
     // Folded shirt collar and turned cuffs.
     part(o.shirt, [limb.chest], 0.01, {
@@ -267,7 +307,7 @@ export function bodyParts(index: number, bare = false): Part[] {
         ),
       ),
       blend: 0.002,
-      cell: 0.005,
+      cell: 0.006,
     }),
     ...sides.map((s, i) =>
       part(o.shirt, [limb.forearm + i], 0.01, {
@@ -304,61 +344,141 @@ export function bodyParts(index: number, bare = false): Part[] {
       cones: [
         cone([-0.008, 0, 1.44], [-0.004, 0, 1.56], 0.05, 0.048),
         skull(0),
-        ball([0.026, 0, 1.578], 0.057, [1.02, 0.95, 0.95]),
-        cone([0.087, 0, 1.632], [0.098, 0, 1.607], 0.007, 0.012),
-        ...sides.map((s) =>
-          ball([-0.004, s * 0.081, 1.622], 0.021, [0.8, 0.45, 1.35]),
+        // Jaw, chin, cheekbones, nose bridge and nostrils.
+        cone(
+          [0.01, 0, 1.604],
+          [0.028, 0, 1.569],
+          0.066,
+          0.052,
+          [1.02, 1.07, 0.72],
         ),
+        ball([0.056, 0, 1.553], 0.028, [1, 1.25, 0.84]),
+        ball([0.055, 0, 1.58], 0.03, [1.02, 1.46, 1.07]),
+        cone([0.083, 0, 1.653], [0.101, 0, 1.605], 0.0075, 0.011),
+        ...sides.flatMap((s) => [
+          ball([0.09, s * 0.01, 1.602], 0.008),
+          ball([0.042, s * 0.033, 1.611], 0.038, [1, 0.91, 1.08]),
+          cone(
+            [0.074, 0.014 * s, 1.654],
+            [0.061, s * 0.05, 1.655],
+            0.014,
+            0.012,
+          ),
+          ball([-0.003, s * 0.078, 1.62], 0.021, [0.76, 0.49, 1.38]),
+        ]),
       ],
-      blend: 0.022,
-      cell: 0.0088,
+      cuts: sides.flatMap((s) => [
+        ball([0.091, 0.032 * s, eyeHeight], 0.012, [1, 1.32, 0.72]),
+        ball([0.002, s * 0.09, 1.621], 0.012, [0.77, 0.75, 1.3]),
+      ]),
+      blend: 0.016,
+      cell: 0.0076,
     }),
-    part(0xf4efe6, head, 0.01, {
-      cones: sides.map((s) => ball([0.0775, s * 0.031, eyeHeight], 0.0128)),
-      blend: 1e-5,
-      cell: 0.004,
-    }),
-    // Eyelids.
-    part(o.skin, head, 0.01, {
+    part(0xe6ded1, head, 0.01, {
       cones: sides.map((s) =>
-        ball([0.0755, s * 0.031, eyeHeight + 0.0085], 0.0146, [1.04, 1.1, 0.9]),
+        ball([0.077, s * 0.031, eyeHeight], 0.012, [1, 1.19, 0.48]),
       ),
-      blend: 1e-5,
-      cell: 0.0032,
+      blend: 0.001,
+      cell: 0.0038,
+    }),
+    // Curved lids meet at the corners of each eye.
+    part(o.skin, head, 0.01, {
+      cones: sides.flatMap((s) => [
+        cone(
+          [0.081, s * 0.017, 1.638],
+          [0.085, s * 0.031, 1.644],
+          0.002,
+          0.003,
+        ),
+        cone(
+          [0.085, s * 0.031, 1.644],
+          [0.077, s * 0.046, 1.639],
+          0.003,
+          0.002,
+        ),
+        cone(
+          [0.08, s * 0.018, 1.637],
+          [0.084, s * 0.031, 1.633],
+          0.002,
+          0.0026,
+        ),
+        cone(
+          [0.084, s * 0.031, 1.633],
+          [0.077, s * 0.046, 1.639],
+          0.0026,
+          0.002,
+        ),
+      ]),
+      blend: 0.001,
+      cell: 0.0021,
+    }),
+    part(index === 2 ? 0x385656 : 0x4a3227, head, 0.01, {
+      cones: sides.map((s) =>
+        ball([0.086, s * 0.0317, eyeHeight + 0.0006], 0.0056, [0.75, 1, 0.89]),
+      ),
+      blend: 0.001,
+      cell: 0.0024,
     }),
     part(dark, head, 0.01, {
       cones: sides.map((s) =>
-        ball([0.086, s * 0.03, eyeHeight - 0.0005], 0.0066),
+        ball([0.089, s * 0.0317, eyeHeight + 0.0006], 0.0032, [0.63, 1, 1]),
       ),
-      blend: 1e-5,
-      cell: 0.0026,
+      blend: 0.001,
+      cell: 0.0017,
     }),
     part(0xfff6e6, head, 0.01, {
       cones: sides.map((s) =>
-        ball([0.0921, s * 0.03 - 0.002, eyeHeight + 0.001], 0.00165),
+        ball([0.0904, s * 0.03 - 0.0015, eyeHeight + 0.0015], 0.0011),
       ),
       blend: 0.0001,
-      cell: 0.001,
+      cell: 0.0009,
     }),
     part(o.hair, head, 0.01, {
-      cones: sides.map((s) =>
+      cones: sides.flatMap((s) => [
         cone(
-          [0.0905, s * 0.018, 1.6615],
-          [0.0785, s * 0.046, 1.6625],
-          0.0042,
+          [0.088, s * 0.014, 1.653],
+          [0.085, s * 0.036, 1.655],
           0.0034,
+          0.0039,
         ),
-      ),
-      blend: 1e-5,
-      cell: 0.0028,
+        cone(
+          [0.085, s * 0.036, 1.655],
+          [0.074, s * 0.053, 1.651],
+          0.0039,
+          0.0018,
+        ),
+      ]),
+      blend: 0.002,
+      cell: 0.003,
     }),
-    part(0x8d4a42, head, 0.01, {
+    part(0x8c5548, head, 0.01, {
+      cones: sides.flatMap((s) => [
+        cone(
+          [0.088, s * 0.005, 1.578],
+          [0.084, s * 0.022, 1.575],
+          0.003,
+          0.002,
+        ),
+        cone([0.088, 0, 1.573], [0.084, s * 0.02, 1.575], 0.003, 0.0017),
+      ]),
+      blend: 0.002,
+      cell: 0.0024,
+    }),
+    part(0x522e27, head, 0.01, {
+      cones: sides.map((s) =>
+        cone([0.091, 0, 1.575], [0.085, s * 0.021, 1.575], 0.0014, 0.001),
+      ),
+      blend: 0.001,
+      cell: 0.0016,
+    }),
+    // Pocket piping and a folded silk handkerchief.
+    part(o.tie, [1, 3], 0.075, {
       cones: [
-        cone([0.0815, -0.018, 1.5735], [0.085, 0, 1.571], 0.0035, 0.0042),
-        cone([0.0815, 0.018, 1.5735], [0.085, 0, 1.571], 0.0035, 0.0042),
+        cone([0.119, 0.045, 1.337], [0.102, 0.099, 1.346], 0.006, 0.006),
+        cone([0.111, 0.072, 1.34], [0.111, 0.077, 1.36], 0.012, 0.003),
       ],
       blend: 0.002,
-      cell: 0.0026,
+      cell: 0.004,
     }),
     part(o.tie, [limb.chest], 0.01, {
       cones: [
@@ -367,7 +487,7 @@ export function bodyParts(index: number, bare = false): Part[] {
         ball([0.085, 0, 1.448], 0.012),
       ],
       blend: 0.003,
-      cell: 0.005,
+      cell: 0.006,
     }),
   ];
   const face = [
@@ -384,13 +504,13 @@ export function bodyParts(index: number, bare = false): Part[] {
           cone([0.02, 0, 1.575], [0.03, 0, 1.6], 0.085, 0.085, [1.3, 1.3, 1]),
         ],
         blend: 0.012,
-        cell: 0.007,
+        cell: 0.0095,
       }),
       part(o.hair, head, 0.01, {
         cones: [skull(0.0045)],
         cuts: [...face, ball([0.05, 0, 1.58], 0.09, [1, 1.3, 1])],
         blend: 0.01,
-        cell: 0.007,
+        cell: 0.0095,
       }),
     );
   else
@@ -398,6 +518,15 @@ export function bodyParts(index: number, bare = false): Part[] {
       part(o.hair, head, 0.01, {
         cones: [
           ball([-0.016, 0, 1.668], 0.096, [1.08, 0.9, 1.08]),
+          ...sides.map((s) =>
+            cone(
+              [0.029, 0.065 * s, 1.68],
+              [0.026, 0.069 * s, 1.62],
+              0.021,
+              0.007,
+            ),
+          ),
+          cone([0.062, -0.037, 1.704], [0.057, 0.02, 1.73], 0.025, 0.031),
           cone([0.045, -0.03, 1.735], [0.06, 0.035, 1.728], 0.024, 0.02),
           ...(o.style === "tail"
             ? [
@@ -453,7 +582,7 @@ export function sleeveParts(index: number): Part[] {
           ),
         ],
         blend: 0.006,
-        cell: 0.007,
+        cell: 0.0095,
       },
     },
   ];
