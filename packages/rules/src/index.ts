@@ -4,15 +4,27 @@ import {
   type Ball,
   ball,
   PhysicsWorld,
-  pockets,
+  pool,
+  type Table,
   diameter,
-  radius,
   halfLength,
   halfWidth,
 } from "@rps/physics";
 
+import { adjudicate as cannon, exchange } from "./carom.js";
 import { home, modes, type Mode, racked, railed } from "./modes.js";
-export { home, modes, type Mode, railed } from "./modes.js";
+import * as frame from "./snooker.js";
+export { distance } from "./carom.js";
+export { home, modes, type Mode, railed, tableFor } from "./modes.js";
+export {
+  baulk,
+  called,
+  red,
+  semicircle,
+  snookered,
+  spots,
+  value,
+} from "./snooker.js";
 
 export type Seat = 1 | 2 | 3;
 export type Group = "lisas" | "rayadas";
@@ -35,6 +47,13 @@ export interface Match {
   respot: number[];
   // Seats that left a game of three. The others play on.
   gone: Seat[];
+  // Points of the visit under way, in snooker and carom.
+  run: number;
+  // Snooker: what has to be played, and whether any ball will do.
+  stage: "reds" | "colour" | "clear";
+  free: boolean;
+  // Carom: the cue balls change numbers before the next shot.
+  swap: boolean;
 }
 export const head = -halfLength / 2;
 // The rival in a game of two.
@@ -54,7 +73,7 @@ export function start(
     breaker: turn,
     phase: "break",
     solids: null,
-    hand: "head",
+    hand: mode === "carom" ? null : "head",
     choices: [],
     message: "Saque",
     winner: null,
@@ -62,6 +81,10 @@ export function start(
     fouls: each(0),
     respot: [],
     gone,
+    run: 0,
+    stage: "reds",
+    free: false,
+    swap: false,
   };
 }
 // Cutthroat: 1-5, 6-10 and 11-15, in the order of the seats.
@@ -92,6 +115,8 @@ export function targets(s: Match, balls: readonly Ball[]) {
   const ids = live(balls)
     .map((b) => b.id)
     .filter(Boolean);
+  if (s.mode === "snooker") return frame.onBalls(s, ids);
+  if (s.mode === "carom") return s.phase === "break" ? [2] : ids;
   if (s.mode === "nine" || s.mode === "numbers")
     return ids.length ? [Math.min(...ids)] : [];
   if (s.mode === "colors") {
@@ -119,24 +144,29 @@ export function place(
   x: number,
   y: number,
   region: Match["hand"] = "any",
+  table: Table = pool,
 ) {
+  const { halfLength, halfWidth, radius, pockets } = table;
   if (
     Math.abs(x) > halfLength - radius ||
     Math.abs(y) > halfWidth - radius ||
     pockets.some(
       (h) => (x - h.center[0]) * h.out[0] + (y - h.center[1]) * h.out[1] > 0,
     ) ||
-    (region === "head" && x >= head)
+    (region === "head" && (table === pool ? x >= head : !frame.inD(x, y)))
   )
     throw RangeError("Fuera de la zona autorizada");
-  return new PhysicsWorld([
-    ...balls.filter((b) => b.id !== id),
-    ball(id, x, y),
-  ]).snapshot().balls;
+  return new PhysicsWorld(
+    [
+      ...balls.filter((b) => b.id !== id),
+      ball(id, x, y, undefined, undefined, radius),
+    ],
+    { table: table.id },
+  ).snapshot().balls;
 }
 // WPA 1.6. Tied candidates are chosen by the incoming player.
 export function headOptions(s: Match, balls: readonly Ball[]) {
-  if (s.phase !== "play" || s.hand !== "head") return [];
+  if (s.mode !== "eight" || s.phase !== "play" || s.hand !== "head") return [];
   const legal = targets(s, balls);
   const candidates = live(balls).filter((b) => legal.includes(b.id));
   const nearest = Math.max(...candidates.map((b) => b.p[0]));
@@ -167,6 +197,18 @@ export function spot(balls: readonly Ball[], id: number) {
 export function choose(s: Match, c: Choice): Match {
   if (s.phase !== "choice" || !s.choices.includes(c))
     throw Error("Opción inválida");
+  // After a foul the rival may be asked to play again. The free ball was only
+  // for whoever suffered it.
+  if (s.mode === "snooker")
+    return {
+      ...s,
+      phase: "play",
+      choices: [],
+      respot: [],
+      turn: c === "pass" ? other(s.turn) : s.turn,
+      free: c === "accept" && s.free,
+      message: c === "accept" && s.free ? "Bola libre" : "Cambio de turno",
+    };
   if (c === "again" || c === "pass")
     return start(c === "again" ? s.turn : s.breaker, s.mode, s.gone);
   return {
@@ -198,10 +240,24 @@ function rehome(balls: readonly Ball[], id: number) {
 }
 // Balls the last shot returns to the table, already in place.
 export function settle(s: Match, after: Ball[]) {
+  if (s.mode === "snooker") return frame.respot(after, s.respot);
+  if (s.mode === "carom")
+    return s.respot.length
+      ? racked(0, s.mode)
+      : s.swap
+        ? exchange(after)
+        : after;
   return s.respot.reduce(
     (balls, id) => (railed(s.mode) ? rehome(balls, id) : spot(balls, id)),
     after,
   );
+}
+// What the table and the match look like when the next player comes to it.
+export function conclude(s: Match, after: Ball[]) {
+  const balls = settle(s, after);
+  const free =
+    s.mode === "snooker" && s.phase === "choice" && frame.snookered(s, balls);
+  return { balls, match: free ? { ...s, free } : s };
 }
 // Leaving gives a game of two to the rival. Three become two.
 export function abandon(s: Match, seat: Seat, balls: readonly Ball[]): Match {
@@ -228,7 +284,7 @@ export function abandon(s: Match, seat: Seat, balls: readonly Ball[]): Match {
   return s.phase === "break" ? start(turn, s.mode, gone) : { ...s, gone, turn };
 }
 
-type Fact =
+export type Fact =
   Event | { type: "off"; id: number; tick: number; withinTick?: number };
 function rail(e: Fact) {
   return e.type === "rail" || e.type === "jaw" || e.type === "off";
@@ -247,6 +303,22 @@ export function adjudicate(
   events: readonly Fact[],
 ): Match {
   if (!playable(s)) throw Error("Tiro fuera de turno");
+  if (s.mode === "snooker" || s.mode === "carom") {
+    const ids = (type: Fact["type"]) => [
+      ...new Set(events.filter((e) => e.type === type).map((e) => e.id)),
+    ];
+    const hits = events.filter(
+      (e): e is Event => e.type === "ball" && (e.id === 0 || e.other === 0),
+    );
+    const touched = (list: Event[]) => [
+      ...new Set(list.map((e) => e.id || e.other || 0)),
+    ];
+    const [first] = hits;
+    const initial = first ? touched(hits.filter((e) => since(first, e))) : [];
+    return s.mode === "snooker"
+      ? frame.adjudicate(s, before, ids("pocket"), ids("off"), initial)
+      : cannon(s, ids("off"), initial, touched(hits));
+  }
   if (s.mode !== "eight") return special(s, before, events);
   const rival = other(s.turn);
   const next: Match = {

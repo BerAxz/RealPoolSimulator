@@ -8,10 +8,12 @@ import {
   scale,
   dot,
   norm,
-  radius as R,
+  radius,
+  radiusOf,
   inertia,
   classify,
 } from "./model.js";
+import { tableOf } from "./table.js";
 export type Strike = {
   azimuthRad: number;
   cueSpeedMps: number;
@@ -25,7 +27,8 @@ function impulse(b: Ball, j: Vec, r: Vec, p: Profile) {
   b.w = add(b.w, scale(cross(r, j), 1 / inertia(p)));
 }
 export const tipRadius = 0.006;
-export const maxOffset = 0.45 * R;
+export const offsetLimit = (R: number) => 0.45 * R;
+export const maxOffset = offsetLimit(radius);
 export const steepLimit = (80 * Math.PI) / 180;
 // Supported strikes absorb the downward momentum in the bed up to this angle.
 export const maxElevation = Math.PI / 4;
@@ -33,7 +36,7 @@ export type Aim = Omit<Strike, "cueSpeedMps">;
 
 // Local horizontal right, local up and incoming unit axis. Offsets describe
 // the surface contact, not the centre of the spherical tip.
-export function cueContact(cmd: Aim) {
+export function cueContact(cmd: Aim, R = radius) {
   const {
     azimuthRad: a,
     tipOffsetXMeter: x = 0,
@@ -48,7 +51,7 @@ export function cueContact(cmd: Aim) {
     (e !== 0 &&
       cmd.contactModel !== "supported" &&
       cmd.contactModel !== "dynamic") ||
-    offset > maxOffset ** 2 + 1e-18
+    offset > offsetLimit(R) ** 2 + 1e-18
   )
     throw RangeError("Unsupported cue geometry");
   const ca = Math.cos(a),
@@ -64,7 +67,8 @@ export function cueContact(cmd: Aim) {
   return { d, r, offset, tip: scale(r, (R + tipRadius) / R) };
 }
 export function strike(b: Ball, cmd: Strike, p: Profile) {
-  const { d, r, offset } = cueContact(cmd);
+  const R = radiusOf(p);
+  const { d, r, offset } = cueContact(cmd, R);
   const s = cmd.cueSpeedMps;
   if (!Number.isFinite(s) || s < 0.05 || s > 8)
     throw RangeError("Unsupported speed");
@@ -83,7 +87,7 @@ export function strike(b: Ball, cmd: Strike, p: Profile) {
       (1 / p.cueMass + 1 / p.mass + offset / inertia(p) - ratio * coupling);
     const force = scale(axis, axial);
     impulse(b, force, r, p);
-    b.state = classify(b);
+    b.state = classify(b, radiusOf(p));
     return norm(force);
   }
   const j =
@@ -92,7 +96,7 @@ export function strike(b: Ball, cmd: Strike, p: Profile) {
   // Perfectly inelastic support in Z. The bed absorbs the downward
   // momentum without adding an angular impulse or generating a jump.
   b.v[2] = 0;
-  b.state = classify(b);
+  b.state = classify(b, radiusOf(p));
   return j;
 }
 
@@ -100,7 +104,7 @@ export function strike(b: Ball, cmd: Strike, p: Profile) {
 export function plane(b: Ball, n: Vec, e: number, mu: number, p: Profile) {
   const normal = dot(b.v, n);
   if (normal >= 0) return 0;
-  const r = scale(n, -R);
+  const r = scale(n, -radiusOf(p));
   const slip = add(sub(b.v, scale(n, normal)), cross(b.w, r));
   const j = -(1 + e) * normal * p.mass;
   const tangential = scale(
@@ -114,13 +118,14 @@ export function bed(b: Ball, p: Profile) {
   const e = -b.v[2] * p.clothE < 0.001 ? 0 : p.clothE;
   const j = plane(b, [0, 0, 1], e, p.slide, p);
   if (!e) b.v[2] = 0;
-  b.state = classify(b);
+  b.state = classify(b, radiusOf(p));
   return j;
 }
 export const throwMu = (speed: number) =>
   0.009951 + 0.108 * Math.exp(-1.088 * speed);
 // n points from a to b. Only the reference profile constrains both centres.
 export function pairFriction(a: Ball, b: Ball, n: Vec, jn: number, p: Profile) {
+  const R = radiusOf(p);
   const r = scale(n, R);
   const u = add(sub(a.v, b.v), cross(add(a.w, b.w), r));
   const tangent = sub(u, scale(n, dot(u, n)));
@@ -171,7 +176,9 @@ export function rebound(
   }
   const e = kind === "rail" ? p.railE : p.jawE,
     mu = kind === "rail" ? p.railMu : p.jawMu;
-  const h = 0.27,
+  const R = radiusOf(p);
+  // Height of the nose over the centre of the ball, in radii.
+  const h = tableOf(p).nose,
     c = Math.sqrt(1 - h * h);
   const r: Vec = [-c * R * n[0], -c * R * n[1], h * R];
   const axis: Vec = [c * n[0], c * n[1], -h];

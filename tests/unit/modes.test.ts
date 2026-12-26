@@ -20,6 +20,7 @@ import {
   place,
   settle,
   start,
+  tableFor,
   targets,
 } from "@rps/rules";
 import { expect, test } from "vitest";
@@ -47,10 +48,14 @@ test("REG-07 cada modo coloca sus bolas sin solapes y repetible", () => {
     for (const seed of [1, 42, 4294967295]) {
       const balls = layout(seed, mode);
       expect(balls).toEqual(layout(seed, mode));
-      expect(new PhysicsWorld(balls).isAtRest()).toBe(true);
+      const { id: table } = tableFor(mode);
+      expect(new PhysicsWorld(balls, { table }).isAtRest()).toBe(true);
       const ids = balls.map((b) => b.id).sort((a, b) => a - b);
       expect(ids).toEqual(
-        Array.from({ length: mode === "nine" ? 10 : 16 }, (_, i) => i),
+        Array.from(
+          { length: { nine: 10, snooker: 22, carom: 3 }[mode as string] ?? 16 },
+          (_, i) => i,
+        ),
       );
     }
   const nine = layout(5, "nine");

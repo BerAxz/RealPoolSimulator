@@ -7,8 +7,6 @@ import {
   scale,
   dot,
   norm,
-  diameter as D,
-  radius as R,
   classify,
   zero,
   gravity,
@@ -16,16 +14,13 @@ import {
 } from "./model.js";
 import { advance } from "./cloth.js";
 import {
-  segments,
-  pockets,
   gap,
   inside,
   overWell,
   type Segment,
-  railTop as top,
+  type Table,
+  tableOf,
   frameMargin,
-  halfLength,
-  halfWidth,
   beyondFrame,
 } from "./table.js";
 import { plane, bed, pairFriction, rebound } from "./impact.js";
@@ -92,6 +87,7 @@ function root(
 }
 
 function wallTime(
+  R: number,
   s: Segment,
   x: number,
   y: number,
@@ -122,11 +118,26 @@ function wallTime(
     root(x - s.b[0], y - s.b[1], u, v, R, z, w),
   );
 }
-const nearEdge = (x: number, y: number, travel: number) =>
-  Math.abs(x) + travel > 1.27 - R - 0.001 ||
-  Math.abs(y) + travel > 0.635 - R - 0.001 ||
-  Math.abs(x) + Math.abs(y) + travel * 1.42 > 1.27 + 0.635 - 0.115;
+const nearEdge = (
+  { radius: R, halfLength, halfWidth }: Table,
+  x: number,
+  y: number,
+  travel: number,
+) =>
+  Math.abs(x) + travel > halfLength - R - 0.001 ||
+  Math.abs(y) + travel > halfWidth - R - 0.001 ||
+  Math.abs(x) + Math.abs(y) + travel * 1.42 > halfLength + halfWidth - 0.115;
 function freeFlight(balls: Ball[], dt: number, p: Profile) {
+  const table = tableOf(p);
+  const {
+    radius: R,
+    diameter: D,
+    railTop: top,
+    halfLength,
+    halfWidth,
+    segments,
+    pockets,
+  } = table;
   // Split at exact descending cloth contact before sweeping the chord.
   if (p.dynamic)
     for (const b of balls) {
@@ -147,7 +158,7 @@ function freeFlight(balls: Ball[], dt: number, p: Profile) {
       u = end.p[0] - x,
       v = end.p[1] - y;
     const w = end.p[2] - b.p[2];
-    if (nearEdge(x, y, Math.abs(u) + Math.abs(v))) {
+    if (nearEdge(table, x, y, Math.abs(u) + Math.abs(v))) {
       if (p.dynamic && b.state === "AIRBORNE") {
         for (const [pos, dr, limit] of [
           [x, u, halfLength + frameMargin],
@@ -163,7 +174,7 @@ function freeFlight(balls: Ball[], dt: number, p: Profile) {
         fraction = Math.min(fraction, (top - b.p[2]) / w);
 
       for (const s of segments)
-        fraction = Math.min(fraction, wallTime(s, x, y, u, v, z, dw));
+        fraction = Math.min(fraction, wallTime(R, s, x, y, u, v, z, dw));
       for (const h of pockets) {
         const d =
           (x - h.center[0]) * h.out[0] + (y - h.center[1]) * h.out[1] - h.shelf;
@@ -237,6 +248,8 @@ function freeFlight(balls: Ball[], dt: number, p: Profile) {
 }
 
 function boundary(b: Ball, p: Profile, emit: Emit) {
+  const table = tableOf(p);
+  const { radius: R, railTop: top, segments, pockets } = table;
   let changed = false;
   // A rim rebound may pass its apex within one tick above the shelf.
   if (p.dynamic && b.pocket !== null && b.p[2] > R) {
@@ -251,9 +264,9 @@ function boundary(b: Ball, p: Profile, emit: Emit) {
       b.v[2] = 0;
     }
     if (
-      !inside(b.p) &&
-      !overWell(b.p) &&
-      (beyondFrame(b.p) || (b.p[2] <= top + R && b.v[2] <= 0))
+      !inside(table, b.p) &&
+      !overWell(table, b.p) &&
+      (beyondFrame(table, b.p) || (b.p[2] <= top + R && b.v[2] <= 0))
     ) {
       emit("off", b, null, 0);
       b.state = "OFF_TABLE";
@@ -261,14 +274,14 @@ function boundary(b: Ball, p: Profile, emit: Emit) {
       b.w = zero();
       return true;
     }
-    if (b.p[2] <= R + 1e-12 && b.v[2] < 0 && !overWell(b.p)) {
+    if (b.p[2] <= R + 1e-12 && b.v[2] < 0 && !overWell(table, b.p)) {
       b.p[2] = R;
       const j = bed(b, p);
       emit("bed", b, null, j);
       changed = true;
     }
   }
-  if (!nearEdge(b.p[0], b.p[1], 0)) return changed;
+  if (!nearEdge(table, b.p[0], b.p[1], 0)) return changed;
   for (const s of segments) {
     const delta = gap(s, b.p);
     if (p.dynamic) delta[2] = Math.max(0, b.p[2] - top);
@@ -341,7 +354,7 @@ function boundary(b: Ball, p: Profile, emit: Emit) {
       if (d <= eps && dot(b.v, h.out) < 0 && b.p[2] >= R - eps) {
         b.p[2] = R;
         b.pocket = null;
-        b.state = classify(b);
+        b.state = classify(b, R);
         return true;
       }
     }
@@ -416,6 +429,7 @@ function collide(links: Link[], p: Profile, emit: Emit, iteration: number) {
 }
 
 function resolve(balls: Ball[], p: Profile, emit: Emit) {
+  const { radius: R, diameter: D } = tableOf(p);
   for (let iteration = 0; iteration < 512; iteration++) {
     let changed = false;
     const links: Link[] = [];
@@ -481,7 +495,7 @@ function resolve(balls: Ball[], p: Profile, emit: Emit) {
     }
     if (closing) collide(links, p, emit, iteration);
     if (!changed && !closing) {
-      for (const b of balls) b.state = classify(b);
+      for (const b of balls) b.state = classify(b, R);
       return;
     }
   }

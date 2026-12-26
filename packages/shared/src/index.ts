@@ -1,12 +1,10 @@
 import {
   inactive,
   cueContact,
-  halfLength,
-  halfWidth,
   maxElevation,
   steepLimit,
-  railTop,
-  radius,
+  pool,
+  type Table,
   tipRadius,
   type Aim,
   type Ball,
@@ -27,10 +25,15 @@ export type CuePose = { center: Vec; direction: Vec };
 export const length = 1.47;
 const bodyRadius = 0.19;
 export const seats = [-2.75, -0.87, 0.87, 2.75];
-export const borderX = halfLength + 0.18,
-  borderY = halfWidth + 0.18;
+// Outer edge of the wood.
+export const border = (t: Table) => ({
+  borderX: t.halfLength + 0.18,
+  borderY: t.halfWidth + 0.18,
+});
+export const { borderX, borderY } = border(pool);
 
-export function walkable(x: number, y: number) {
+export function walkable(x: number, y: number, table: Table = pool) {
+  const { borderX, borderY } = border(table);
   if (Math.abs(x) > 4.04 - bodyRadius || Math.abs(y) > 3.02 - bodyRadius)
     return false;
   if (Math.abs(x) < borderX + bodyRadius && Math.abs(y) < borderY + bodyRadius)
@@ -46,6 +49,7 @@ export function reach(
   body: Planar,
   white: Vec,
   yaw: number,
+  table: Table = pool,
 ): "hand" | "bridge" | undefined {
   const dx = white[0] - body.x,
     dy = white[1] - body.y;
@@ -53,15 +57,29 @@ export function reach(
     s = Math.sin(yaw);
   const along = dx * c + dy * s,
     side = Math.abs(dx * s - dy * c);
+  // Along the table from its middle the player stands beside the long rail.
+  // Across it, a ball by the far rail is the furthest one.
+  const beside = border(table).borderY + bodyRadius,
+    most = beside + 0.015,
+    far = Math.max(1.85, table.halfWidth - table.radius + beside + 0.02);
   if (along < 0.32) return;
   if (along <= 1.46 && side <= 0.37) return "hand";
-  if (along >= 0.9 && along <= 1.85 && side <= 1.02) return "bridge";
+  if (along >= 0.9 && along <= far && side <= most) return "bridge";
 }
-export const reachable = (body: Planar, white: Vec, yaw: number) =>
-  !!reach(body, white, yaw);
+export const reachable = (
+  body: Planar,
+  white: Vec,
+  yaw: number,
+  table: Table = pool,
+) => !!reach(body, white, yaw, table);
 
-export function cuePose(white: Vec, aim: Aim, s: number): CuePose {
-  const { tip, d } = cueContact(aim);
+export function cuePose(
+  white: Vec,
+  aim: Aim,
+  s: number,
+  table: Table = pool,
+): CuePose {
+  const { tip, d } = cueContact(aim, table.radius);
   return {
     center: [
       white[0] + tip[0] + s * d[0],
@@ -77,7 +95,6 @@ const shaft = (t: number) =>
     ? tipRadius + (0.0045 * t) / 0.758
     : Math.min(0.0155, 0.0105 + (0.005 * (t - 0.758)) / 0.712);
 const margin = 0.001,
-  cushionTop = 0.635 * 2 * radius + 0.0023,
   woodStart = 0.048,
   woodEnd = 0.18;
 export type Obstacle =
@@ -90,11 +107,14 @@ export function obstruction(
   white: Vec,
   aim: Aim,
   balls: readonly Ball[],
+  table: Table = pool,
 ): Obstacle | undefined {
+  const { halfLength, halfWidth, radius, railTop, cushion } = table;
+  const cushionTop = cushion + 0.0023;
   const {
     center: [x, y, z],
     direction: [u, v, w],
-  } = cuePose(white, aim, 0);
+  } = cuePose(white, aim, 0, table);
   if (z < tipRadius) return { kind: "cloth" };
   const span = length + 0.35;
   for (const b of balls) {
@@ -129,8 +149,13 @@ export function obstruction(
   )
     return { kind: "rail" };
 }
-export function clearStroke(white: Vec, aim: Aim, balls: readonly Ball[]) {
-  return !obstruction(white, aim, balls);
+export function clearStroke(
+  white: Vec,
+  aim: Aim,
+  balls: readonly Ball[],
+  table: Table = pool,
+) {
+  return !obstruction(white, aim, balls, table);
 }
 
 // Smallest elevation, not below the requested one, that clears every obstacle.
@@ -139,11 +164,12 @@ export function clearElevation(
   white: Vec,
   aim: Aim,
   balls: readonly Ball[],
+  table: Table = pool,
 ): number | undefined {
   const start = aim.elevationRad ?? 0;
   const limit = aim.contactModel === "dynamic" ? steepLimit : maxElevation;
   const clear = (elevationRad: number) =>
-    clearStroke(white, { ...aim, elevationRad }, balls);
+    clearStroke(white, { ...aim, elevationRad }, balls, table);
   if (clear(start)) return start;
   const step = Math.PI / 360;
   for (let low = start; low < limit; low += step) {

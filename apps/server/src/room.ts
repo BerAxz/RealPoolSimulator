@@ -1,6 +1,6 @@
 import { randomBytes, randomInt } from "node:crypto";
 import { Worker } from "node:worker_threads";
-import { type Event, PhysicsWorld } from "@rps/physics";
+import { type Event, PhysicsWorld, tableOf } from "@rps/physics";
 import type {
   Drawing,
   Ink,
@@ -18,6 +18,7 @@ import {
   abandon,
   adjudicate,
   choose,
+  conclude,
   headOptions,
   layout,
   type Match,
@@ -25,9 +26,9 @@ import {
   place,
   playable,
   type Seat,
-  settle,
   spot,
   start,
+  tableFor,
 } from "@rps/rules";
 import { clearStroke, reachable, walkable } from "@rps/shared";
 import type { WebSocket } from "ws";
@@ -272,7 +273,11 @@ export class Room {
   }
   // Shown to the other player as it arrives. The match never reads it.
   pose(p: Guest, pose: Pose) {
-    check(!this.closed && this.members.includes(p) && walkable(pose.x, pose.y));
+    check(
+      !this.closed &&
+        this.members.includes(p) &&
+        walkable(pose.x, pose.y, tableOf(this.snapshot.profile)),
+    );
     const seat = this.seat(p);
     for (const m of this.present)
       if (m !== p && (m.socket?.bufferedAmount ?? 0) < 65536)
@@ -297,10 +302,10 @@ export class Room {
   private rack(match: Match) {
     this.matchId = token(16);
     const seed = this.seed();
-    this.snapshot = new PhysicsWorld(
-      layout(seed, this.settings.mode),
-      engine,
-    ).snapshot();
+    this.snapshot = new PhysicsWorld(layout(seed, this.settings.mode), {
+      ...engine,
+      table: tableFor(this.settings.mode).id,
+    }).snapshot();
     this.journal.push({
       seed,
       matchId: this.matchId,
@@ -410,7 +415,7 @@ export class Room {
       } else if (a.type === "ball.place") {
         check(m.hand);
         this.snapshot = new PhysicsWorld(
-          place(balls, 0, a.x, a.y, m.hand),
+          place(balls, 0, a.x, a.y, m.hand, tableFor(m.mode)),
           this.snapshot.profile,
         ).snapshot();
         this.placed = true;
@@ -431,11 +436,12 @@ export class Room {
     const before = this.snapshot.balls,
       white = before[0],
       yaw = a.cmd.azimuthRad;
+    const table = tableFor(m.mode);
     check(
       white?.id === 0 &&
-        walkable(a.body.x, a.body.y) &&
-        reachable({ ...a.body, yaw }, white.p, yaw) &&
-        clearStroke(white.p, a.cmd, before),
+        walkable(a.body.x, a.body.y, table) &&
+        reachable({ ...a.body, yaw }, white.p, yaw, table) &&
+        clearStroke(white.p, a.cmd, before, table),
     );
     const world = new PhysicsWorld(before, this.snapshot.profile);
     world.applyCueStrike(a.cmd);
@@ -472,10 +478,11 @@ export class Room {
           });
         if (!rest) return;
         this.worker = null;
-        this.match = adjudicate(m, before, events);
-        if (this.match.respot.length)
+        const after = conclude(adjudicate(m, before, events), snapshot.balls);
+        this.match = after.match;
+        if (after.balls !== snapshot.balls)
           this.snapshot = new PhysicsWorld(
-            settle(this.match, snapshot.balls),
+            after.balls,
             snapshot.profile,
           ).snapshot();
         this.journal.push(this.match);

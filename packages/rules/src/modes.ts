@@ -6,36 +6,58 @@ import {
   halfWidth,
   rack,
   radius,
+  type Table,
+  tables,
 } from "@rps/physics";
+import { racked as three } from "./carom.js";
+import { racked as frame } from "./snooker.js";
 
 export const modes = {
   eight: {
     name: "Bola 8",
     seats: 2,
+    table: 0,
     goal: "Mete tu grupo y después la 8",
   },
   nine: {
     name: "Bola 9",
     seats: 2,
+    table: 0,
     goal: "Toca siempre primero la más baja. Gana quien mete la 9",
   },
   colors: {
     name: "Colores",
     seats: 2,
+    table: 0,
     goal: "Mete las dos bolas del mismo color. Gana quien junta 4 parejas",
   },
   numbers: {
     name: "Números",
     seats: 2,
+    table: 0,
     goal: "Toca siempre primero la más baja. Las bolas suman su número y los pillos dan puntos al rival: a 61",
   },
   cutthroat: {
     name: "Cutthroat",
     seats: 3,
+    table: 0,
     goal: "Mete las bolas de los otros dos. Gana el último con bolas en la mesa",
+  },
+  snooker: {
+    name: "Snooker",
+    seats: 2,
+    table: 1,
+    goal: "Una roja y un color, por turnos. Gana quien suma más puntos",
+  },
+  carom: {
+    name: "Carambolas",
+    seats: 2,
+    table: 2,
+    goal: "Toca con tu blanca las otras dos bolas. Gana quien llega a 15",
   },
 } as const;
 export type Mode = keyof typeof modes;
+export const tableFor = (mode: Mode): Table => tables[modes[mode].table];
 
 // The balls whose place in the rack is fixed, counted from the apex by rows.
 const fixed: Partial<Record<Mode, Record<number, number>>> = {
@@ -62,6 +84,8 @@ export function home(id: number): readonly [number, number] {
   return [along * step, side * y];
 }
 export function racked(seed: number, mode: Mode): Ball[] {
+  if (mode === "snooker") return frame();
+  if (mode === "carom") return three();
   const white = ball(0, -0.7, 0);
   if (railed(mode))
     return [

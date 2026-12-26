@@ -2,7 +2,7 @@ import {
   type Ball,
   type Profile,
   type Vec,
-  radius as R,
+  radiusOf,
   dot,
   scale,
   add,
@@ -14,7 +14,7 @@ export type Link = { a: Ball; b: Ball; n: Vec; gap: number; closing: number };
 // which only sets the contact duration.
 const young = 5.8e9,
   poisson = 0.34;
-const stiffness =
+const stiffnessOf = (R: number) =>
   (4 / 3) * (young / (2 * (1 - poisson ** 2))) * Math.sqrt(R / 2);
 export const nearby = 1e-4;
 
@@ -48,6 +48,7 @@ export function clusters(links: Link[]): Link[][] {
 // group as a wave, which instantaneous impulses cannot represent.
 // Returns the normal impulse per link and updates the linear velocities.
 export function compress(links: Link[], p: Profile): number[] {
+  const stiffness = stiffnessOf(radiusOf(p));
   const l = p.ballE > 0 ? Math.log(p.ballE) : -Infinity;
   const ratio = p.ballE > 0 ? -l / Math.sqrt(l * l + Math.PI ** 2) : 1;
   const damping = Math.sqrt(5) * ratio * Math.sqrt((p.mass / 2) * stiffness);

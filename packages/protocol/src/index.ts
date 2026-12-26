@@ -2,7 +2,7 @@ import type { Event, Snapshot, Strike } from "@rps/physics";
 import type { Match, Mode, Seat } from "@rps/rules";
 import { z } from "zod";
 
-export const protocolVersion = 8;
+export const protocolVersion = 9;
 const n = z.number(),
   index = z.int().nonnegative();
 export const guest = z.strictObject({
@@ -33,6 +33,8 @@ const settings = z.strictObject({
     "colors",
     "numbers",
     "cutthroat",
+    "snooker",
+    "carom",
   ] satisfies Mode[]),
   aimGuide: z.enum(["OFF", "BASIC", "EXTENDED"]),
   breaker: z.union([z.literal(1), z.literal(2), z.literal(3)]),
@@ -136,7 +138,7 @@ export const ink = z.discriminatedUnion("type", [
     stroke: z.int().min(0).max(1e6),
     color: z.int().min(0).max(5),
     points: z
-      .array(z.tuple([n.min(-1.27).max(1.27), n.min(-0.635).max(0.635)]))
+      .array(z.tuple([n.min(-1.79).max(1.79), n.min(-0.89).max(0.89)]))
       .min(1)
       .max(48),
   }),

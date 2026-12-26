@@ -1,12 +1,11 @@
 import {
   PhysicsWorld,
-  pockets,
   type Strike,
   type Snapshot,
   type Ball,
   type Event,
 } from "@rps/physics";
-import { adjudicate, type Match, playable } from "@rps/rules";
+import { adjudicate, type Match, playable, tableFor } from "@rps/rules";
 import {
   breaking,
   escapes,
@@ -47,6 +46,7 @@ export type Result = {
 };
 type Option = { balls: Ball[]; route: Route; cmd: Strike };
 function candidates(match: Match, balls: Ball[], level: Level) {
+  const table = tableFor(match.mode);
   const pool: { balls: Ball[]; route: Route }[] = [];
   for (const layout of layouts(match, balls)) {
     for (const route of routes(match, layout)) {
@@ -60,9 +60,9 @@ function candidates(match: Match, balls: Ball[], level: Level) {
   for (const { route, balls } of pool) {
     const list =
       route.kind === "defense" ? guards : route.kind === "kick" ? banks : shots;
-    if (list.length >= 16) continue;
+    if (list.length >= (match.mode === "carom" ? 64 : 16)) continue;
     const cmd = command(route, 0);
-    if (!lift(balls, cmd)) continue;
+    if (!lift(balls, cmd, table)) continue;
     list.push({ route, balls, cmd });
   }
   if (breaking(match)) return shots;
@@ -70,7 +70,7 @@ function candidates(match: Match, balls: Ball[], level: Level) {
   function variant(base: Option | undefined, n: number) {
     if (!base) return;
     const cmd = command(base.route, n);
-    if (lift(base.balls, cmd)) mix.push({ ...base, cmd });
+    if (lift(base.balls, cmd, table)) mix.push({ ...base, cmd });
   }
   const best = shots[0];
   mix.push(...shots.slice(0, 2), ...guards.slice(0, 1));
@@ -103,11 +103,11 @@ export function selectShot(
   { state, match, level, seed, retry }: Request,
   budget: Budget = {},
 ): Result {
-  const settings = levels[level];
-  const limit = Math.min(
-    settings.limit,
-    Math.max(0, Math.floor(budget.limit ?? settings.limit)),
-  );
+  const settings = levels[level],
+    table = tableFor(match.mode);
+  // Three balls are computed several times faster than sixteen.
+  const most = settings.limit * (match.mode === "carom" ? 4 : 1);
+  const limit = Math.min(most, Math.max(0, Math.floor(budget.limit ?? most)));
   const result: Result = {
     plan: null,
     tested: 0,
@@ -135,7 +135,7 @@ export function selectShot(
     // Prefer a low, legal shaft for the break and sample steeper escapes.
     for (const option of queue) {
       const low = { ...option.cmd, elevationRad: 0.09 };
-      if (pose(option.balls, low)) option.cmd = low;
+      if (pose(option.balls, low, table)) option.cmd = low;
     }
     if (level === "hard" && match.phase === "play") {
       const steep = queue.slice(0, 3).map((o) => ({
@@ -146,7 +146,7 @@ export function selectShot(
           elevationRad: 0.55,
         },
       }));
-      queue.splice(9, 0, ...steep.filter((o) => pose(o.balls, o.cmd)));
+      queue.splice(9, 0, ...steep.filter((o) => pose(o.balls, o.cmd, table)));
     }
   }
   const regular = Math.min(queue.length, limit);
@@ -176,7 +176,7 @@ export function selectShot(
             };
             if (retry && cmd.tipOffsetZMeter === 0)
               cmd.tipOffsetXMeter = shift > 0 ? 0.005 : -0.005;
-            if (lift(layout, cmd)) offsets.push({ ...base, cmd });
+            if (lift(layout, cmd, table)) offsets.push({ ...base, cmd });
           }
         }
         if (retry) queue.push(...offsets, ...rescue.slice(0, 2));
@@ -222,7 +222,9 @@ export function selectShot(
     if (
       (match.phase === "play" || match.mode !== "eight") &&
       next.phase !== "ended" &&
-      (next.phase === "play" || match.phase === "break") &&
+      (next.phase === "play" ||
+        match.phase === "break" ||
+        match.mode === "snooker") &&
       !events.some((e) => e.type === "off")
     )
       concession ??= option;
@@ -238,7 +240,7 @@ export function selectShot(
     const continuation =
       settings.position && next.phase === "play"
         ? routes(next, after, false).find(
-            (r) => r.kind === "pot" && lift(after, command(r, 0)),
+            (r) => r.kind === "pot" && lift(after, command(r, 0), table),
           )
         : undefined;
     const opportunity = continuation?.quality ?? 0;
@@ -246,7 +248,7 @@ export function selectShot(
     const central = cue ? 1 - Math.hypot(cue.p[0], cue.p[1]) : 0;
     const trapped =
       cue &&
-      (pockets.some(
+      (table.pockets.some(
         (h) =>
           Math.hypot(cue.p[0] - h.center[0], cue.p[1] - h.center[1]) < 0.125,
       ) ||
@@ -281,7 +283,7 @@ export function selectShot(
     const white = balls.find((b) => !b.id);
     if (white)
       result.plan = {
-        cmd: lift(balls, noisy) ? noisy : cmd,
+        cmd: lift(balls, noisy, table) ? noisy : cmd,
         kind: route.kind,
         placement: match.hand ? [white.p[0], white.p[1]] : null,
       };

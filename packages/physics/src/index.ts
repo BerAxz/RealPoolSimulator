@@ -4,8 +4,6 @@ import {
   version,
   profile,
   rack,
-  radius,
-  diameter,
   norm,
   classify,
   inactive,
@@ -15,15 +13,7 @@ import {
 } from "./model.js";
 import { bed, strike, type Strike } from "./impact.js";
 import { simulate, type Event } from "./solver.js";
-import {
-  segments,
-  pockets,
-  gap,
-  inside,
-  overWell,
-  beyondFrame,
-  railTop,
-} from "./table.js";
+import { gap, inside, overWell, beyondFrame, tableOf } from "./table.js";
 export {
   ball,
   standard,
@@ -42,7 +32,22 @@ export {
   type Profile,
   type Quat,
 } from "./model.js";
-export { pockets, segments, halfLength, halfWidth, railTop } from "./table.js";
+export {
+  pockets,
+  segments,
+  halfLength,
+  halfWidth,
+  railTop,
+  pool,
+  snooker,
+  carom,
+  tables,
+  tableOf,
+  type Table,
+  type Pocket,
+} from "./table.js";
+// Snooker has the most: fifteen reds, six colours and the white.
+export const most = 22;
 export type { Event, Strike };
 export type Snapshot = {
   version: string;
@@ -65,10 +70,12 @@ function copy(b: Ball): Ball {
   };
 }
 function validate(balls: Ball[], p: Profile) {
-  if (!balls.length || balls.length > 16) throw RangeError("ball count");
+  const table = tableOf(p);
+  const { radius, diameter, railTop, segments, pockets } = table;
+  if (!balls.length || balls.length > most) throw RangeError("ball count");
   const seen = new Set<number>();
   for (const b of balls) {
-    if (!Number.isInteger(b.id) || b.id < 0 || b.id > 15 || seen.has(b.id))
+    if (!Number.isInteger(b.id) || b.id < 0 || b.id >= most || seen.has(b.id))
       throw RangeError("ball id");
     seen.add(b.id);
     if (
@@ -80,23 +87,23 @@ function validate(balls: Ball[], p: Profile) {
       norm(b.w) > 5000
     )
       throw RangeError("ball data");
-    if (b.state !== classify(b)) throw RangeError("motion");
+    if (b.state !== classify(b, radius)) throw RangeError("motion");
     if (b.state === "OFF_TABLE") {
-      if (norm(b.v) || norm(b.w) || b.pocket !== null || inside(b.p))
+      if (norm(b.v) || norm(b.w) || b.pocket !== null || inside(table, b.p))
         throw RangeError("off table");
       continue;
     }
     if (p.dynamic && b.state === "AIRBORNE") {
       if (
-        (!inside(b.p) &&
-          !overWell(b.p) &&
-          (beyondFrame(b.p) || b.p[2] < radius + railTop)) ||
+        (!inside(table, b.p) &&
+          !overWell(table, b.p) &&
+          (beyondFrame(table, b.p) || b.p[2] < radius + railTop)) ||
         b.p[2] < radius
       )
         throw RangeError("flight");
     } else if (b.pocket === null) {
       if (
-        !inside(b.p) ||
+        !inside(table, b.p) ||
         b.p[2] !== radius ||
         b.v[2] !== 0 ||
         pockets.some(
@@ -297,6 +304,7 @@ export {
   cueContact,
   tipRadius,
   maxOffset,
+  offsetLimit,
   maxElevation,
   steepLimit,
   throwMu,
