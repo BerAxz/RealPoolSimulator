@@ -49,3 +49,5 @@ Desde la etapa 16 las partidas contra el bot empiezan con la física 3D. El p95 
 Desde la etapa 17 el bot juega snooker y carambolas con el mismo buscador y el equipo de cada mesa. En snooker valora el color por sus puntos, coloca la blanca en la D y, si no hay embocada clara, roza una bola legal para defender. En carambolas prueba rutas directas y por banda con varios efectos, simula cuatro veces más candidatos y no juega a defender. En snooker suele agotar los 1,75 s de búsqueda, porque hay 22 bolas. Al sufrir una falta siempre juega él: no hace repetir al rival.
 
 Si a los 1,75 s no hay ningún tiro legal, por ejemplo en un equipo muy cargado, sigue hasta 4 s más y juega el primero que encuentre. La pantalla lo da por perdido a los 9 s.
+
+Desde la etapa 18 el bot juega el tiro a banda. Busca con el motor la velocidad que deja la bola junto a la banda y le añade el error de su nivel.

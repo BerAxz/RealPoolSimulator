@@ -216,3 +216,7 @@ Corrección en feature/16-room-venue desde develop 2b33cdd: el escenario pasa a 
 ## Etapa 17 · 25 de diciembre de 2026
 
 Rama feature/17-snooker-carom desde develop bd9a7a1. Snooker y carambolas con mesa y bolas propias, en local, contra el bot y en salas. Revisión 1.7 del SRS por petición del propietario. Decisiones en [ADR 0019](adr/0019-snooker-carom.md), [resultados](TEST_REPORT.md) y [límites](KNOWN_ISSUES.md). packages/physics admite varias mesas y conserva bit a bit la de pool. Pendiente medir una mesa real de cada tipo y jugar los modos entre personas.
+
+## Etapa 18 · 25 de diciembre de 2026
+
+Rama feature/19-accounts-lag desde develop c0cc7c2. Tiro a banda, saque de quien perdió, tutorial de cada modo, cuentas, amigos, invitaciones y búsqueda de partida. Corrige el bloqueo al cambiar de partida, los rayados que desaparecían y las sombras de banda cortadas. Revisión 1.8 del SRS por petición del propietario. Decisiones en [ADR 0020](adr/0020-lag-accounts-search.md), [resultados](TEST_REPORT.md) y [límites](KNOWN_ISSUES.md). packages/physics no cambia. Pendiente probar cuentas y búsqueda entre varias conexiones domésticas.

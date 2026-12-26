@@ -157,3 +157,18 @@ La previsión se oculta mientras cambia la pose si el worker no alcanza a respon
 - El extensor llega más lejos en la mesa de snooker, porque es más ancha.
 - Con el taco alto y a 7 m/s una bola puede saltar la banda en las tres mesas.
 - Una página abierta con el protocolo 8 o anterior debe recargarse tras actualizar el servidor.
+
+## Etapa 18 · saque, tutorial, cuentas y búsqueda
+
+- No hay recuperación de contraseña, porque no se guarda correo. Tampoco cambio de nombre ni de contraseña.
+- Un invitado puede usar el nombre de una cuenta ajena. Solo la lista de amigos garantiza quién es quién.
+- No se puede bloquear a alguien. Se puede rechazar su solicitud, pero puede enviar otra.
+- Crear una cuenta o pedir amistad revela si un nombre existe.
+- La búsqueda no mira nivel ni idioma. Con pocas personas conectadas puede no encontrar rival.
+- El límite sigue en 10 salas en total. Con todas ocupadas, la búsqueda espera.
+- Las cuentas no tienen copia de seguridad automática. Ver [despliegue](DEPLOYMENT.md).
+- node:sqlite es experimental en Node 22 y muestra un aviso al arrancar.
+- El tiro a banda es por turnos: el segundo ve dónde quedó el primero.
+- El bloqueo al cambiar de partida se reprodujo simulando la pérdida de foco, no en el equipo donde se vio.
+- En el tutorial de modos, el rival no tira.
+- Una página abierta con el protocolo 9 o anterior debe recargarse tras actualizar el servidor.

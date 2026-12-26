@@ -85,3 +85,7 @@ modes.ts da también la posición inicial junto a la banda, que settle usa para 
 ## Etapa 16
 
 venues.ts describe cada escenario y scene.ts cambia de uno a otro liberando lo que ya no usa. sticks.ts pinta los tacos y table.ts los aplica a la misma geometría. music.ts separa la composición, que es pura, de su reproducción. chat.ts muestra los mensajes. Ninguno lee ni escribe la simulación. game.ts repone la mesa del último tiro a partir del historial que ya guardaba. Ver [ADR 0017](adr/0017-venues-cues-chat.md).
+
+## Etapa 18
+
+lag.ts, en rules, resuelve el tiro a banda y es puro como el resto. En el servidor, accounts.ts es lo único que escribe en disco, queue.ts empareja sin conocer la red y app.ts une ambos con las salas. En la web, course.ts describe las situaciones del tutorial y game.ts las juega con el árbitro normal; friends.ts lleva cuenta, amigos e invitaciones; dialog.ts sustituye las preguntas del navegador. Ver [ADR 0020](adr/0020-lag-accounts-search.md).

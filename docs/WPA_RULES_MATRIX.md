@@ -4,7 +4,7 @@
 
 | Sección | Hecho | Decisión local |
 |---|---|---|
-| 4.1–2 | Ganador del lag decide fuera de la aplicación | Elegir sacador, semilla para el triángulo, blanca estrictamente detrás de la línea |
+| 4.1–2 | Tiro a banda dentro del juego, ver al final | O elegir sacador, semilla para el triángulo, blanca estrictamente detrás de la línea |
 | 4.3 a–d | Sin canto ni grupo. Embocada o cuatro numeradas distintas a banda | Continúa si emboca legalmente. Si insuficiente, rival acepta o rearma con cualquiera |
 | 4.3 e–f | Cae la 8 | Sacador elige reponer o repetir. Con falta decide y juega el rival con blanca detrás o nuevo saque |
 | 4.3 g–h | Salida o falta en saque | Reponer solo la 8. Rival acepta posición o toma mano detrás. Sin blanca pasa directamente a mano |
@@ -20,7 +20,7 @@
 - §4.3. Si coinciden saque insuficiente y otra falta, se reúnen las opciones aplicables. Se omite aceptar posición cuando la blanca ya no existe en el paño. La 8 caída se repone provisionalmente antes de elegir. Rearmar reemplaza esa disposición. Al faltar contacto se informa también del fallo.
 - §4.4. Con mesa abierta y un grupo agotado, tocar primero la 8 reclama ese grupo. Se evalúa la habilitación antes del tiro, incluso si se emboca la última propia junto a la 8.
 - §1.13, 4.9–11. Sin árbitro presencial se admite la vía de acuerdo inmediato de ambos para estancamiento. No se arbitran falta de progreso tras advertencia, conducta, tiempo de juego, pie, ropa, tiza ni plantilla. El sistema excluye tocar bolas durante el tiro, empujar o aplicar un segundo impulso. No modela contacto prolongado de la suela ni faltas arbitrales por dobles contactos muy próximos.
-- El jugador que gana el lag se determina fuera del juego. Los dos asientos comparten teclado y ratón. La revancha local alterna el saque. Se entiende que ambos la aceptan al pulsarla. Se confía en los usuarios del equipo.
+- Los dos asientos comparten teclado y ratón. En la revancha saca quien perdió. Se entiende que ambos la aceptan al pulsarla. Se confía en los usuarios del equipo.
 
 La tabla es una interpretación implementada con pruebas en tests/unit/rules.test.ts y tests/integration/game.test.ts. No constituye certificación de la WPA.
 
@@ -55,3 +55,7 @@ REG-11, REG-12 y T-29, probadas en tests/unit/tables.test.ts. No proceden de WPA
 | Carambolas | La roja en la salida, después cualquiera | Al tocar las dos | Bola fuera: las tres a su sitio y pasa el turno | 15 carambolas |
 
 Simplificaciones de snooker: no se declara color, no hay regla de miss, no se sanciona tapar con la bola libre y en empate empieza quien no sacó, sin sorteo. Simplificaciones de carambolas: sin zonas limitadas, sin entrada de igualada y sin opciones con bolas pegadas.
+
+## Tiro a banda · §1.2
+
+Desde la revisión 1.8 el saque se decide dentro del juego. Se cumple: ida a la banda del fondo y vuelta, una sola vez, sin bandas laterales, sin cruzar de lado, sin embocar ni salir, y gana la más cercana a la banda de cabecera. Diferencias: se tira por turnos y no a la vez, el ganador saca y no puede cederlo, y se considera empate una diferencia menor de 1 mm. Vale igual en todos los modos. La revancha la saca quien perdió, por decisión del propietario, y sustituye a la alternancia anterior.

@@ -521,3 +521,29 @@ En realpool.baalro.me, dos navegadores del mismo equipo entraron en una sala con
 Fallos encontrados y corregidos durante las pruebas. Al cambiar de mesa en una sala, la simulación local arrancaba con las bolas de la anterior. En snooker se podía colocar la blanca antes de elegir quién juega, y si se devolvía el tiro al bot la bola quedaba en la mano de la persona. Con el equipo muy cargado el bot agotaba su tiempo sin tiro. La primera pasada de Playwright dio 26 de 28: ese caso del bot y un mensaje de prueba con el protocolo 8 escrito a mano.
 
 Las dos mesas se revisaron en capturas en club, azotea, sótano y estilo Cartoon. Sin probar: gran final con las mesas nuevas, móvil, personas, ratón físico, conexiones domésticas y comparación con mesas reales.
+
+## Etapa 18 · saque, tutorial, cuentas y búsqueda
+
+25 de diciembre de 2026, mismo equipo, Node 22.22.2. Árbol de trabajo de la rama, no una copia limpia. La instalación limpia la hace la CI.
+
+| Verificación | Resultado |
+|---|---|
+| Lint, formato, tipos y compilación | Salida 0. 13 avisos de orden en el CSS, 11 más que antes |
+| Vitest | 162/162 |
+| Playwright, 2 procesos | 33/33 en 8,6 min |
+| advanced.mjs, online.mjs con 10 salas y bot.mjs en tres niveles | Salida 0. p95 del bot de 211, 321 y 400 ms |
+| docker compose build y tls-smoke.sh | Correctos. Dos clientes, WSS y tiro remoto |
+| Cuentas en contenedor de solo lectura | Siguen tras reiniciar. La copia documentada funciona |
+| Construir la mesa de snooker al empezar, render por software | De 3401 a 120 ms dentro del clic |
+
+Fallos encontrados y corregidos durante las pruebas:
+
+- La nueva sombra de banda se calculaba en toda la imagen y tardaba 2,8 s. Con el equipo cargado, el navegador ya no entregaba el ratón.
+- Rendirse durante el tiro a banda entre tres dejaba la partida parada.
+- turnId avanzaba dos veces al pasar del tiro a banda al rack.
+- El límite de altas contaba también los datos inválidos.
+- VIS-10 fallaba a veces, también en c0cc7c2: 1 de 11. En línea, quien esperaba su turno no recibía pelotazos hasta que el turno cambiaba. Corregido en el juego, sin tocar la prueba: 9 de 9.
+
+Pasadas anteriores de Playwright: 28, 32 y 32 de 33. Además de lo anterior hubo un selector ambiguo, el sacador de la revancha, que cambió por diseño, y un límite de 2 minutos con el equipo sobrecargado. Esa prueba tarda lo mismo a solas que en c0cc7c2, 28 y 27 s.
+
+El bloqueo al cambiar de partida se reprodujo en c0cc7c2 quitando el foco a la página mientras se pide el ratón. Sin probar: el equipo donde se vio, personas, conexiones domésticas, varias búsquedas a la vez con carga real y móvil.

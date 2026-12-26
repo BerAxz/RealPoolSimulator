@@ -31,11 +31,17 @@ En Linux compatible sin bibliotecas del navegador usar `npx playwright install -
 
 En un servidor ya publicado basta el navegador de escritorio con WebGL 2, teclado y ratón. Para probar en el mismo equipo ejecuta `npm run dev:server` y `npm run dev` en terminales distintas y abre http://127.0.0.1:5173 en dos perfiles de navegador. El enlace local solo funciona en el propio equipo. Para Internet consulta el [despliegue HTTPS/WSS](docs/DEPLOYMENT.md).
 
-1. Elige **Jugar online**, escribe tu nombre y pulsa **Crear sala**. Comparte el enlace o el código antes de 15 minutos.
+Para jugar con cualquiera, elige **Jugar online** y pulsa **Buscar partida**. Empieza sola al encontrar rival. Para jugar con alguien concreto, crea una sala privada:
+
+1. Elige **Jugar online**, escribe tu nombre y pulsa **Crear sala**. Comparte el enlace o el código antes de 15 minutos, o invita a tus amigos en línea.
 2. Tu rival abre el enlace, o pega el código en **Jugar online**, y pulsa **Entrar en la sala**.
 3. El anfitrión elige modo, escenario, quién saca y la línea de puntería. El taco como regla (V y L), los saltos y la vista desde arriba (O) están siempre activos. Todos pulsan **¡Estoy listo!**. Cada cambio requiere volver a confirmar.
 4. Pulsa **Jugar** para tomar el control. Mientras tira tu rival puedes caminar y mirar.
 5. Si pierdes conexión, conserva el perfil de navegador. El asiento se recupera automáticamente. Por defecto hay 90 segundos desde que el servidor detecta la ausencia. Puedes rendirte en la sala o proponer revancha tras el resultado.
+
+### Cuenta y amigos
+
+La cuenta es opcional. Créala con **Iniciar sesión**, arriba a la derecha del menú. Agrega amigos por el nombre exacto de su cuenta. Cuando acepten, verás si están en línea y podrás invitarlos. La contraseña no se puede recuperar.
 
 ### Chat
 
@@ -65,7 +71,7 @@ En snooker no se canta: la primera bola que tocas es la que juegas, y arriba apa
 
 ## Jugar en local
 
-Elige en el menú **Contra el bot**, **Dos jugadores**, **Práctica libre** o **Tutorial**. En las partidas decides quién saca y la línea de puntería. El ratón queda capturado durante toda la partida y Esc abre la pausa.
+Elige en el menú **Contra el bot**, **En este equipo**, **Práctica libre** o **Tutorial**, que enseña a tirar y las reglas de cada modo. El saque se decide con un tiro a banda, o eliges quién saca. En la revancha saca quien perdió. El ratón queda capturado durante toda la partida y Esc abre la pausa.
 
 - **Blanca en mano.** Sigue el centro de tu vista. Un clic la deja. Con el anillo rojo no cabe ahí. B vuelve a tomarla antes de tirar.
 - **Reglas de bola 8.** Sin cantar. La primera bola que metas en un tiro legal tras el saque decide si juegas con lisas o rayadas. Sigues tirando mientras metas alguna de las tuyas. Al terminar tu grupo, mete la 8 en cualquier tronera. La 8 antes de tiempo o con falta pierde. Detalle en la [matriz de reglas](docs/WPA_RULES_MATRIX.md).

@@ -1,10 +1,10 @@
 # Real Pool Simulator
 ## Especificación de requisitos de software (SRS)
 
-**Versión:** 1.7 — 25 de diciembre de 2026  
+**Versión:** 1.8 — 25 de diciembre de 2026  
 **Estado:** requisitos ampliados para implementación y validación
 
-**Historial 1.7:** a petición del propietario del producto, se añaden snooker y carambolas, cada uno con su mesa y sus bolas (§1.2, §3.1, FIS-15, REG-11, REG-12, MOD-03, VIS-11, VIS-13 y T-29). La física de la mesa de pool no cambia. **Historial 1.6:** a petición del propietario del producto, el escenario pertenece a la partida: lo elige quien la crea y lo ven todos, y cada jugador elige su taco desde la sala o al empezar (VIS-11, VIS-12 y T-28). La física no cambia. **Historial 1.5:** a petición del propietario del producto, práctica vuelve a la posición anterior con una tecla, taco como regla, vista desde arriba y tiros con salto vienen activados en todos los modos, y se añaden aspectos de taco, escenarios con mesa propia, música y chat de sala (RF-12, GUI-01, CAM-04, MOD-01, NET-12, VIS-11, VIS-12, AUD-03, T-19 y T-28). La física no cambia. **Historial 1.4:** a petición del propietario del producto, colores y números empiezan con las bolas en las bandas, números puntúa las faltas con pillos y una bola que sale de la mesa puede golpear a un personaje (REG-07 a REG-09 y VIS-09 a VIS-10). La física no cambia. **Historial 1.3:** a petición del propietario del producto, se añaden los modos bola 9, colores, números y cutthroat, los espectadores con rayado privado, las ayudas de sala siempre activas, la colocación de bolas con el ratón en práctica y el sonido derivado del contacto (§1.2, RF-12, GUI-01, GUI-02, CAM-04, REG-06 a REG-10, MOD-01, MOD-03 a MOD-05, NET-09 a NET-11, AUD-01, CU-01, CU-09, T-19, T-26 y T-27). La física no cambia. **Historial 1.2:** a petición del propietario del producto, el tiro no se canta y la interfaz de partida es de juego (RF-10, RF-11, REG-01, REG-03, REG-04, UX-01, CU-02 y T-10). La física no cambia. **Historial 1.1:** incorpora configuración de asistencia por partida, alineación manual con el taco, cámara de inspección realista, predicción física de guías y presupuestos de rendimiento web. Mantiene los requisitos anteriores salvo los cambios explícitos de política de ayudas y cámara.  
+**Historial 1.8:** a petición del propietario del producto, el saque se decide con un tiro a banda y en la revancha saca quien perdió; se añaden tutorial de cada modo, cuentas opcionales con amigos e invitaciones, y búsqueda pública de partida; y los rayados de los espectadores se conservan entre racks (§1.2, §6.2, §14, REG-13, REG-14, MOD-07, NET-10, NET-13 a NET-15, RNF-06 y T-30 a T-32). La física no cambia. **Historial 1.7:** a petición del propietario del producto, se añaden snooker y carambolas, cada uno con su mesa y sus bolas (§1.2, §3.1, FIS-15, REG-11, REG-12, MOD-03, VIS-11, VIS-13 y T-29). La física de la mesa de pool no cambia. **Historial 1.6:** a petición del propietario del producto, el escenario pertenece a la partida: lo elige quien la crea y lo ven todos, y cada jugador elige su taco desde la sala o al empezar (VIS-11, VIS-12 y T-28). La física no cambia. **Historial 1.5:** a petición del propietario del producto, práctica vuelve a la posición anterior con una tecla, taco como regla, vista desde arriba y tiros con salto vienen activados en todos los modos, y se añaden aspectos de taco, escenarios con mesa propia, música y chat de sala (RF-12, GUI-01, CAM-04, MOD-01, NET-12, VIS-11, VIS-12, AUD-03, T-19 y T-28). La física no cambia. **Historial 1.4:** a petición del propietario del producto, colores y números empiezan con las bolas en las bandas, números puntúa las faltas con pillos y una bola que sale de la mesa puede golpear a un personaje (REG-07 a REG-09 y VIS-09 a VIS-10). La física no cambia. **Historial 1.3:** a petición del propietario del producto, se añaden los modos bola 9, colores, números y cutthroat, los espectadores con rayado privado, las ayudas de sala siempre activas, la colocación de bolas con el ratón en práctica y el sonido derivado del contacto (§1.2, RF-12, GUI-01, GUI-02, CAM-04, REG-06 a REG-10, MOD-01, MOD-03 a MOD-05, NET-09 a NET-11, AUD-01, CU-01, CU-09, T-19, T-26 y T-27). La física no cambia. **Historial 1.2:** a petición del propietario del producto, el tiro no se canta y la interfaz de partida es de juego (RF-10, RF-11, REG-01, REG-03, REG-04, UX-01, CU-02 y T-10). La física no cambia. **Historial 1.1:** incorpora configuración de asistencia por partida, alineación manual con el taco, cámara de inspección realista, predicción física de guías y presupuestos de rendimiento web. Mantiene los requisitos anteriores salvo los cambios explícitos de política de ayudas y cámara.  
 **Plataforma:** web de escritorio, teclado y mouse  
 **Referencia de estructura:** ISO/IEC/IEEE 29148 (sin afirmar certificación ni conformidad auditada)  
 **Destinatario:** agente de desarrollo Astra 6.3
@@ -20,7 +20,8 @@ Desarrollar un simulador tridimensional de pool cuyo objetivo principal sea repr
 - P1: calibración experimental, squirt, swerve, throw detallado, saltos y massé, respuesta avanzada de bandas y troneras, refinamiento de postura, audio y renderizado.
 - P1 desde 1.3: modos bola 9, colores, números y cutthroat, y espectadores en salas privadas.
 - P1 desde 1.7: modos snooker y carambolas, con mesa propia.
-- P2: bola 10, mesas de otros tamaños, torneos, cuentas persistentes y móvil. No se incluyen apuestas, monetización ni matchmaking público en v1.
+- P1 desde 1.8: cuentas opcionales, amigos y búsqueda pública de partida, sin clasificación.
+- P2: bola 10, mesas de otros tamaños, torneos y móvil. No se incluyen apuestas ni monetización en v1.
 - No se promete identidad perfecta con una mesa real: materiales, humedad, desgaste, taco, tiza y técnica varían. La fidelidad será cuantificada frente a un perfil de referencia y datos experimentales. El mouse mide desplazamiento/tiempo, no fuerza ni presión.
 
 ### 1.3 Actores
@@ -233,6 +234,10 @@ Comenzar con motor de esferas especializado, no delegar todo a un rigid body gen
 
 **REG-12 (P1).** Carambolas libres: cada jugador tira siempre con su blanca, una de color blanco y otra amarilla. Tocar en el mismo tiro las otras dos bolas suma una carambola y conserva el turno; si no, pasa. En la salida hay que tocar primero la roja. Una bola fuera de mesa es falta, no puntúa y devuelve las tres a su posición inicial. No hay bola en mano. Gana quien llega a 15. Sin zonas limitadas ni entrada de igualada.
 
+**REG-13 (P1).** Saque por tiro a banda, como en los torneos, opción inicial de toda partida nueva. Cada jugador golpea una bola desde la cabecera, por su lado: ha de tocar la banda del fondo una sola vez y volver, sin tocar bandas laterales, otra bola ni tronera. Saca quien la deje más cerca de la banda de cabecera. Un tiro nulo pierde ante cualquiera válido; empate o todos nulos se repite. En pantalla compartida y en red se tira por turnos. Se puede elegir en su lugar quién saca.
+
+**REG-14 (P1).** En la revancha saca quien perdió la partida anterior. Entre tres, el siguiente en turno tras el ganador que siga en la mesa. Si entra alguien nuevo, se decide a banda. En sala el anfitrión puede cambiarlo antes de confirmar.
+
 ## 5. Modos de juego
 
 | ID | Prioridad | Requisito / aceptación |
@@ -243,6 +248,7 @@ Comenzar con motor de esferas especializado, no delegar todo a un rigid body gen
 | MOD-04 | P0 | Multijugador privado de dos jugadores, o tres en cutthroat, por enlace y código, sin instalación y sin cuenta obligatoria. Invitado puede poner nombre y entrar a sala disponible. |
 | MOD-05 | P0 | Sala: ver ocupantes, listo/no listo, configuración acordada, inicio, abandono y revancha. No permitir más jugadores que asientos tiene el modo. |
 | MOD-06 | P1 | Repetición de tiros y partida, incluida cámara libre, usando comandos/eventos/snapshots y versión física original. |
+| MOD-07 | P1 | Tutorial de cada modo y del tiro a banda: situaciones breves sobre su mesa, con el objetivo escrito. El jugador tira y las reglas reales deciden si lo logró; puede repetir o seguir. |
 
 ### 5.1 Bot
 BOT-01: generar tiros legales candidatos con geometría de bola fantasma, troneras, cortes y comprobación de obstáculos. BOT-02: explorar velocidades, ángulos, puntos de impacto y seguridad; simular candidatos con el mismo motor en worker o proceso aislado. BOT-03: puntuar probabilidad de embocar legalmente, riesgo de scratch/falta, posición de blanca para tiro posterior y oportunidades del rival. BOT-04: dificultad modifica número de candidatos, horizonte y dispersión reproducible de puntería/potencia, no parámetros del mundo ni resultados. BOT-05: pensar dentro de presupuesto propuesto de 2 s (p95 en hardware de referencia), cancelable; si no hay tiro claro, seleccionar tiro defensivo legal cuando exista. No teletransporta bolas ni ejecuta comandos no disponibles al humano. BOT-06: animar postura, preparación y golpe usando el comando elegido; simular una única vez para estado oficial y evitar que búsqueda modifique el mundo activo.
@@ -260,6 +266,9 @@ Servidor autoritativo con WebSocket seguro. El cliente envía intención de tiro
 | POST /api/v1/rooms | Crear sala, asignar asiento y devolver enlace/token de invitación |
 | POST /api/v1/rooms/join | Consumir código/token y asignar asiento de forma atómica |
 | GET /api/v1/rooms/:id | Estado de sala solo para miembros autorizados |
+| /api/v1/account, /api/v1/accounts/* | Consultar, crear, abrir, cerrar y eliminar una cuenta |
+| POST /api/v1/match, /api/v1/match/stop | Buscar partida pública y dejar de buscar |
+| WSS /ws/v1/social | Amigos, presencia e invitaciones de una cuenta |
 | GET /health/live y /health/ready | Salud del servicio |
 | WSS /ws/v1 | Canal autenticado de sala/partida |
 
@@ -303,9 +312,12 @@ Snapshots incluyen `matchId`, `turnId`, `shotId`, `serverTick`, `physicsVersion`
 | NET-07 | P0 | No permitir cambiar perfil físico, reglas ni permisos de asistencia/cenital durante rack. Registrar versión, seed, comandos, configuración acordada y decisiones. |
 | NET-08 | P1 | Rate limits por sesión/IP, métricas, detección de anomalías; servidor limita velocidad pero no puede demostrar que un cliente modificado movió físicamente el mouse. No prometer anti-cheat absoluto. |
 | NET-09 | P1 | Espectadores con invitación propia, distinta de la de jugador, y aforo limitado. Ven la partida en vivo desde cualquier punto o jugador. No ocupan asiento ni pueden jugar, configurar, pausar o alterar la revisión de la partida. |
-| NET-10 | P1 | Los espectadores pueden rayar sobre el paño y borrar lo suyo. El servidor envía los trazos solo a espectadores, nunca a jugadores; cantidad y frecuencia limitadas; se borran en cada rack. No tienen efecto físico. |
+| NET-10 | P1 | Los espectadores pueden rayar sobre el paño y borrar lo suyo. El servidor envía los trazos solo a espectadores, nunca a jugadores; cantidad y frecuencia limitadas; se conservan entre racks y al volver a conectar mientras su autor siga mirando, y se borran al cambiar de mesa. No tienen efecto físico. |
 | NET-11 | P1 | Salas de tres asientos en cutthroat. Si un jugador abandona o expira su ventana, los otros dos continúan. |
 | NET-12 | P1 | Chat de texto en salas, también con el puntero capturado. Los mensajes de jugadores llegan a toda la sala; los de espectadores, solo a espectadores. Longitud y frecuencia limitadas, texto mostrado siempre como texto y sin guardarse al cerrar la sala. No altera la revisión, el turno ni la partida. |
+| NET-13 | P1 | Cuentas opcionales con nombre único y contraseña. Se guardan solo nombre, contraseña derivada con sal, sesiones con vencimiento y amigos. Intentos limitados, sesión en cookie inaccesible a scripts, cierre de sesión y eliminación de la cuenta por su dueño. Sin cuenta se juega a todo lo demás. |
+| NET-14 | P1 | Solicitudes de amistad que el otro debe aceptar. Solo los amigos ven si alguien está en línea o jugando, y solo ellos pueden invitarlo a su sala. La invitación aparece dentro del juego y se acepta o se ignora. |
+| NET-15 | P1 | Búsqueda pública por modo o en cualquiera, aparte de las salas privadas y también para invitados. Por orden de llegada y cancelable; quien deja de esperar sale de la cola. Al completarse, la partida empieza sin confirmar. Dos navegadores de una misma cuenta no se emparejan. |
 
 ## 7. Renderizado, sonido e interfaz
 
@@ -390,7 +402,7 @@ benchmarks/               # rendimiento, convergencia y calibración
 | RNF-03 | Física: paso independiente, sin tunneling a velocidades admitidas, repetibilidad del mismo build y configuración. Si no hay determinismo multiplataforma exacto, usar snapshots autoritativos y tolerancias. |
 | RNF-04 | Compatibilidad: Chrome/Edge/Firefox de escritorio con WebGL2; probar Safari macOS y documentar restricciones de Pointer Lock. Detectar falta de capacidades y mostrar mensaje claro. HTTPS en producción. |
 | RNF-05 | Seguridad: validar schemas, autenticación/sesión, origin allowlist, cookies seguras o tokens efímeros, WSS, rate limit, límites de tamaño y expiración. No exponer secretos en enlaces/logs; separar token de invitación de credencial de sesión. |
-| RNF-06 | Privacidad: nombre y sesión mínima; no registrar movimiento de mouse crudo salvo diagnóstico voluntario local; telemetría opcional y retención documentada. |
+| RNF-06 | Privacidad: nombre y sesión mínima; una cuenta no pide correo ni otros datos y se puede eliminar; no registrar movimiento de mouse crudo salvo diagnóstico voluntario local; telemetría opcional y retención documentada. |
 | RNF-07 | Accesibilidad: remapeo, sensibilidad, FOV, inversión de eje, reducción de movimiento, UI operable por teclado y contraste suficiente; no depender solo de color para grupos. |
 | RNF-08 | Observabilidad: métricas de tick, CPU, memoria, RTT, desconexiones, rechazos y errores físicos; logs estructurados sin secretos. |
 | RNF-09 | Mantenibilidad: lint, typecheck, pruebas, documentación, lockfile, CI y decisiones arquitectónicas. El motor no depende del reloj de pared. |
@@ -458,6 +470,9 @@ Los valores numéricos siguientes son metas de ingeniería propuestas, no result
 | T-27 Espectadores | NET-09–11 | Un espectador ve la partida y no puede actuar; sus trazos llegan a otros espectadores y a ningún jugador; su entrada o salida no altera la partida. |
 | T-28 Presentación y chat | MOD-01, NET-12, VIS-11–12, AUD-03 | Volver a la posición anterior en reposo y en movimiento; misma simulación en todos los escenarios y tacos; elección recordada; jugadores y espectadores de una sala ven el escenario elegido al crearla y solo quien la creó puede cambiarlo; el rival recibe el taco elegido; mensajes de jugadores para todos y de espectadores solo entre ellos; límites y rechazo de texto inválido. |
 | T-29 Mesas propias | FIS-15, REG-11–12, MOD-03, VIS-13 | Resultado idéntico bit a bit en la mesa de pool; medidas de cada mesa; captura en las seis troneras de snooker; ninguna captura en carambolas; energía y límites en series de tiros; casos positivos y negativos de cada regla; partidas entre bots; paño dibujado igual al simulado; tiro validado por el servidor con las medidas de cada mesa. |
+| T-30 Saque | REG-13–14, MOD-03 | Tiros válidos y nulos, empate, repetición, abandono durante el tiro a banda, bot en cada mesa, sala validada por el servidor y sacador de la revancha. |
+| T-31 Tutorial | MOD-07 | Cada situación cabe en su mesa y se resuelve con un tiro real; un toque sin rumbo no la supera; repetir devuelve la mesa. |
+| T-32 Cuentas y búsqueda | NET-10, NET-13–15 | Alta, nombre repetido, contraseña errónea, límites, cierre y eliminación; archivo sin contraseña ni sesión legibles; amistad, presencia e invitación entre dos navegadores; emparejamiento, cancelación y abandono de la cola; rayados que siguen tras un rack. |
 
 ### 11.1 Definition of Done
 Requisito vinculado a test; implementación integrada sin placeholders en función declarada completa; pruebas ejecutadas con resultados reales; sin errores de tipo/lint; manual de juego; instrucciones de ejecución/despliegue; evidencia E2E (dos navegadores para online); licencias de assets; limitaciones físicas y de navegador documentadas. No afirmar que se cumple una meta no medida. Las metas P1 no aprobadas permanecen abiertas.
@@ -495,7 +510,7 @@ Dependencias: motor → controles y reglas → bot → autoridad online (puede d
 - No se dispone de una mesa física medida, grabaciones de alta velocidad, hardware objetivo, hosting ni presupuesto. Por tanto, los parámetros y metas son una base para validar, no evidencia de equivalencia real ni rendimiento logrado.
 - La técnica manual se interpreta como orientar el taco entre bola objetivo y tronera, con prolongación recta opcional y sin cálculo automático. Se propone OFF/BASIC/EXTENDED, guía OFF por defecto, configuración común por sala, teclas V/C/Alt/G y permisos separados para referencia y cenital. Estos detalles son decisiones de diseño ajustables, no confirmaciones del usuario.
 - Los presupuestos de carga, memoria y FPS son metas iniciales no medidas; deben validarse en equipos de referencia concretos. La calidad gráfica no puede degradar la física.
-- No se especifica móvil ni controles táctiles en v1; tampoco se incluye matchmaking, clasificación, voz ni apuestas.
+- No se especifica móvil ni controles táctiles en v1; tampoco se incluye clasificación, voz ni apuestas.
 - Estado del documento: requisitos propuestos; no se ha implementado ni probado el videojuego.
 
 ## 15. Referencias

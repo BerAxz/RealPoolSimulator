@@ -102,3 +102,23 @@ Protocolo 9, 25 de diciembre de 2026. Ver [ADR 0019](adr/0019-snooker-carom.md).
 - Match añade run, stage, free y swap. En carom, con swap las bolas 0 y 1 llegan ya intercambiadas.
 - ball.place en snooker solo vale dentro de la D. En carom no hay bola en mano. No se admite mientras haya una elección pendiente.
 - Los puntos de ink.draw llegan a ±1,79 y ±0,89 m.
+
+Protocolo 10, 25 de diciembre de 2026. Ver [ADR 0020](adr/0020-lag-accounts-search.md).
+
+- settings.breaker admite 0, tiro a banda, que es el valor inicial. Match añade phase lag y lag, una distancia en metros por asiento, null si falta y -1 si es nulo. Al decidirse cambia matchId y llega el rack. Tras una revancha, breaker es el asiento de quien perdió.
+- room.state añade matched, cierto mientras se espera a los jugadores de una partida pública. Empieza sin room.ready en cuanto todos conectan. Si falta alguien 15 s, la sala se cierra.
+- Los rayados se conservan entre racks. Hasta 6000 puntos por autor y 20000 por mesa; al superarlos se pierden las líneas más antiguas. ink.draw puede llegar al reconectar con hasta 1000 puntos.
+
+| Ruta | Entrada | Respuesta |
+|---|---|---|
+| GET /api/v1/account | Cookie de cuenta | name, o null sin sesión |
+| POST /api/v1/accounts | name de 3 a 20 letras, números, punto, guion o guion bajo, y password de 8 a 128 | name y cookie de 30 días. 409 si el nombre existe, sin distinguir mayúsculas |
+| POST /api/v1/accounts/login | name y password | name y cookie, o 401 |
+| POST /api/v1/accounts/logout | {} | name null. Cierra esa sesión |
+| POST /api/v1/accounts/delete | password | Borra cuenta, sesiones y amistades |
+| POST /api/v1/match | mode, o any, y venue opcional. Sesión de juego | roomId o null, y waiting. Repetir cada 2 s; 7 s sin repetir salen de la cola |
+| POST /api/v1/match/stop | {} | roomId si la partida se encontró justo antes |
+
+La cookie de cuenta es HttpOnly, SameSite Strict y Secure con prefijo __Host- en HTTPS. Por minuto: 5 altas y 10 entradas por IP, 30 entradas por nombre.
+
+/ws/v1/social exige cuenta y el mismo origen. Entrada: friend.add con name, friend.answer con id y accept, friend.remove y friend.invite con id. Salida: social.state con friends (online, playing u offline), incoming y outgoing; social.invite con name, mode e invite; y social.notice con text. Un mensaje inválido cierra el socket. Máximo 8 páginas por cuenta, 60 mensajes por minuto y 20 solicitudes o invitaciones.

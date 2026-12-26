@@ -21,7 +21,7 @@ curl -fsS "https://$DOMAIN/health/ready"
 Exportar DOMAIN en la terminal para curl o sustituirlo por el dominio. Caddy sirve los estáticos, termina TLS y reenvía la API y el upgrade de WebSocket. Conservar los volúmenes de certificados y configuración. Evitar registrar cabeceras, cookies o cuerpos en el proxy. Al usar otro balanceador revisar la confianza en IP y la política de origen.
 
 4. Desde dos conexiones externas abrir el dominio con certificado válido. Crear sala, abrir la invitación en otro navegador, confirmar permisos y verificar WSS en /ws/v1. Probar saque, desconexión, reanudación, resultado y revancha. Revisar redirección HTTP, renovación, CPU, memoria y límites con carga real.
-5. Anunciar mantenimiento entre partidas. Conservar imágenes anteriores por digest y el fichero Compose correspondiente. Para volver atrás relanzar ambos servicios con las versiones anteriores y comprobar salud. No hay persistencia de partidas. Reiniciar Node invalida las salas y sesiones.
+5. Anunciar mantenimiento entre partidas. Conservar imágenes anteriores por digest y el fichero Compose correspondiente. Para volver atrás relanzar ambos servicios con las versiones anteriores y comprobar salud. No hay persistencia de partidas. Reiniciar Node invalida las salas y las sesiones de juego. Las cuentas se conservan.
 
 ## Comprobaciones sin publicar
 
@@ -62,3 +62,17 @@ cat /opt/realpool/current
 ```
 
 Para reintentar un commit fallido, borrar /opt/realpool/failed. Para volver atrás, revertir en develop. Para pausar, sudo systemctl disable --now realpool-deploy.timer.
+
+## Cuentas
+
+El servidor guarda cuentas y amigos en un archivo SQLite, en la ruta DATABASE. Compose usa /data/realpool.db dentro del volumen `accounts`, que se crea solo en el primer despliegue. Sin DATABASE, las cuentas viven en memoria y se pierden al reiniciar. No borrar ese volumen: `docker compose down -v` elimina las cuentas.
+
+No hay copia de seguridad automática. Para hacer una, en el servidor:
+
+```sh
+docker compose -p realpool exec server node -e "new (require('node:sqlite').DatabaseSync)('/data/realpool.db').exec(\"VACUUM INTO '/data/copia.db'\")"
+docker compose -p realpool cp server:/data/copia.db ./realpool-copia.db
+docker compose -p realpool exec server rm /data/copia.db
+```
+
+La copia contiene nombres y contraseñas derivadas. Guardarla en privado. Requiere Node 22.13 o posterior fuera de Docker.

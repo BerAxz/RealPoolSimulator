@@ -1,5 +1,18 @@
 # Historial de cambios
 
+## Sin publicar · etapa 18 · 2026-12-25
+
+- El saque se decide como en los torneos: cada uno golpea una bola a la banda del fondo y saca quien la deje más cerca. También puedes elegir quién saca.
+- En la revancha saca quien perdió.
+- Tutorial de cada modo, jugando situaciones reales en su mesa.
+- Cuentas opcionales. Agrega amigos, mira quién está en línea e invítalos a tu sala.
+- Buscar partida contra cualquiera, aparte de las salas privadas.
+- Corregido: al empezar otra partida desde una con el bot, la pantalla podía quedar sin control.
+- Corregido: las rayas de los espectadores desaparecían al empezar otra partida o al dibujar mucho.
+- Corregido: las sombras de las bandas se cortaban junto a las troneras.
+- Corregido: en línea, una bola que saltaba de la mesa casi nunca golpeaba a quien esperaba su turno.
+- SRS 1.8 y protocolo 10. Requiere Node 22.13 o posterior.
+
 ## Sin publicar · etapa 17 · 2026-12-25
 
 - Modo snooker, con su mesa grande, quince rojas y seis colores, línea de saque y D. Con bola libre y opción de que repita el rival.

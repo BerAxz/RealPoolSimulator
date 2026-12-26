@@ -56,3 +56,5 @@ Desde la revisión 1.6, en una sala se dibuja el escenario de sus ajustes y no e
 ## Mesas por modo
 
 table.ts dibuja la mesa que diga bed.ts a partir de los mismos segmentos y troneras que usa el motor. Al cambiar de modo se rehacen mesa y sala, se cambia el juego de bolas, y luz y cámaras se alejan en proporción. En snooker el paño es siempre verde. Ver [ADR 0019](adr/0019-snooker-carom.md).
+
+La sombra bajo las bandas es una sola textura de 1536×768 sobre la forma del paño. Su intensidad depende de la distancia al caucho, así que dobla con las mandíbulas y no se corta en las troneras. Solo se calcula cerca de cada tramo: la mesa se construye dentro de un clic y, si tarda unos segundos, el navegador ya no entrega el ratón.
