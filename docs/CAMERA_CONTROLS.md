@@ -54,3 +54,5 @@ Tras golpear, la vista queda inmóvil 0,7 s aunque sigas empujando el ratón. La
 - R en práctica repite el tiro y devuelve la vista a donde estaba al apuntar.
 - Intro abre el chat en una sala sin soltar el ratón. Mientras se escribe, las teclas no mueven a la persona. Intro envía y Esc lo cierra.
 - La vista desde arriba (O) y el taco como regla (V) están activos desde el principio en todos los modos. Fuera de las salas se pueden apagar en Ajustes.
+
+En tiros largos, cuando aparezca «puente», la mano delantera sujeta el mango del extensor. Ensaya con el mismo movimiento de ratón que en un tiro corto. El taco se desliza sobre la horquilla. Al cambiar la dirección el apoyo puede girar o cambiar de sitio para esquivar una bola.

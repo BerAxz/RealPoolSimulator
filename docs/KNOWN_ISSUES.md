@@ -172,3 +172,9 @@ La previsión se oculta mientras cambia la pose si el worker no alcanza a respon
 - El bloqueo al cambiar de partida se reprodujo simulando la pérdida de foco, no en el equipo donde se vio.
 - En el tutorial de modos, el rival no tira.
 - Una página abierta con el protocolo 9 o anterior debe recargarse tras actualizar el servidor.
+
+## Personajes y puente · 26 de diciembre de 2026
+
+- La manga propia de la etapa 13 ya conserva la longitud del brazo. El hombro bajo la cámara se aproxima y puede quedar adelantado en tiros largos.
+- La horquilla tiene patas de altura variable. El modelo comprueba posiciones discretas y volúmenes aproximados. En mesas congestionadas puede quedar algún roce, cambiar el apoyo al apuntar o faltar alcance para sostener el mango. La bajada del taco y el extensor se resuelven por separado.
+- La marcha recta tiene apoyo fijo a ritmo constante. En giros cerrados y cambios de velocidad aún puede deslizarse un pie. Falta validación con jugadores y captura de movimiento.

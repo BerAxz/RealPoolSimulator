@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## Personajes y puente · 2026-12-26
+
+- El extensor se mantiene en su sitio al ensayar. Ahora se ve la mano sujetando el mango en primera persona.
+- Mejoran los pasos, la inclinación al apuntar y el movimiento del codo al tirar. El rival y el bot pueden girar el extensor junto a la banda.
+- Los cuatro personajes tienen más detalle en el rostro y la ropa en Realista y Cartoon.
+
 ## Sin publicar · etapa 18 · 2026-12-25
 
 - El saque se decide como en los torneos: cada uno golpea una bola a la banda del fondo y saca quien la deje más cerca. También puedes elegir quién saca.

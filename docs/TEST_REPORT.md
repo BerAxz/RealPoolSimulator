@@ -547,3 +547,24 @@ Fallos encontrados y corregidos durante las pruebas:
 Pasadas anteriores de Playwright: 28, 32 y 32 de 33. Además de lo anterior hubo un selector ambiguo, el sacador de la revancha, que cambió por diseño, y un límite de 2 minutos con el equipo sobrecargado. Esa prueba tarda lo mismo a solas que en c0cc7c2, 28 y 27 s.
 
 El bloqueo al cambiar de partida se reprodujo en c0cc7c2 quitando el foco a la página mientras se pide el ratón. Sin probar: el equipo donde se vio, personas, conexiones domésticas, varias búsquedas a la vez con carga real y móvil.
+
+## Personajes y puente · 26 de diciembre de 2026
+
+Fedora 43, Intel Core i5-11400H, Node 22.22.2 y Playwright 1.66.0. Instalación con npm ci y npx playwright install chromium --only-shell. Playwright usó la compilación de respaldo para Ubuntu. SRS raíz y copia con SHA-256 14af9382b52cf5e7d5a9f3e5b6298d29a057f602f736277906f17209a79e4c6f.
+
+- tests/unit/figure.test.ts pasó 21 de 21. Incluye los dos lados, recorrido de 35 cm con obstáculo, mano sobre el mango, apoyo al andar y un tiro lateral junto a banda. La primera escultura alcanzó 65.056 triángulos. Redistribuir la densidad del chaleco y los puños permitió conservar el límite de 60.000. Se revisaron capturas de la figura aislada en Realista y Cartoon durante el ajuste.
+- Barrido local adicional sobre una sola blanca en nueve posiciones, 16 direcciones, ambos lados, elevación de 0,08 rad y retirada de 10 cm. De 7.180 posturas caminables con puente, en 20 el límite del brazo desplazaba la cabeza más de 5 mm. Después de girar el mango hacia el hombro, ninguna de esas posturas separó la mano del eje del mango más de 5 mm. El caso junto a banda queda en la suite.
+- La primera ejecución de npm run check superó el límite de 5 s de FIS-15 en snooker (6,62 s). Con VITEST_MAX_WORKERS=3 pasaron las 164 pruebas de entonces. Se interrumpió Playwright para incluir la corrección junto a banda y repetir el conjunto. No se modificaron los límites.
+
+Medición corta con node benchmarks/figure.mjs 1280 720 Bajo,Medio,Alto,Ultra en Chromium con lectura síncrona de GPU y el rival de pie. La consulta opcional de cuenta devolvió ECONNREFUSED porque el banco local no inicia el servidor de cuentas. Las ocho escenas se ejecutaron. Una sola pasada con carga variable no permite estimar el coste aislado del personaje ni acreditar T-24.
+
+| Calidad | Mediana local / bot (ms) | p95 local / bot (ms) |
+|---|---|---|
+| Bajo | 21,6 / 24,4 | 35,4 / 42,9 |
+| Medio | 30,0 / 34,6 | 46,0 / 56,0 |
+| Alto | 25,1 / 22,0 | 36,3 / 35,5 |
+| Ultra | 17,2 / 47,2 | 37,7 / 67,6 |
+
+Sin validación biomecánica, pruebas con personas, dos conexiones domésticas ni perfil de 30 minutos.
+
+Verificación final sobre e21a1d8 con VITEST_MAX_WORKERS=3 npm run check, salida 0. Tipos, formato y compilación correctos. Lint con 13 avisos de CSS preexistentes. Vitest 165/165 en 23 archivos. Chromium 33/33 en 10 minutos, incluidos bot, gestos, golpe, estilos y salas. Vite registró ECONNRESET en el proxy WebSocket durante las pruebas de navegador sin fallos de aserción.

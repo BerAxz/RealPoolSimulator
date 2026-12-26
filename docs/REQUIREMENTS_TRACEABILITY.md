@@ -354,3 +354,10 @@ Ver [informe](TEST_REPORT.md), [ADR 0008](adr/0008-advanced.md) y [protocolo de 
 | NET-15, T-32 | accounts.test.ts, cola y emparejamiento. friends.spec.ts, dos invitados | Carga real |
 | RF-09, UX-01 | lag.spec.ts, otra partida desde una con el bot, también si el navegador niega el ratón | Equipo donde se vio el fallo |
 | VIS-08 | lag.test.ts, sombra de banda sin saltos | Revisión con usuarios |
+
+## Personajes y puente · 26 de diciembre de 2026
+
+| Requisito | Evidencia | Pendiente |
+|---|---|---|
+| RF-13, VIS-09, BOT-06 | T-22 parcial y tests/unit/figure.test.ts. El puente conserva el apoyo durante el ensayo con ambas manos dominantes. El mango gira junto a la banda y el taco mantiene su eje. | Comparación con gestos reales y mesas muy pobladas |
+| VIS-04, VIS-07 | figure.test.ts comprueba el pie de apoyo, longitudes y mallas. benchmarks/figure.mjs compara escenas con y sin bot. | T-24 completo y otros equipos |

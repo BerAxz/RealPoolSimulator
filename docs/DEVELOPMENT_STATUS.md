@@ -220,3 +220,7 @@ Rama feature/17-snooker-carom desde develop bd9a7a1. Snooker y carambolas con me
 ## Etapa 18 · 25 de diciembre de 2026
 
 Rama feature/19-accounts-lag desde develop c0cc7c2. Tiro a banda, saque de quien perdió, tutorial de cada modo, cuentas, amigos, invitaciones y búsqueda de partida. Corrige el bloqueo al cambiar de partida, los rayados que desaparecían y las sombras de banda cortadas. Revisión 1.8 del SRS por petición del propietario. Decisiones en [ADR 0020](adr/0020-lag-accounts-search.md), [resultados](TEST_REPORT.md) y [límites](KNOWN_ISSUES.md). packages/physics no cambia. Pendiente probar cuentas y búsqueda entre varias conexiones domésticas.
+
+## Personajes y puente · 26 de diciembre de 2026
+
+Rama feature/20-player-motion desde develop dcbe94e. Postura, marcha, agarre en primera persona y extensor del rival y del bot. Ver [ADR 0021](adr/0021-player-motion.md), [pruebas](TEST_REPORT.md) y [límites](KNOWN_ISSUES.md). SRS 1.8, física y protocolo sin cambios.
