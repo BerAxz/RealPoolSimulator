@@ -187,7 +187,7 @@ test("T-11/12/15/19 dos invitados, rack legal, recuperación y revancha", async 
   await b.evaluate(() =>
     window.wire.send(
       JSON.stringify({
-        protocolVersion: 8,
+        protocolVersion: window.room.protocolVersion,
         roomId: window.room.roomId,
         matchId: window.room.matchId,
         revision: window.room.revision,

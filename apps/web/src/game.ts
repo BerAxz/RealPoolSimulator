@@ -586,7 +586,8 @@ export function game(host: Host) {
             match = choose(match, choice);
             if (match.phase === "break") return rack(match);
             hand = !!match.hand;
-            if (hand) lift(0);
+            // The turn may go back to the bot, which places the ball itself.
+            if (hand && !robot()) lift(0);
             ask();
             permissions();
           },

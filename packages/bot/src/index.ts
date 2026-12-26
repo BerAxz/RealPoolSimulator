@@ -36,7 +36,11 @@ export type Request = {
   seed: number;
   retry?: boolean;
 };
-export type Budget = { limit?: number; stop?: () => boolean };
+export type Budget = {
+  limit?: number;
+  // Told whether there is already a shot to play.
+  stop?: (found: boolean) => boolean;
+};
 export type Result = {
   plan: Plan | null;
   tested: number;
@@ -123,13 +127,14 @@ export function selectShot(
     !PhysicsWorld.restore(state).isAtRest()
   )
     return result;
+  let best: Option | undefined;
   const stop = () => {
-    if (budget.stop?.()) result.interrupted = true;
+    if (budget.stop?.(!!best)) result.interrupted = true;
     return result.interrupted;
   };
   if (stop()) return result;
   let desperate = false;
-  let best: Option | undefined, concession: Option | undefined;
+  let concession: Option | undefined;
   const queue = candidates(match, state.balls, level);
   if (state.profile.dynamic) {
     // Prefer a low, legal shaft for the break and sample steeper escapes.

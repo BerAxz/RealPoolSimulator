@@ -77,7 +77,7 @@ export function opponent(
       worker = current;
       timer = window.setTimeout(
         () => error("Tiempo de búsqueda agotado"),
-        3000,
+        9000,
       );
       current.onerror = () => {
         if (current === worker) error("Error en el cálculo del rival");

@@ -147,3 +147,13 @@ La previsión se oculta mientras cambia la pose si el worker no alcanza a respon
 - En partidas de varios en un mismo equipo todos comparten el taco.
 - En ventanas de unos 640 px de ancho el chat tapa una esquina del panel de pausa.
 - Con panel táctil, si el sistema lo apaga mientras hay una tecla pulsada, tampoco se puede girar la vista caminando con WASD. Solo el efecto tiene alternativa. La causa se dedujo de la configuración del equipo afectado, no se reprodujo con su panel.
+
+## Etapa 17 · snooker y carambolas
+
+- Troneras y altura de banda de snooker, y todos los coeficientes de ambas mesas, son provisionales. No se han comparado con mesas reales. El paño calefactado de carambolas debería rodar más.
+- Snooker no tiene regla de miss, ni declaración de color, ni sanción por tapar con la bola libre. En empate no hay sorteo.
+- Carambolas es solo la modalidad libre a 15, sin zonas limitadas ni entrada de igualada. No hay tres bandas.
+- Práctica, tutorial y laboratorio siguen en la mesa de pool. Para probar las otras a solas, elige «En este equipo».
+- El extensor llega más lejos en la mesa de snooker, porque es más ancha.
+- Con el taco alto y a 7 m/s una bola puede saltar la banda en las tres mesas.
+- Una página abierta con el protocolo 8 o anterior debe recargarse tras actualizar el servidor.

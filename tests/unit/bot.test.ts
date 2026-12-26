@@ -164,3 +164,23 @@ test("BOT-05 without a legal exit it concedes a foul instead of stopping", () =>
   while (!w.isAtRest()) w.step(32);
   expect(adjudicate(match, closed, w.drainEvents()).winner).toBeFalsy();
 });
+
+test("BOT-05 un equipo lento sigue buscando hasta tener un tiro, y entonces para", () => {
+  const state = new PhysicsWorld(layout(3, "snooker"), {
+    dynamic: 1,
+    table: 1,
+  }).snapshot();
+  const asked: boolean[] = [];
+  const { plan, tested } = selectShot(
+    { state, match: start(1, "snooker"), level: "hard", seed: 5 },
+    {
+      stop: (found) => {
+        asked.push(found);
+        return found;
+      },
+    },
+  );
+  expect(plan).not.toBeNull();
+  expect(asked.slice(0, -1).every((found) => !found)).toBe(true);
+  expect(tested).toBeLessThan(5);
+});
