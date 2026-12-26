@@ -193,7 +193,8 @@ header {
   position: relative;
   z-index: 2;
   grid-area: card;
-  max-height: calc(100vh - 32px);
+  max-height: calc(100vh - 104px);
+  margin-top: 56px;
   overflow: auto;
   align-self: center;
   justify-self: end;
@@ -215,6 +216,8 @@ header {
 #setup[data-section="local"] .forMatch,
 #setup[data-section="online"] .forOnline,
 #setup[data-section="style"] .forStyle,
+#setup[data-section="tutorial"] .forTutorial,
+#setup[data-section="account"] .forAccount,
 #setup[data-section="style"] .forVenue,
 #setup:is([data-section="bot"], [data-section="local"], [data-section="online"])
   :is(.forCue, .forVenue) {
@@ -260,12 +263,38 @@ header {
 .segment input:focus-visible + span {
   outline: 2px solid #fff;
 }
-.forOnline label {
+.segment label.wide {
+  flex-basis: 100%;
+}
+#firsts {
+  flex-wrap: wrap;
+}
+#me {
+  max-width: 46vw;
+  padding: 0 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#me[aria-expanded="true"] {
+  border-color: var(--mint);
+}
+body:not(.home) #me {
+  display: none;
+}
+:is(.forOnline, .forAccount) label:not([hidden]) {
   display: block;
   margin: 12px 0;
   font-size: 13px;
 }
-.forOnline input {
+.forOnline select {
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px;
+  border: var(--line);
+  border-radius: 10px;
+}
+:is(.forOnline, .forAccount) input {
   display: block;
   width: 100%;
   margin-top: 6px;
@@ -276,8 +305,9 @@ header {
   border-radius: 10px;
   background: #102b28;
 }
-.forOnline .note {
-  margin: 10px 0 18px;
+:is(.forOnline, .forAccount) .note {
+  margin: 10px 0 14px;
+  line-height: 1.4;
   font-size: 13px;
   color: #aec7c0;
 }
@@ -293,13 +323,52 @@ header {
 #setup .start:hover {
   background: #a5ffe8;
 }
-#setup[data-section="style"] {
+#searchNote:empty,
+#accountNote:empty,
+#lobbyNote:empty {
+  display: none;
+}
+#register,
+#signOut {
+  margin-top: 10px;
+}
+#signedIn details {
+  margin-top: 14px;
+  font-size: 13px;
+}
+#signedIn summary {
+  cursor: pointer;
+}
+#topics {
+  display: grid;
+  gap: 7px;
+}
+#setup #topics button {
+  display: block;
+  height: auto;
+  padding: 10px 14px;
+  text-align: left;
+}
+#topics small {
+  text-transform: none;
+  letter-spacing: 0;
+  display: block;
+  margin-top: 3px;
+  font-weight: 400;
+  line-height: 1.35;
+  color: #aec7c0;
+}
+#setup:is([data-section="style"], [data-section="tutorial"]) {
   width: min(400px, 92vw);
-  max-height: 88vh;
   overflow-y: auto;
 }
 #setup .forStyle h3 {
   margin-top: 12px;
+}
+#setup .note {
+  font-size: 13px;
+  line-height: 1.4;
+  color: #aec7c0;
 }
 #venueNote:empty {
   display: none;
@@ -367,6 +436,113 @@ header {
   border: 4px solid;
   border-radius: 5px;
   outline: 1px solid;
+}
+/* Friends, in the menu and beside the table */
+.friend {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 2px 9px;
+  padding: 8px 0;
+  font-size: 14px;
+  border-bottom: 1px solid #ffffff14;
+}
+.friend i {
+  grid-row: 1 / span 2;
+  grid-column: 1;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #56706a;
+}
+.friend.online i {
+  background: var(--mint);
+}
+.friend.playing i {
+  background: #ffbc04;
+}
+.friend b {
+  grid-row: 1;
+  grid-column: 2;
+  overflow-wrap: anywhere;
+}
+.friend small {
+  grid-row: 2;
+  grid-column: 2;
+  text-transform: none;
+  letter-spacing: 0;
+  color: #aec7c0;
+}
+.friend button,
+#setup .friend button,
+#desk .friend button {
+  grid-row: 1 / span 2;
+  grid-column: 3;
+  width: auto;
+  min-width: 34px;
+  height: 32px;
+  margin: 0;
+  padding: 0 11px;
+  font-size: 13px;
+}
+#setup .friend button + button {
+  grid-column: 4;
+}
+.friend.offline :is(b, small) {
+  opacity: 0.62;
+}
+#invited {
+  position: absolute;
+  top: 78px;
+  right: 2vw;
+  z-index: 5;
+  display: grid;
+  gap: 6px;
+  width: min(300px, 90vw);
+  padding: 16px 18px;
+  border: 1px solid var(--mint);
+  border-radius: 16px;
+  background: #0b1f1df5;
+  box-shadow: 0 14px 40px #000a;
+  animation: arrive 0.25s ease-out;
+}
+#invited[hidden] {
+  display: none;
+}
+#invited small {
+  text-transform: none;
+  letter-spacing: 0;
+  color: #aec7c0;
+}
+:is(#invited, .ask) .row {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+:is(#invited, .ask) button {
+  flex: 1;
+  height: 42px;
+}
+:is(#invited, .ask) .main {
+  color: #07231d;
+  background: var(--mint);
+}
+.ask {
+  width: min(380px, 90vw);
+  padding: 22px 24px;
+  color: inherit;
+  border: var(--line);
+  border-radius: 18px;
+  background: #0b1f1d;
+  box-shadow: 0 18px 50px #000a;
+}
+.ask::backdrop {
+  background: #04100fb0;
+}
+.ask p {
+  margin: 0 0 14px;
+  font-size: 16px;
+  line-height: 1.45;
 }
 @keyframes arrive {
   from {

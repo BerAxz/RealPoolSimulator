@@ -1,25 +1,25 @@
 import {
+  type Ball,
+  type Pocket,
+  type Strike,
+  type Table,
+  tipRadius,
+} from "@rps/physics";
+import { baulk, semicircle, spots } from "@rps/rules";
+import * as T from "three";
+import { bed } from "./bed.js";
+import {
   bridgeBack,
   bridgeLength,
   bridgeSlope,
   bridgeTurn,
 } from "./figure/stance.js";
-import * as T from "three";
-import {
-  type Pocket,
-  type Table,
-  tipRadius,
-  type Strike,
-  type Ball,
-} from "@rps/physics";
-import { baulk, semicircle, spots } from "@rps/rules";
-import { bed } from "./bed.js";
+import { paint, pbr } from "./materials.js";
+import { mergeStatic } from "./merge.js";
 import type { CuePose } from "./player/geometry.js";
 import { Shapes } from "./shapes.js";
-import type { Design } from "./venues.js";
-import { mergeStatic } from "./merge.js";
-import { pbr, paint } from "./materials.js";
 import { butt, shaft, stickAt } from "./sticks.js";
+import type { Design } from "./venues.js";
 
 const xy = (v: readonly [number, number, number]) => new T.Vector2(v[0], v[1]);
 // One side of a pocket, from the cushion to the back or to the end of the cloth.
@@ -260,6 +260,79 @@ function marks(s: Shapes) {
   for (const [x, y] of places)
     s.mesh(new T.CircleGeometry(id === 1 ? 0.005 : 0.004, 20), chalk, x, y, z);
 }
+// How dark the cloth is at a distance from the rubber, in metres.
+const reach = 0.054;
+export function shadeAt(d: number) {
+  if (d >= reach) return 0;
+  const near = 0.0135;
+  return d < near
+    ? 0.52 - (0.38 * d) / near
+    : 0.14 * (1 - (d - near) / (reach - near)) ** 1.5;
+}
+// One soft shadow under every cushion. It follows the noses and the jaws, so it
+// turns into each pocket instead of ending in a straight cut at its mouth.
+function cushionShade(s: Shapes, cloth: T.Shape) {
+  const { halfLength, halfWidth, segments } = bed.table;
+  const rubber = segments.filter((seg) => seg.kind !== "liner");
+  const margin = 0.16,
+    x = halfLength + margin,
+    y = halfWidth + margin,
+    w = 1536,
+    h = 768;
+  const map = paint(w, h, (c) => {
+    const pixels = c.createImageData(w, h);
+    // Only the pixels within reach of each piece of rubber: the table is built
+    // inside a click, and browsers soon forget that click gave them the mouse.
+    const near = new Float32Array(w * h).fill(reach * reach);
+    const column = (at: number) => ((at + x) / (2 * x)) * w - 0.5,
+      row = (at: number) => ((y - at) / (2 * y)) * h - 0.5;
+    for (const { a, axis, length } of rubber) {
+      const ends = [0, length].map(
+        (t) => [a[0] + t * axis[0], a[1] + t * axis[1]] as const,
+      );
+      const xs = ends.map((e) => e[0]),
+        ys = ends.map((e) => e[1]);
+      const left = Math.max(0, Math.floor(column(Math.min(...xs) - reach))),
+        right = Math.min(w - 1, Math.ceil(column(Math.max(...xs) + reach))),
+        top = Math.max(0, Math.floor(row(Math.max(...ys) + reach))),
+        bottom = Math.min(h - 1, Math.ceil(row(Math.min(...ys) - reach)));
+      for (let j = top; j <= bottom; j++)
+        for (let i = left; i <= right; i++) {
+          const u = ((i + 0.5) / w) * 2 * x - x - a[0],
+            v = y - ((j + 0.5) / h) * 2 * y - a[1];
+          const t = Math.max(0, Math.min(length, u * axis[0] + v * axis[1]));
+          const du = u - t * axis[0],
+            dv = v - t * axis[1],
+            d = du * du + dv * dv;
+          if (d < (near[j * w + i] ?? 0)) near[j * w + i] = d;
+        }
+    }
+    near.forEach((d, i) => {
+      pixels.data[i * 4 + 3] = 255 * shadeAt(Math.sqrt(d));
+    });
+    c.putImageData(pixels, 0, 0);
+  });
+  map.wrapS = map.wrapT = T.ClampToEdgeWrapping;
+  const geometry = new T.ShapeGeometry(cloth);
+  const at = geometry.getAttribute("position"),
+    uv = geometry.getAttribute("uv");
+  for (let i = 0; i < at.count; i++)
+    uv.setXY(i, (at.getX(i) + x) / (2 * x), (at.getY(i) + y) / (2 * y));
+  s.mesh(
+    geometry,
+    new T.MeshBasicMaterial({
+      map,
+      transparent: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -2,
+    }),
+    0,
+    0,
+    0.00008,
+  ).name = "cushion-shade";
+}
 export function table(s: Shapes, design: Design) {
   const { segments, pockets, halfLength, halfWidth, railTop } = bed.table;
   const closed = !pockets.length;
@@ -470,35 +543,7 @@ export function table(s: Shapes, design: Design) {
   low.plane(shade, 0, 0, -0.76, 5.8 * bed.scale, 3.65 * bed.scale);
   for (const [x, y] of footing()) low.plane(shade, x, y, -0.759, 0.86, 0.86);
   mergeStatic(under);
-  const railShade = new T.MeshBasicMaterial({
-    map: paint(4, 128, (c) => {
-      const g = c.createLinearGradient(0, 0, 0, 128);
-      g.addColorStop(0, "rgba(0,0,0,.52)");
-      g.addColorStop(0.25, "rgba(0,0,0,.14)");
-      g.addColorStop(1, "transparent");
-      c.fillStyle = g;
-      c.fillRect(0, 0, 4, 128);
-    }),
-    transparent: true,
-    depthWrite: false,
-  });
-  if (railShade.map) railShade.map.wrapT = T.ClampToEdgeWrapping;
-  for (const { kind, a, b, length, axis } of segments) {
-    if (kind !== "rail") continue;
-    const x = (a[0] + b[0]) / 2,
-      y = (a[1] + b[1]) / 2;
-    const sign = Math.sign(y * axis[0] - x * axis[1]);
-    const strip = s.plane(
-      railShade,
-      x + 0.027 * axis[1] * sign,
-      y - 0.027 * axis[0] * sign,
-      0.00008,
-      length,
-      0.054,
-    );
-    strip.rotation.z =
-      Math.atan2(axis[1], axis[0]) + (sign === 1 ? 0 : Math.PI);
-  }
+  cushionShade(s, slab);
   // A pair of chalk cubes rests on the near rail.
   const chalk = pbr(0x317694, 0.9);
   for (const x of [-0.91, -0.88]) {

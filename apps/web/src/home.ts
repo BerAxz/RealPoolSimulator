@@ -2,6 +2,8 @@
 // the simulation, and reduced motion skips it.
 import type { Level } from "@rps/bot";
 import { type Mode, modes, type Seat } from "@rps/rules";
+import { type Topic, topics } from "./course.js";
+import { ask } from "./dialog.js";
 import { preview, sticks } from "./sticks.js";
 import { venues } from "./venues.js";
 
@@ -14,12 +16,26 @@ export type Section =
   | "style"
   | "tutorial"
   | "settings";
-type Choice = { level: Level; breaker: Seat; aid: string; mode: Mode };
+type Choice = {
+  level: Level;
+  // Nobody: a lag decides it.
+  breaker: Seat | 0;
+  aid: string;
+  mode: Mode;
+  topic?: Topic | undefined;
+};
 type Host = {
   go: (section: Section, options: Choice) => void;
   lab: () => void;
   knock: (speed: number) => void;
   playing: () => boolean;
+  // Looks for a rival among everybody. It tells how it goes and returns how
+  // to stop.
+  search: (
+    mode: Mode | "any",
+    tell: (text: string) => void,
+    end: (text: string) => void,
+  ) => () => void;
 };
 const el = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
@@ -175,7 +191,7 @@ export function home(host: Host) {
     el("thirdName").textContent = bot ? "Bot 2" : "Jugador 3";
     if (!three && pick("first") === "3")
       for (const r of root.querySelectorAll<HTMLInputElement>("[name=first]"))
-        r.checked = r.value === "1";
+        r.checked = r.value === "0";
   }
   el("modes").onchange = rules;
   function configure(section: string) {
@@ -190,7 +206,11 @@ export function home(host: Host) {
           ? "Jugar online"
           : current === "style"
             ? "Tacos y escenarios"
-            : "En este equipo";
+            : current === "tutorial"
+              ? "¿Qué quieres aprender?"
+              : current === "account"
+                ? "Tu cuenta y tus amigos"
+                : "En este equipo";
     if (current) wardrobe();
     el("venueNote").textContent =
       current === "online"
@@ -199,6 +219,7 @@ export function home(host: Host) {
           ? "Solo cambia el aspecto. La mesa la pone el modo de juego. En una sala, lo elige quien la crea."
           : "";
     rules();
+    el("me").ariaExpanded = String(current === "account");
     for (const b of buttons)
       if (b.ariaExpanded !== null)
         b.ariaExpanded = String(b.dataset.go === current);
@@ -283,23 +304,23 @@ export function home(host: Host) {
     document.body.classList.add("home");
   }
   function hide() {
+    stopSearch?.();
     root.hidden = true;
     document.body.classList.remove("home");
     rig.remove();
   }
-  function leave(section: Section) {
-    if (
-      section !== "resume" &&
-      host.playing() &&
-      !confirm("¿Abandonar la partida en curso?")
-    )
-      return;
+  const free = async () =>
+    !host.playing() ||
+    (await ask("¿Abandonar la partida en curso?", "Abandonar"));
+  async function leave(section: Section, topic?: Topic) {
+    if (section !== "resume" && !(await free())) return;
     hide();
     host.go(section, {
       level: pick("rival") as Level,
-      breaker: Number(pick("first")) as Seat,
+      breaker: Number(pick("first")) as Seat | 0,
       mode: pick("mode") as Mode,
       aid: pick("aid"),
+      topic,
     });
   }
   for (const button of buttons) {
@@ -330,7 +351,9 @@ export function home(host: Host) {
             aid: "OFF",
             mode: "eight",
           });
-        else if (["online", "bot", "local", "style"].includes(section)) {
+        else if (
+          ["online", "bot", "local", "style", "tutorial"].includes(section)
+        ) {
           configure(section);
           if (!card.hidden)
             card.querySelector<HTMLElement>(".start:not([hidden])")?.focus();
@@ -355,15 +378,57 @@ export function home(host: Host) {
     ["homeJoin", "joinRoom"],
     ["homeWatch", "watchRoom"],
   ] as const)
-    el(id).onclick = () => {
+    el(id).onclick = async () => {
       forward("homeAlias", "alias");
       forward("homeInvite", "invite");
-      leave("online");
+      await leave("online");
       if (root.hidden) el(target).click();
     };
   el("homeInvite").onkeydown = (e) => {
     if (e.key === "Enter") el("homeJoin").click();
   };
+  let stopSearch: (() => void) | undefined;
+  function ended(text: string) {
+    stopSearch = undefined;
+    el("search").textContent = "Buscar partida";
+    el("searchNote").textContent = text;
+    el<HTMLSelectElement>("searchMode").disabled = false;
+  }
+  el("search").onclick = async () => {
+    if (stopSearch) return stopSearch();
+    if (!(await free()) || stopSearch) return;
+    forward("homeAlias", "alias");
+    const mode = el<HTMLSelectElement>("searchMode");
+    mode.disabled = true;
+    el("search").textContent = "Cancelar la búsqueda";
+    stopSearch = host.search(
+      mode.value as Mode | "any",
+      (text) => {
+        el("searchNote").textContent = text;
+      },
+      ended,
+    );
+  };
+  el("me").onclick = () => {
+    configure("account");
+    if (current)
+      card.querySelector<HTMLElement>("form:not([hidden]) input")?.focus();
+  };
+  el("learnShot").onclick = () => leave("tutorial");
+  el("topics").replaceChildren(
+    ...topics.map(({ id, name, about }) => {
+      const b = document.createElement("button"),
+        title = document.createElement("b"),
+        text = document.createElement("small");
+      b.type = "button";
+      b.dataset.topic = id;
+      title.textContent = name;
+      text.textContent = about;
+      b.append(title, text);
+      b.onclick = () => leave("tutorial", id);
+      return b;
+    }),
+  );
   el("homeLab").onclick = () => {
     if (host.playing()) return;
     hide();
@@ -372,10 +437,16 @@ export function home(host: Host) {
   return {
     show,
     hide,
+    // Opens the menu on one of its cards.
+    open(section: string) {
+      show();
+      if (current !== section) configure(section);
+    },
+    free,
     get shooting() {
       return !!shooting;
     },
-    get open() {
+    get visible() {
       return !root.hidden;
     },
   };

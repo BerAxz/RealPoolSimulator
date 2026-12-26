@@ -29,6 +29,7 @@ try {
       await page.waitForSelector('#view[data-balls="16"]');
       await page.selectOption("#quality", quality, { force: true });
       await page.click(`[data-go=${mode}]`);
+      await page.click("#firsts label:nth-child(2)");
       await page.click("#begin");
       await page.waitForFunction(() => !!document.pointerLockElement);
       const result = await page.evaluate(async () => {

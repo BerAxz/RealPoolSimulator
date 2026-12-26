@@ -8,11 +8,19 @@ export const inks = [
   "#ff7ee2",
   "#ffa03a",
 ] as const;
-const half = 0.006,
-  most = 600;
+const half = 0.006;
 
+type Line = {
+  author: number;
+  stroke: number;
+  color: number;
+  mesh: T.Mesh;
+  data: Float32Array;
+  used: number;
+};
 // Lines that those who look on draw over the cloth. Flat ribbons, because a
-// line of the graphics card is always one pixel wide.
+// line of the graphics card is always one pixel wide. The pieces of one line
+// share a mesh, so that nothing has to be thrown away to keep drawing.
 export function drawings(parent: T.Object3D) {
   const root = new T.Group();
   parent.add(root);
@@ -28,16 +36,51 @@ export function drawings(parent: T.Object3D) {
         polygonOffsetUnits: -10,
       }),
   );
-  const pieces: { author: number; mesh: T.Mesh }[] = [];
-  function discard({ mesh }: { mesh: T.Mesh }) {
+  const lines: Line[] = [];
+  let count = 0;
+  function discard({ mesh }: Line) {
     mesh.removeFromParent();
     mesh.geometry.dispose();
+  }
+  function begin(author: number, stroke: number, color: number) {
+    const mesh = new T.Mesh(
+      new T.BufferGeometry(),
+      materials[color] ?? materials[0],
+    );
+    // It grows while it is drawn, and it is always over the table.
+    mesh.frustumCulled = false;
+    root.add(mesh);
+    const line = {
+      ...{ author, stroke, color, mesh, used: 0 },
+      data: new Float32Array(0),
+    };
+    lines.push(line);
+    return line;
+  }
+  function append(line: Line, vertices: number[]) {
+    const total = line.used + vertices.length;
+    if (total > line.data.length) {
+      const data = new Float32Array(Math.max(720, total * 2));
+      data.set(line.data.subarray(0, line.used));
+      line.data = data;
+      line.mesh.geometry.dispose();
+      line.mesh.geometry = new T.BufferGeometry();
+      line.mesh.geometry.setAttribute(
+        "position",
+        new T.BufferAttribute(data, 3),
+      );
+    }
+    line.data.set(vertices, line.used);
+    line.used = total;
+    line.mesh.geometry.getAttribute("position").needsUpdate = true;
+    line.mesh.geometry.setDrawRange(0, total / 3);
   }
   return {
     add(
       author: number,
       color: number,
       points: readonly (readonly [number, number])[],
+      stroke: number,
     ) {
       const path = points.length === 1 ? [...points, ...points] : points;
       const vertices: number[] = [];
@@ -57,24 +100,24 @@ export function drawings(parent: T.Object3D) {
         corner(b, 1, 1);
         corner(a, -1, 1);
       }
-      const geometry = new T.BufferGeometry();
-      geometry.setAttribute(
-        "position",
-        new T.Float32BufferAttribute(vertices, 3),
+      append(
+        lines.findLast(
+          (l) =>
+            l.author === author && l.stroke === stroke && l.color === color,
+        ) ?? begin(author, stroke, color),
+        vertices,
       );
-      const mesh = new T.Mesh(geometry, materials[color] ?? materials[0]);
-      root.add(mesh);
-      pieces.push({ author, mesh });
-      const old = pieces.length > most ? pieces.shift() : undefined;
-      if (old) discard(old);
+      count++;
     },
     clear(author: number | null) {
-      for (const piece of pieces.splice(0))
-        if (author === null || piece.author === author) discard(piece);
-        else pieces.push(piece);
+      for (const line of lines.splice(0))
+        if (author === null || line.author === author) discard(line);
+        else lines.push(line);
+      if (!lines.length) count = 0;
     },
+    // Pieces received since the table was last clean.
     get count() {
-      return pieces.length;
+      return count;
     },
   };
 }

@@ -250,6 +250,7 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
       if (!request) adjusted = true;
       await request;
     } catch (err) {
+      // Let go in the meantime, and whoever did it already opened the panel.
       if (!pending) return;
       if (err instanceof DOMException && err.name === "NotSupportedError") {
         adjusted = true;
@@ -293,9 +294,16 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
   });
   const locked = () =>
     active && document.pointerLockElement === canvas && !document.hidden;
-  window.addEventListener("blur", release);
+  // Losing the page while the mouse was still being asked for has to leave
+  // something to click, or the game would stay without controls.
+  function left() {
+    const waiting = pending;
+    release();
+    if (waiting) hooks.denied();
+  }
+  window.addEventListener("blur", left);
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) release();
+    if (document.hidden) left();
   });
   window.addEventListener("pagehide", release);
   document.addEventListener("pointercancel", () => {

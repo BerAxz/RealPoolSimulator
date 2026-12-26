@@ -1,11 +1,15 @@
 import { type Ball, norm, PhysicsWorld, type Strike } from "@rps/physics";
-import { type Seat, start } from "@rps/rules";
+import { lagging, modes, type Seat, start } from "@rps/rules";
+import { bed, lay, places } from "./bed.js";
+import { chat } from "./chat.js";
 import { outfits } from "./figure/body.js";
-import type { FigureView } from "./figure/stance.js";
 import { remote } from "./figure/remote.js";
+import type { FigureView } from "./figure/stance.js";
+import { friends } from "./friends.js";
 import { game } from "./game.js";
 import { guides } from "./guides.js";
 import { home } from "./home.js";
+import { music } from "./music.js";
 import { network } from "./network.js";
 import { opponent } from "./opponent.js";
 import { type Frame, hz, type Request, scenarios } from "./playback.js";
@@ -13,9 +17,6 @@ import { bindPlayer } from "./player/input.js";
 import { angles, environment, type Look, type Quality } from "./scene.js";
 import { sketch } from "./sketch.js";
 import { sounds } from "./sound.js";
-import { bed, lay, places } from "./bed.js";
-import { chat } from "./chat.js";
-import { music } from "./music.js";
 import { sticks } from "./sticks.js";
 import { venueAt, venues } from "./venues.js";
 
@@ -151,8 +152,8 @@ function mount(context: WebGL2RenderingContext) {
     return g;
   }
   const pencil = sketch({
-    show(color, points) {
-      renderer.ink.add(0, color, points);
+    show(color, points, stroke) {
+      renderer.ink.add(0, color, points, stroke);
       dirty = true;
     },
     clear() {
@@ -194,6 +195,7 @@ function mount(context: WebGL2RenderingContext) {
     enter: () => player.enter(),
     release: () => player.release(),
     clear: () => prediction.clear(),
+    learn: () => menu.open("tutorial"),
   });
   // An invitation or a room in progress goes straight to the table.
   const direct =
@@ -212,6 +214,12 @@ function mount(context: WebGL2RenderingContext) {
         player.reset();
       }
       online = true;
+      people.seats(
+        !!s.seat &&
+          !s.match &&
+          !s.matched &&
+          s.players.length < modes[s.settings.mode].seats,
+      );
       if (place !== s.settings.venue) {
         place = s.settings.venue;
         venue.disabled = true;
@@ -286,7 +294,7 @@ function mount(context: WebGL2RenderingContext) {
         crowd.title = `Miran la partida: ${names.join(", ")}`;
       },
       draw(piece) {
-        renderer.ink.add(piece.author, piece.color, piece.points);
+        renderer.ink.add(piece.author, piece.color, piece.points, piece.stroke);
         dirty = true;
       },
       clear(author) {
@@ -300,7 +308,12 @@ function mount(context: WebGL2RenderingContext) {
     playing: () => session.playing,
     knock: (speed) => audio.knock(speed),
     lab: () => find("#lab").click(),
-    go(section, { level, breaker, aid, mode }) {
+    search: (mode, tell, end) =>
+      connection.search(mode, tell, end, () => {
+        menu.hide();
+        session.lobby();
+      }),
+    go(section, { level, breaker, aid, mode, topic }) {
       if (section === "settings") {
         if (options.hidden) panels(options);
         return;
@@ -313,18 +326,45 @@ function mount(context: WebGL2RenderingContext) {
         if (versus) select("#guide").value = aid;
         else select("#exercise").selectedIndex = 0;
         session.setup({
-          match: versus ? start(breaker, mode) : undefined,
-          tutorial: section === "tutorial",
+          match: !versus
+            ? undefined
+            : breaker
+              ? start(breaker, mode)
+              : lagging(mode),
+          topic,
+          tutorial: section === "tutorial" && !topic,
           level: section === "bot" ? level : undefined,
         });
         if (section === "bot") {
-          rival.stand(breaker !== 1 ? places().breaker : places().aside);
-          if (breaker !== 1) Object.assign(player.current.body, places().aside);
+          // The lag starts with whoever sits here.
+          rival.stand(breaker > 1 ? places().breaker : places().aside);
+          if (breaker > 1) Object.assign(player.current.body, places().aside);
         }
       }
       // The panel stays open if the browser refuses the mouse.
       session.panel(true);
       if (section !== "train") player.enter();
+    },
+  });
+  const people = friends({
+    known(name) {
+      for (const id of ["homeAlias", "alias"]) {
+        const box = find<HTMLInputElement>(`#${id}`);
+        for (const label of box.labels ?? []) label.hidden = !!name;
+      }
+    },
+    async open() {
+      if (online || !(await menu.free())) return false;
+      menu.hide();
+      session.lobby();
+      return connection.enter();
+    },
+    async join(invite) {
+      if (online || !(await menu.free())) return false;
+      player.release();
+      menu.hide();
+      session.lobby();
+      return connection.join(invite);
     },
   });
   if (direct) menu.hide();
@@ -341,7 +381,7 @@ function mount(context: WebGL2RenderingContext) {
     if (!document.pointerLockElement) {
       prediction.clear();
       audio.silent();
-      if (!menu.open) session.panel(true);
+      if (!menu.visible) session.panel(true);
     }
   });
   find("#lab").onclick = () => {
@@ -515,7 +555,7 @@ function mount(context: WebGL2RenderingContext) {
   let board = "";
   function overhead() {
     const next =
-      lab || menu.open || player.captured
+      lab || menu.visible || player.captured
         ? ""
         : session.viewing
           ? "ink"
@@ -542,14 +582,14 @@ function mount(context: WebGL2RenderingContext) {
     return !!board;
   }
   function render(now: number) {
-    tune.play(!lab && !menu.open);
+    tune.play(!lab && !menu.visible);
     if (online && connection.interpolate(now)) dirty = true;
     if (running && !paused && !document.hidden) {
       if (previous) target += ((now - previous) * hz * rate) / 1000;
       previous = now;
       request();
     }
-    const search = menu.open || session.paused ? undefined : session.search;
+    const search = menu.visible || session.paused ? undefined : session.search;
     if (
       !lab &&
       !lost &&
@@ -580,7 +620,7 @@ function mount(context: WebGL2RenderingContext) {
     audio.listen(view);
     // The own figure is only seen while it jokes.
     const own =
-      view?.emote && !menu.open
+      view?.emote && !menu.visible
         ? ({
             ...player.current.pose([]),
             cue: undefined,
@@ -593,7 +633,7 @@ function mount(context: WebGL2RenderingContext) {
       connection.pose(now, () => player.current.pose(frame?.to ?? []));
     // The other player, or the bot during its match. Never on the menu table.
     const others: FigureView[] = [];
-    if (!lab && !menu.open && frame) {
+    if (!lab && !menu.visible && frame) {
       if (online)
         for (const g of guests.values()) {
           if (g.walking) dirty = true;
@@ -613,7 +653,7 @@ function mount(context: WebGL2RenderingContext) {
       if (key !== seen) dirty = true;
       seen = key;
     }
-    if (menu.open && !view && !document.hidden) {
+    if (menu.visible && !view && !document.hidden) {
       const reduced = player.current.settings.reduced || calm.matches;
       // Slow machines keep a still table so the menu itself stays fluid.
       if (turned && now - turned > 40) strained++;
@@ -639,7 +679,7 @@ function mount(context: WebGL2RenderingContext) {
       );
     }
     if (!lost && frame && dirty && (step?.contact || !renderer.late)) {
-      if (drawn && !menu.open) renderer.pace(now - drawn);
+      if (drawn && !menu.visible) renderer.pace(now - drawn);
       drawn = now;
       renderer.exchange(session.yellow);
       const visible = renderer.draw(
@@ -648,7 +688,7 @@ function mount(context: WebGL2RenderingContext) {
         view,
         others,
         own,
-        view && !menu.open && !session.watching
+        view && !menu.visible && !session.watching
           ? player.current.body
           : undefined,
       );
@@ -823,7 +863,11 @@ function mount(context: WebGL2RenderingContext) {
     if (e.button) return;
     if (board === "ink") pencil.begin(pointer(e), e.timeStamp);
     else if (board === "balls") session.press(pointer(e));
-    else if (!lab && !player.captured) session.grab(pointer(e));
+    else if (!lab && !player.captured) {
+      // Nothing to click and no mouse: a way back into the game.
+      if (!menu.visible && !session.paused) player.enter();
+      else session.grab(pointer(e));
+    }
     if (lab || board) canvas.setPointerCapture(e.pointerId);
     if (!options.hidden) panels(options);
   };
@@ -878,7 +922,9 @@ function mount(context: WebGL2RenderingContext) {
       e.preventDefault();
       return;
     }
-    if (!lab && !menu.open) session.command(e.code);
+    if (e.code === "Escape" && !lab && !menu.visible && !session.viewing)
+      session.panel(true);
+    if (!lab && !menu.visible) session.command(e.code);
     if (e.code === "KeyR" && lab) reset();
     if (e.code === "Escape" && (!metrics.hidden || !options.hidden))
       panels(metrics.hidden ? options : metrics);

@@ -12,8 +12,8 @@ import type { Action, State } from "@rps/protocol";
 import {
   adjudicate,
   baulk,
-  called,
   type Choice,
+  called,
   choose,
   conclude,
   distance,
@@ -22,8 +22,10 @@ import {
   headOptions,
   layout,
   live,
+  loser,
   type Match,
   modes,
+  opening,
   other,
   partner,
   place,
@@ -38,6 +40,8 @@ import {
   targets,
 } from "@rps/rules";
 import { bed, places } from "./bed.js";
+import { type Lesson, lessons, type Topic, topics } from "./course.js";
+import { ask as confirm } from "./dialog.js";
 import { chip, hud, ids, type Option, type SeatView } from "./hud.js";
 import type { Player } from "./player/control.js";
 
@@ -62,11 +66,14 @@ type Host = {
   enter: () => void;
   carry: (ball?: { id: number; x: number; y: number; ok: boolean }) => void;
   clear: () => void;
+  // Back to the list of what can be learned.
+  learn: () => void;
 };
 export type Setup = {
   match?: Match | undefined;
   tutorial?: boolean;
   level?: Level | undefined;
+  topic?: Topic | undefined;
 };
 const el = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
@@ -92,7 +99,7 @@ function exercise(i: number) {
   if (i === 1 || i === 6) return [white];
   return [white, ball(1, i === 3 ? -0.25 : -0.34, i === 3 ? 0.035 : 0)];
 }
-const lessons = [
+const basics = [
   "Mira hacia la mesa: la blanca sigue tu vista. Haz clic para dejarla.",
   "Camina con W, A, S y D hasta quedar detrás de la blanca.",
   "Mira hacia la blanca y pulsa E para apuntar.",
@@ -101,6 +108,8 @@ const lessons = [
   "Sin soltar el clic, empuja el ratón hacia delante para golpear.",
   "¡Tu primer tiro! Pulsa Esc para volver al menú.",
 ];
+const far = (d: number) =>
+  d < 0 ? "Tiro nulo" : `A ${Math.round(d * 100)} cm`;
 // A colour whose other ball is already down.
 const alone = (id: number, left: readonly number[]) =>
   !!id && id !== 8 && !left.includes(partner(id));
@@ -115,6 +124,9 @@ export function game(host: Host) {
     active: Shot | undefined,
     last: Shot | undefined,
     lesson = -1,
+    // Rules of a mode, one situation after another.
+    course: { topic: Topic; list: Lesson[]; step: number } | undefined,
+    judged: boolean | undefined,
     lobby = false,
     lockedGuide: Guide = "OFF";
   let remote: State | undefined, send: ((a: Action) => void) | undefined;
@@ -137,7 +149,7 @@ export function game(host: Host) {
     !!difficulty && !!match && match.turn !== 1 && !match.winner;
   // The seat of whoever sits here, or none when two people share the table.
   const mine = (): Seat | undefined =>
-    remote ? (remote.seat ?? undefined) : difficulty ? 1 : undefined;
+    remote ? (remote.seat ?? undefined) : difficulty || course ? 1 : undefined;
   function name(seat: Seat) {
     if (seat === mine()) return "Tú";
     if (remote) return remote.players[seat - 1]?.name ?? "Rival";
@@ -145,6 +157,7 @@ export function game(host: Host) {
       return match?.mode === "cutthroat"
         ? `Bot ${seat - 1} ${levels[difficulty]}`
         : `Bot ${levels[difficulty]}`;
+    if (course) return seat === 3 ? "Otro rival" : "Rival";
     return `Jugador ${seat}`;
   }
   const turn = (seat: Seat) =>
@@ -153,9 +166,13 @@ export function game(host: Host) {
       : difficulty && match?.mode !== "cutthroat"
         ? "Turno del bot"
         : `Turno de ${name(seat)}`;
+  const lessonText = () =>
+    course
+      ? `${topics.find((t) => t.id === course?.topic)?.name} · ${course.step + 1} de ${course.list.length}. ${course.list[course.step]?.text}`
+      : (basics[lesson] ?? "");
   function hint() {
-    el("lesson").hidden = lesson < 0;
-    el("lesson").textContent = lessons[lesson] ?? "";
+    el("lesson").hidden = lesson < 0 && !course;
+    el("lesson").textContent = lessonText();
   }
   function level() {
     return match ? lockedGuide : (guide.value as Guide);
@@ -169,6 +186,18 @@ export function game(host: Host) {
     const seat = (n: Seat): SeatView => {
       const base = { name: name(n), active: !m.winner && m.turn === n };
       const score = m.scores[n - 1] ?? 0;
+      if (m.phase === "lag") {
+        const d = m.lag[n - 1];
+        return {
+          ...base,
+          balls: [],
+          label: m.gone.includes(n)
+            ? "Se retiró"
+            : typeof d !== "number"
+              ? "Por tirar"
+              : far(d),
+        };
+      }
       const series = base.active && m.run ? ` · serie de ${m.run}` : "";
       if (m.mode === "snooker")
         return {
@@ -239,15 +268,17 @@ export function game(host: Host) {
         ? "Esperando a tu rival…"
         : active || remote?.moving
           ? "Bolas en juego"
-          : m.phase === "break"
-            ? "Saque"
-            : hand || (m.hand && m.turn !== mine())
-              ? "Bola en mano"
-              : m.turn === mine()
-                ? "Tu turno"
-                : mine()
-                  ? "Turno rival"
-                  : name(m.turn);
+          : m.phase === "lag"
+            ? "Tiro a banda"
+            : m.phase === "break"
+              ? "Saque"
+              : hand || (m.hand && m.turn !== mine())
+                ? "Bola en mano"
+                : m.turn === mine()
+                  ? "Tu turno"
+                  : mine()
+                    ? "Turno rival"
+                    : name(m.turn);
     const ordered =
       m.mode === "nine" ||
       m.mode === "numbers" ||
@@ -276,6 +307,32 @@ export function game(host: Host) {
     view.quiet();
     const me = mine();
     if (after.winner) return;
+    if (after.phase === "lag") {
+      const own = after.turn === me;
+      view.say({
+        title: own ? "Tu tiro a banda" : `Tiro a banda de ${name(after.turn)}`,
+        text:
+          before?.phase !== "lag"
+            ? "Ida y vuelta a la banda del fondo. Saca quien quede más cerca"
+            : after.lag.some((d) => d !== null)
+              ? `${name(before.turn)}: ${after.message}`
+              : after.message,
+      });
+      return;
+    }
+    if (after.phase === "break" && after.lag.length) {
+      view.say({
+        kind: after.turn === me ? "good" : "",
+        title: after.turn === me ? "Sacas tú" : `Saca ${name(after.turn)}`,
+        text: after.lag
+          .map((d, i) =>
+            d === null ? "" : `${name((i + 1) as Seat)}: ${far(d)}`,
+          )
+          .filter(Boolean)
+          .join(" · "),
+      });
+      return;
+    }
     if (after.phase === "break") {
       view.say({
         title: after.turn === me ? "Sacas tú" : `Saca ${name(after.turn)}`,
@@ -369,7 +426,8 @@ export function game(host: Host) {
     button("repeat").disabled = !last || !!active;
     el("net").hidden = !remote && !lobby;
     el("practice").hidden = !!match || !!remote || lobby;
-    button("draw").hidden = !!remote || match?.phase !== "play" || !!active;
+    button("draw").hidden =
+      !!remote || !!course || match?.phase !== "play" || !!active;
     button("rematch").hidden = !!remote || !match?.winner;
     button("exit").hidden = !!remote;
     button("enter").hidden = !!match?.winner || lobby || (!!remote && !match);
@@ -381,13 +439,15 @@ export function game(host: Host) {
           ? "¡Ganaste!"
           : "Esta vez no"
         : `¡Gana ${name(match.winner)}!`
-      : match
-        ? "Pausa"
-        : lobby || remote
-          ? "Partida online"
-          : lesson >= 0
-            ? "Tutorial"
-            : "Práctica";
+      : course
+        ? "Tutorial"
+        : match
+          ? "Pausa"
+          : lobby || remote
+            ? "Partida online"
+            : lesson >= 0
+              ? "Tutorial"
+              : "Práctica";
     el("result").hidden = !match?.winner;
     el("result").textContent = !match?.winner
       ? ""
@@ -495,7 +555,11 @@ export function game(host: Host) {
     load(next);
     ask();
   }
-  function setup({ match: s, tutorial = false, level: ai }: Setup = {}) {
+  function setup({ match: s, tutorial = false, level: ai, topic }: Setup = {}) {
+    course = topic && { topic, list: lessons(topic), step: 0 };
+    judged = undefined;
+    const first = course?.list[0];
+    if (first) s = first.match;
     host.cancelBot();
     retry = stuck = false;
     dynamic = input("advanced").checked;
@@ -512,25 +576,26 @@ export function game(host: Host) {
     host.carry();
     hand = !!s?.hand || tutorial;
     host.furnish(s ? tableFor(s.mode).id : 0);
-    if (s) lockedGuide = guide.value as Guide;
+    // What is learned here is the rules: the line helps to make the shot.
+    if (s) lockedGuide = course ? "EXTENDED" : (guide.value as Guide);
     const box = select("exercise");
     if (tutorial) box.selectedIndex = 1;
     el("task").textContent = exercises[box.selectedIndex] ?? "";
     load(
-      s ? layout(seed, s.mode) : exercise(box.selectedIndex),
+      first ? first.balls : s ? opening(s, seed) : exercise(box.selectedIndex),
       undefined,
       true,
     );
     seed = Math.imul(seed, 1879) >>> 0;
     if (hand && !robot()) lift(0);
-    if (s) announce(undefined, s);
+    if (s && !course) announce(undefined, s);
     ask();
   }
   // Rearm after the break without letting go of the mouse.
   function rack(s: Match) {
     match = s;
     hand = !!s.hand;
-    load(layout(seed, s.mode));
+    load(opening(s, seed));
     seed = Math.imul(seed, 1879) >>> 0;
     if (hand && !robot()) lift(0);
     announce(undefined, s);
@@ -539,7 +604,34 @@ export function game(host: Host) {
   function ask() {
     const options: Option[] = [];
     let title = "";
-    if (stuck) {
+    if (course && judged !== undefined) {
+      const { step, list, topic } = course,
+        last = step + 1 === list.length;
+      title = !judged
+        ? `Así no · ${match?.message}`
+        : last
+          ? "¡Muy bien! Ya sabes lo principal"
+          : "¡Muy bien!";
+      if (judged)
+        options.push(
+          last
+            ? {
+                label: "Aprender otro modo",
+                run: () => {
+                  setup();
+                  host.release();
+                  host.learn();
+                },
+              }
+            : { label: "Siguiente", run: () => study(step + 1) },
+        );
+      options.push({ label: "Repetir", run: () => study(step) });
+      if (judged && last && step)
+        options.push({
+          label: "Desde el principio",
+          run: () => setup({ topic }),
+        });
+    } else if (stuck) {
       title = "El bot no encuentra un tiro";
       options.push(
         {
@@ -597,9 +689,30 @@ export function game(host: Host) {
     view.ask(title, options);
     show();
   }
-  function draw() {
+  // One situation of the tutorial, from the beginning.
+  function study(step: number) {
+    const next = course?.list[step];
+    if (!course || !next || active) return;
+    course.step = step;
+    judged = undefined;
+    match = next.match;
+    view.quiet();
+    hint();
+    load(next.balls);
+    ask();
+  }
+  async function draw() {
     if (match?.phase !== "play") return;
-    if (!confirm("¿Rearmar la mesa y empezar de nuevo sin ganador?")) return;
+    const asked = match;
+    host.release();
+    if (
+      !(await confirm(
+        "¿Rearmar la mesa y empezar de nuevo sin ganador?",
+        "Rearmar",
+      )) ||
+      match !== asked
+    )
+      return;
     setup({ match: stalemate(match, true, true), level: difficulty });
     host.enter();
   }
@@ -607,10 +720,7 @@ export function game(host: Host) {
   button("rematch").onclick = () => {
     if (!match?.winner) return;
     setup({
-      match: start(
-        ((match.breaker % modes[match.mode].seats) + 1) as Seat,
-        match.mode,
-      ),
+      match: start(loser(match), match.mode),
       level: difficulty,
     });
     host.enter();
@@ -768,7 +878,21 @@ export function game(host: Host) {
     if (!active) return;
     const shot = active;
     active = undefined;
-    if (match) {
+    const task = course?.list[course.step];
+    if (match && task) {
+      const result = conclude(
+        adjudicate(match, shot.before, shot.events),
+        after,
+      ).match;
+      judged = task.done(result);
+      // The table stays as it was left until the player goes on.
+      match = {
+        ...result,
+        ...{ phase: match.phase, turn: 1, hand: null, choices: [] },
+        winner: null,
+      };
+      ask();
+    } else if (match) {
       const before = match;
       match = adjudicate(match, shot.before, shot.events);
       retry = stuck = false;
@@ -776,6 +900,11 @@ export function game(host: Host) {
       const table = conclude(match, after),
         moved = table.balls !== after;
       ({ match, balls: after } = table);
+      if (before.phase === "lag" && match.phase === "break") {
+        rack(match);
+        permissions();
+        return;
+      }
       announce(before, match);
       if (robot() && match.phase === "choice")
         match = choose(
@@ -827,6 +956,8 @@ export function game(host: Host) {
       match = s.match ?? undefined;
       difficulty = undefined;
       lesson = -1;
+      course = undefined;
+      judged = undefined;
       hint();
       active = last = undefined;
       history.length = 0;
@@ -904,7 +1035,7 @@ export function game(host: Host) {
     reference,
     hints: view.hints,
     get playing() {
-      return !!match && !match.winner;
+      return !!match && !match.winner && !course;
     },
     get paused() {
       return !desk.hidden;
@@ -960,6 +1091,7 @@ export function game(host: Host) {
         !active &&
         !hand &&
         !held &&
+        judged === undefined &&
         (!match || playable(match))
       );
     },
@@ -974,6 +1106,10 @@ export function game(host: Host) {
           title: "Línea de puntería",
           text: guide.selectedOptions[0]?.text ?? "",
         });
+        return true;
+      }
+      if (code === "KeyR" && course) {
+        study(course.step);
         return true;
       }
       if (code === "KeyM") return arrange(!arranging);
