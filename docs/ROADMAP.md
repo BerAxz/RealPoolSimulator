@@ -22,3 +22,5 @@ La entrega 07 cubre física avanzada y herramientas de calibración de la fila 6
 La etapa 17 entrega snooker y carambolas, P1 desde la revisión 1.7 del SRS, cada uno con su mesa. Ver [ADR 0019](adr/0019-snooker-carom.md).
 
 La etapa 18 entrega el tiro a banda, el tutorial de los modos, las cuentas con amigos y la búsqueda pública, P1 desde la revisión 1.8 del SRS. Ver [ADR 0020](adr/0020-lag-accounts-search.md).
+
+La etapa 24 entrega el juego en el navegador de un teléfono, P1 desde la revisión 1.9 del SRS. Ver [ADR 0025](adr/0025-phone.md).

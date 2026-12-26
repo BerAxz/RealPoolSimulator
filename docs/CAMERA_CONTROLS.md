@@ -62,3 +62,19 @@ En tiros largos, cuando aparezca «puente», la mano delantera sujeta el mango d
 - Z baja la vista igual que Ctrl. En una pestaña normal Ctrl + W es del navegador y la cierra. La ayuda en pantalla muestra la tecla segura en cada caso.
 - Al empezar a jugar se pide la pantalla completa y, si el navegador lo permite, el teclado. Entonces Ctrl + W se queda en el juego y Esc abre la pausa. Para salir de la pantalla completa se mantiene pulsado Esc. Se apaga en Ajustes, Controles.
 - Esc abre la pausa con todas las opciones y los ajustes a la vista.
+
+## Etapa 24 · teléfono
+
+| Dedo | De pie | Al apuntar |
+|---|---|---|
+| Palanca | Caminar. A fondo, correr | No se muestra |
+| Deslizar sobre la mesa | Mirar | Girar el taco. Despacio, más fino |
+| Taco | No se muestra | Bajar para retirarlo, subir para golpear |
+| Bola blanca | No se muestra | Tocar o arrastrar el punto de golpe |
+| + y − | Altura del taco en modo regla | Inclinar el taco |
+| Botones | Apuntar, Blanca, Repetir, Arriba, Chat, Gestos, Regla, Bolas y Línea, según el momento | Levantarse, Arriba, Línea y Chat |
+
+- El golpe usa el mismo medidor que el ratón. Cuenta la velocidad del dedo al llegar a la bola. Levantar el dedo antes cancela.
+- La pausa se abre con su botón o con el gesto de volver.
+- En vertical el campo de visión se ensancha para que quepa la mesa.
+- Ver [ADR 0025](adr/0025-phone.md).

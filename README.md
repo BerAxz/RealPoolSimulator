@@ -2,7 +2,7 @@
 
 Jugar online: <https://realpool.baalro.me> (versión de develop, actualizada sola).
 
-Proyecto de simulación de pool 3D para escritorio. El laboratorio 3D de la etapa 02 permite reproducir e inspeccionar tiros del motor físico en WebGL 2. Funciona localmente sin servidor de partida. La etapa 03 añade tiro manual y recorrido en primera persona. Hay práctica, tutorial, partidas en el mismo equipo, rival local con tres dificultades y salas online con espectadores. Se juega a bola 8, bola 9, colores, números y cutthroat.
+Proyecto de simulación de pool 3D para escritorio, que también se juega en el teléfono. El laboratorio 3D de la etapa 02 permite reproducir e inspeccionar tiros del motor físico en WebGL 2. Funciona localmente sin servidor de partida. La etapa 03 añade tiro manual y recorrido en primera persona. Hay práctica, tutorial, partidas en el mismo equipo, rival local con tres dificultades y salas online con espectadores. Se juega a bola 8, bola 9, colores, números y cutthroat.
 
 ## Física 3D
 
@@ -29,7 +29,7 @@ En Linux compatible sin bibliotecas del navegador usar `npx playwright install -
 
 ## Jugar con un amigo
 
-En un servidor ya publicado basta el navegador de escritorio con WebGL 2, teclado y ratón. Para probar en el mismo equipo ejecuta `npm run dev:server` y `npm run dev` en terminales distintas y abre http://127.0.0.1:5173 en dos perfiles de navegador. El enlace local solo funciona en el propio equipo. Para Internet consulta el [despliegue HTTPS/WSS](docs/DEPLOYMENT.md).
+En un servidor ya publicado basta un navegador con WebGL 2, en un ordenador con teclado y ratón o en un teléfono. Para probar en el mismo equipo ejecuta `npm run dev:server` y `npm run dev` en terminales distintas y abre http://127.0.0.1:5173 en dos perfiles de navegador. El enlace local solo funciona en el propio equipo. Para Internet consulta el [despliegue HTTPS/WSS](docs/DEPLOYMENT.md).
 
 Para jugar con cualquiera, elige **Jugar online** y pulsa **Buscar partida**. Empieza sola al encontrar rival. Para jugar con alguien concreto, crea una sala privada:
 
@@ -96,6 +96,17 @@ El rival se ejecuta localmente sin servicios de IA externos. Consulta [algoritmo
 ## Tiro manual
 
 Usa WASD y ratón para caminar y mirar. Mantén Shift para correr y Ctrl o Z para agacharte. Al apuntar o usar el taco como regla, Shift afina el ajuste. Pulsa E para apuntar, mantén el botón izquierdo y mueve el ratón hacia atrás y hacia delante. La velocidad al tocar la blanca determina el tiro. Suelta antes del contacto para cancelar. Esc libera el ratón. Pulsa Q y mueve el ratón, o usa las flechas, para el efecto. Usa la rueda para elevación, Alt para mirar, C para inspección y V para alineación manual. La vista desde arriba (O) y la prolongación están activas desde el principio. Fuera de las salas se pueden apagar en Ajustes. Consulta [controles y calibración](docs/CAMERA_CONTROLS.md).
+
+## Jugar en el teléfono
+
+Abre la misma dirección. El juego reconoce el teléfono y muestra sus controles. Mejor en horizontal.
+
+- **Caminar y mirar.** La palanca de la izquierda camina, y a fondo corre. Desliza el dedo sobre la mesa para mirar.
+- **Tirar.** Mira a la blanca y toca **Apuntar**. Desliza para girar el taco, más despacio para afinar. Pon el dedo en el taco de la derecha, bájalo y súbelo. La fuerza es la velocidad del dedo al llegar a la bola. Si lo levantas antes, no hay tiro.
+- **Efecto.** Toca o arrastra el punto en la bola blanca. **+** y **−** inclinan el taco.
+- **Pausa.** Con su botón o con el gesto de volver.
+
+Si el golpe sale muy fuerte o muy suave, usa **Ajustar a mi dedo en 3 golpes** en Ajustes → Controles. En iPhone no hay pantalla completa, porque Safari no la ofrece a las páginas.
 
 ## Laboratorio 3D
 

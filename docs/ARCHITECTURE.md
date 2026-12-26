@@ -89,3 +89,7 @@ venues.ts describe cada escenario y scene.ts cambia de uno a otro liberando lo q
 ## Etapa 18
 
 lag.ts, en rules, resuelve el tiro a banda y es puro como el resto. En el servidor, accounts.ts es lo único que escribe en disco, queue.ts empareja sin conocer la red y app.ts une ambos con las salas. En la web, course.ts describe las situaciones del tutorial y game.ts las juega con el árbitro normal; friends.ts lleva cuenta, amigos e invitaciones; dialog.ts sustituye las preguntas del navegador. Ver [ADR 0020](adr/0020-lag-accounts-search.md).
+
+## Etapa 24
+
+En la web, touch.ts decide una vez si la página está en un teléfono y pad.ts dibuja los controles en pantalla. pad.ts no conoce la partida: entrega dirección, recorrido del dedo con su hora y acciones a input.ts, que las pasa al mismo Player y al mismo Stroke que el teclado y el ratón.

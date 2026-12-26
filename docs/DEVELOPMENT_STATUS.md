@@ -236,3 +236,7 @@ Rama feature/22-club desde develop deff5cb, con los cuatro commits de cuentas y 
 ## Etapa 23 · 26 de diciembre de 2026
 
 Rama feature/23-screens-hd-players desde develop, a partir de 3bc7f0d. Pantalla única para menús y pausa, personajes de alta resolución junto a los anteriores y protección contra Ctrl + W. Decisiones en [ADR 0024](adr/0024-screens-hd-figures.md), [recursos](RENDERING.md), [pruebas](TEST_REPORT.md) y [límites](KNOWN_ISSUES.md). SRS 1.8, física y protocolo sin cambios. Pendiente probar con jugadores, en Firefox, Edge y Safari reales y medir T-24 completo.
+
+## Etapa 24 · 26 de diciembre de 2026
+
+Rama feature/24-phone desde develop, a partir de 41242bf. Juego en teléfonos con palanca, taco y botones en pantalla. SRS 1.9 (UX-03 y T-33). Decisiones en [ADR 0025](adr/0025-phone.md), [controles](CAMERA_CONTROLS.md), [pruebas](TEST_REPORT.md) y [límites](KNOWN_ISSUES.md). Física, reglas, servidor y protocolo sin cambios. Pendiente probar con teléfonos reales y con jugadores.

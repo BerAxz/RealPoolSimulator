@@ -654,3 +654,28 @@ Una figura detallada a la vista en Alto cuesta entre 4 y 5 ms por cuadro en esta
 | Playwright, npm run test:e2e con 2 procesos | 40/40 en 9,6 min sobre 7b0a2fe. Una pasada anterior con 3 procesos y otras tareas a la vez dio 39/40, con el fallo descrito arriba sin corregir |
 
 Sin validar: jugadores reales, atajo físico Ctrl + W en navegadores de escritorio, T-24 de 30 minutos ni dos conexiones domésticas.
+
+## Etapa 24 · 26 de diciembre de 2026
+
+Mismo equipo y versiones que la etapa 23. npm ci sin vulnerabilidades informadas. SHA-256 del SRS raíz y su copia 94afc38cefab39be26282d366183ed15b973d7675a2c7abf5a372e305c7dbad7. packages y apps/server sin cambios respecto a develop, por lo que no se repiten resistencia, bot ni física avanzada.
+
+El teléfono es simulado: Chromium con la pantalla, el agente y los toques de un Pixel 7 y un iPhone 13, varios dedos a la vez por el protocolo del navegador. No sustituye a un teléfono real.
+
+### Fallos encontrados y corregidos
+
+- Al ajustar el golpe desde los ajustes del menú principal, la pantalla quedaba sin opciones. Ya pasaba en escritorio desde la etapa 23. Ahora vuelve a Controles.
+- En ese mismo sitio, una capa del menú tapaba el taco y el dedo no llegaba.
+- El aviso «Acércate y mira hacia la blanca» se borraba si la palanca seguía en movimiento.
+- Con el taco como regla, mantener la palanca quieta y ladeada no redibujaba.
+- El marcador tapaba la pausa, y con tres jugadores se cortaba en vertical. La cabecera se salía en vertical.
+
+### Verificación
+
+| Comprobación | Resultado |
+|---|---|
+| Formato, lint, tipos y compilación | Correctos, sin avisos de lint |
+| Vitest | 190/190 en 27 archivos |
+| Playwright con 4 procesos | 49/49 en 8,9 min. Nueve son nuevas: ocho de teléfono y el ajuste del golpe con ratón |
+| Acomodar bolas con el dedo | Comprobado aparte, fuera de la suite: al arrastrar 20 y 30 px, la blanca se mueve lo mismo con 2 px de margen, en horizontal y en vertical |
+
+Sin validar: teléfonos reales, Safari, teclado del chat en iPhone, red móvil, batería y fotogramas por segundo en un teléfono.

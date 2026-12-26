@@ -1,5 +1,14 @@
 # Historial de cambios
 
+## Etapa 24 · 2026-12-26
+
+- El juego se puede usar en el teléfono. Lo reconoce solo y muestra una palanca para caminar, el taco para golpear con el dedo y botones para cada acción. La vista se mueve deslizando el dedo.
+- La fuerza sale de la velocidad del dedo, igual que con el ratón. Se puede ajustar a tu mano en tres golpes.
+- La pausa se abre con su botón o con el gesto de volver, sin perder la partida.
+- Teléfonos y ordenadores juegan en las mismas salas.
+- Corregido: al ajustar el golpe desde los ajustes del menú principal, la pantalla quedaba sin opciones.
+- SRS 1.9. Física, reglas y protocolo sin cambios.
+
 ## Etapa 23 · 2026-12-26
 
 - Personajes de alta resolución, con rostro, pelo, ropa y manos nuevos. Respiran, miran, parpadean y ponen cara a cada gesto. Los de siempre siguen como **Baja resolución**. Se elige en Ajustes, en **Imagen y sonido** o en **Tu jugador**.

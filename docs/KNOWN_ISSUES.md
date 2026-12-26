@@ -202,3 +202,12 @@ La previsión se oculta mientras cambia la pose si el worker no alcanza a respon
 - En Alto a 1920 × 1080, una gráfica Intel UHD baja de unos 50 a 41 FPS con una figura detallada a la vista. Auto no varía. No se midió con tres figuras a la vez.
 - La ropa sigue a los huesos, con arrugas esculpidas. No hay simulación de tejidos. Con el brazo muy levantado se ve el borde del chaleco junto a la axila.
 - La cara y el cuerpo son modelos propios, sin captura de personas. Falta la opinión de jugadores.
+
+## Etapa 24 · teléfono
+
+- Probado con un teléfono simulado en Chromium, con toques reales del navegador. Falta probar en teléfonos Android y iPhone de verdad: tacto de la palanca y del taco, teclado del chat, temperatura, batería y fotogramas por segundo.
+- Safari en iPhone no permite pantalla completa ni fijar la orientación a una página. Se juega con la barra del navegador a la vista, y hay que girar el teléfono a mano.
+- En vertical se puede jugar, pero la vista desde arriba y acomodar bolas quedan pequeñas. Horizontal es mejor.
+- El teléfono se reconoce al abrir la página. Conectar un ratón a una tableta no cambia los controles hasta recargar, y entonces solo si el navegador deja de presentarse como táctil.
+- La finura del golpe depende de cuántas posiciones por segundo mida la pantalla. No se comparó con la de un ratón.
+- Tras un golpe muy rápido, el navegador puede tomar el primer toque en un menú como el que frena el dedo. Hay que tocar otra vez. Los botones de la partida no se ven afectados.
