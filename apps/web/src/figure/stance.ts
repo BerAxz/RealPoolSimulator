@@ -192,6 +192,7 @@ export function bridgeRest(
   turn: number,
   balls: readonly Ball[],
   stroke = 0,
+  shoulder?: T.Vector3,
 ) {
   const tip = plus(V(...cue.center), [V(...cue.direction), -stroke]),
     axis = V(...cue.direction),
@@ -199,13 +200,21 @@ export function bridgeRest(
   let best = { back: bridgeBack, turn },
     most = -Infinity;
   for (const back of [bridgeBack, 0.42, 0.46, 0.34, 0.3, 0.26, 0.22])
-    for (const more of [0, 0.12, -0.1, 0.25]) {
+    for (const more of [0, 0.12, -0.1, 0.25, 0.45, 0.65, -0.4, -0.6]) {
       const way = turn + Math.sign(turn) * more,
         stick = flat.clone().applyAxisAngle(up, way),
         side = up.clone().cross(stick);
       const head = plus(tip, [axis, -back], [up, -0.022]);
       const rest = bridgeGeometry(cue, stroke, back, way);
-      const free = Math.min(
+      // When the rail limits the step, swing the handle towards the
+      // shoulder before giving up contact with the grip.
+      const reach = shoulder
+        ? size.upperArm +
+          size.forearm -
+          0.005 -
+          restGrip(rest, shoulder, -Math.sign(turn)).wrist.distanceTo(shoulder)
+        : Infinity;
+      const clearance = Math.min(
         room(rest.handle, rest.end, 0.0075, balls),
         ...rest.feet.map((foot) =>
           room(foot, foot.clone().setZ(rest.head.z), 0.005, balls),
@@ -222,6 +231,8 @@ export function bridgeRest(
           balls,
         ),
       );
+      // Prefer a clear path even when the hand cannot quite reach.
+      const free = clearance < 0 ? clearance - 2 : Math.min(clearance, reach);
       if (free > most + 1e-6) {
         most = free;
         best = { back, turn: way };
@@ -235,8 +246,15 @@ export function supportPose(
   stroke: number,
   sign: number,
   balls: readonly Ball[],
+  shoulder?: T.Vector3,
 ) {
-  const { back, turn } = bridgeRest(cue, -sign * bridgeTurn, balls, stroke);
+  const { back, turn } = bridgeRest(
+    cue,
+    -sign * bridgeTurn,
+    balls,
+    stroke,
+    shoulder,
+  );
   return bridgeGeometry(cue, stroke, back, turn);
 }
 // After the shot, a ball that comes back would run through the hand, the cue
@@ -608,7 +626,7 @@ export function stance(v: FigureView, g: Gait, balls: readonly Ball[] = []) {
 
   let rest: RestPose | undefined;
   if (v.cue && v.rest) {
-    rest = supportPose(v.cue, v.stroke, front, balls);
+    rest = supportPose(v.cue, v.stroke, front, balls, shoulders.front);
     hold = restGrip(rest, shoulders.front, front);
   }
   if (joke?.front && w) {
@@ -652,14 +670,16 @@ export function stance(v: FigureView, g: Gait, balls: readonly Ball[] = []) {
       excess = gap.length() - reach;
     if (excess > 0) h.place.origin.addScaledVector(gap.normalize(), -excess);
   };
-  within(frontHand, shoulders.front);
-  within(backHand, shoulders.back);
-  // Carry the whole bridge by the grip while lowering and raising it.
+  // Carry the bridge along the planned arc. In an impossible stance
+  // limit the arm independently so the notch still meets the cue.
   if (rest && hold) {
     const shift = frontHand.place.origin.clone().sub(hold.place.origin);
+
     for (const p of [rest.head, rest.handle, rest.end, ...rest.feet])
       p.add(shift);
   }
+  within(frontHand, shoulders.front);
+  within(backHand, shoulders.back);
   const drawn =
     v.cue && lean === 1
       ? V(...v.cue.center)

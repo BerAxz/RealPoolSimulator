@@ -713,3 +713,48 @@ test("VIS-04 el pie de apoyo permanece plantado durante el paso", () => {
     expect(p.legs[0]?.ankle.z).toBeCloseTo(bed.floor + size.ankle, 6);
   }
 });
+
+test("VIS-09 junto a la banda el mango gira hacia la mano sin desplazar la horquilla", () => {
+  for (const side of [1, -1]) {
+    const target = ball(0, -1, side * 0.5);
+    const yaw = (side * 7 * Math.PI) / 8;
+    const cue = cuePose(
+      target.p,
+      { azimuthRad: yaw, elevationRad: 0.08, contactModel: "supported" },
+      -0.1,
+    );
+    const p = stance(
+      {
+        x: 0.30656,
+        y: side * 1.0412,
+        yaw,
+        stroke: -0.1,
+        grip: "open",
+        outfit: 0,
+        stick: 0,
+        left: side > 0,
+        rest: true,
+        cue,
+        crouch: 0,
+        pitch: 0,
+      },
+      { lean: 1, closed: 0, phase: 0, pace: 0, heading: 0 },
+      [target],
+    );
+    if (!p.rest) throw new Error("Falta el extensor");
+    const { handle, end, head } = p.rest;
+    const grip = p.hands.front.place.origin;
+    expect(
+      new T.Line3(handle, end)
+        .closestPointToPoint(grip, true, new T.Vector3())
+        .distanceTo(grip),
+    ).toBeLessThan(1e-8);
+    expect(
+      head
+        .clone()
+        .sub(new T.Vector3(...cue.center))
+        .cross(new T.Vector3(...cue.direction))
+        .length(),
+    ).toBeLessThan(1e-8);
+  }
+});
