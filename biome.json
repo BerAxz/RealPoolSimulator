@@ -1,7 +1,7 @@
 {
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
   "files": {
-    "includes": ["**", "!!**/dist", "!!package-lock.json", "!!**/*.md"]
+    "includes": ["**", "!!**/dist", "!!package-lock.json", "!!respaldos", "!!**/*.md"]
   },
   "formatter": { "indentStyle": "space" }
 }
