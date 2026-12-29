@@ -78,7 +78,7 @@ test("RNF-07 teclado, movimiento reducido y estilo recordado sin tocar la físic
   await page.keyboard.press("Escape");
   await expect(page.locator("#setup")).toBeHidden();
   const run = async (style: string, venue: string, balls: string) => {
-    await page.selectOption("#homeLook", style);
+    await page.selectOption("#look", style, { force: true });
     await page.selectOption("#venue", venue, { force: true });
     await page.selectOption("#ballSet", balls, { force: true });
     await page.reload();
@@ -232,4 +232,23 @@ test("UX-02 el golpe se ajusta al ratón desde el menú principal y se vuelve a 
   await expect(page.locator("#closeSetup")).toBeVisible();
   await page.click("#closeSetup");
   await expect(page.locator("[data-go=bot]")).toBeVisible();
+});
+
+test("NET-10 el menú dice cuántas personas hay en línea y cuántas buscan en cada modo", async ({
+  page,
+}) => {
+  await page.route("/api/v1/lobby", (route) =>
+    route.fulfill({
+      json: { online: 7, searching: { nine: 2, any: 1 } },
+    }),
+  );
+  await page.goto("/");
+  await expect(page.locator("#online")).toHaveText("7 en línea");
+  await expect(page.locator("#seeking")).toHaveText("3 buscando partida");
+  await page.click("[data-go=online]");
+  const nine = page.locator("#quick .segment button", { hasText: "Bola 9" });
+  await expect(nine).toContainText("2 buscando");
+  await expect(
+    page.locator("#quick .segment button", { hasText: "Snooker" }),
+  ).toHaveText("Snooker");
 });

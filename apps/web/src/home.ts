@@ -1,10 +1,12 @@
 // Main menu, and what is chosen before each way to play.
 import type { Level } from "@rps/bot";
+import type { Lobby } from "@rps/protocol";
 import { type Mode, modes, type Seat } from "@rps/rules";
 import { type Topic, topics } from "./course.js";
 import { ask } from "./dialog.js";
-import { arrows, type CueShot } from "./rig.js";
+import { arrows, type CueShot, describe } from "./rig.js";
 import type { Place, Screen } from "./screen.js";
+import { repaint } from "./segments.js";
 
 export type Section =
   | "resume"
@@ -128,11 +130,15 @@ export function home({ shot, screen, ...host }: Host) {
   for (const button of buttons) {
     shot.bind(button);
     button.onclick = () =>
-      shot.shoot(button, () => {
-        const section = button.dataset.go as Section;
-        if (section === "resume" || section === "train") leave(section);
-        else configure(section);
-      });
+      shot.shoot(
+        button,
+        () => {
+          const section = button.dataset.go as Section;
+          if (section === "resume" || section === "train") leave(section);
+          else configure(section);
+        },
+        shot.quick,
+      );
   }
   root.onkeydown = (e) => arrows(e, buttons);
   el("begin").onclick = () =>
@@ -206,10 +212,30 @@ export function home({ shot, screen, ...host }: Host) {
     hide();
     host.lab();
   };
+  // Who is around, and how many wait for a rival in each mode.
+  const list = el<HTMLSelectElement>("searchMode"),
+    names = [...list.options].map((o) => o.text);
+  function crowd({ online, searching }: Lobby) {
+    const all = Object.values(searching).reduce((sum, n) => sum + n, 0);
+    const now = el("online");
+    now.hidden = online < 1;
+    now.textContent = `${online} en línea`;
+    describe(
+      el("seeking").closest(".option") as HTMLElement,
+      all ? `${all} buscando partida` : "",
+    );
+    for (const [i, option] of [...list.options].entries()) {
+      const n =
+        option.value === "any" ? all : (searching[option.value as Mode] ?? 0);
+      option.text = [names[i], ...(n ? [`${n} buscando`] : [])].join(" · ");
+    }
+    repaint();
+  }
   return {
     show,
     hide,
     closed,
+    crowd,
     configure,
     // Opens the menu on one of its options.
     open(place: Place) {

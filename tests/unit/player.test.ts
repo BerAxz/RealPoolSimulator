@@ -1,4 +1,5 @@
 import { test, expect } from "vitest";
+import { arm } from "@rps/shared";
 import { ball, maxOffset, PhysicsWorld, type Strike } from "@rps/physics";
 import {
   defaults,
@@ -205,6 +206,25 @@ test("T-21 eje arbitrario en cuatro lados, sin impulsos ni selección", () => {
     expect(p.mode).toBe("EXPLORING");
   }
   expect(JSON.stringify(balls)).toBe(before);
+});
+test("CAM-08 la regla llega solo hasta donde alcanza el brazo", () => {
+  for (const push of [-9000, 9000])
+    for (const turn of [-4000, 0, 4000]) {
+      const p = new Player();
+      Object.assign(p.body, { x: -1.9, y: 0.2, yaw: 0 });
+      tap(p, "KeyV");
+      for (let i = 0; i < 60; i++) {
+        p.mouse(turn / 60, push / 60, 5 * i, balls);
+        p.update(0.02, balls);
+      }
+      const { x, y } = p.reference,
+        far = Math.hypot(x - p.body.x, y - p.body.y);
+      expect(far).toBeGreaterThan(arm.near - 0.02);
+      expect(far).toBeLessThan(arm.far + arm.ahead + arm.aside);
+      // The other person gets the same tip.
+      const { rule } = p.pose(balls);
+      expect(rule).toMatchObject({ x, y });
+    }
 });
 test("T-22 inspección y cambios de cámara preservan comando", () => {
   const p = ready();

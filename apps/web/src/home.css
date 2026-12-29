@@ -24,16 +24,15 @@ header {
   position: absolute;
   inset: 0;
   z-index: 1;
-  display: grid;
-  grid-template:
-    "brand ." auto "list ." 1fr "extra extra" auto / minmax(330px, 430px)
-    1fr;
-  gap: 2.6vh 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3.4vh;
   padding: 5vh 5vw 3.2vh;
   overflow: hidden auto;
   background:
-    radial-gradient(circle at 78% 42%, transparent, #04100fa6 70%),
-    linear-gradient(90deg, #04100ff2 18%, #04100fb8 42%, transparent 78%);
+    radial-gradient(circle at 78% 42%, transparent, #060a08a6 75%),
+    linear-gradient(90deg, #060a08d9 14%, #060a0880 42%, transparent 74%);
   animation: arrive 0.45s ease-out;
 }
 /* Not over the hands either, while the stroke is calibrated from a menu. */
@@ -42,76 +41,184 @@ header {
   display: none;
 }
 #brand {
-  grid-area: brand;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
 }
 #brand .wordmark {
-  width: min(430px, 86vw);
+  width: min(400px, 84vw);
 }
-#brand .lead {
-  margin: 12px 0 0 14px;
+/* How many people are around */
+#online {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 7px 14px;
   font-size: 14px;
-  color: #c9dad5;
+  font-weight: 600;
+  border-radius: 20px;
+  background: #06100cbf;
 }
+#online::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #56e39a;
+  box-shadow: 0 0 8px #56e39a;
+}
+#online[hidden],
+.inside #online {
+  display: none;
+}
+/* The menu is a table: rails with their sights, pockets and cloth */
 #choices {
-  grid-area: list;
+  --rail: 20px;
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: min(11px, 1.3vh);
+  width: min(420px, 100%);
+  padding: calc(var(--rail) + 9px);
+  border-radius: 30px;
+  background:
+    radial-gradient(circle 2.6px at 50% 50%, #f3e6c4 88%, transparent) 50%
+    calc(var(--rail) / 2 - 5px) / 25% 10px repeat-x,
+    radial-gradient(circle 2.6px at 50% 50%, #f3e6c4 88%, transparent) 50%
+    calc(100% - var(--rail) / 2 + 5px) / 25% 10px repeat-x,
+    linear-gradient(#0d6b4e, #084a37) center / calc(100% - 2 * var(--rail))
+    calc(100% - 2 * var(--rail)) no-repeat,
+    linear-gradient(100deg, #6b3018, #8a4423 30%, #5a2611 62%, #7d3c1e);
+  box-shadow:
+    inset 0 1px 0 #ffcf9a59,
+    inset 0 0 0 1px #2b1006,
+    0 24px 50px #000a;
+}
+#choices::before {
+  content: "";
+  position: absolute;
+  inset: var(--rail);
+  pointer-events: none;
+  border-radius: 5px;
+  box-shadow:
+    inset 0 0 0 1.5px #c99a55,
+    inset 0 5px 14px #0009;
+}
+#choices::after {
+  --mouth:
+    #050505 13px, #b98a48 13.5px 15.5px, #20130b 16px 19px, transparent 19.5px;
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 21px 21px, var(--mouth)),
+    radial-gradient(circle at calc(100% - 21px) 21px, var(--mouth)),
+    radial-gradient(circle at 21px calc(100% - 21px), var(--mouth)),
+    radial-gradient(circle at calc(100% - 21px) calc(100% - 21px), var(--mouth));
 }
 .option {
   position: relative;
   justify-content: flex-start;
   gap: 15px;
-  height: clamp(46px, 7.6vh, 66px);
+  height: clamp(50px, 8.6vh, 68px);
   padding: 0 18px 0 12px;
   text-align: left;
+  border-color: transparent;
   border-radius: 34px;
-  background: linear-gradient(100deg, #10302bf0, #0b1d1ce0);
+  background: transparent;
+  box-shadow: none;
   transition:
     transform 0.18s,
-    border-color 0.18s,
     background 0.18s;
 }
 .option[hidden] {
   display: none;
 }
+#choices .option {
+  z-index: 1;
+}
 .option:is(:hover, :focus-visible) {
-  transform: translateX(8px);
-  border-color: var(--mint);
-  background: linear-gradient(100deg, #14604f, #0d2a27);
+  transform: translateX(6px);
+  background: #ffffff1f;
+  outline: none;
   color: #fff;
+}
+.option:focus-visible {
+  border-color: #ffe0a0;
 }
 .option em {
   display: grid;
   place-items: center;
   flex: none;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   font:
-    700 13px / 1 Arial,
+    700 14px / 1 Arial,
     sans-serif;
   color: #111;
   background:
     radial-gradient(circle at 33% 26%, #ffffffb8, transparent 26%),
-    radial-gradient(circle, #fffaf0 9.5px, transparent 10px),
+    radial-gradient(circle, #fffaf0 10.5px, transparent 11px),
     radial-gradient(circle at 60% 70%, transparent 45%, #0007), var(--ball);
+  box-shadow: 0 5px 8px #0008;
 }
 .option b {
   display: block;
-  font-size: 18px;
+  font-size: 20px;
   letter-spacing: 0.2px;
   white-space: pre;
+}
+#more {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1.5px solid #ffffff24;
+}
+.option.tile {
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  height: 76px;
+  min-width: 0;
+  padding: 0;
+  border-radius: 16px;
+}
+.tile em {
+  width: 34px;
+  height: 34px;
+  font-size: 11px;
+  background:
+    radial-gradient(circle at 33% 26%, #ffffffb8, transparent 26%),
+    radial-gradient(circle, #fffaf0 8px, transparent 8.5px),
+    radial-gradient(circle at 60% 70%, transparent 45%, #0007), var(--ball);
+}
+.option.tile b {
+  font-size: 13.5px;
+  letter-spacing: 0;
+}
+.option.tile:is(:hover, :focus-visible) {
+  transform: translateY(-3px);
+}
+.tile .rig,
+.option small:empty {
+  display: none;
+}
+.home:not(:has(#screen:not([hidden]))) #settings {
+  display: none;
 }
 .letter {
   display: inline-block;
 }
 .option small {
-  margin-top: 4px;
-  font-size: 12px;
+  margin-top: 3px;
+  font-size: 12.5px;
   font-weight: 400;
   text-transform: none;
-  color: #aec7c0;
+  color: #ffe3a6;
 }
 .bumped {
   animation: bump 0.42s ease-out;
@@ -199,21 +306,8 @@ header {
 body:not(.home) #me {
   display: none;
 }
-#extras {
-  grid-area: extra;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 22px;
-  font-size: 13px;
-  color: #c9dad5;
-}
-#extras select {
-  margin-left: 9px;
-  padding: 7px;
-  max-width: 270px;
-  border: var(--line);
-  border-radius: 8px;
+#homeLab {
+  margin-top: auto;
 }
 .friend button {
   grid-row: 1 / span 2;
@@ -227,10 +321,6 @@ body:not(.home) #me {
 }
 .friend button + button {
   grid-column: 4;
-}
-#extras button {
-  height: 34px;
-  font-weight: 400;
 }
 /* Friends, in the menu and beside the table */
 .friend {
@@ -353,12 +443,6 @@ body:not(.home) #me {
   }
 }
 @media (max-width: 860px) {
-  #home {
-    grid-template: "brand" auto "list" 1fr "extra" auto / 100%;
-  }
-  #choices {
-    width: min(430px, 100%);
-  }
   #choices .rig {
     left: calc(100% - 62px);
   }

@@ -17,6 +17,7 @@ import type { FigureView } from "./figure/stance.js";
 import { friends } from "./friends.js";
 import { game } from "./game.js";
 import { guides } from "./guides.js";
+import { lobby } from "./lobby.js";
 import { home } from "./home.js";
 import { keyboard } from "./keys.js";
 import { music } from "./music.js";
@@ -206,7 +207,11 @@ function mount(context: WebGL2RenderingContext) {
   const still = () => player.current.settings.reduced || calm.matches;
   renderer.calm = still;
   renderer.speak = (name, wait, x, y) => audio.power(name, wait, x, y);
-  const shot = cueShot((speed) => audio.knock(speed), still);
+  const shot = cueShot(
+    (speed) => audio.knock(speed),
+    // On a phone there is no room for the cue beside a button.
+    () => touch || still(),
+  );
   const screen = shell(shot, {
     closed(from) {
       menu.closed(from);
@@ -1019,13 +1024,13 @@ function mount(context: WebGL2RenderingContext) {
   dress();
   wardrobe(renderer.preview, still);
   keyboard(find("#keys"));
-  mirror(look, select("#homeLook"));
   mirror(models, select("#figuresToo"));
   for (const list of document.querySelectorAll<HTMLSelectElement>(
     "#sheet select:not(.ghost)",
   ))
     segments(list);
   const text = (id: string) => select(id).selectedOptions[0]?.text ?? "";
+  lobby((now) => menu.crowd(now));
   screen.caption("display", () => `${text("#look")} · ${text("#quality")}`);
   screen.caption(
     "control",
@@ -1037,9 +1042,6 @@ function mount(context: WebGL2RenderingContext) {
   screen.caption("balls", () => text("#ballSet"));
   screen.caption("practice", () => text("#exercise"));
   screen.caption("people", () => social);
-  screen.caption("closeSetup", () =>
-    menu.visible ? "Al menú principal" : "A la mesa",
-  );
   select("#rate").onchange = () => {
     rate = Number(select("#rate").value);
   };

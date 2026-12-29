@@ -131,7 +131,7 @@ test("NET-13/14 dos cuentas se hacen amigas y una invita a la otra a su sala", a
   await expect(a.locator("#home")).toBeVisible();
   await a.click("#me");
   await a.click("#signOut");
-  await expect(a.locator("#me")).toHaveText("Entrar o crear cuenta");
+  await expect(a.locator("#me")).toHaveText("Entrar");
   expect(errors).toEqual([]);
   for (const p of [a, b]) await p.context().close();
 });

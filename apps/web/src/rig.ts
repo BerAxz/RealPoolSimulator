@@ -20,6 +20,11 @@ export function relabel(button: HTMLElement, text: string) {
   button.ariaLabel = [text, button.querySelector("small")?.textContent]
     .filter(Boolean)
     .join(". ");
+  // On a phone they never jump, and whole words can be split in two lines.
+  if (document.body.classList.contains("touch")) {
+    label.textContent = text;
+    return;
+  }
   label.replaceChildren(
     ...[...text].map((c) => {
       const span = document.createElement("span");

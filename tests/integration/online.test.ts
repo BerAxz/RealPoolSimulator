@@ -788,3 +788,39 @@ test("REG-13 retirarse durante el tiro a banda", () => {
   expect(room.state(c).match).toMatchObject({ winner: 3 });
   room.close();
 });
+
+test("NET-09 la tiza se frota con su ritmo y los toques solo donde se permiten", () => {
+  const { room, people, send, log } = table(["A", "B"]);
+  const [a, b] = people;
+  if (!a || !b) throw Error();
+  const heard = (type: string) => log(b).filter((m) => m.type === type);
+  room.gesture(a, { type: "cue.chalk" }, 10000);
+  room.gesture(a, { type: "cue.chalk" }, 10100);
+  expect(heard("cue.chalk")).toEqual([
+    { type: "cue.chalk", seat: 1, level: 1 },
+  ]);
+  const near = { ...pose, x: -1.9, y: 0.6, yaw: -Math.PI / 2 };
+  room.pose(a, near);
+  room.pose(b, { ...pose, x: -1.9, y: -0.7 });
+  // Off until the host allows it.
+  expect(() => room.gesture(a, { type: "player.poke" }, 20000)).toThrow();
+  send(a, {
+    type: "room.settings",
+    settings: { ...room.state(a).settings, pokes: true, breaker: 1 },
+  });
+  send(b, ready);
+  send(a, ready);
+  room.gesture(a, { type: "player.poke" }, 30000);
+  // Neither twice in a row nor while the other recovers.
+  room.gesture(a, { type: "player.poke" }, 30100);
+  room.gesture(a, { type: "player.poke" }, 32000);
+  expect(heard("player.poked")).toEqual([
+    { type: "player.poked", seat: 2, by: 1 },
+  ]);
+  // Nobody is reached from the other side of the table or facing away.
+  room.pose(a, { ...near, yaw: Math.PI / 2 });
+  room.gesture(a, { type: "player.poke" }, 40000);
+  room.pose(a, { ...near, x: 1.9, yaw: Math.PI });
+  room.gesture(a, { type: "player.poke" }, 50000);
+  expect(heard("player.poked")).toHaveLength(1);
+});

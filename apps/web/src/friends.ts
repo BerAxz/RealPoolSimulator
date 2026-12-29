@@ -114,9 +114,7 @@ export function friends(host: Host) {
         );
     }
     const here = list.filter((f) => f.status !== "offline").length;
-    el("me").textContent = name
-      ? `${name} · ${here} en línea`
-      : "Entrar o crear cuenta";
+    el("me").textContent = name ? `${name} · ${here} en línea` : "Entrar";
     el("lobbyFriends").hidden = !seating;
     host.changed(name ? `${here} en línea` : "Crea tu cuenta o entra");
   }

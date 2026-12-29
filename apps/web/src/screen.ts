@@ -17,8 +17,8 @@ const titles: Record<Exclude<Place, "pause">, string> = {
   bot: "Contra el bot",
   local: "En este equipo",
   online: "Jugar online",
-  style: "Tacos, bolas y escenarios",
-  tutorial: "¿Qué quieres aprender?",
+  style: "Estilo",
+  tutorial: "Tutorial",
   account: "Tu cuenta",
   settings: "Ajustes",
 };
@@ -75,13 +75,6 @@ export function screen(shot: CueShot, host: { closed: (from: Place) => void }) {
       if (b.dataset.page) b.ariaPressed = String(b === active);
     el("sheetTitle").textContent =
       active?.querySelector("b")?.textContent ?? "";
-    el("sheetAbout").textContent = active?.dataset.about ?? "";
-    sheet.style.setProperty(
-      "--ball",
-      active?.querySelector("em")?.style.getPropertyValue("--ball") ?? "",
-    );
-    el("sheetHead").dataset.number =
-      active?.querySelector("em")?.textContent ?? "";
     sheet.scrollTop = 0;
     if (place === "pause" && name !== "net" && name !== "practice") last = name;
     // The chat of the room sits with the rest of the room.

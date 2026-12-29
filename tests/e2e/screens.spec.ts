@@ -58,8 +58,8 @@ test("UX-01 todos los menús comparten la misma pantalla, sitio y taco animado",
   await open("[data-go=online]", "Jugar online");
   await open("[data-go=bot]", "Contra el bot");
   await open("[data-go=local]", "En este equipo");
-  await open("[data-go=style]", "Tacos, bolas y escenarios");
-  await open("[data-go=tutorial]", "¿Qué quieres aprender?");
+  await open("[data-go=style]", "Estilo");
+  await open("[data-go=tutorial]", "Tutorial");
   await open("[data-go=settings]", "Ajustes");
   await open("#me", "Tu cuenta");
   expect(new Set(places).size).toBe(1);

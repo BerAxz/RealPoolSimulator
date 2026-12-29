@@ -295,6 +295,7 @@ test("NET-15 la cola respeta el orden, el modo, la cuenta y a quien ya se fue", 
   queue.put(d, { mode: "nine" }, 0);
   expect(queue.take(0)).toBeUndefined();
   expect(queue.waiting(a, 0)).toBe(2);
+  expect(queue.tally(0)).toEqual({ eight: 2, nine: 1 });
   queue.put(c, { mode: "any" }, 1000);
   expect(queue.take(1000)).toEqual({
     guests: [a, c],

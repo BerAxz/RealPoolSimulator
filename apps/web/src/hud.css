@@ -249,6 +249,7 @@
   gap: 8px;
   max-width: 94vw;
   transform: translateX(-50%);
+  transition: opacity 0.25s;
   pointer-events: none;
 }
 .badge {
@@ -286,8 +287,12 @@
 .badge.left small {
   color: #c4d9e2;
 }
+/* One message at a time, and none over a menu */
 body:has(#toast:not([hidden])) #spell {
-  opacity: 0.35;
+  opacity: 0;
+}
+body:has(#screen:not([hidden])) #spell {
+  display: none;
 }
 /* How much chalk is left on the tip */
 #chalk {
