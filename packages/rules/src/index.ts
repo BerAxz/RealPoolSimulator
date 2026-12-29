@@ -8,16 +8,19 @@ import {
   inactive,
   PhysicsWorld,
   pool,
+  type PowerKind,
   type Table,
 } from "@rps/physics";
 
 import { adjudicate as cannon, exchange } from "./carom.js";
 import { judge, lagging, lined, settleLag } from "./lag.js";
 import { home, type Mode, modes, racked, railed } from "./modes.js";
+import { adjudicate as unleash, refill } from "./powers.js";
 import * as frame from "./snooker.js";
 
 export { distance } from "./carom.js";
 export { lagging } from "./lag.js";
+export { full, goal, powerNames } from "./powers.js";
 export { home, type Mode, modes, railed, tableFor } from "./modes.js";
 export {
   baulk,
@@ -61,6 +64,8 @@ export interface Match {
   // Distance to the head rail that each seat left in the lag, in metres.
   // Nothing before playing it and -1 when it does not count.
   lag: (number | null)[];
+  // Powers: the one that goes with the next stroke.
+  power: PowerKind | null;
 }
 export const head = -halfLength / 2;
 // The rival in a game of two.
@@ -93,6 +98,7 @@ export function start(
     free: false,
     swap: false,
     lag: [],
+    power: null,
   };
 }
 // Who breaks in the next game: whoever lost this one. Among three, the next in
@@ -133,6 +139,7 @@ export function targets(s: Match, balls: readonly Ball[]) {
     .map((b) => b.id)
     .filter(Boolean);
   if (s.mode === "snooker") return frame.onBalls(s, ids);
+  if (s.mode === "powers") return ids;
   if (s.mode === "carom") return s.phase === "break" ? [2] : ids;
   if (s.mode === "nine" || s.mode === "numbers")
     return ids.length ? [Math.min(...ids)] : [];
@@ -261,6 +268,7 @@ function rehome(balls: readonly Ball[], id: number) {
 }
 // Balls the last shot returns to the table, already in place.
 export function settle(s: Match, after: Ball[]) {
+  if (s.mode === "powers") return s.winner ? after : refill(after);
   if (s.mode === "snooker") return frame.respot(after, s.respot);
   if (s.mode === "carom")
     return s.respot.length
@@ -331,6 +339,7 @@ export function adjudicate(
 ): Match {
   if (!playable(s)) throw Error("Tiro fuera de turno");
   if (s.phase === "lag") return judge(s, events);
+  if (s.mode === "powers") return unleash(s, events);
   if (s.mode === "snooker" || s.mode === "carom") {
     const ids = (type: Fact["type"]) => [
       ...new Set(events.filter((e) => e.type === type).map((e) => e.id)),

@@ -11,6 +11,8 @@ import {
   zero,
   gravity,
   inactive,
+  sizeOf,
+  bulk,
 } from "./model.js";
 import { advance } from "./cloth.js";
 import {
@@ -53,6 +55,8 @@ export type Event = {
     | "lip"
     | "fall"
     | "pocket"
+    // A power destroyed the ball.
+    | "burst"
     | "rest";
   id: number;
   other: number | null;
@@ -127,11 +131,23 @@ const nearEdge = (
   Math.abs(x) + travel > halfLength - R - 0.001 ||
   Math.abs(y) + travel > halfWidth - R - 0.001 ||
   Math.abs(x) + Math.abs(y) + travel * 1.42 > halfLength + halfWidth - 0.115;
+// A ball larger than the pockets only meets the straight line of the cushions.
+// They touch it below its centre, so nearer to it than its radius.
+export function girth(b: Ball, { radius, cushion }: Table) {
+  const R = radius * sizeOf(b);
+  return R > cushion ? Math.sqrt(R * R - (R - cushion) ** 2) : R;
+}
+const sides = [
+  [0, 1],
+  [0, -1],
+  [1, 1],
+  [1, -1],
+] as const;
 function freeFlight(balls: Ball[], dt: number, p: Profile) {
   const table = tableOf(p);
   const {
     radius: R,
-    diameter: D,
+    diameter,
     railTop: top,
     halfLength,
     halfWidth,
@@ -142,7 +158,7 @@ function freeFlight(balls: Ball[], dt: number, p: Profile) {
   if (p.dynamic)
     for (const b of balls) {
       if (b.state !== "AIRBORNE" && b.state !== "FALLING") continue;
-      const h = b.p[2] - (b.state === "AIRBORNE" ? R : -0.09);
+      const h = b.p[2] - (b.state === "AIRBORNE" ? R * sizeOf(b) : -0.09);
       const vz = b.v[2],
         speed = Math.sqrt(Math.max(0, vz * vz + 2 * gravity * h));
       const time = vz >= 0 ? (vz + speed) / gravity : (2 * h) / (speed - vz);
@@ -158,7 +174,15 @@ function freeFlight(balls: Ball[], dt: number, p: Profile) {
       u = end.p[0] - x,
       v = end.p[1] - y;
     const w = end.p[2] - b.p[2];
-    if (nearEdge(table, x, y, Math.abs(u) + Math.abs(v))) {
+    if (b.k !== undefined) {
+      const r = girth(b, table);
+      for (const [i, sign] of sides) {
+        const room = (i ? halfWidth : halfLength) - r - sign * b.p[i],
+          rate = sign * (i ? v : u);
+        if (room > eps && rate > room)
+          fraction = Math.min(fraction, room / rate);
+      }
+    } else if (nearEdge(table, x, y, Math.abs(u) + Math.abs(v))) {
       if (p.dynamic && b.state === "AIRBORNE") {
         for (const [pos, dr, limit] of [
           [x, u, halfLength + frameMargin],
@@ -208,10 +232,14 @@ function freeFlight(balls: Ball[], dt: number, p: Profile) {
       if (
         !b ||
         inactive(b) ||
-        (!p.dynamic && Math.abs(a.p[2] - b.p[2]) >= D) ||
+        (!p.dynamic && Math.abs(a.p[2] - b.p[2]) >= diameter) ||
         (!pa && !pb)
       )
         continue;
+      const D =
+        a.k === undefined && b.k === undefined
+          ? table.diameter
+          : R * (sizeOf(a) + sizeOf(b));
       const x = a.p[0] - b.p[0],
         u = (pa?.u ?? 0) - (pb?.u ?? 0);
       if (Math.abs(x) > D + Math.abs(u)) continue;
@@ -249,7 +277,8 @@ function freeFlight(balls: Ball[], dt: number, p: Profile) {
 
 function boundary(b: Ball, p: Profile, emit: Emit) {
   const table = tableOf(p);
-  const { radius: R, railTop: top, segments, pockets } = table;
+  const { railTop: top, segments, pockets } = table,
+    R = table.radius * sizeOf(b);
   let changed = false;
   // A rim rebound may pass its apex within one tick above the shelf.
   if (p.dynamic && b.pocket !== null && b.p[2] > R) {
@@ -264,6 +293,7 @@ function boundary(b: Ball, p: Profile, emit: Emit) {
       b.v[2] = 0;
     }
     if (
+      b.k === undefined &&
       !inside(table, b.p) &&
       !overWell(table, b.p) &&
       (beyondFrame(table, b.p) || (b.p[2] <= top + R && b.v[2] <= 0))
@@ -274,12 +304,32 @@ function boundary(b: Ball, p: Profile, emit: Emit) {
       b.w = zero();
       return true;
     }
-    if (b.p[2] <= R + 1e-12 && b.v[2] < 0 && !overWell(table, b.p)) {
+    if (
+      b.p[2] <= R + 1e-12 &&
+      b.v[2] < 0 &&
+      (b.k !== undefined || !overWell(table, b.p))
+    ) {
       b.p[2] = R;
       const j = bed(b, p);
       emit("bed", b, null, j);
       changed = true;
     }
+  }
+  if (b.k !== undefined) {
+    const r = girth(b, table);
+    for (const [i, sign] of sides) {
+      const room = (i ? table.halfWidth : table.halfLength) - r - sign * b.p[i];
+      if (room > eps) continue;
+      if (room < -eps) {
+        b.p[i] += sign * room;
+        changed = true;
+      }
+      if (sign * b.v[i] <= 1e-10) continue;
+      const n: Vec = i ? [0, -sign, 0] : [-sign, 0, 0];
+      emit("rail", b, null, plane(b, n, p.railE, p.railMu, p));
+      changed = true;
+    }
+    return changed;
   }
   if (!nearEdge(table, b.p[0], b.p[1], 0)) return changed;
   for (const s of segments) {
@@ -393,9 +443,9 @@ function wave(contacts: Contact[], p: Profile, emit: Emit) {
     work += closing * closing;
   }
   let quadratic = 0;
-  for (const dv of delta.values()) quadratic += dot(dv, dv);
+  for (const [b, dv] of delta) quadratic += dot(dv, dv) / bulk(b);
   const alpha = ((1 + p.ballE) * work) / quadratic;
-  for (const [b, dv] of delta) b.v = add(b.v, scale(dv, alpha));
+  for (const [b, dv] of delta) b.v = add(b.v, scale(dv, alpha / bulk(b)));
   for (const { a, b, n, closing } of contacts) {
     const j = p.mass * closing * alpha;
     pairFriction(a, b, n, j, p);
@@ -429,7 +479,7 @@ function collide(links: Link[], p: Profile, emit: Emit, iteration: number) {
 }
 
 function resolve(balls: Ball[], p: Profile, emit: Emit) {
-  const { radius: R, diameter: D } = tableOf(p);
+  const { radius: R, diameter } = tableOf(p);
   for (let iteration = 0; iteration < 512; iteration++) {
     let changed = false;
     const links: Link[] = [];
@@ -440,12 +490,10 @@ function resolve(balls: Ball[], p: Profile, emit: Emit) {
       if (inactive(a)) continue;
       for (let k = 0; k < i; k++) {
         const b = balls[k];
-        if (
-          !b ||
-          inactive(b) ||
-          Math.abs(a.p[2] - b.p[2]) >= D + (p.dynamic ? eps : 0)
-        )
-          continue;
+        if (!b || inactive(b)) continue;
+        const even = a.k === undefined && b.k === undefined,
+          D = even ? diameter : R * (sizeOf(a) + sizeOf(b));
+        if (Math.abs(a.p[2] - b.p[2]) >= D + (p.dynamic ? eps : 0)) continue;
         const x = b.p[0] - a.p[0],
           y = b.p[1] - a.p[1];
         if (Math.abs(x) > D + nearby || Math.abs(y) > D + nearby) continue;
@@ -453,8 +501,27 @@ function resolve(balls: Ball[], p: Profile, emit: Emit) {
         const length = Math.sqrt(x * x + y * y + z * z);
         if (length > D + nearby) continue;
         if (length < 0.99 * D) throw Error("CCD penetration");
-        const n: Vec = [x / length, y / length, z / length];
-        if (length < D - eps) {
+        let n: Vec = [x / length, y / length, z / length];
+        if (!even) {
+          // The cloth holds both balls: they push each other along it.
+          const flat = Math.hypot(x, y);
+          if (
+            a.p[2] <= R * sizeOf(a) + eps &&
+            b.p[2] <= R * sizeOf(b) + eps &&
+            flat > eps
+          )
+            n = [x / flat, y / flat, 0];
+          if (length < D - eps) {
+            // The large one hardly gives way.
+            const near = Math.sqrt(Math.max(0, D * D - z * z)),
+              missing = flat > eps ? near - flat : 0,
+              part = a.k === undefined ? 0.8 : 0.2,
+              way: Vec = flat > eps ? [x / flat, y / flat, 0] : [1, 0, 0];
+            a.p = sub(a.p, scale(way, missing * part));
+            b.p = add(b.p, scale(way, missing * (1 - part)));
+            changed = missing > eps || changed;
+          }
+        } else if (length < D - eps) {
           const shift = scale(n, (D - length) / 2);
           if (p.dynamic && z !== 0) {
             if (a.pocket === null && a.p[2] - shift[2] < R) {

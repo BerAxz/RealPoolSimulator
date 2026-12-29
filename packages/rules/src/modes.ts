@@ -55,12 +55,19 @@ export const modes = {
     table: 2,
     goal: "Toca con tu blanca las otras dos bolas. Gana quien llega a 15",
   },
+  powers: {
+    name: "Poderes",
+    seats: 2,
+    table: 0,
+    goal: "Mete una bola, gana un poder y arrasa la mesa. Cada bola vale 1 punto: a 100",
+  },
 } as const;
 export type Mode = keyof typeof modes;
 export const tableFor = (mode: Mode): Table => tables[modes[mode].table];
 
 // The balls whose place in the rack is fixed, counted from the apex by rows.
 const fixed: Partial<Record<Mode, Record<number, number>>> = {
+  powers: {},
   nine: { 0: 1, 4: 9 },
   cutthroat: { 0: 1, 10: 6, 14: 11 },
 };
@@ -94,7 +101,12 @@ export function racked(seed: number, mode: Mode): Ball[] {
     ];
   const places = fixed[mode];
   if (!places) return [white, ...rack(seed).slice(1)];
-  const rows = mode === "nine" ? [1, 2, 3, 2, 1] : [1, 2, 3, 4, 5];
+  const rows =
+    mode === "nine"
+      ? [1, 2, 3, 2, 1]
+      : mode === "powers"
+        ? [1, 2, 3, 4, 5, 6, 7]
+        : [1, 2, 3, 4, 5];
   const total = rows.reduce((n, row) => n + row, 0);
   const rest = Array.from({ length: total }, (_, i) => i + 1).filter(
     (id) => !Object.values(places).includes(id),

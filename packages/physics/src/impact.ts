@@ -11,6 +11,9 @@ import {
   radius,
   radiusOf,
   inertia,
+  inertiaOf,
+  sizeOf,
+  bulk,
   classify,
 } from "./model.js";
 import { tableOf } from "./table.js";
@@ -23,8 +26,8 @@ export type Strike = {
   contactModel?: "supported" | "dynamic";
 };
 function impulse(b: Ball, j: Vec, r: Vec, p: Profile) {
-  b.v = add(b.v, scale(j, 1 / p.mass));
-  b.w = add(b.w, scale(cross(r, j), 1 / inertia(p)));
+  b.v = add(b.v, scale(j, 1 / (p.mass * bulk(b))));
+  b.w = add(b.w, scale(cross(r, j), 1 / inertiaOf(b, p)));
 }
 export const tipRadius = 0.006;
 export const offsetLimit = (R: number) => 0.45 * R;
@@ -104,12 +107,13 @@ export function strike(b: Ball, cmd: Strike, p: Profile) {
 export function plane(b: Ball, n: Vec, e: number, mu: number, p: Profile) {
   const normal = dot(b.v, n);
   if (normal >= 0) return 0;
-  const r = scale(n, -radiusOf(p));
+  const r = scale(n, -radiusOf(p) * sizeOf(b)),
+    mass = p.mass * bulk(b);
   const slip = add(sub(b.v, scale(n, normal)), cross(b.w, r));
-  const j = -(1 + e) * normal * p.mass;
+  const j = -(1 + e) * normal * mass;
   const tangential = scale(
     slip,
-    -Math.min(p.mass / 3.5, (mu * j) / Math.max(norm(slip), 1e-20)),
+    -Math.min(mass / 3.5, (mu * j) / Math.max(norm(slip), 1e-20)),
   );
   impulse(b, add(scale(n, j), tangential), r, p);
   return j;
@@ -127,16 +131,24 @@ export const throwMu = (speed: number) =>
 export function pairFriction(a: Ball, b: Ball, n: Vec, jn: number, p: Profile) {
   const R = radiusOf(p);
   const r = scale(n, R);
-  const u = add(sub(a.v, b.v), cross(add(a.w, b.w), r));
+  const even = a.k === undefined && b.k === undefined;
+  const ra = even ? r : scale(r, sizeOf(a)),
+    rb = even ? r : scale(r, sizeOf(b));
+  const u = even
+    ? add(sub(a.v, b.v), cross(add(a.w, b.w), r))
+    : add(sub(a.v, b.v), add(cross(a.w, ra), cross(b.w, rb)));
   const tangent = sub(u, scale(n, dot(u, n)));
   if (p.dynamic) {
     const mu = (throwMu(norm(tangent)) * p.ballMu) / 0.05;
     const jt = scale(
       tangent,
-      Math.min(p.mass / 7, (mu * jn) / Math.max(1e-20, norm(tangent))),
+      Math.min(
+        even ? p.mass / 7 : p.mass / (3.5 * (1 / bulk(a) + 1 / bulk(b))),
+        (mu * jn) / Math.max(1e-20, norm(tangent)),
+      ),
     );
-    impulse(a, scale(jt, -1), r, p);
-    impulse(b, jt, scale(r, -1), p);
+    impulse(a, scale(jt, -1), ra, p);
+    impulse(b, jt, scale(rb, -1), p);
     return;
   }
   if (a.pocket !== null || b.pocket !== null) tangent[2] = 0;

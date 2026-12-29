@@ -6,6 +6,7 @@ import {
   scale,
   norm,
   radiusOf,
+  sizeOf,
   gravity as g,
   classify,
   inactive,
@@ -42,7 +43,7 @@ export function advance(b: Ball, t: number, p: Profile) {
     orient(b, b.w, t);
     return;
   }
-  const R = radiusOf(p);
+  const R = radiusOf(p) * sizeOf(b);
   const ux = b.v[0] - R * b.w[1],
     uy = b.v[1] + R * b.w[0];
   const slip = Math.sqrt(ux * ux + uy * uy);
@@ -80,5 +81,5 @@ export function advance(b: Ball, t: number, p: Profile) {
       orient(b, w, duration);
     }
   }
-  b.state = classify(b, R);
+  b.state = classify(b, radiusOf(p));
 }

@@ -14,8 +14,12 @@ export type Ball = {
     | "FALLING"
     | "AIRBORNE"
     | "OFF_TABLE"
-    | "POCKETED";
+    | "POCKETED"
+    // Destroyed by a power. It never comes back in the same shot.
+    | "BROKEN";
   pocket: number | null;
+  // How many times its ordinary radius it has now. Only a power changes it.
+  k?: number;
 };
 export const version = "rps-physics-3";
 export const radius = 0.028575,
@@ -80,6 +84,11 @@ export function profile(options: Partial<Profile> = {}): Profile {
   return Object.freeze(p);
 }
 export const inertia = (p: Profile) => 0.4 * p.mass * radiusOf(p) ** 2;
+// The same resin at another size: the mass grows with the volume.
+export const sizeOf = (b: Ball) => b.k ?? 1;
+export const bulk = (b: Ball) => (b.k === undefined ? 1 : b.k ** 3);
+export const inertiaOf = (b: Ball, p: Profile) =>
+  b.k === undefined ? inertia(p) : inertia(p) * b.k ** 5;
 export const zero = (): Vec => [0, 0, 0];
 export const norm = ([x, y, z]: Vec) => Math.sqrt(x * x + y * y + z * z);
 export const cross = ([x, y, z]: Vec, [a, b, c]: Vec): Vec => [
@@ -96,11 +105,12 @@ export const add = ([x, y, z]: Vec, [a, b, c]: Vec): Vec => [
 ];
 export const sub = (a: Vec, b: Vec) => add(a, scale(b, -1));
 export const energy = (b: Ball, p: Profile) =>
-  0.5 * (p.mass * dot(b.v, b.v) + inertia(p) * dot(b.w, b.w));
+  0.5 * (p.mass * bulk(b) * dot(b.v, b.v) + inertiaOf(b, p) * dot(b.w, b.w));
 export const inactive = (b: Ball) =>
-  b.state === "OFF_TABLE" || b.state === "POCKETED";
-export function classify(b: Ball, R = radius): Ball["state"] {
-  if (b.state === "OFF_TABLE") return "OFF_TABLE";
+  b.state === "OFF_TABLE" || b.state === "POCKETED" || b.state === "BROKEN";
+export function classify(b: Ball, r = radius): Ball["state"] {
+  if (b.state === "OFF_TABLE" || b.state === "BROKEN") return b.state;
+  const R = r * sizeOf(b);
   if (b.pocket !== null) return b.state === "POCKETED" ? "POCKETED" : "FALLING";
   if (b.p[2] > R || b.v[2] !== 0) return "AIRBORNE";
   if (Math.abs(b.v[0] - R * b.w[1]) + Math.abs(b.v[1] + R * b.w[0]) > 1e-10)

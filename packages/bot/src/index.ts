@@ -6,6 +6,7 @@ import {
   type Strike,
 } from "@rps/physics";
 import { adjudicate, type Match, playable, tableFor } from "@rps/rules";
+import { unleash } from "./powers.js";
 import {
   breaking,
   command,
@@ -181,6 +182,8 @@ export function selectShot(
     return result;
   if (match.phase === "lag")
     return lagShot({ state, match, level, seed }, result);
+  if (match.power && !match.hand)
+    return unleash({ state, match, level, seed }, limit, result, budget.stop);
   let best: Option | undefined;
   const stop = () => {
     if (budget.stop?.(!!best)) result.interrupted = true;

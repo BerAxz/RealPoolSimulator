@@ -3,6 +3,7 @@ import {
   type Profile,
   type Vec,
   radiusOf,
+  bulk,
   dot,
   scale,
   add,
@@ -70,6 +71,9 @@ export function compress(links: Link[], p: Profile): number[] {
     n: c.n,
     a: copy(c.a),
     b: copy(c.b),
+    // Inverse masses, in units of an ordinary ball.
+    ia: 1 / bulk(c.a),
+    ib: 1 / bulk(c.b),
     depth: -Math.max(0, c.gap),
     force: 0,
     total: 0,
@@ -94,15 +98,16 @@ export function compress(links: Link[], p: Profile): number[] {
     for (const c of state) {
       if (!c.force) continue;
       const j = c.force * dt,
-        k = j / p.mass;
+        k = (j / p.mass) * c.ia,
+        l = (j / p.mass) * c.ib;
       c.total += j;
       const [x, y, z] = c.n;
       c.a[0] -= k * x;
       c.a[1] -= k * y;
       c.a[2] -= k * z;
-      c.b[0] += k * x;
-      c.b[1] += k * y;
-      c.b[2] += k * z;
+      c.b[0] += l * x;
+      c.b[1] += l * y;
+      c.b[2] += l * z;
     }
   }
   // Rebuild from the accumulated impulses so that momentum cancels in pairs,
@@ -114,10 +119,10 @@ export function compress(links: Link[], p: Profile): number[] {
   for (const [i, { a, b, n, closing }] of links.entries()) {
     const k = (state[i]?.total ?? 0) / p.mass;
     released += k * closing;
-    change.set(a, add(change.get(a) ?? zero, scale(n, -k)));
-    change.set(b, add(change.get(b) ?? zero, scale(n, k)));
+    change.set(a, add(change.get(a) ?? zero, scale(n, -k / bulk(a))));
+    change.set(b, add(change.get(b) ?? zero, scale(n, k / bulk(b))));
   }
-  for (const dv of change.values()) absorbed += dot(dv, dv) / 2;
+  for (const [b, dv] of change) absorbed += (bulk(b) * dot(dv, dv)) / 2;
   const factor =
     absorbed > 0 && (absorbed > released || p.ballE === 1)
       ? released / absorbed

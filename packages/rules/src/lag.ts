@@ -121,5 +121,6 @@ export function lagging(mode: Mode, gone: Seat[] = []): Match {
     ...{ scores: each(mode === "cutthroat" ? 5 : 0), fouls: each(0), gone },
     ...{ run: 0, stage: "reds", free: false, swap: false },
     lag: each<number | null>(null),
+    power: null,
   };
 }

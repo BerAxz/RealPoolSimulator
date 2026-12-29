@@ -13,6 +13,7 @@ import {
 } from "./model.js";
 import { bed, strike, type Strike } from "./impact.js";
 import { simulate, type Event } from "./solver.js";
+import { act, awake, type Power, type PowerKind, powers } from "./powers.js";
 import { gap, inside, overWell, beyondFrame, tableOf } from "./table.js";
 export {
   ball,
@@ -47,8 +48,18 @@ export {
   type Table,
   type Pocket,
 } from "./table.js";
-// Snooker has the most: fifteen reds, six colours and the white.
-export const most = 22;
+// The mode with powers has the most: twenty-eight and the white.
+export const most = 29;
+export {
+  giant,
+  heading,
+  type Power,
+  type PowerKind,
+  powers,
+  type Leg,
+  trail,
+  tiger,
+} from "./powers.js";
 export type { Event, Strike };
 export type Snapshot = {
   version: string;
@@ -57,6 +68,8 @@ export type Snapshot = {
   quiet: number;
   balls: Ball[];
   events: Event[];
+  // Only while a power is at work.
+  power?: Power;
 };
 
 function copy(b: Ball): Ball {
@@ -68,8 +81,16 @@ function copy(b: Ball): Ball {
     q: [...b.q],
     state: b.state,
     pocket: b.pocket,
+    ...(b.k === undefined ? {} : { k: b.k }),
   };
 }
+const clone = (p: Power): Power => ({
+  ...p,
+  at: [...p.at],
+  v: [...p.v],
+  w: [...p.w],
+  done: [...p.done],
+});
 function validate(balls: Ball[], p: Profile) {
   const table = tableOf(p);
   const { radius, diameter, railTop, segments, pockets } = table;
@@ -89,6 +110,23 @@ function validate(balls: Ball[], p: Profile) {
     )
       throw RangeError("ball data");
     if (b.state !== classify(b, radius)) throw RangeError("motion");
+    if (b.state === "BROKEN") {
+      if (norm(b.v) || norm(b.w) || b.pocket !== null)
+        throw RangeError("broken");
+      continue;
+    }
+    if (b.k !== undefined) {
+      if (b.id || !p.dynamic || !(b.k > 1 && b.k <= 4))
+        throw RangeError("size");
+      if (
+        b.pocket !== null ||
+        Math.abs(b.p[0]) > table.halfLength ||
+        Math.abs(b.p[1]) > table.halfWidth ||
+        b.p[2] < radius * b.k - 1e-9
+      )
+        throw RangeError("size");
+      continue;
+    }
     if (b.state === "OFF_TABLE") {
       if (norm(b.v) || norm(b.w) || b.pocket !== null || inside(table, b.p))
         throw RangeError("off table");
@@ -138,6 +176,7 @@ function validate(balls: Ball[], p: Profile) {
       throw RangeError("wall overlap");
     for (const a of balls) {
       if (a === b || inactive(a)) continue;
+      if (a.k !== undefined) continue;
       const d = sub(b.p, a.p);
       if (
         p.dynamic
@@ -155,6 +194,7 @@ export class PhysicsWorld {
   #tick = 0;
   #quiet = 0;
   #events: Event[] = [];
+  #power: Power | undefined;
   constructor(balls: Ball[] = rack(), options: Partial<Profile> = {}) {
     this.profile = profile(options);
     this.#balls = balls.map(copy).sort((a, b) => a.id - b.id);
@@ -185,13 +225,26 @@ export class PhysicsWorld {
       !Number.isInteger(s.quiet) ||
       s.quiet < 0 ||
       s.quiet > w.profile.hz / 4 ||
-      (s.quiet > 0 && !w.#slow())
+      (s.quiet > 0 && !w.#slow()) ||
+      (s.balls.some((b) => b.k !== undefined) && s.power?.kind !== "giant") ||
+      (s.power &&
+        (!w.profile.dynamic ||
+          s.quiet !== 0 ||
+          !powers.includes(s.power.kind) ||
+          !Number.isSafeInteger(s.power.age) ||
+          s.power.age < 0 ||
+          ![...s.power.at, ...s.power.v, ...s.power.w].every(Number.isFinite)))
     )
       throw RangeError("snapshot");
+    if (s.power) w.#power = clone(s.power);
     w.#tick = s.tick;
     w.#quiet = s.quiet;
     w.#events = s.events.map((e) => ({ ...e }));
     return w;
+  }
+  // The power at work, if any.
+  get power(): Power | undefined {
+    return this.#power && clone(this.#power);
   }
   get tick() {
     return this.#tick;
@@ -204,6 +257,7 @@ export class PhysicsWorld {
       quiet: this.#quiet,
       balls: this.#balls.map(copy),
       events: this.#events.map((e) => ({ ...e })),
+      ...(this.#power ? { power: clone(this.#power) } : {}),
     };
   }
   serialize() {
@@ -252,10 +306,12 @@ export class PhysicsWorld {
     this.#events = [];
     return out;
   }
-  applyCueStrike(cmd: Strike) {
+  applyCueStrike(cmd: Strike, power?: PowerKind | null) {
     const b = this.#balls[0];
     if (b?.id !== 0 || !this.isAtRest() || b.state !== "REST")
       throw Error("Cue unavailable");
+    if (power && !this.profile.dynamic)
+      throw RangeError("A power needs the dynamic profile");
     if (this.#events.length >= 65536) throw Error("Drain physics events");
     this.#emit("strike", b, null, strike(b, cmd, this.profile));
     if (this.profile.dynamic && b.v[2] < 0) {
@@ -264,6 +320,7 @@ export class PhysicsWorld {
       if (b.v[2] > 0) this.#emit("jump", b, null, 0);
     }
     this.#quiet = 0;
+    if (power) this.#power = awake(power, b, this.profile);
   }
   step(count = 1) {
     if (
@@ -278,6 +335,11 @@ export class PhysicsWorld {
         return;
       }
       this.#tick++;
+      if (
+        this.#power &&
+        !act(this.#power, this.#balls, this.profile, this.#emit)
+      )
+        this.#power = undefined;
       simulate(this.#balls, this.profile, this.#emit);
       for (const b of this.#balls) {
         if (
@@ -287,7 +349,7 @@ export class PhysicsWorld {
         )
           throw Error("Non-finite state");
       }
-      this.#quiet = this.#slow() ? this.#quiet + 1 : 0;
+      this.#quiet = !this.#power && this.#slow() ? this.#quiet + 1 : 0;
       if (this.isAtRest()) {
         for (const b of this.#balls) {
           if (inactive(b)) continue;
