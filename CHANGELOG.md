@@ -1,5 +1,16 @@
 # Historial de cambios
 
+## Etapa 28 · 2026-12-29
+
+- Poder nuevo, el tanque: baja en paracaídas, dispara tres cañonazos en tu línea y lanza la blanca al final. Deja una mina para el siguiente golpe.
+- Todos los poderes salen por igual: se reparten como una baraja y ninguno se repite hasta que han salido los once.
+- Menú más sobrio, de solo texto sobre la mesa.
+- En el teléfono, los avisos y el poder van en la esquina superior izquierda.
+- Azotea con plantas de verdad, bar, sofá y una ciudad con ventanas y tiendas por dentro.
+- Gran final con público esculpido, butacas, pantalla y estandartes. Club y sótano con muebles, suelos y paredes nuevos.
+- Los sonidos de los poderes ya no detienen la imagen al prepararse.
+- SRS 1.14 y protocolo 14. Hay que recargar las páginas abiertas.
+
 ## Etapa 27 · 2026-12-29
 
 - Menú nuevo, más limpio: una mesa de billar con las opciones como bolas. El anterior queda en respaldos/menu-anterior.

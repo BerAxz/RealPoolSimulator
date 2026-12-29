@@ -132,3 +132,5 @@ Protocolo 12, 28 de diciembre de 2026. mode acepta powers en sala y en búsqueda
 Protocolo 13, 29 de diciembre de 2026. settings añade pokes. player.pose añade rule: punta, rumbo y altura del taco usado como regla, o null. state añade chalk, de 0 a 1 por asiento, y match añade trace, lo que dejó el último poder. Entradas nuevas sin revisión: {"type":"cue.chalk"} y {"type":"player.poke"}, hasta 240 por minuto. Salidas: cue.chalk con seat y level, y player.poked con seat y by. El servidor ignora toques seguidos y rechaza los de una partida que no los permite.
 
 POST /api/v1/lobby recibe page, un UUID al azar de la página abierta, y responde online y searching por modo. Cada página cuenta durante 50 s y se guardan como máximo 5000. Ver [ADR 0028](adr/0028-chalk-traces-city.md).
+
+Protocolo 14, 29 de diciembre de 2026. power y trace admiten tank, el tanque y su mina. match añade drawn, los poderes que ya salieron de la baraja. Ver [ADR 0029](adr/0029-tank-deck-crowd.md).

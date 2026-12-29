@@ -252,3 +252,7 @@ Rama feature/26-powers desde develop. Modo Poderes con ocho poderes. SRS 1.12 (F
 ## Etapa 27 · 29 de diciembre de 2026
 
 Rama feature/27-arcade-and-menus desde develop, a partir de 9261e97. SRS 1.13, motor rps-physics-4 y protocolo 13: cliente y servidor se despliegan juntos y las páginas abiertas deben recargarse. Decisiones en [ADR 0028](adr/0028-chalk-traces-city.md), [recursos](RENDERING.md), [pruebas](TEST_REPORT.md) y [límites](KNOWN_ISSUES.md). El menú anterior está en respaldos/menu-anterior. Pendiente la opinión de jugadores, teléfonos reales y medir tiza y troneras en una mesa real.
+
+## Etapa 28 · 29 de diciembre de 2026
+
+Rama feature/28-menu-tank-venues desde develop, a partir de 880ab11. SRS 1.14 y protocolo 14: cliente y servidor se despliegan juntos y las páginas abiertas deben recargarse. Decisiones en [ADR 0029](adr/0029-tank-deck-crowd.md), [recursos](RENDERING.md), [pruebas](TEST_REPORT.md) y [límites](KNOWN_ISSUES.md). Pendiente la opinión de jugadores y verlo en teléfonos reales.

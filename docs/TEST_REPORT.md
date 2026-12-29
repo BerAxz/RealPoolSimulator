@@ -778,3 +778,29 @@ Nota. La pasada por archivos dio cinco fallos entre 62 pruebas y se corrigió ca
 Esos casos y los archivos afectados se repitieron después. En GitHub fallaron después los sonidos finales del agujero negro y de la mesa inclinada, que se perdían con muy pocos fotogramas. Corregido en el juego, también para el trueno. La prueba del toque al bot usa ahora data-reach, que dice si alguien está al alcance. Las pasadas anteriores, sin pausas, agotaron el tiempo por carga. De ahí salió una mejora: la luz nueva de los locales duplicaba el tiempo de dibujo en Bajo y ahora usa una media.
 
 Sin validar: opinión de jugadores, teléfonos reales, tiza y troneras medidas en una mesa, sonido de oído y dos personas reales tocándose en una sala.
+
+## Etapa 28 · 29 de diciembre de 2026
+
+Mismo equipo que la etapa 27. Chromium sin tarjeta gráfica salvo donde se indica.
+
+| Comprobación | Resultado |
+|---|---|
+| Instalación limpia, lint, formato, tipos y compilación | Correctos. Avisos de orden en las hojas de estilo, ningún error |
+| Vitest, 238 pruebas | Todas pasan, pero no en una sola pasada. Ver nota |
+| Playwright, 64 pruebas | 60 en una sola pasada con dos procesos. Las otras cuatro, a solas. Ver nota |
+| Reparto de poderes | 11.000 tiros ganadores simulados, 1.000 de cada uno de los once |
+| Equilibrio, 40 tiros por poder | Tanque 5,30 puntos, ninjas 6,27, trueno 6,08, turbinas 5,46, mesa inclinada 4,68 |
+| Física, física avanzada, cortes del bot y partida entre bots | Correctos. 24 de 24 cortes en difícil |
+| Mil tiros seguidos | Solape máximo de 9,4 × 10⁻¹⁰ m y sin ganancia de energía |
+| Dibujo con tarjeta gráfica, Bajo, 720 × 480 | 60 FPS en los cuatro locales, el tope de la pantalla, igual que antes |
+| Dibujo sin tarjeta gráfica, Bajo, 720 × 480, por cuadro | Club 364 ms frente a 349. Gran final 399 frente a 371. Sótano 336 frente a 288. Azotea 462 frente a 373 |
+| Entrar en un local sin tarjeta gráfica | Gran final 5,5 s frente a 3,6. Azotea 5,9 frente a 4,7. Club y sótano, parecidos |
+| Revisión visual | Los cuatro locales en Realista y Cartoon, menú en tres tamaños y avisos en teléfono |
+
+Notas.
+
+- Vitest. Con la suite entera, entre dos y cinco pruebas de tables.test.ts y figure.test.ts superan el límite de 5 s por carga. A solas pasan. develop falla igual en este equipo, con tres, y tarda lo mismo a solas. No se cambió el límite.
+- Playwright. Fallaron por esperas agotadas el tiro a banda, la partida en línea, el espectador y la mesa de snooker. Las cuatro pasaron después con un solo proceso, como en GitHub.
+- menu.spec.ts tenía un límite de 60 s, la mitad del general. En develop ya usaba 50 a 53 s y con los locales nuevos lo pasaba. Se quitó para usar el general de 120 s. Ninguna comprobación cambió. Antes se redujo el coste: el sótano tardaba 4,1 s en prepararse y ahora 0,8, y el público pasó de 268.000 triángulos a cerca de la mitad.
+
+Sin validar: opinión de jugadores, teléfonos reales y sonido del tanque de oído.

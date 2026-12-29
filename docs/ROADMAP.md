@@ -30,3 +30,5 @@ La etapa 25 entrega los juegos de bolas por partida y los tacos con relieve, P1 
 La etapa 26 entrega el modo Poderes con sus ocho poderes, P1 desde la revisión 1.11 del SRS y completo en la 1.12. Ver [ADR 0027](adr/0027-powers.md).
 
 La etapa 27 entrega troneras redondas, tiza, regla al alcance del brazo, toques opcionales, jugadores en línea, menú nuevo, azotea con tráfico y dos poderes más con rastros, P1 desde la revisión 1.13 del SRS. Ver [ADR 0028](adr/0028-chalk-traces-city.md).
+
+La etapa 28 entrega el tanque con su mina, el reparto de poderes sin repetir, un menú más sobrio, los avisos del teléfono fuera del centro y los cuatro escenarios rehechos, P1 desde la revisión 1.14 del SRS. Ver [ADR 0029](adr/0029-tank-deck-crowd.md).

@@ -117,3 +117,7 @@ packages/physics/src/powers.ts. No representan una mesa real ni sirven para cali
 - Troneras. Borde y forro circulares, con radio de 57,5 mm en pool. El trabajo de pasar el borde sale solo de la velocidad normal a él. Medidas provisionales.
 - Tiza. Strike acepta tipMu, la fricción de la punta: 0,2 + 0,5 × tiza. La punta resbala si el punto de golpe pasa de R·μ/√(1 + μ²). Entonces la fuerza queda en el borde del cono de fricción. Sin tipMu nunca resbala, como hasta ahora. Coeficientes provisionales.
 - Rastros y poderes nuevos en spells.ts. Son reglas arcade y no sirven para calibrar. Ver [ADR 0028](adr/0028-chalk-traces-city.md).
+
+## Etapa 28
+
+Tanque y mina en spells.ts. Son reglas arcade y no sirven para calibrar. Los cañonazos avanzan a 6,5 m/s sobre la línea del taco y a siete grados de ella, y añaden velocidad a las bolas cercanas. Sin poder ni rastro ninguna cuenta cambia. Ver [ADR 0029](adr/0029-tank-deck-crowd.md).

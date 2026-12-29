@@ -104,3 +104,15 @@ show.ts reúne los efectos, atenúa la sala mientras actúa un poder y devuelve 
 | Barra, botellas, alfombra, escalera, caldera, diana y gradas | room.ts y venues.ts | Propios |
 
 El tráfico mantiene la imagen en movimiento en la azotea, salvo desde la vista superior.
+
+## Etapa 28
+
+| Recurso | Origen | Licencia |
+|---|---|---|
+| Público de la gran final | figure/public.ts, tools/crowd.mjs y public/models/crowd.bin | Propios |
+| Palmeras, plataneras, arbustos y macetas | plants.ts | Propios |
+| Taburetes, cajas de botellas, máquina de juegos y láminas | props.ts | Propios |
+| Edificios con ventanas y tiendas por dentro, árboles y rótulos | city.ts | Propios |
+| Tanque, mina y sus sonidos | powers/tank.ts y powers/voice.ts | Propios |
+
+Tras cambiar figure/public.ts hay que ejecutar node tools/crowd.mjs para rehacer el público. Los sonidos de los poderes se calculan en voice.worker.ts para no detener la imagen.

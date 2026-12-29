@@ -1,4 +1,4 @@
-# Trazabilidad de SRS 1.13
+# Trazabilidad de SRS 1.14
 
 Cada enlace apunta al requisito y su aceptación en el original. Las etapas indican implementación prevista y revisiones. Estado por defecto **pendiente**. Ver evidencias de etapas 0, 01, 02 y 03 en [el informe](TEST_REPORT.md) y el detalle al final. P0 rige la primera versión jugable, P1 completa la simulación. BOT hereda P0 del modo de §1.2. RNF es transversal. Las pruebas T se definen íntegramente en §11.
 
@@ -442,3 +442,13 @@ Ver [informe](TEST_REPORT.md), [ADR 0008](adr/0008-advanced.md) y [protocolo de 
 | NET-17 | online.test.ts, permiso, distancia, orientación, ritmo y recuperación | Opinión de jugadores |
 | VIS-16 | tests/unit/city.test.ts, dos minutos de tráfico sin choques ni cruces en rojo | Opinión de jugadores |
 | UX-01, UX-03 | menu.spec.ts, screens.spec.ts y phone.spec.ts sobre el menú nuevo | Teléfonos reales |
+
+## Etapa 28 · tanque, reparto, menú, avisos y escenarios
+
+| Requisitos | Evidencia | Pendiente |
+|---|---|---|
+| FIS-16, FIS-17, T-34 | tests/unit/powers.test.ts y powers-rest.test.ts, fases y máximo del tanque, mina que salta una vez, restauración y tiro normal igual | Equilibrio con jugadores |
+| REG-15 | powers.test.ts, los once poderes salen el mismo número de veces y sin repetición seguida | Opinión de jugadores |
+| VIS-15, AUD-04 | powers.spec.ts, el tanque se dibuja sin errores y suenan motor, cañón y explosiones las veces debidas | Escucha por personas |
+| UX-01, UX-03, T-33 | menu.spec.ts, screens.spec.ts y phone.spec.ts, menús dentro de la pantalla y avisos y poder arriba a la izquierda sin taparse | Teléfonos reales |
+| VIS-16 | Revisión visual de los cuatro escenarios | Opinión de jugadores |

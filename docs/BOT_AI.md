@@ -55,3 +55,5 @@ Desde la etapa 18 el bot juega el tiro a banda. Busca con el motor la velocidad 
 Desde la etapa 26, con un poder en la mano el bot prueba las direcciones con más bolas simulando el poder completo y elige la que más puntos da. Fácil prueba una, medio tres y difícil seis. Ver packages/bot/src/powers.ts.
 
 Desde la etapa 27 el bot también usa turbinas y mesa inclinada, y sus pruebas tienen en cuenta el rastro del poder anterior. No gasta tiza ni falla por ella.
+
+Desde la etapa 28 el bot también usa el tanque, y sus pruebas tienen en cuenta la mina.
