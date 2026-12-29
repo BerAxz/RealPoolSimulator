@@ -53,7 +53,11 @@ test("REG-07 cada modo coloca sus bolas sin solapes y repetible", () => {
       const ids = balls.map((b) => b.id).sort((a, b) => a - b);
       expect(ids).toEqual(
         Array.from(
-          { length: { nine: 10, snooker: 22, carom: 3 }[mode as string] ?? 16 },
+          {
+            length:
+              { nine: 10, snooker: 22, carom: 3, powers: 29 }[mode as string] ??
+              16,
+          },
           (_, i) => i,
         ),
       );

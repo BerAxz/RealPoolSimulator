@@ -565,6 +565,58 @@ test("NET-11 snooker y carambolas ponen su mesa y validan con sus medidas", asyn
     room.close();
   }
 }, 45000);
+test("REG-15 FIS-16 el servidor juega el poder ganado y lo envía con cada estado", async () => {
+  const built = (await import("../../apps/server/dist/room.js")) as unknown as {
+    Guest: typeof Guest;
+    Room: typeof Room;
+  };
+  const { room, people, send, log } = table(["A", "B"], built);
+  const [a, b] = people;
+  if (!a || !b) throw Error();
+  send(a, {
+    type: "room.settings",
+    settings: {
+      venue: "club",
+      balls: "clasicas",
+      aimGuide: "OFF",
+      mode: "powers",
+      breaker: 1,
+    },
+  });
+  send(a, ready);
+  send(b, ready);
+  const { snapshot, match } = room.state(b);
+  expect(snapshot.balls).toHaveLength(29);
+  expect(match).toMatchObject({ mode: "powers", power: null, turn: 1 });
+  // As if it had been won: which one comes out depends on the shot.
+  (room as unknown as { match: { power: string } }).match.power = "tiger";
+  const white = snapshot.balls[0]?.p;
+  if (!white) throw Error();
+  send(a, { type: "ball.place", x: white[0], y: white[1] });
+  send(a, {
+    type: "shot.commit",
+    shotId: randomUUID(),
+    body: { x: -1.74, y: white[1] },
+    cmd: {
+      azimuthRad: 0,
+      elevationRad: 0.09,
+      tipOffsetXMeter: 0,
+      tipOffsetZMeter: 0,
+      cueSpeedMps: 3,
+      contactModel: "dynamic",
+    },
+  });
+  await vi.waitFor(() => expect(room.state(a).moving).toBe(false), 40000);
+  const seen = log(b).flatMap((m) =>
+    m.type === "physics.snapshot" ? [m.snapshot.power?.kind] : [],
+  );
+  expect(seen).toContain("tiger");
+  const after = room.state(b);
+  expect(after.match).toMatchObject({ turn: 2, power: null });
+  expect(after.match?.scores[0]).toBeGreaterThan(0);
+  expect(after.snapshot.power).toBeUndefined();
+  room.close();
+}, 45000);
 test("NET-12 el chat llega a quien debe, se recupera y no toca la partida", () => {
   const { room, people, enter, log } = table(["A", "B"]);
   const [a, b] = people;

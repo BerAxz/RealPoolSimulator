@@ -1,0 +1,251 @@
+import { type Request, selectShot } from "@rps/bot";
+import {
+  type Ball,
+  ball,
+  type Event,
+  giant,
+  halfLength,
+  halfWidth,
+  inactive,
+  PhysicsWorld,
+  type PowerKind,
+  standard,
+  powers,
+  pool,
+  tiger,
+  trail,
+} from "@rps/physics";
+import {
+  adjudicate,
+  full,
+  goal,
+  layout,
+  type Match,
+  settle,
+  start,
+} from "@rps/rules";
+import { expect, test } from "vitest";
+import { speak, voices } from "../../apps/web/src/powers/voice.js";
+
+const { hz } = standard;
+const cmd = (azimuthRad = 0, cueSpeedMps = 4) => ({
+  azimuthRad,
+  elevationRad: 0,
+  tipOffsetXMeter: 0,
+  tipOffsetZMeter: 0,
+  cueSpeedMps,
+});
+const table = (balls: Ball[]) => new PhysicsWorld(balls, { dynamic: 1 });
+const line = () => [
+  ball(0, -0.8, 0),
+  ...[0, 0.2, 0.4, 0.6, 0.8].map((x, i) => ball(i + 1, x, 0.01 * i)),
+  ball(9, 0.3, 0.45),
+];
+function shoot(kind: PowerKind | undefined, balls = line(), azimuth = 0) {
+  const world = table(balls);
+  world.applyCueStrike(cmd(azimuth), kind);
+  const events: Event[] = [];
+  for (let i = 0; i < 40 && !world.isAtRest(); i++) {
+    world.step(hz);
+    events.push(...world.drainEvents());
+  }
+  return { world, events, balls: world.snapshot().balls };
+}
+
+test("FIS-16 la blanca gigante espera 1 s, crece, arrolla y vuelve a su tamaño", () => {
+  const world = table(line());
+  world.applyCueStrike(cmd(), "giant");
+  const white = () => world.snapshot().balls[0] as Ball;
+  const from = white().p;
+  world.step(hz * giant.hold - 1);
+  expect(white().p).toEqual(from);
+  expect(white().k ?? 1).toBe(1);
+  world.step(hz * giant.grow);
+  expect(white().k).toBeGreaterThan(2.5);
+  expect(white().k).toBeLessThanOrEqual(giant.size);
+  world.step(hz * 20);
+  expect(world.isAtRest()).toBe(true);
+  expect(white().k ?? 1).toBe(1);
+  // It cannot be lost in a pocket while it is large.
+  expect(inactive(white())).toBe(false);
+});
+test("FIS-16 el tigre sigue la línea del taco y rompe las bolas que encuentra", () => {
+  const { events, balls } = shoot("tiger");
+  const burst = events.filter((e) => e.type === "burst");
+  expect(burst.length).toBeGreaterThanOrEqual(4);
+  expect(burst.length).toBeLessThanOrEqual(tiger.most);
+  expect(Math.min(...burst.map((e) => e.tick))).toBeGreaterThan(
+    tiger.roar * hz,
+  );
+  for (const { id } of burst)
+    expect(balls.find((b) => b.id === id)?.state).toBe("BROKEN");
+  // Aimed the other way it finds nothing: nobody corrects the line.
+  const away = shoot("tiger", [ball(0, -0.4, -0.4), ball(1, 0.5, 0.45)], 0);
+  expect(away.events.some((e) => e.type === "burst")).toBe(false);
+  const [first, back] = trail([-0.8, 0, 0], 0, pool);
+  expect(first?.yaw).toBe(0);
+  expect(Math.abs(back?.yaw ?? 0)).toBeCloseTo(Math.PI, 6);
+});
+test("FIS-16 mismo tiro con poder, mismo resultado, también tras restaurar a mitad", () => {
+  for (const kind of powers) {
+    const once = shoot(kind);
+    expect(shoot(kind).balls).toEqual(once.balls);
+    const half = table(line());
+    half.applyCueStrike(cmd(), kind);
+    half.step(hz * 1.3);
+    const saved = JSON.parse(JSON.stringify(half.snapshot()));
+    const copy = PhysicsWorld.restore(saved);
+    half.step(hz * 6);
+    copy.step(hz * 6);
+    expect(copy.snapshot()).toEqual(half.snapshot());
+  }
+});
+test("FIS-16 tiros con poder en varias direcciones terminan en reposo y dentro de la mesa", () => {
+  for (const kind of powers)
+    for (let i = 0; i < 6; i++) {
+      const { world, balls } = shoot(
+        kind,
+        layout(i + 1, "powers"),
+        (i * 2 * Math.PI) / 6 + 0.1,
+      );
+      expect(world.isAtRest(), `${kind} ${i}`).toBe(true);
+      for (const b of balls) {
+        expect(b.p.every(Number.isFinite)).toBe(true);
+        if (inactive(b)) continue;
+        expect(Math.abs(b.p[0])).toBeLessThan(halfLength);
+        expect(Math.abs(b.p[1])).toBeLessThan(halfWidth);
+      }
+    }
+}, 60000);
+test("FIS-16 sin poder el tiro no cambia y un snapshot normal no lo menciona", () => {
+  const plain = table(line()),
+    same = table(line());
+  plain.applyCueStrike(cmd());
+  same.applyCueStrike(cmd(), undefined);
+  plain.step(hz * 4);
+  same.step(hz * 4);
+  expect(same.snapshot()).toEqual(plain.snapshot());
+  expect(plain.snapshot().power).toBeUndefined();
+  expect(plain.snapshot().balls.every((b) => b.k === undefined)).toBe(true);
+});
+
+const event = (type: Event["type"], id: number, tick = 1): Event => ({
+  type,
+  id,
+  other: 0,
+  tick,
+  speedMps: 1,
+  impulseNs: 0.1,
+});
+const off = (id: number) => ({ type: "off", id, tick: 3 }) as const;
+const play = (more: Partial<Match> = {}): Match => ({
+  ...start(1, "powers"),
+  phase: "play",
+  hand: null,
+  ...more,
+});
+const rack = layout(3, "powers");
+test("REG-15 empieza con veintiocho bolas y el saque ya puede dar un poder", () => {
+  expect(rack).toHaveLength(full + 1);
+  const after = adjudicate(play({ phase: "break" }), rack, [
+    event("ball", 1),
+    event("pocket", 7, 9),
+    event("pocket", 20, 12),
+  ]);
+  expect(after).toMatchObject({ turn: 1, scores: [2, 0], run: 2 });
+  expect(powers).toContain(after.power);
+});
+test("REG-15 con poder puntúa todo lo que sale de la mesa y pasa el turno", () => {
+  const after = adjudicate(play({ power: "tiger", scores: [5, 9] }), rack, [
+    event("burst", 3),
+    event("burst", 4),
+    event("pocket", 5),
+    off(6),
+    // The same ball counts once.
+    event("pocket", 3),
+  ]);
+  expect(after).toMatchObject({ turn: 2, scores: [9, 9], power: null, run: 4 });
+  expect(adjudicate(play({ power: "giant" }), rack, [])).toMatchObject({
+    turn: 2,
+    power: null,
+    scores: [0, 0],
+  });
+});
+test("REG-15 fallar no es falta, y perder la blanca no puntúa ni da poder", () => {
+  expect(adjudicate(play(), rack, [])).toMatchObject({
+    turn: 2,
+    hand: null,
+    power: null,
+  });
+  const lost = adjudicate(play(), rack, [
+    event("ball", 1),
+    event("pocket", 1, 5),
+    event("pocket", 0, 6),
+  ]);
+  expect(lost).toMatchObject({
+    turn: 2,
+    hand: "any",
+    power: null,
+    scores: [0, 0],
+  });
+  // An ordinary shot only counts what goes down.
+  expect(adjudicate(play(), rack, [off(4)]).scores).toEqual([0, 0]);
+});
+test("REG-15 gana quien llega a cien, sin pasar de ahí", () => {
+  const after = adjudicate(play({ power: "tiger", scores: [98, 99] }), rack, [
+    event("burst", 3),
+    event("burst", 4),
+    event("burst", 5),
+  ]);
+  expect(after).toMatchObject({
+    phase: "ended",
+    winner: 1,
+    scores: [goal, 99],
+  });
+  expect(
+    adjudicate(play({ scores: [99, 0] }), rack, [event("pocket", 2)]),
+  ).toMatchObject({ phase: "ended", winner: 1 });
+});
+test("REG-15 la mesa se rellena al quedar pocas, sin mover las que hay", () => {
+  const some = rack.filter((b) => b.id <= 10);
+  const filled = settle(play(), some);
+  expect(filled).toHaveLength(full + 1);
+  for (const b of some)
+    expect(filled.find((o) => o.id === b.id)?.p).toEqual(b.p);
+  expect(settle(play(), some)).toEqual(filled);
+  expect(new PhysicsWorld(filled).isAtRest()).toBe(true);
+  const eleven = rack.filter((b) => b.id <= 11);
+  expect(settle(play(), eleven)).toHaveLength(12);
+});
+test("REG-15 MOD-03 el bot usa su poder y puntúa más que en una dirección cualquiera", () => {
+  const spread = settle(play(), [ball(0, -0.6, 0.1)]);
+  const match = play({ power: "tiger", turn: 1 });
+  const query: Request = {
+    state: table(spread).snapshot(),
+    match,
+    level: "medium",
+    seed: 4,
+  };
+  const { plan } = selectShot(query);
+  if (!plan) throw Error("Falta tiro");
+  expect(selectShot(query).plan).toEqual(plan);
+  const w = PhysicsWorld.restore(query.state);
+  w.applyCueStrike(plan.cmd, "tiger");
+  w.step(hz * 30);
+  const after = adjudicate(match, spread, w.drainEvents());
+  expect(after.run).toBeGreaterThanOrEqual(3);
+});
+test("AUD-04 cada poder tiene sus sonidos, repetibles, sin cortes ni saturación", () => {
+  const made = voices.map((name) => [name, speak(48000, name)] as const);
+  for (const [name, wave] of made) {
+    expect(speak(48000, name), name).toEqual(wave);
+    let peak = 0;
+    for (const v of wave) peak = Math.max(peak, Math.abs(v));
+    expect(peak, name).toBeGreaterThan(0.9);
+    expect(peak, name).toBeLessThanOrEqual(1);
+    expect(Math.abs(wave.at(-1) ?? 1), name).toBeLessThan(0.02);
+  }
+  expect(new Set(made.map(([, w]) => w.length)).size).toBeGreaterThan(5);
+  // The roar lasts what the engine waits before the tiger runs.
+  expect(speak(48000, "roar").length / 48000).toBeCloseTo(tiger.roar, 1);
+});

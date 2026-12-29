@@ -126,7 +126,7 @@ test("MOD-07 el tutorial enseña cada modo sobre su mesa y deja repetir", async 
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await page.click("[data-go=tutorial]");
-  await expect(page.locator("#topics button")).toHaveCount(8);
+  await expect(page.locator("#topics button")).toHaveCount(9);
   await expect(page.locator("#topics")).toBeVisible();
   await page.screenshot({ path: "test-results/tutorial.png" });
   await page.click("[data-topic=snooker]");

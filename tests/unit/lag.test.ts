@@ -24,7 +24,7 @@ function play(match: Match, balls: Balls, cmd: Strike) {
     dynamic: 1,
     table: tableFor(match.mode).id,
   });
-  world.applyCueStrike(cmd);
+  world.applyCueStrike(cmd, match.power);
   const events: Event[] = [];
   while (!world.isAtRest()) {
     world.step(32);
