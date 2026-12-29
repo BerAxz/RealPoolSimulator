@@ -364,9 +364,10 @@ void main(){
       // The drawn time may step back a little between two deliveries.
       last = Math.max(last, age);
     },
-    took(at: T.Vector3) {
+    took(_: number, at: T.Vector3) {
       speak("swipe", 0, at.x, -at.z);
       scar(true, at.x, 0.08, at.z, turned + (Math.random() - 0.5));
+      return false;
     },
     rest(seconds: number) {
       for (let i = scars.length - 1; i >= 0; i--) {

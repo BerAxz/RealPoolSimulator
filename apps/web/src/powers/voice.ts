@@ -12,6 +12,21 @@ export const voices = [
   "shatter",
   "land",
   "award",
+  "blaze",
+  "burn",
+  "vanish",
+  "tap",
+  "deep",
+  "slosh",
+  "grip",
+  "drone",
+  "implode",
+  "gulp",
+  "freeze",
+  "crack",
+  "rumble",
+  "thunder",
+  "zap",
 ] as const;
 export type Voice = (typeof voices)[number];
 
@@ -90,6 +105,21 @@ const seconds: Record<Voice, number> = {
   shatter: 0.7,
   land: 0.16,
   award: 1.1,
+  blaze: 1.4,
+  burn: 0.65,
+  vanish: 0.45,
+  tap: 0.2,
+  deep: 2.3,
+  slosh: 0.95,
+  grip: 0.42,
+  drone: 2.6,
+  implode: 1.25,
+  gulp: 0.36,
+  freeze: 1.5,
+  crack: 0.75,
+  rumble: 1.8,
+  thunder: 1.9,
+  zap: 0.3,
 };
 export function speak(rate: number, name: Voice): Wave {
   const long = seconds[name],
@@ -180,6 +210,170 @@ export function speak(rate: number, name: Voice): Wave {
         y =
           Math.sin(2 * Math.PI * 118 * t) * Math.exp(-t / 0.03) +
           0.3 * pass(s.next(), 700) * Math.exp(-t / 0.012);
+        break;
+      case "blaze":
+        // A torch swung through the air.
+        s.slow += (s.next() - s.slow) * (38 / rate);
+        y =
+          2.4 *
+            pass(s.next(), 260 + 1700 * Math.sin(Math.PI * k ** 0.6) ** 2) *
+            (1 + 5 * Math.abs(s.slow)) +
+          0.35 * sine(58);
+        y *= smooth(0, 0.07, k) * (1 - k) ** 1.2;
+        break;
+      case "burn":
+        y =
+          0.7 * (s.next() - pass(s.next(), 2600)) * (0.3 + Math.abs(s.next())) +
+          0.9 * s.ring(0, s.next(), 420, 200);
+        for (const { from, hz, gain } of grains)
+          if (t > from)
+            y +=
+              0.4 *
+              gain *
+              Math.sin(2 * Math.PI * hz * 0.4 * (t - from)) *
+              Math.exp(-(t - from) / 0.006);
+        y *= smooth(0, 0.03, k) * (1 - k) ** 1.6;
+        break;
+      case "vanish":
+        y =
+          1.3 * sine(210 * Math.exp(-t / 0.05) + 46) * Math.exp(-t / 0.05) +
+          2 * pass(s.next(), 2400 * Math.exp(-t / 0.09) + 260);
+        y *= smooth(0, 0.012, k) * (1 - k) ** 1.8;
+        break;
+      case "tap":
+        // Leather on resin.
+        y =
+          Math.sin(2 * Math.PI * 1280 * t) * Math.exp(-t / 0.007) +
+          0.8 * Math.sin(2 * Math.PI * 340 * t) * Math.exp(-t / 0.016) +
+          0.4 * s.next() * Math.exp(-t / 0.003);
+        break;
+      case "deep": {
+        // Something enormous, a long way down.
+        const open = Math.sin(Math.PI * k ** 0.7);
+        s.slow += (s.next() - s.slow) * (12 / rate);
+        const f = (27 + 13 * open) * (1 + 1.5 * s.slow);
+        s.phase += f / rate;
+        const fold = ((s.phase % 1) * 2 - 1) ** 3;
+        y =
+          3.2 * s.ring(0, fold + 0.15 * s.next(), 120 + 90 * open, 45) +
+          2 * s.ring(1, fold, 300 + 180 * open, 70) +
+          0.8 * s.ring(2, fold + 0.3 * s.next(), 720, 140);
+        y = drive(y, 1.8) * smooth(0, 0.16, k) * (1 - smooth(0.7, 1, k));
+        break;
+      }
+      case "slosh":
+        s.slow += (s.next() - s.slow) * (16 / rate);
+        y =
+          2 * pass(s.next(), 500 + 1500 * Math.exp(-t / 0.12)) +
+          1.6 * s.ring(0, s.next(), 480 + 5200 * Math.abs(s.slow), 90);
+        for (const { from, hz, gain } of grains)
+          if (t > from * 1.4)
+            y +=
+              0.35 *
+              gain *
+              Math.sin(
+                2 *
+                  Math.PI *
+                  (hz * 0.16 + 2600 * (t - from * 1.4)) *
+                  (t - from * 1.4),
+              ) *
+              Math.exp(-(t - from * 1.4) / 0.022);
+        y *= smooth(0, 0.03, k) * (1 - k) ** 1.5;
+        break;
+      case "grip":
+        // Wet leather that tightens.
+        y =
+          1.8 *
+            s.ring(0, s.next(), 260 + 520 * k, 80) *
+            (0.4 + 0.6 * Math.abs(Math.sin(2 * Math.PI * 17 * t))) +
+          0.8 * Math.sin(2 * Math.PI * 88 * t) * Math.exp(-t / 0.06);
+        y *= smooth(0, 0.05, k) * (1 - k);
+        break;
+      case "drone":
+        // Two low voices that beat, and a wind that never arrives.
+        s.phase += (44 - 14 * k) / rate;
+        y =
+          Math.sin(2 * Math.PI * s.phase) +
+          0.8 * Math.sin(2 * Math.PI * s.phase * 1.505) +
+          0.4 * Math.sin(2 * Math.PI * s.phase * 3.02) +
+          1.8 *
+            s.ring(
+              0,
+              s.next(),
+              340 + 260 * Math.sin(2 * Math.PI * 0.7 * t),
+              60,
+            );
+        y = drive(y, 0.9) * smooth(0, 0.12, k) * (1 - smooth(0.82, 1, k));
+        break;
+      case "implode":
+        // Everything goes in, a hole of silence, and the blow.
+        y =
+          t < 0.16
+            ? 1.4 * s.ring(0, s.next(), 300 + 17000 * t, 300) * (t / 0.16) ** 2
+            : 1.5 *
+                sine(30 + 90 * Math.exp(-(t - 0.2) / 0.05)) *
+                smooth(0.19, 0.2, t) *
+                Math.exp(-Math.max(0, t - 0.2) / 0.32) +
+              pass(s.next(), 700) *
+                smooth(0.19, 0.2, t) *
+                Math.exp(-Math.max(0, t - 0.2) / 0.16);
+        y = drive(y, 1.7);
+        break;
+      case "gulp":
+        y =
+          sine(420 * Math.exp(-t / 0.08) + 38) * (1 - k) +
+          0.7 * s.ring(0, s.next(), 900 * (1 - k) + 90, 120) * (1 - k);
+        break;
+      case "freeze":
+        // Breath, and ice that tightens in small clicks.
+        y =
+          0.55 * (s.next() - pass(s.next(), 1700)) * Math.sin(Math.PI * k) ** 2;
+        for (const [n, { from, hz, gain }] of grains.entries()) {
+          const a = t - from * 1.6 - 0.03 * n;
+          if (a > 0)
+            y +=
+              0.5 *
+              gain *
+              Math.sin(2 * Math.PI * (hz * 0.75 + 900 * a) * a) *
+              Math.exp(-a / 0.03);
+        }
+        break;
+      case "crack":
+        // A pane that gives way, with a glassy tail.
+        y = 1.1 * s.next() * Math.exp(-t / 0.009);
+        for (const [n, { from, hz, gain }] of grains.entries())
+          if (t > from)
+            y +=
+              0.34 *
+              gain *
+              Math.sin(2 * Math.PI * hz * (t - from)) *
+              Math.exp(-(t - from) / (0.03 + 0.05 * ((n % 5) / 5)));
+        y += 0.9 * Math.sin(2 * Math.PI * 128 * t) * Math.exp(-t / 0.04);
+        break;
+      case "rumble":
+        s.slow += (s.next() - s.slow) * (7 / rate);
+        y = pass(s.next(), 95) * (1 + 14 * Math.abs(s.slow));
+        y *= smooth(0, 0.3, k) * (1 - smooth(0.6, 1, k));
+        break;
+      case "thunder":
+        // The tear of the air close by and its echo round the room.
+        s.slow += (s.next() - s.slow) * (11 / rate);
+        y =
+          2.2 * s.next() * Math.exp(-t / 0.02) +
+          1.5 * s.next() * Math.exp(-(((t - 0.05) / 0.012) ** 2)) +
+          3 *
+            pass(s.next(), 2200 * Math.exp(-t / 0.09) + 110) *
+            (Math.exp(-t / 0.2) +
+              0.55 * Math.exp(-t / 0.6) * (1 + 9 * Math.abs(s.slow))) +
+          0.8 * sine(36 + 50 * Math.exp(-t / 0.06)) * Math.exp(-t / 0.4);
+        y = drive(y, 1.9) * (1 - smooth(0.75, 1, k));
+        break;
+      case "zap":
+        s.phase += 118 / rate;
+        y =
+          (s.phase % 1 < 0.5 ? 1 : -1) * 0.5 * Math.abs(s.next()) +
+          0.6 * (s.next() - pass(s.next(), 3000));
+        y *= (1 - k) ** 1.5;
         break;
       case "award": {
         // Three rising notes over a drum.

@@ -133,6 +133,12 @@ const basics = [
 const about: Record<PowerKind, string> = {
   giant: "crecerá y arrollará lo que pille",
   tiger: "el tigre correrá por la línea del taco",
+  fire: "la blanca quemará lo que toque",
+  ninjas: "golpearán las bolas cercanas a tu línea",
+  kraken: "se llevará bolas cercanas a tu línea",
+  hole: "se abrirá donde la blanca toque la primera bola",
+  ice: "congela tu línea y rómpela con la blanca",
+  thunder: "caerá en tu línea y saltará de bola en bola",
 };
 const far = (d: number) =>
   d < 0 ? "Tiro nulo" : `A ${Math.round(d * 100)} cm`;
