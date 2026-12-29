@@ -10,6 +10,7 @@ import {
   pool,
   type PowerKind,
   type Table,
+  type Trace,
 } from "@rps/physics";
 
 import { adjudicate as cannon, exchange } from "./carom.js";
@@ -66,6 +67,8 @@ export interface Match {
   lag: (number | null)[];
   // Powers: the one that goes with the next stroke.
   power: PowerKind | null;
+  // Powers: what the last one left for the next stroke.
+  trace: Trace | null;
 }
 export const head = -halfLength / 2;
 // The rival in a game of two.
@@ -99,6 +102,7 @@ export function start(
     swap: false,
     lag: [],
     power: null,
+    trace: null,
   };
 }
 // Who breaks in the next game: whoever lost this one. Among three, the next in
@@ -336,10 +340,11 @@ export function adjudicate(
   s: Match,
   before: readonly Ball[],
   events: readonly Fact[],
+  left?: Trace | null,
 ): Match {
   if (!playable(s)) throw Error("Tiro fuera de turno");
   if (s.phase === "lag") return judge(s, events);
-  if (s.mode === "powers") return unleash(s, events);
+  if (s.mode === "powers") return unleash(s, events, left);
   if (s.mode === "snooker" || s.mode === "carom") {
     const ids = (type: Fact["type"]) => [
       ...new Set(events.filter((e) => e.type === type).map((e) => e.id)),

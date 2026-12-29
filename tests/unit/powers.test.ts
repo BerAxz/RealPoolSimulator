@@ -3,21 +3,25 @@ import {
   type Ball,
   ball,
   type Event,
+  fans,
   fire,
   giant,
-  hole,
-  ice,
-  ninjas,
-  thunder,
   halfLength,
   halfWidth,
+  hole,
+  ice,
   inactive,
+  ninjas,
   PhysicsWorld,
   type PowerKind,
-  standard,
-  powers,
   pool,
+  powers,
+  standard,
+  thunder,
   tiger,
+  tilt,
+  tiltEnd,
+  trace,
   trail,
 } from "@rps/physics";
 import {
@@ -178,6 +182,119 @@ test("FIS-16 el trueno salta de bola en bola, a menos de tres destellos por segu
   for (const [i, e] of struck.entries())
     if (i) expect(e.tick - (struck[i - 1]?.tick ?? 0)).toBeGreaterThan(hz / 3);
 });
+test("FIS-16 las turbinas se llevan por el aire solo lo que está cerca de una tronera", () => {
+  const near = ball(1, 1.18, 0.5),
+    far = ball(2, 0.3, 0.1);
+  const { last, seen } = watch("fans", [ball(0, -0.8, 0), near, far], 2);
+  expect(last.balls.find((b) => b.id === 1)?.state).toBe("POCKETED");
+  expect(last.balls.find((b) => b.id === 2)?.p).toEqual(far.p);
+  expect(
+    Math.max(...seen.map((s) => s.power?.marks.length ?? 0)),
+  ).toBeLessThanOrEqual(fans.most);
+  // They lift it over the cushion instead of pushing it through.
+  const high = seen.map((s) => s.balls[1]?.p[2] ?? 0);
+  expect(Math.max(...high)).toBeGreaterThan(0.1);
+});
+test("FIS-16 la mesa se inclina hacia la esquina a la que apunta el taco", () => {
+  const { seen, last } = watch("tilt", line(), 0.4);
+  const mark = seen.find((s) => s.power?.marks.length)?.power?.marks[0];
+  expect(mark?.yaw).toBeCloseTo(Math.atan2(halfWidth, halfLength), 1);
+  const at = (tick: number, id: number) =>
+    seen.findLast((s) => s.tick <= tick)?.balls.find((b) => b.id === id)?.p;
+  const before = at(tilt.grab * hz - 12, 9),
+    after = at(tiltEnd * hz - 12, 9);
+  expect(before).toEqual(line()[6]?.p);
+  expect(after?.[0]).toBeGreaterThan((before?.[0] ?? 9) + 0.1);
+  // The white waits on its spot until the table is down again.
+  expect(at(tiltEnd * hz - 12, 0)).toEqual([-0.8, 0, pool.radius]);
+  expect(last.balls.every((b) => b.p.every(Number.isFinite))).toBe(true);
+});
+test("FIS-17 la ventisca deja hielo que el siguiente golpe rompe", () => {
+  const world = table(line());
+  world.applyCueStrike(cmd(), "ice");
+  while (!world.isAtRest()) world.step(8);
+  const { left } = world;
+  expect(left?.kind).toBe("ice");
+  expect(left?.ids.length).toBeGreaterThanOrEqual(1);
+  const [id = 0] = left?.ids ?? [];
+  // A soft touch leaves the ball where it is; a hard one frees it.
+  const hit = (speed: number) => {
+    const next = table([ball(0, -0.12, 0), ball(id, 0, 0)]);
+    next.applyCueStrike(cmd(0, speed), null, { ...ice0, ids: [id] });
+    next.step(hz * 12);
+    return { p: next.snapshot().balls[1]?.p, events: next.drainEvents() };
+  };
+  const soft = hit(0.15),
+    hard = hit(3);
+  expect(soft.p?.[0]).toBeCloseTo(0, 3);
+  expect(soft.events.some((e) => e.type === "thaw")).toBe(false);
+  expect(Math.abs(hard.p?.[0] ?? 0)).toBeGreaterThan(0.03);
+  expect(hard.events.filter((e) => e.type === "thaw")).toHaveLength(1);
+});
+const ice0 = { kind: "ice" as const, ids: [], x: 0, y: 0, yaw: 0, hole: -1 };
+test("FIS-17 el tentáculo que queda en una tronera devuelve lo que se acerca", () => {
+  const world = table(line());
+  world.applyCueStrike(cmd(), "kraken");
+  while (!world.isAtRest()) world.step(8);
+  const { left } = world;
+  expect(left?.kind).toBe("kraken");
+  const [side] = pool.pockets.filter((h) => !h.out[0] && h.out[1] > 0);
+  if (!left || !side) throw Error("Falta");
+  const shot = (guard: boolean) => {
+    const next = table([ball(0, 0, -0.2)]);
+    const y = side.center[1] - 0.18;
+    next.applyCueStrike(
+      cmd(Math.PI / 2, 2),
+      null,
+      guard ? { ...left, hole: side.id, x: 0, y } : null,
+    );
+    next.step(hz * 12);
+    return next
+      .drainEvents()
+      .filter((e) => e.type === "swat" || e.other === side.id)
+      .map((e) => e.type);
+  };
+  expect(shot(false)).toContain("pocket");
+  expect(shot(true)).toContain("swat");
+  // It may even go to the pocket on the other side, but not to this one.
+  expect(shot(true)).not.toContain("pocket");
+});
+test("FIS-17 lo que dejan el agujero y la mesa desvía la siguiente trayectoria", () => {
+  const end = (left?: Parameters<PhysicsWorld["applyCueStrike"]>[2]) => {
+    const next = table([ball(0, -0.8, 0)]);
+    next.applyCueStrike(cmd(0, 1.2), null, left);
+    next.step(hz * 15);
+    expect(next.isAtRest()).toBe(true);
+    // It is over when the stroke is.
+    expect(next.trace).toBeUndefined();
+    return next.snapshot().balls[0]?.p[1] ?? 0;
+  };
+  expect(end()).toBeCloseTo(0, 6);
+  expect(end({ ...ice0, kind: "hole", x: 0, y: 0.2 })).toBeGreaterThan(0.01);
+  expect(end({ ...ice0, kind: "tilt", yaw: Math.PI / 2 })).toBeGreaterThan(
+    0.02,
+  );
+  expect(trace.frozen).toBeGreaterThan(0);
+});
+test("FIS-17 un snapshot conserva el rastro y rechaza uno alterado", () => {
+  const next = table([ball(0, -0.8, 0), ball(3, 0.4, 0)]);
+  next.applyCueStrike(cmd(0, 3), null, { ...ice0, ids: [3] });
+  next.step(20);
+  const saved = next.snapshot();
+  const copy = PhysicsWorld.restore(JSON.parse(JSON.stringify(saved)));
+  next.step(hz * 6);
+  copy.step(hz * 6);
+  expect(copy.snapshot()).toEqual(next.snapshot());
+  expect(() =>
+    PhysicsWorld.restore({ ...saved, trace: { ...ice0, ids: [8] } }),
+  ).toThrow();
+});
+test("REG-15 lo que deja un poder vale para un solo turno", () => {
+  const left = { ...ice0, ids: [4] };
+  const after = adjudicate(play({ power: "ice" }), rack, [], left);
+  expect(after).toMatchObject({ turn: 2, trace: left });
+  expect(adjudicate(after, rack, []).trace).toBeNull();
+});
 test("FIS-16 mismo tiro con poder, mismo resultado, también tras restaurar a mitad", () => {
   for (const kind of powers) {
     const once = shoot(kind);
@@ -191,7 +308,7 @@ test("FIS-16 mismo tiro con poder, mismo resultado, también tras restaurar a mi
     copy.step(hz * 6);
     expect(copy.snapshot()).toEqual(half.snapshot());
   }
-});
+}, 60000);
 test.each(powers)(
   "FIS-16 %s en varias direcciones termina en reposo y dentro de la mesa",
   (kind) => {
@@ -286,8 +403,8 @@ test("REG-15 fallar no es falta, y perder la blanca no puntúa ni da poder", () 
   // An ordinary shot only counts what goes down.
   expect(adjudicate(play(), rack, [off(4)]).scores).toEqual([0, 0]);
 });
-test("REG-15 gana quien llega a cien, sin pasar de ahí", () => {
-  const after = adjudicate(play({ power: "tiger", scores: [98, 99] }), rack, [
+test("REG-15 gana quien llega a cincuenta, sin pasar de ahí", () => {
+  const after = adjudicate(play({ power: "tiger", scores: [48, 49] }), rack, [
     event("burst", 3),
     event("burst", 4),
     event("burst", 5),
@@ -295,10 +412,10 @@ test("REG-15 gana quien llega a cien, sin pasar de ahí", () => {
   expect(after).toMatchObject({
     phase: "ended",
     winner: 1,
-    scores: [goal, 99],
+    scores: [goal, 49],
   });
   expect(
-    adjudicate(play({ scores: [99, 0] }), rack, [event("pocket", 2)]),
+    adjudicate(play({ scores: [49, 0] }), rack, [event("pocket", 2)]),
   ).toMatchObject({ phase: "ended", winner: 1 });
 });
 test("REG-15 la mesa se rellena al quedar pocas, sin mover las que hay", () => {
@@ -329,7 +446,7 @@ test("REG-15 MOD-03 el bot usa su poder y puntúa más que en una dirección cua
   w.step(hz * 30);
   const after = adjudicate(match, spread, w.drainEvents());
   expect(after.run).toBeGreaterThanOrEqual(3);
-});
+}, 30000);
 test("AUD-04 cada poder tiene sus sonidos, repetibles, sin cortes ni saturación", () => {
   const made = voices.map((name) => [name, speak(48000, name)] as const);
   for (const [name, wave] of made) {

@@ -114,7 +114,6 @@ function rounded(
   throat: number,
   turn: number,
   fall: number,
-  R: number,
 ): Shape & { start: number } {
   const steps = 12;
   // Centre of the arc from the axis of the pocket and from that line.
@@ -212,10 +211,10 @@ function build(
   } else {
     const curved = id === 1;
     const corner = curved
-      ? rounded(0.0889, 0.083, Math.PI / 4, 0.004, radius)
+      ? rounded(0.0889, 0.083, Math.PI / 4, 0.004)
       : { ...straight(true, radius), start: 0 };
     const middle = curved
-      ? rounded(0.0635, 0.087, Math.PI / 2, 0.03, radius)
+      ? rounded(0.0635, 0.087, Math.PI / 2, 0.03)
       : { ...straight(false, radius), start: 0 };
     // What the opening of a pocket takes from each cushion.
     const cut = curved ? corner.mouth / Math.SQRT2 : 0.115 / Math.SQRT2,
@@ -311,7 +310,7 @@ export function rim(h: Pocket, p: Vec): { d: number; n: Vec } {
 }
 // The walls that a ball may touch while it moves this far.
 export function* around(t: Table, x: number, y: number, travel: number) {
-  yield* t.rails;
+  // The jaws first: their tips belong to them and not to the cushion.
   for (const h of t.pockets) {
     const c = h.shelf + h.round,
       dx = h.center[0] + c * h.out[0] - x,
@@ -319,6 +318,7 @@ export function* around(t: Table, x: number, y: number, travel: number) {
       far = h.reach + t.radius + travel + 0.001;
     if (dx * dx + dy * dy < far * far) yield* h.segments;
   }
+  yield* t.rails;
 }
 // Half the opening of a pocket at a depth.
 function opening(h: Pocket, depth: number) {

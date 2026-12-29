@@ -9,12 +9,13 @@ import {
   ball,
   type PowerKind,
   powers,
+  type Trace,
 } from "@rps/physics";
 import type { Fact, Match, Seat } from "./index.js";
 
 // Arcade mode. A ball potted with an ordinary shot wins a power, played at once
 // with the next stroke of the same player. Then the turn passes.
-export const goal = 100;
+export const goal = 50;
 export const full = 28;
 // With this many or fewer the table is filled again.
 export const few = 10;
@@ -27,6 +28,8 @@ export const powerNames: Record<PowerKind, string> = {
   hole: "Agujero negro",
   ice: "Ventisca",
   thunder: "Trueno",
+  fans: "Turbinas",
+  tilt: "Mesa inclinada",
 };
 
 // The shot itself draws the lot: nobody can know it beforehand, and whoever
@@ -38,7 +41,13 @@ function lot(numbers: readonly number[]) {
   h = Math.imul(h, 2246822519);
   return (h ^ (h >>> 13)) >>> 0;
 }
-export function adjudicate(s: Match, events: readonly Fact[]): Match {
+// `left` is what the power of this shot leaves on the table. It lasts for the
+// next stroke, whoever plays it.
+export function adjudicate(
+  s: Match,
+  events: readonly Fact[],
+  left: Trace | null = null,
+): Match {
   const ids = (type: Fact["type"]) => [
     ...new Set(events.filter((e) => e.type === type).map((e) => e.id)),
   ];
@@ -67,6 +76,7 @@ export function adjudicate(s: Match, events: readonly Fact[]): Match {
     scores,
     phase: "play",
     power: null,
+    trace: left,
     turn: rival,
     hand: scratch ? "any" : null,
     choices: [],
@@ -77,6 +87,7 @@ export function adjudicate(s: Match, events: readonly Fact[]): Match {
     return {
       ...next,
       phase: "ended",
+      trace: null,
       turn,
       hand: null,
       winner: turn,

@@ -7,12 +7,21 @@ import {
   norm,
   classify,
   inactive,
+  radiusOf,
   zero,
   sub,
 } from "./model.js";
-import { bed, strike, type Strike } from "./impact.js";
+import { bed, slipLimit, strike, type Strike } from "./impact.js";
 import { simulate, type Event } from "./solver.js";
-import { act, awake, type Power, type PowerKind, powers } from "./powers.js";
+import {
+  act,
+  awake,
+  type Power,
+  type PowerKind,
+  powers,
+  type Trace,
+} from "./powers.js";
+import { leave, linger } from "./spells.js";
 import { gap, inside, overWell, beyondFrame, rim, tableOf } from "./table.js";
 export {
   ball,
@@ -56,12 +65,19 @@ export {
   type Power,
   type PowerKind,
   powers,
+  type Trace,
   type Leg,
   trail,
   tiger,
 } from "./powers.js";
 export {
+  corner,
+  fans,
   fire,
+  leaning,
+  tilt,
+  tiltEnd,
+  trace,
   hole,
   ice,
   kraken,
@@ -78,6 +94,10 @@ export type Snapshot = {
   events: Event[];
   // Only while a power is at work.
   power?: Power;
+  // What an earlier power left, while the stroke it affects is under way.
+  trace?: Trace;
+  // What the power of this stroke leaves for the next one.
+  left?: Trace;
 };
 
 function copy(b: Ball): Ball {
@@ -91,6 +111,18 @@ function copy(b: Ball): Ball {
     pocket: b.pocket,
     ...(b.k === undefined ? {} : { k: b.k }),
   };
+}
+const same = (t: Trace): Trace => ({ ...t, ids: [...t.ids] });
+const kinds = ["ice", "kraken", "hole", "tilt"];
+function sound(t: Trace | undefined, balls: Ball[]) {
+  return (
+    !t ||
+    (kinds.includes(t.kind) &&
+      [t.x, t.y, t.yaw, t.hole].every(Number.isFinite) &&
+      t.ids.length < most &&
+      t.ids.every((id) => id > 0 && balls.some((b) => b.id === id)) &&
+      (t.kind !== "kraken" || (t.hole >= 0 && t.hole < 6)))
+  );
 }
 const clone = (p: Power): Power => ({
   ...p,
@@ -198,6 +230,8 @@ export class PhysicsWorld {
   #quiet = 0;
   #events: Event[] = [];
   #power: Power | undefined;
+  #trace: Trace | undefined;
+  #left: Trace | undefined;
   constructor(balls: Ball[] = rack(), options: Partial<Profile> = {}) {
     this.profile = profile(options);
     this.#balls = balls.map(copy).sort((a, b) => a.id - b.id);
@@ -212,6 +246,8 @@ export class PhysicsWorld {
     const w = new PhysicsWorld(s.balls, s.profile);
     if (
       s.version !== version ||
+      !sound(s.trace, s.balls) ||
+      !sound(s.left, s.balls) ||
       s.events.length > 65536 ||
       s.events.some(
         (e) =>
@@ -244,6 +280,8 @@ export class PhysicsWorld {
     )
       throw RangeError("snapshot");
     if (s.power) w.#power = clone(s.power);
+    if (s.trace) w.#trace = same(s.trace);
+    if (s.left) w.#left = same(s.left);
     w.#tick = s.tick;
     w.#quiet = s.quiet;
     w.#events = s.events.map((e) => ({ ...e }));
@@ -252,6 +290,13 @@ export class PhysicsWorld {
   // The power at work, if any.
   get power(): Power | undefined {
     return this.#power && clone(this.#power);
+  }
+  // What the next stroke will find.
+  get left(): Trace | undefined {
+    return this.#left && same(this.#left);
+  }
+  get trace(): Trace | undefined {
+    return this.#trace && same(this.#trace);
   }
   get tick() {
     return this.#tick;
@@ -265,6 +310,8 @@ export class PhysicsWorld {
       balls: this.#balls.map(copy),
       events: this.#events.map((e) => ({ ...e })),
       ...(this.#power ? { power: clone(this.#power) } : {}),
+      ...(this.#trace ? { trace: same(this.#trace) } : {}),
+      ...(this.#left ? { left: same(this.#left) } : {}),
     };
   }
   serialize() {
@@ -313,14 +360,23 @@ export class PhysicsWorld {
     this.#events = [];
     return out;
   }
-  applyCueStrike(cmd: Strike, power?: PowerKind | null) {
+  applyCueStrike(cmd: Strike, power?: PowerKind | null, trace?: Trace | null) {
     const b = this.#balls[0];
     if (b?.id !== 0 || !this.isAtRest() || b.state !== "REST")
       throw Error("Cue unavailable");
-    if (power && !this.profile.dynamic)
+    if ((power || trace) && !this.profile.dynamic)
       throw RangeError("A power needs the dynamic profile");
+    if (trace && !sound(trace, this.#balls)) throw RangeError("trace");
     if (this.#events.length >= 65536) throw Error("Drain physics events");
     this.#emit("strike", b, null, strike(b, cmd, this.profile));
+    if (
+      cmd.tipMu !== undefined &&
+      Math.hypot(cmd.tipOffsetXMeter ?? 0, cmd.tipOffsetZMeter ?? 0) >
+        radiusOf(this.profile) * slipLimit(cmd.tipMu)
+    )
+      this.#emit("miscue", b, null, 0);
+    this.#left = undefined;
+    this.#trace = trace ? same(trace) : undefined;
     if (this.profile.dynamic && b.v[2] < 0) {
       const j = bed(b, this.profile);
       this.#emit("bed", b, null, j);
@@ -345,8 +401,15 @@ export class PhysicsWorld {
       if (
         this.#power &&
         !act(this.#power, this.#balls, this.profile, this.#emit)
-      )
+      ) {
+        this.#left = leave(this.#power, this.#balls, this.profile) ?? undefined;
         this.#power = undefined;
+      }
+      if (this.#trace)
+        linger(this.#trace, this.#balls, this.#tick, this.profile, this.#emit);
+      // Ice does not wait for the turn to end.
+      if (this.#left?.kind === "ice")
+        linger(this.#left, this.#balls, this.#tick, this.profile, this.#emit);
       simulate(this.#balls, this.profile, this.#emit);
       for (const b of this.#balls) {
         if (
@@ -358,6 +421,7 @@ export class PhysicsWorld {
       }
       this.#quiet = !this.#power && this.#slow() ? this.#quiet + 1 : 0;
       if (this.isAtRest()) {
+        this.#trace = undefined;
         for (const b of this.#balls) {
           if (inactive(b)) continue;
           b.v = zero();
@@ -378,5 +442,8 @@ export {
   maxElevation,
   steepLimit,
   throwMu,
+  tipFriction,
+  slipLimit,
+  chalkSpent,
   type Aim,
 } from "./impact.js";

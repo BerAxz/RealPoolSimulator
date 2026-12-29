@@ -24,6 +24,8 @@ export type Strike = {
   tipOffsetZMeter?: number;
   elevationRad?: number;
   contactModel?: "supported" | "dynamic";
+  // Friction between the leather and the ball. Without it the tip never slips.
+  tipMu?: number;
 };
 function impulse(b: Ball, j: Vec, r: Vec, p: Profile) {
   b.v = add(b.v, scale(j, 1 / (p.mass * bulk(b))));
@@ -36,6 +38,20 @@ export const steepLimit = (80 * Math.PI) / 180;
 // Supported strikes absorb the downward momentum in the bed up to this angle.
 export const maxElevation = Math.PI / 4;
 export type Aim = Omit<Strike, "cueSpeedMps">;
+
+// Chalk on the tip, from none (0) to just applied (1). Friction of leather on
+// resin: around 0.2 when bare and 0.7 with chalk.
+export const tipFriction = (chalk: number) =>
+  0.2 + 0.5 * Math.max(0, Math.min(1, chalk));
+// How far from the centre the ball can be hit before the tip slides, in radii:
+// where the line of the cue leaves the cone of friction.
+export const slipLimit = (mu: number) => mu / Math.sqrt(1 + mu * mu);
+// What one stroke takes. The further from the centre and the harder, the more.
+export const chalkSpent = (cmd: Strike, R = radius) =>
+  0.06 +
+  (0.1 * Math.hypot(cmd.tipOffsetXMeter ?? 0, cmd.tipOffsetZMeter ?? 0)) /
+    offsetLimit(R) +
+  (0.04 * cmd.cueSpeedMps) / 8;
 
 // Local horizontal right, local up and incoming unit axis. Offsets describe
 // the surface contact, not the centre of the spherical tip.
@@ -77,6 +93,12 @@ export function strike(b: Ball, cmd: Strike, p: Profile) {
     throw RangeError("Unsupported speed");
   if (cmd.contactModel === "dynamic" && !p.dynamic)
     throw RangeError("Experimental profile required");
+  const { tipMu } = cmd;
+  if (tipMu !== undefined) {
+    if (!(tipMu >= 0.1 && tipMu <= 1)) throw RangeError("Tip friction");
+    if (Math.sqrt(offset) > R * slipLimit(tipMu))
+      return slip(b, d, r, s, tipMu, p);
+  }
   if (p.dynamic) {
     // Axial restitution with independent transverse shaft inertia (TP A.31).
     const side: Vec = [Math.sin(cmd.azimuthRad), -Math.cos(cmd.azimuthRad), 0];
@@ -101,6 +123,29 @@ export function strike(b: Ball, cmd: Strike, p: Profile) {
   b.v[2] = 0;
   b.state = classify(b, radiusOf(p));
   return j;
+}
+
+// A miscue: the tip slides over the ball during the whole contact. The force
+// stays on the edge of the cone of friction, so it pushes the ball aside and
+// gives it little speed and little spin.
+function slip(b: Ball, d: Vec, r: Vec, s: number, mu: number, p: Profile) {
+  const n = scale(r, -1 / norm(r)),
+    into = dot(d, n),
+    along = sub(d, scale(n, into)),
+    t = scale(along, 1 / Math.max(1e-12, norm(along))),
+    f = add(n, scale(t, mu));
+  // The shaft yields sideways like its light end and forwards like all of it.
+  const axial = dot(f, d),
+    yields = add(
+      scale(d, axial / p.cueMass),
+      scale(sub(f, scale(d, axial)), 1 / p.endMass),
+    );
+  const j = ((1 + p.cueE) * s * into) / (dot(f, n) / p.mass + dot(yields, n));
+  const force = scale(f, j);
+  impulse(b, force, r, p);
+  if (!p.dynamic) b.v[2] = 0;
+  b.state = classify(b, radiusOf(p));
+  return norm(force);
 }
 
 // Inelastic rough half-space. Tangential impulse cancels slip at most.

@@ -59,7 +59,7 @@ export const modes = {
     name: "Poderes",
     seats: 2,
     table: 0,
-    goal: "Mete una bola, gana un poder y arrasa la mesa. Cada bola vale 1 punto: a 100",
+    goal: "Mete una bola, gana un poder y arrasa la mesa. Cada bola vale 1 punto: a 50",
   },
 } as const;
 export type Mode = keyof typeof modes;

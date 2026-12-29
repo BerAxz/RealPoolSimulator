@@ -59,6 +59,11 @@ export type Event = {
     | "pocket"
     // A power destroyed the ball.
     | "burst"
+    // The tip slipped over the white.
+    | "miscue"
+    // The arm left in a pocket sent the ball back, or its ice broke.
+    | "swat"
+    | "thaw"
     | "rest";
   id: number;
   other: number | null;
@@ -271,7 +276,7 @@ function freeFlight(balls: Ball[], dt: number, p: Profile) {
   return dt * fraction;
 }
 
-function boundary(b: Ball, p: Profile, emit: Emit) {
+function boundary(b: Ball, p: Profile, emit: Emit, still = 0, slack = eps) {
   const table = tableOf(p);
   const { railTop: top, pockets } = table,
     R = table.radius * sizeOf(b);
@@ -306,8 +311,8 @@ function boundary(b: Ball, p: Profile, emit: Emit) {
       (b.k !== undefined || !overWell(table, b.p))
     ) {
       b.p[2] = R;
-      const j = bed(b, p);
-      emit("bed", b, null, j);
+      if (norm(b.v) < still) b.v = zero();
+      else emit("bed", b, null, bed(b, p));
       changed = true;
     }
   }
@@ -336,9 +341,12 @@ function boundary(b: Ball, p: Profile, emit: Emit) {
     const n = scale(delta, 1 / l);
     if (l < R - eps) {
       b.p = add(b.p, scale(n, R - l));
-      changed = true;
+      changed = l < R - slack || changed;
     }
-    if (dot(b.v, n) < -1e-10) {
+    if (norm(b.v) < still && dot(b.v, n) < -1e-10) {
+      b.v = zero();
+      changed = true;
+    } else if (dot(b.v, n) < -1e-10) {
       const j =
         p.dynamic && b.p[2] > R + eps
           ? plane(
@@ -481,15 +489,25 @@ function collide(links: Link[], p: Profile, emit: Emit, iteration: number) {
   if (simple.length) wave(simple, p, emit);
 }
 
-function resolve(balls: Ball[], p: Profile, emit: Emit) {
+// `spent` is what this tick has already iterated: a jam that keeps coming back
+// within one tick starts from its last stage.
+function resolve(balls: Ball[], p: Profile, emit: Emit, spent: number) {
   const { radius: R, diameter } = tableOf(p);
   for (let iteration = 0; iteration < 512; iteration++) {
+    const late = spent > 160 ? 384 + iteration : iteration,
+      // It keeps growing, so that no jam can abort a stroke.
+      give = 2 ** ((late - 384) / 32),
+      still =
+        late < 128 ? 0 : late < 256 ? 0.001 : late < 384 ? 0.02 : 0.1 * give,
+      // Three balls squeezed into a mouth may leave no exact place for all. A
+      // thousandth of a millimetre is then enough.
+      slack = late < 384 ? eps : Math.min(1e-4, 1e-6 * give);
     let changed = false;
     const links: Link[] = [];
     let closing = false;
     for (const [i, a] of balls.entries()) {
       if (inactive(a)) continue;
-      if (boundary(a, p, emit)) changed = true;
+      if (boundary(a, p, emit, still, slack)) changed = true;
       if (inactive(a)) continue;
       for (let k = 0; k < i; k++) {
         const b = balls[k];
@@ -539,25 +557,28 @@ function resolve(balls: Ball[], p: Profile, emit: Emit) {
           }
           a.p = sub(a.p, shift);
           b.p = add(b.p, shift);
-          changed = true;
+          changed = length < D - slack || changed;
         }
         const gap = length > D + eps ? length - D : 0;
         links.push({ a, b, n, gap, closing: 0 });
       }
     }
     // A ball wedged between another one and a jaw sheds its last speed over
-    // thousands of ever weaker bounces. Below 1 mm/s the pair has stopped.
-    if (iteration >= 128)
+    // thousands of ever weaker bounces. Below 1 mm/s the pair has stopped. Two
+    // that fill a mouth side by side need more: what is left after so many
+    // bounces inside one tick is lost in the jam.
+    if (still) {
       for (const { a, b, n, gap } of links)
         if (
           gap <= 0 &&
           closingSpeed(a, b, n) > 1e-10 &&
-          norm(a.v) < 0.001 &&
-          norm(b.v) < 0.001
+          norm(a.v) < still &&
+          norm(b.v) < still
         ) {
           a.v = zero();
           b.v = zero();
         }
+    }
     // Boundary impulses may have changed velocities after a pair was listed.
     for (const c of links) {
       c.closing = closingSpeed(c.a, c.b, c.n);
@@ -566,7 +587,7 @@ function resolve(balls: Ball[], p: Profile, emit: Emit) {
     if (closing) collide(links, p, emit, iteration);
     if (!changed && !closing) {
       for (const b of balls) b.state = classify(b, R);
-      return;
+      return iteration;
     }
   }
   throw Error("Contact convergence");
@@ -575,13 +596,13 @@ function resolve(balls: Ball[], p: Profile, emit: Emit) {
 export function simulate(balls: Ball[], p: Profile, send: Emit) {
   let elapsed = 0;
   const emit: Emit = (kind, b, id, j) => send(kind, b, id, j, elapsed);
-  resolve(balls, p, emit);
+  let spent = resolve(balls, p, emit, 0);
   function interval(dt: number, depth: number) {
     for (let step = 0; step < 48; step++) {
       const flown = freeFlight(balls, dt, p);
       elapsed += flown;
       dt -= flown;
-      resolve(balls, p, emit);
+      spent += resolve(balls, p, emit, spent);
       if (dt < 1e-14) return;
     }
     if (depth >= 8) throw Error("CCD iteration budget");

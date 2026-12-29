@@ -19,6 +19,8 @@ const strip: Record<PowerKind, number> = {
   hole: 0.2,
   ice: 0.12,
   thunder: 0.15,
+  fans: 0.15,
+  tilt: 0.1,
 };
 const tries = { easy: 1, medium: 3, hard: 6 };
 export function unleash(
@@ -65,7 +67,7 @@ export function unleash(
     // Something to play, even if there is no time to look any further.
     result.plan ??= { cmd, kind: "break", placement: null };
     const world = new PhysicsWorld(state.balls, state.profile);
-    world.applyCueStrike(cmd, power);
+    world.applyCueStrike(cmd, power, match.trace);
     const events = [];
     while (
       !world.isAtRest() &&
