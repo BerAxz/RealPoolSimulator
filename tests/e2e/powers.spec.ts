@@ -20,7 +20,8 @@ const sounds = {
   ninjas: { 45: [2, 7], 20: [1, 6] },
   kraken: { 230: [1, 1], 95: [2, 7] },
   hole: { 105: [1, 1], 260: [1, 1], 125: [1, 1] },
-  ice: { 150: [1, 1], 75: [1, 8] },
+  // Up to eight that the white breaks, and as many that thaw afterwards.
+  ice: { 150: [1, 1], 75: [1, 16] },
   thunder: { 180: [1, 1], 190: [1, 6], 30: [1, 1] },
   fans: { 460: [1, 1], 70: [0, 30] },
   tilt: { 180: [1, 1], 230: [1, 1], 130: [1, 1], 90: [1, 1] },
@@ -84,7 +85,10 @@ for (const power of powers)
     const canvas = page.locator("#view"),
       status = page.locator("#score .status");
     await expect(canvas).toHaveAttribute("data-balls", "29");
-    await expect(canvas).toHaveAttribute("data-show", "ready");
+    // Ten powers take the processor alone some 25 s to prepare.
+    await expect(canvas).toHaveAttribute("data-show", "ready", {
+      timeout: 40000,
+    });
     await expect(page.locator("#score")).toContainText("0 de 50");
     await expect(page.locator("html")).toHaveAttribute("data-fired", power);
     await page.waitForTimeout(1500);

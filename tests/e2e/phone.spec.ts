@@ -311,7 +311,7 @@ for (const [name, device] of [
             ).toBe(true);
     };
     await h.tap("#acts [data-icon=more]");
-    await apart(["#joystick > i", "#stop", "#acts .main"]);
+    await apart(["#joystick > i", "#stop", "#chalk", "#acts .main"]);
     await h.tap("#acts [data-icon=more]");
     await h.tap("#acts [data-icon=aim]");
     await mode(page, "AIMING");
@@ -321,7 +321,14 @@ for (const [name, device] of [
         ?.getAnimations()
         .every((a) => a.playState !== "running"),
     );
-    await apart(["#contact", "#tilt", "#acts", "#strike .lane", "#stop"]);
+    await apart([
+      "#contact",
+      "#tilt",
+      "#acts",
+      "#strike .lane",
+      "#stop",
+      "#chalk",
+    ]);
     await context.close();
   });
 

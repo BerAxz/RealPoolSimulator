@@ -43,3 +43,37 @@ test("T-13/19 el bot prepara el saque sin guías y entrega un solo comando al wo
   await expect(page.locator("body")).toHaveAttribute("data-strikes", "1");
   expect(errors).toEqual([]);
 });
+
+test("NET-17 al bot se le puede dar con el taco si se activa al crear la partida", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  // Steps are as long as the frames allow: a small window gives more of them.
+  await page.setViewportSize({ width: 640, height: 400 });
+  await page.goto("/");
+  await page.selectOption("#quality", "Bajo", { force: true });
+  await page.click("[data-go=bot]");
+  await page.locator("label.switch", { hasText: "Pegar con el taco" }).click();
+  await page.click("#begin");
+  await page.waitForFunction(() => !!document.pointerLockElement);
+  const toast = page.locator("#toast"),
+    help = page.locator("body");
+  await expect(help).toContainText("Pegar con el taco");
+  await expect(toast).toContainText("Tu tiro a banda");
+  // The bot waits along the right side of the table. From afar nothing happens.
+  await page.mouse.down();
+  await page.mouse.up();
+  await page.waitForTimeout(1000);
+  await expect(toast).not.toContainText("¡Toma!");
+  // Around the corner of the table until it is within reach.
+  await expect(async () => {
+    await page.keyboard.down("d");
+    await page.keyboard.down("w");
+    await page.waitForTimeout(2000);
+    await page.keyboard.up("w");
+    await page.keyboard.up("d");
+    await page.mouse.down();
+    await page.mouse.up();
+    await expect(toast).toContainText("¡Toma!", { timeout: 1200 });
+  }).toPass({ timeout: 45000 });
+});
