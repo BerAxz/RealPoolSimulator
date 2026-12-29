@@ -5,242 +5,287 @@
     {
       "xy": [-0.7, 0],
       "cmd": {
-        "azimuthRad": 0.033632331731729206,
-        "cueSpeedMps": 6.3045968882646415,
+        "azimuthRad": 0.030176834346714896,
+        "cueSpeedMps": 6.7475424181260175,
         "elevationRad": 0.09,
         "tipOffsetXMeter": 0,
         "tipOffsetZMeter": 0,
         "contactModel": "supported"
       },
-      "body": { "x": -1.779389245355323, "y": -0.036316070977821246 }
+      "body": {
+        "x": -1.7795082909970688,
+        "y": -0.032586034870601154
+      }
     },
     {
       "xy": null,
       "cmd": {
-        "azimuthRad": -3.0724047102957557,
-        "cueSpeedMps": 1.9972519167306266,
+        "azimuthRad": 2.8407357945304845,
+        "cueSpeedMps": 1.1442134333025689,
         "elevationRad": 0.09,
         "tipOffsetXMeter": 0,
         "tipOffsetZMeter": 0,
         "contactModel": "supported"
       },
-      "body": { "x": 1.733057595187319, "y": 0.17722674888517054 }
-    },
-    {
-      "xy": [0.9416424044821091, 0.5429838035769095],
-      "cmd": {
-        "azimuthRad": -0.05324962482535777,
-        "cueSpeedMps": 0.6581544837251241,
-        "elevationRad": 0.09,
-        "tipOffsetXMeter": 0,
-        "tipOffsetZMeter": 0,
-        "contactModel": "supported"
-      },
-      "body": { "x": -0.22472200597828626, "y": 1.2060027037685814 }
+      "body": {
+        "x": 1.710472870660908,
+        "y": -0.7335612153580926
+      }
     },
     {
       "xy": null,
       "cmd": {
-        "azimuthRad": -2.768348844949081,
-        "cueSpeedMps": 1.1998951964982152,
-        "elevationRad": 0.313204788424295,
-        "tipOffsetXMeter": 0,
-        "tipOffsetZMeter": 0,
-        "contactModel": "supported"
-      },
-      "body": { "x": 2.2248427711202625, "y": 0.7569398124357494 }
-    },
-    {
-      "xy": null,
-      "cmd": {
-        "azimuthRad": -0.03970560508414302,
-        "cueSpeedMps": 1.2339486201874943,
-        "elevationRad": 0.09,
-        "tipOffsetXMeter": 0,
-        "tipOffsetZMeter": 0,
-        "contactModel": "supported"
-      },
-      "body": { "x": -0.688226483820098, "y": 1.0664662380855179 }
-    },
-    {
-      "xy": null,
-      "cmd": {
-        "azimuthRad": 1.6388918920076094,
-        "cueSpeedMps": 0.9330936436920397,
-        "elevationRad": 0.24639140299638704,
-        "tipOffsetXMeter": 0,
-        "tipOffsetZMeter": 0,
-        "contactModel": "supported"
-      },
-      "body": { "x": 1.1888594259192686, "y": -1.624380544490161 }
-    },
-    {
-      "xy": null,
-      "cmd": {
-        "azimuthRad": -0.7521218004487603,
-        "cueSpeedMps": 1.1732264965186787,
-        "elevationRad": 0.20943951023931953,
-        "tipOffsetXMeter": 0,
-        "tipOffsetZMeter": 0,
-        "contactModel": "supported"
-      },
-      "body": { "x": -0.18872905656322558, "y": 1.2483548554614936 }
-    },
-    {
-      "xy": null,
-      "cmd": {
-        "azimuthRad": -2.7618615230309373,
-        "cueSpeedMps": 1.007503042025677,
-        "elevationRad": 0.20943951023931953,
-        "tipOffsetXMeter": 0,
-        "tipOffsetZMeter": 0.008,
-        "contactModel": "supported"
-      },
-      "body": { "x": 2.1028952547588844, "y": 0.7219174081906187 }
-    },
-    {
-      "xy": null,
-      "cmd": {
-        "azimuthRad": 1.3523024022193109,
-        "cueSpeedMps": 1.1355541002900575,
-        "elevationRad": 0.21434824876055358,
-        "tipOffsetXMeter": 0,
-        "tipOffsetZMeter": 0,
-        "contactModel": "supported"
-      },
-      "body": { "x": -1.4641566550476577, "y": -1.5832232164427604 }
-    },
-    {
-      "xy": null,
-      "cmd": {
-        "azimuthRad": 0.91446331234934,
-        "cueSpeedMps": 0.9762158102572857,
-        "elevationRad": 0.09,
-        "tipOffsetXMeter": 0,
-        "tipOffsetZMeter": 0,
-        "contactModel": "supported"
-      },
-      "body": { "x": -1.6933823355793352, "y": -1.0059405277268496 }
-    },
-    {
-      "xy": null,
-      "cmd": {
-        "azimuthRad": -2.6178150480148488,
-        "cueSpeedMps": 0.9147618202712008,
+        "azimuthRad": 1.7848218493231107,
+        "cueSpeedMps": 0.9114819813962467,
         "elevationRad": 0.09,
         "tipOffsetXMeter": 0,
         "tipOffsetZMeter": 0.008,
         "contactModel": "supported"
       },
-      "body": { "x": 0.4484343183415479, "y": 1.058519459280852 }
+      "body": {
+        "x": -0.45616329321818655,
+        "y": -1.4579050035791785
+      }
     },
     {
       "xy": null,
       "cmd": {
-        "azimuthRad": 2.5295990396856247,
-        "cueSpeedMps": 0.8060850747182818,
+        "azimuthRad": -0.3855720404299282,
+        "cueSpeedMps": 1.2817229988470464,
         "elevationRad": 0.09,
         "tipOffsetXMeter": 0,
         "tipOffsetZMeter": 0,
         "contactModel": "supported"
       },
-      "body": { "x": 0.2706872148883034, "y": -1.0485459044057812 }
+      "body": {
+        "x": -1.7158770672978778,
+        "y": 0.8774200841439734
+      }
     },
     {
       "xy": null,
       "cmd": {
-        "azimuthRad": -0.5331328769619763,
-        "cueSpeedMps": 1.1256534260241455,
-        "elevationRad": 0.20943951023931953,
+        "azimuthRad": -3.0197093768142307,
+        "cueSpeedMps": 1.6636107074778899,
+        "elevationRad": 0.5564600529210051,
         "tipOffsetXMeter": 0,
         "tipOffsetZMeter": 0,
         "contactModel": "supported"
       },
-      "body": { "x": -1.957665520618411, "y": 0.9348982927582923 }
+      "body": {
+        "x": 2.312902283993472,
+        "y": -0.002488514963518873
+      }
     },
     {
       "xy": null,
       "cmd": {
-        "azimuthRad": 1.262321130099732,
-        "cueSpeedMps": 0.8172367784898683,
-        "elevationRad": 0.20943951023931953,
-        "tipOffsetXMeter": 0,
-        "tipOffsetZMeter": 0.008,
-        "contactModel": "supported"
-      },
-      "body": { "x": 0.39317228305838514, "y": -1.5288749127405203 }
-    },
-    {
-      "xy": null,
-      "cmd": {
-        "azimuthRad": -1.0538801418201373,
-        "cueSpeedMps": 0.8612396987614381,
-        "elevationRad": 0.20943951023931953,
-        "tipOffsetXMeter": 0,
-        "tipOffsetZMeter": 0,
-        "contactModel": "supported"
-      },
-      "body": { "x": 0.34753422955949076, "y": 1.308589234035593 }
-    },
-    {
-      "xy": null,
-      "cmd": {
-        "azimuthRad": 2.228658982618613,
-        "cueSpeedMps": 1.1610781619033224,
-        "elevationRad": 0.20943951023931953,
-        "tipOffsetXMeter": 0,
-        "tipOffsetZMeter": 0,
-        "contactModel": "supported"
-      },
-      "body": { "x": 1.7707321736530321, "y": -1.1265011366600446 }
-    },
-    {
-      "xy": null,
-      "cmd": {
-        "azimuthRad": -1.187790979242941,
-        "cueSpeedMps": 1.0769368931456191,
-        "elevationRad": 0.20943951023931953,
-        "tipOffsetXMeter": 0,
-        "tipOffsetZMeter": 0,
-        "contactModel": "supported"
-      },
-      "body": { "x": 0.27094026524628273, "y": 1.470289640412267 }
-    },
-    {
-      "xy": null,
-      "cmd": {
-        "azimuthRad": 2.3457145061564226,
-        "cueSpeedMps": 0.9938812237530351,
-        "elevationRad": 0.20943951023931953,
-        "tipOffsetXMeter": 0,
-        "tipOffsetZMeter": 0,
-        "contactModel": "supported"
-      },
-      "body": { "x": 1.6968979355602, "y": -1.2214158857748862 }
-    },
-    {
-      "xy": null,
-      "cmd": {
-        "azimuthRad": -0.15455918733277332,
-        "cueSpeedMps": 1.9753340559033974,
+        "azimuthRad": 2.5752990125069015,
+        "cueSpeedMps": 1.0081655763889132,
         "elevationRad": 0.09,
         "tipOffsetXMeter": 0,
         "tipOffsetZMeter": 0,
         "contactModel": "supported"
       },
-      "body": { "x": -0.9565107937546632, "y": 1.0179344561425592 }
+      "body": {
+        "x": 0.9063794421164622,
+        "y": -1.0197593506821998
+      }
     },
     {
       "xy": null,
       "cmd": {
-        "azimuthRad": 0.3483353094518147,
-        "cueSpeedMps": 1.5562247246156702,
+        "azimuthRad": -0.2791632472571607,
+        "cueSpeedMps": 1.1468262897412496,
+        "elevationRad": 0.20943951023931953,
+        "tipOffsetXMeter": 0,
+        "tipOffsetZMeter": 0,
+        "contactModel": "supported"
+      },
+      "body": {
+        "x": -2.058972053663134,
+        "y": 0.693955666261217
+      }
+    },
+    {
+      "xy": null,
+      "cmd": {
+        "azimuthRad": 0.36960871590975475,
+        "cueSpeedMps": 1.238623695180016,
         "elevationRad": 0.09,
         "tipOffsetXMeter": 0,
         "tipOffsetZMeter": 0,
         "contactModel": "supported"
       },
-      "body": { "x": -1.6987031744438232, "y": -0.14644463189361917 }
+      "body": {
+        "x": -0.826960616429158,
+        "y": -1.0604755191336661
+      }
+    },
+    {
+      "xy": null,
+      "cmd": {
+        "azimuthRad": 0.900847622839278,
+        "cueSpeedMps": 0.8696586745808871,
+        "elevationRad": 0.09,
+        "tipOffsetXMeter": 0,
+        "tipOffsetZMeter": 0,
+        "contactModel": "supported"
+      },
+      "body": {
+        "x": -0.2032242310665588,
+        "y": -1.1075503284009827
+      }
+    },
+    {
+      "xy": null,
+      "cmd": {
+        "azimuthRad": -2.6179207284662325,
+        "cueSpeedMps": 1.975297068391137,
+        "elevationRad": 0.09,
+        "tipOffsetXMeter": 0,
+        "tipOffsetZMeter": 0,
+        "contactModel": "supported"
+      },
+      "body": {
+        "x": 1.7739072441677521,
+        "y": 0.7533893365421076
+      }
+    },
+    {
+      "xy": [0.43567274418023105, 0.3282657377488597],
+      "cmd": {
+        "azimuthRad": 0.44415112299172294,
+        "cueSpeedMps": 0.851829185154643,
+        "elevationRad": 0.55,
+        "tipOffsetXMeter": 0,
+        "tipOffsetZMeter": 0,
+        "contactModel": "dynamic"
+      },
+      "body": {
+        "x": -0.5294218228656249,
+        "y": -1.0390943013990497
+      }
+    },
+    {
+      "xy": null,
+      "cmd": {
+        "azimuthRad": 3.000882253273251,
+        "cueSpeedMps": 0.7917126607769494,
+        "elevationRad": 0.21448460260836566,
+        "tipOffsetXMeter": 0,
+        "tipOffsetZMeter": 0,
+        "contactModel": "supported"
+      },
+      "body": {
+        "x": 2.2311321771290875,
+        "y": 0.32721764040007045
+      }
+    },
+    {
+      "xy": null,
+      "cmd": {
+        "azimuthRad": -2.1448488433858515,
+        "cueSpeedMps": 2.834081229156069,
+        "elevationRad": 0.20943951023931953,
+        "tipOffsetXMeter": 0,
+        "tipOffsetZMeter": 0,
+        "contactModel": "supported"
+      },
+      "body": {
+        "x": 1.4194370460242345,
+        "y": 1.432735089073272
+      }
+    },
+    {
+      "xy": null,
+      "cmd": {
+        "azimuthRad": 2.921833301056562,
+        "cueSpeedMps": 1.6365707262663636,
+        "elevationRad": 0.20943951023931953,
+        "tipOffsetXMeter": 0,
+        "tipOffsetZMeter": 0,
+        "contactModel": "supported"
+      },
+      "body": {
+        "x": 2.1388616568730177,
+        "y": -0.40421858689898804
+      }
+    },
+    {
+      "xy": null,
+      "cmd": {
+        "azimuthRad": -0.12627789462579972,
+        "cueSpeedMps": 0.9616675063470576,
+        "elevationRad": 0.09,
+        "tipOffsetXMeter": 0,
+        "tipOffsetZMeter": 0,
+        "contactModel": "supported"
+      },
+      "body": {
+        "x": -1.4010553717013612,
+        "y": 1.0173944693736106
+      }
+    },
+    {
+      "xy": null,
+      "cmd": {
+        "azimuthRad": 0.4668386930803206,
+        "cueSpeedMps": 1.1219728477328628,
+        "elevationRad": 0.09,
+        "tipOffsetXMeter": 0,
+        "tipOffsetZMeter": 0,
+        "contactModel": "supported"
+      },
+      "body": {
+        "x": -0.5559607096395325,
+        "y": -1.0426617169391719
+      }
+    },
+    {
+      "xy": null,
+      "cmd": {
+        "azimuthRad": -2.2918383062944097,
+        "cueSpeedMps": 1.383083338985293,
+        "elevationRad": 0.2529363876913657,
+        "tipOffsetXMeter": 0,
+        "tipOffsetZMeter": 0,
+        "contactModel": "supported"
+      },
+      "body": {
+        "x": 1.938378031323717,
+        "y": 1.035258382412764
+      }
+    },
+    {
+      "xy": null,
+      "cmd": {
+        "azimuthRad": -0.14289901780991635,
+        "cueSpeedMps": 2.1994882017541477,
+        "elevationRad": 0.09,
+        "tipOffsetXMeter": 0,
+        "tipOffsetZMeter": 0,
+        "contactModel": "supported"
+      },
+      "body": {
+        "x": -1.8472455745617604,
+        "y": -0.20374614098726493
+      }
+    },
+    {
+      "xy": null,
+      "cmd": {
+        "azimuthRad": -0.8661851781888458,
+        "cueSpeedMps": 0.9747001529080006,
+        "elevationRad": 0.20943951023931953,
+        "tipOffsetXMeter": 0,
+        "tipOffsetZMeter": 0,
+        "contactModel": "supported"
+      },
+      "body": {
+        "x": -0.7197792536799588,
+        "y": 1.3484964028511732
+      }
     }
   ]
 }
