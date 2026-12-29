@@ -709,3 +709,25 @@ Mismo equipo y versiones que la etapa 24. npm ci sin vulnerabilidades informadas
 Nota sobre Playwright. Con 5 procesos fallaron el ajuste del golpe con ratón y la pantalla única, y con 3, T-11/12/15/19. Son pruebas distintas en cada pasada, por esperas agotadas y golpes de ratón que no llegaron a contar. El dibujo por software ocupaba el equipo, con carga 35 en 12 núcleos, y el golpe se mide con reloj real. Las tres pasan solas y habían pasado en la primera pasada. El CI ejecuta las 49 de una en una y sin él no se despliega.
 
 Sin validar: jugadores reales, daltonismo, teléfonos reales y tiempo de pintado en equipos lentos.
+
+## Etapa 26 · modo Poderes · 28 de diciembre de 2026
+
+Fedora 43, Node 22.22.2, 12 núcleos, NVIDIA RTX 3050 Ti Mobile.
+
+| Comprobación | Resultado |
+|---|---|
+| Formato, lint, tipos y compilación | Correctos, sin avisos |
+| Vitest | 206/206 en 29 archivos. Doce pruebas nuevas en tests/unit/powers.test.ts y una de sala en online.test.ts |
+| Playwright completo, 52 pruebas, 4 procesos | 48/52 en 10,2 min, con carga 38 en 12 núcleos |
+| Las cuatro que fallaron, con 2 procesos | Pasan. Dos necesitaron cambios, ver la nota |
+| Mesa de pool sin poderes | Idéntica bit a bit en tables.test.ts |
+| Tiros con poder al azar | 416 sin error del motor |
+| Cuatro partidas entre bots medios hasta 100 | 100-86, 60-100, 100-96 y 100-84 en 47 a 75 tiros. Media por poder, 5,3 a 6,5 puntos la blanca gigante y 6,1 a 7,5 el tigre |
+| Fluidez con poder, 1920 × 1080, Alto | Mediana 16,7 ms y p95 17,0 ms, igual que un tiro sin poder |
+| Revisión visual | Fases de los dos poderes en Realista y del tigre en Cartoon, menú y aviso de poder ganado |
+
+Nota. El tutorial contaba ocho temas y ahora hay nueve. La prueba de los poderes encontró sonidos repetidos por reiniciar el efecto dos veces, ya corregido. La de sala falló solo por la carga. Tras esas correcciones no se repitió la pasada completa, solo las pruebas afectadas: los cambios posteriores están en apps/web/src/powers, que solo carga este modo.
+
+Un tirón de 215 a 285 ms, una vez por partida, sale también en Bola 8. Es anterior a esta etapa.
+
+Sin validar: opinión de jugadores, sonido de oído, teléfonos, gráfica Intel y sala con dos navegadores en este modo.

@@ -244,3 +244,7 @@ Rama feature/24-phone desde develop, a partir de 41242bf. Juego en teléfonos co
 ## Etapa 25 · 26 de diciembre de 2026
 
 Rama feature/25-ball-sets-carved-cues desde develop, a partir de 9059e46. Ocho juegos de bolas por partida y ocho tacos con relieve. SRS 1.10 (VIS-12, VIS-14, NET-07 y T-28) y protocolo 11: cliente y servidor se despliegan juntos y las páginas abiertas deben recargarse. Decisiones en [ADR 0026](adr/0026-ball-sets-carved-cues.md), [recursos](RENDERING.md), [pruebas](TEST_REPORT.md) y [límites](KNOWN_ISSUES.md). Física, reglas y bot sin cambios. Pendiente la opinión de jugadores y verlo en teléfonos reales.
+
+## Etapa 26 · 28 de diciembre de 2026
+
+Rama feature/26-powers desde develop. Modo Poderes con blanca gigante y golpe del tigre. SRS 1.11 (FIS-16, REG-15, VIS-15, AUD-04 y T-34) y protocolo 12: cliente y servidor se despliegan juntos y las páginas abiertas deben recargarse. Decisiones en [ADR 0027](adr/0027-powers.md), [recursos](RENDERING.md), [pruebas](TEST_REPORT.md) y [límites](KNOWN_ISSUES.md). Entrega parcial: el propietario debe aprobar el estilo antes de hacer los otros seis poderes.

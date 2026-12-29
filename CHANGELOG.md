@@ -1,5 +1,13 @@
 # Historial de cambios
 
+## Etapa 26 · 2026-12-28
+
+- Modo nuevo, Poderes: 28 bolas, a 100 puntos. Mete una bola y tu siguiente golpe lleva un poder al azar.
+- Primeros dos poderes, con animación y sonidos propios: blanca gigante y golpe del tigre.
+- La mesa se rellena cuando quedan diez bolas o menos.
+- Para dos en el mismo equipo, contra el bot y en sala. Con su tutorial.
+- SRS 1.11 y protocolo 12. Los demás modos no cambian. Hay que recargar las páginas abiertas.
+
 ## Etapa 25 · 2026-12-26
 
 - Ocho juegos de bolas: Clásicas, Final de TV, Campeonato, Salón 1920, Mármol, Granito, Galaxia y Dragón. Se eligen al preparar la partida. En una sala los elige quien la crea y los ven todos.

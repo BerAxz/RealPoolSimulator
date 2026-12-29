@@ -219,3 +219,14 @@ La previsión se oculta mientras cambia la pose si el worker no alcanza a respon
 - Los colores de cada juego se separan con una medida de color, no con personas. No se comprobó con daltonismo. Salón 1920 y Galaxia son los más apagados: para distinguir mejor, Clásicas o Campeonato.
 - Una página abierta antes de actualizar usa el protocolo 10 y no puede entrar en salas hasta recargarla.
 - Falta la opinión de jugadores y ver los juegos en teléfonos reales.
+
+## Etapa 26 · modo Poderes
+
+- Solo hay dos poderes. Faltan los otros seis previstos.
+- Los sonidos se comprobaron por su forma de onda, no de oído. El rugido es sintetizado y falta la opinión de quien lo escuche.
+- El equilibrio se ajustó con bots de nivel medio, no con personas.
+- Al empezar una partida de este modo la imagen se detiene unos 2 s en el equipo de pruebas, mientras se preparan los efectos. En equipos lentos será más.
+- El tigre pesa 2,4 MB. Si no ha llegado cuando se gana, el poder actúa igual pero sin verse el animal.
+- El tigre no pisa con cada pata en su marca, y atraviesa la banda al salir.
+- La sala se probó en el servidor y no con dos navegadores a la vez en este modo.
+- No se midió en teléfonos ni en la gráfica Intel.

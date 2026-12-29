@@ -82,3 +82,13 @@ figure/hd contiene la segunda familia de personajes. clay.ts esculpe con campos 
 Los retratos high-0 a high-3 en apps/web/public/players, WebP de 336 × 336 con fondo transparente, se obtuvieron dibujando estas mismas figuras de pie. Recursos propios, sin fotografías.
 
 Los menús comparten screen.ts y screen.css. rig.ts dibuja la bola y el taco, que esperan junto a la opción abierta.
+
+## Poderes · etapa 26
+
+| Recurso | Origen | Licencia |
+|---|---|---|
+| apps/web/public/models/tiger.glb | "Tiger", vinish.dev, 61 765 triángulos, 32 huesos, 2,4 MB | CC BY 4.0, con aviso junto al archivo |
+| Fragmentos, humo, fuego, grietas, marcas y círculo | powers/shards.ts, smoke.ts, giant.ts y tiger.ts | Propios |
+| Sonidos | powers/voice.ts | Propios |
+
+show.ts reúne los efectos, atenúa la sala mientras actúa un poder y devuelve luz y cámara a su estado en cada fotograma. Mientras hay efectos no se usa el fondo guardado.

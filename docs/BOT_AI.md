@@ -51,3 +51,5 @@ Desde la etapa 17 el bot juega snooker y carambolas con el mismo buscador y el e
 Si a los 1,75 s no hay ningún tiro legal, por ejemplo en un equipo muy cargado, sigue hasta 4 s más y juega el primero que encuentre. La pantalla lo da por perdido a los 9 s.
 
 Desde la etapa 18 el bot juega el tiro a banda. Busca con el motor la velocidad que deja la bola junto a la banda y le añade el error de su nivel.
+
+Desde la etapa 26, con un poder en la mano el bot prueba las direcciones con más bolas simulando el poder completo y elige la que más puntos da. Fácil prueba una, medio tres y difícil seis. Ver packages/bot/src/powers.ts.

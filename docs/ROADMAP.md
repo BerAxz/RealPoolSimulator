@@ -26,3 +26,5 @@ La etapa 18 entrega el tiro a banda, el tutorial de los modos, las cuentas con a
 La etapa 24 entrega el juego en el navegador de un teléfono, P1 desde la revisión 1.9 del SRS. Ver [ADR 0025](adr/0025-phone.md).
 
 La etapa 25 entrega los juegos de bolas por partida y los tacos con relieve, P1 desde la revisión 1.10 del SRS. Ver [ADR 0026](adr/0026-ball-sets-carved-cues.md).
+
+La etapa 26 entrega el modo Poderes con sus dos primeros poderes, P1 desde la revisión 1.11 del SRS. Ver [ADR 0027](adr/0027-powers.md). Tras la opinión del propietario siguen fuego, ninjas, kraken, agujero negro, hielo y trueno.

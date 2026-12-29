@@ -107,3 +107,7 @@ Desde la etapa 16 el perfil experimental es el inicial en todas las mesas de jue
 ## Varias mesas
 
 Desde la etapa 17 `profile.table` elige la mesa: 0 pool, 1 snooker, 2 carambolas. table.ts describe cada una con sus segmentos de banda y sus troneras, y model.ts da radio y masa. Las mandíbulas curvas de snooker se aproximan con tramos rectos. Fricción, restitución y rodadura son las del perfil de pool. El offset máximo de la punta escala con el radio. Ver [ADR 0019](adr/0019-snooker-carom.md) y las medidas en §3.1 del [SRS](SRS.md).
+
+## Poderes · etapa 26
+
+packages/physics/src/powers.ts. No representan una mesa real ni sirven para calibrar. Una bola puede llevar un multiplicador de radio k: masa por k³ e inercia por k⁵, con la misma densidad. Las bolas distintas chocan con sus propias masas y radios. Una bola grande encuentra las bandas como planos y no entra en troneras. El golpe de la caída y el del tigre son cambios de velocidad de las bolas cercanas, y añaden energía a propósito. Fuera del modo Poderes k no existe y ninguna cuenta cambia. Ver [ADR 0027](adr/0027-powers.md).
