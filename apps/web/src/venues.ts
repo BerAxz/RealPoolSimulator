@@ -6,6 +6,7 @@ import { room } from "./room.js";
 import type { Shapes } from "./shapes.js";
 import type { Theme } from "./music.js";
 import { city } from "./city.js";
+import { banana, grass, leafy, palm, pot, soil } from "./plants.js";
 import type { Lamp } from "./glow.js";
 
 export type Legs = "posts" | "pedestals" | "turned" | "blades";
@@ -608,20 +609,237 @@ function basement(s: Shapes) {
   return lamps;
 }
 
+// Plants where the club has its stools, and grasses along the railing.
+function garden(s: Shapes) {
+  const { m } = s;
+  const clay = pbr(0xc9c3b8, 0.85),
+    earth = pbr(0x2a1c13, 1),
+    slats = pbr(0x9a6a42, 0.7, 0, m.wood.map),
+    leaves = leafy(),
+    shade = occlusion(s),
+    warm = new T.MeshBasicMaterial({ color: 0xffa45c });
+  const green = new T.Group();
+  s.root.add(green);
+  const grow = (
+    g: T.BufferGeometry,
+    at: readonly (readonly [number, number, number, number, number])[],
+  ) => {
+    const plants = new T.InstancedMesh(g, leaves, at.length),
+      p = new T.Matrix4();
+    for (const [i, [x, y, z, turn, k]] of at.entries())
+      plants.setMatrixAt(
+        i,
+        p
+          .makeRotationZ(turn)
+          .scale(new T.Vector3(k, k, k))
+          .setPosition(x, y, z),
+      );
+    plants.castShadow = plants.receiveShadow = true;
+    plants.frustumCulled = false;
+    green.add(plants);
+  };
+  const jar = s.geometry("pot", () => pot(0.185, 0.42)),
+    dirt = s.geometry("soil", () => soil(0.185));
+  const places = spots.flatMap((x) => [-1, 1].map((way) => [x, way] as const));
+  for (const [x, way] of places) {
+    const y = way * 2.91;
+    s.plane(shade, x, y, floor + 0.002, 1.2, 1.1);
+    s.mesh(jar, clay, x, y, floor).castShadow = true;
+    s.mesh(dirt, earth, x, y, floor + 0.38);
+  }
+  const spread = (big: boolean) =>
+    places
+      .filter(([x, way]) => (Math.abs(x) > 2 === big) !== (way > 0 && x > 0))
+      .map(
+        ([x, way], i) =>
+          [x, way * 2.91, floor + 0.37, i * 1.7, 0.9 + 0.07 * i] as const,
+      );
+  grow(palm(), spread(true));
+  grow(banana(), spread(false));
+  // Boxes of wood with grasses, and light under them.
+  const boxes: [number, number, number][] = [
+    [0, 3.2, 1.25],
+    [0, -3.2, 1.25],
+    [-3.75, 3.2, 1.25],
+    [3.75, -3.2, 1.25],
+  ];
+  for (const [x, y, w] of boxes) {
+    s.box(m.dark, x, y, floor + 0.22, w - 0.03, 0.23, 0.36);
+    for (let i = 0; i < 5; i++)
+      s.box(slats, x, y, floor + 0.09 + i * 0.075, w, 0.26, 0.062, 0.006);
+    s.box(warm, x, y, floor + 0.035, w - 0.1, 0.2, 0.012);
+    s.plane(earth, x, y, floor + 0.405, w - 0.05, 0.2);
+  }
+  grow(
+    grass(1.15),
+    boxes.map(([x, y], i) => [x, y, floor + 0.4, i % 2 ? Math.PI : 0, 1]),
+  );
+}
+// A sofa with its cushions and lanterns, at one end of the terrace.
+function lounge(s: Shapes) {
+  const { m } = s;
+  const linen = pbr(0xb9ae9c, 0.95, 0, m.felt.map),
+    frame = pbr(0x8a5c38, 0.65, 0, m.wood.map),
+    rust = pbr(0xa8492c, 0.95, 0, m.felt.map),
+    teal = pbr(0x1f5a5c, 0.95, 0, m.felt.map),
+    flame = new T.MeshBasicMaterial({ color: 0xffc46a }),
+    shade = occlusion(s),
+    rug = pbr(0x8d8272, 1, 0, m.felt.map);
+  s.plane(rug, 4.75, 0, floor + 0.004, 1.5, 4.2);
+  s.plane(shade, 4.95, 0, floor + 0.007, 1.9, 4.6);
+  s.box(frame, 4.98, 0, floor + 0.13, 0.86, 3.1, 0.1, 0.015);
+  s.box(frame, 5.37, 0, floor + 0.42, 0.07, 3.1, 0.62, 0.02);
+  for (const y of [-1.52, 1.52])
+    s.box(frame, 5.0, y, floor + 0.36, 0.82, 0.07, 0.5, 0.02);
+  for (const y of [-1, 0, 1]) {
+    s.box(linen, 4.95, y, floor + 0.27, 0.76, 0.96, 0.19, 0.06);
+    const back = s.box(linen, 5.25, y, floor + 0.56, 0.19, 0.94, 0.45, 0.07);
+    back.rotation.y = 0.16;
+  }
+  for (const [y, turn, of] of [
+    [-1.22, 0.3, rust],
+    [-0.88, -0.2, teal],
+    [0.95, 0.15, linen],
+    [1.24, -0.32, rust],
+  ] as const) {
+    const pillow = s.box(of, 5.05, y, floor + 0.53, 0.14, 0.38, 0.36, 0.065);
+    pillow.rotation.set(0, 0.35, turn);
+  }
+  // Low tables at its sides, with a lantern on each.
+  for (const y of [-2.05, 2.05]) {
+    s.cylinder(frame, 4.85, y, floor + 0.36, 0.27, 0.035);
+    s.cylinder(m.dark, 4.85, y, floor + 0.18, 0.025, 0.34);
+    s.cylinder(m.dark, 4.85, y, floor + 0.015, 0.16, 0.02);
+    for (const [a, b] of [
+      [-1, -1],
+      [-1, 1],
+      [1, -1],
+      [1, 1],
+    ] as const)
+      s.box(
+        m.dark,
+        4.85 + a * 0.065,
+        y + b * 0.065,
+        floor + 0.51,
+        0.012,
+        0.012,
+        0.26,
+      );
+    for (const z of [0.385, 0.645])
+      s.box(m.dark, 4.85, y, floor + z, 0.16, 0.16, 0.018, 0.004);
+    s.cylinder(m.ivory, 4.85, y, floor + 0.43, 0.035, 0.09);
+    s.mesh(
+      s.geometry("flame", () =>
+        new T.SphereGeometry(0.013, 10, 8).scale(1, 1, 2.4),
+      ),
+      flame,
+      4.85,
+      y,
+      floor + 0.51,
+    );
+  }
+}
+// The bar under its pergola, at the other end.
+function terraceBar(s: Shapes, lamps: T.Group) {
+  const { m } = s,
+    rand = random(12);
+  const teak = pbr(0x8a5c38, 0.6, 0, m.wood.map),
+    stone = pbr(0xd9d3c8, 0.3),
+    warm = new T.MeshBasicMaterial({ color: 0xffb46a }),
+    straw = pbr(0xc79a5e, 0.9, 0, m.wood.map);
+  s.plane(occlusion(s), -4.7, 0, floor + 0.005, 1.6, 4);
+  s.box(m.dark, -4.62, 0, floor + 0.5, 0.42, 2.86, 0.96);
+  for (let i = 0; i < 24; i++)
+    s.box(teak, -4.4, -1.38 + i * 0.12, floor + 0.52, 0.03, 0.098, 0.9, 0.006);
+  s.box(stone, -4.56, 0, floor + 1.03, 0.66, 3.06, 0.05, 0.012);
+  s.box(warm, -4.27, 0, floor + 0.995, 0.012, 2.95, 0.012);
+  // Shelves with the bottles, lit from behind.
+  const back = s.box(teak, -5.5, 0, floor + 0.95, 0.08, 2.7, 1.9, 0.01);
+  back.castShadow = true;
+  const colors = [0x2f6b3c, 0xa3571b, 0xd9b45a, 0xbfd6d8, 0x6a1f18].map((c) => {
+    const g = pbr(c, 0.08, 0.1);
+    g.emissive.set(c);
+    g.emissiveIntensity = 0.3;
+    return g;
+  });
+  for (const z of [0.95, 1.32, 1.69]) {
+    s.box(stone, -5.36, 0, floor + z, 0.24, 2.5, 0.025);
+    s.box(warm, -5.45, 0, floor + z + 0.02, 0.012, 2.46, 0.014);
+    for (let y = -1.16; y < 1.2; y += 0.1 + 0.07 * rand()) {
+      const h = 0.15 + 0.08 * rand(),
+        r = 0.026 + 0.012 * rand(),
+        of = colors[Math.floor(rand() * colors.length)] as T.Material;
+      s.cylinder(of, -5.36, y, floor + z + 0.013 + h / 2, r, h);
+      s.cylinder(of, -5.36, y, floor + z + 0.03 + h, r, 0.035, 0.011);
+      s.cylinder(of, -5.36, y, floor + z + 0.075 + h, 0.011, 0.06);
+    }
+  }
+  // Glasses and a bowl of limes on the counter.
+  for (let i = 0; i < 5; i++)
+    s.cylinder(
+      colors[3] as T.Material,
+      -4.5,
+      0.75 + i * 0.1,
+      floor + 1.11,
+      0.026,
+      0.11,
+      0.036,
+    );
+  s.cylinder(m.metal, -4.5, -0.8, floor + 1.09, 0.06, 0.07, 0.12);
+  const lime = pbr(0x7fae3a, 0.5),
+    round = s.geometry("lime", () => new T.SphereGeometry(0.03, 14, 10));
+  for (const [x, y, z] of [
+    [-4.53, -0.83, 1.135],
+    [-4.47, -0.77, 1.135],
+    [-4.54, -0.75, 1.14],
+    [-4.46, -0.84, 1.14],
+    [-4.5, -0.8, 1.17],
+  ] as const)
+    s.mesh(round, lime, x, y, floor + z);
+  // Pergola of slats, with lamps of straw.
+  for (const y of [-1.75, 1.75])
+    for (const x of [-5.5, -4.2])
+      s.box(teak, x, y, floor + 1.35, 0.09, 0.09, 2.7, 0.01);
+  for (const x of [-5.5, -4.2])
+    s.box(teak, x, 0, floor + 2.68, 0.08, 3.9, 0.12, 0.01);
+  for (let i = 0; i < 19; i++)
+    lamps.add(
+      s.box(teak, -4.85, -1.85 + i * 0.2055, floor + 2.78, 1.75, 0.04, 0.09),
+    );
+  const bowl = s.geometry("bowl", () =>
+    new T.SphereGeometry(0.17, 28, 12, 0, 2 * Math.PI, 0, 1.45)
+      .rotateX(Math.PI / 2)
+      .scale(1, 1, 0.85),
+  );
+  straw.side = T.DoubleSide;
+  for (const y of [-0.85, 0, 0.85]) {
+    s.cylinder(m.dark, -4.55, y, floor + 2.3, 0.004, 0.75);
+    s.mesh(bowl, straw, -4.55, y, floor + 1.8);
+    s.mesh(
+      s.geometry("globe", () => new T.SphereGeometry(0.05, 16, 12)),
+      warm,
+      -4.55,
+      y,
+      floor + 1.84,
+    );
+  }
+}
 function rooftop(s: Shapes) {
   const { m } = s;
   const lamps = new T.Group();
   s.root.add(lamps);
   const rand = random(2077);
-  s.plane(m.floor, 0, 0, floor, 9.2, 7.2);
-  s.box(m.dark, 0, 0, floor - 0.2, 9.3, 7.3, 0.36);
+  // Longer than wide: at both ends there is room to sit and to drink, and on
+  // the sides the railing is at hand to look at the street.
+  s.plane(m.floor, 0, 0, floor, 11.8, 7.2);
+  s.box(m.dark, 0, 0, floor - 0.2, 11.9, 7.3, 0.36);
   // A line of light at the foot of the railing.
   const strip = new T.MeshBasicMaterial({ color: 0xff9a5c });
   for (const way of [-1, 1]) {
-    s.box(strip, 0, way * 3.36, floor + 0.035, 8.7, 0.012, 0.016);
-    s.box(strip, way * 4.34, 0, floor + 0.035, 0.012, 6.7, 0.016);
-    s.box(m.dark, 0, way * 3.5, floor + 0.03, 9.3, 0.3, 0.06);
-    s.box(m.dark, way * 4.5, 0, floor + 0.03, 0.3, 7.3, 0.06);
+    s.box(strip, 0, way * 3.36, floor + 0.035, 11.3, 0.012, 0.016);
+    s.box(strip, way * 5.64, 0, floor + 0.035, 0.012, 6.7, 0.016);
+    s.box(m.dark, 0, way * 3.5, floor + 0.03, 11.9, 0.3, 0.06);
+    s.box(m.dark, way * 5.8, 0, floor + 0.03, 0.3, 7.3, 0.06);
   }
   // Everything under and beyond the railing is there for real.
   s.root.add(city());
@@ -629,32 +847,34 @@ function rooftop(s: Shapes) {
   const glass = new T.MeshStandardMaterial({
     color: 0xa9c4e0,
     transparent: true,
-    opacity: 0.13,
+    opacity: 0.1,
     roughness: 0.05,
     metalness: 0.2,
     side: T.DoubleSide,
     depthWrite: false,
   });
   for (const way of [-1, 1]) {
-    s.box(glass, 0, way * 3.42, -0.28, 8.8, 0.015, 0.86);
-    s.box(glass, way * 4.4, 0, -0.28, 0.015, 6.8, 0.86);
-    s.box(m.metal, 0, way * 3.42, 0.19, 8.9, 0.05, 0.035, 0.01);
-    s.box(m.metal, way * 4.4, 0, 0.19, 0.05, 6.9, 0.035, 0.01);
+    s.box(glass, 0, way * 3.42, -0.28, 11.4, 0.015, 0.86);
+    s.box(glass, way * 5.7, 0, -0.28, 0.015, 6.8, 0.86);
+    s.box(m.metal, 0, way * 3.42, 0.19, 11.5, 0.05, 0.035, 0.01);
+    s.box(m.metal, way * 5.7, 0, 0.19, 0.05, 6.9, 0.035, 0.01);
     for (let i = -4; i <= 4; i++) {
-      s.box(m.metal, i * 1.1, way * 3.42, -0.28, 0.035, 0.035, 0.94);
+      s.box(m.metal, i * 1.42, way * 3.42, -0.28, 0.035, 0.035, 0.94);
       if (Math.abs(i) < 4)
-        s.box(m.metal, way * 4.4, i * 1.1, -0.28, 0.035, 0.035, 0.94);
+        s.box(m.metal, way * 5.7, i * 1.1, -0.28, 0.035, 0.035, 0.94);
     }
   }
+  lounge(s);
+  terraceBar(s, lamps);
   // Strings of bulbs between the posts.
   const bulb = new T.MeshBasicMaterial({ color: 0xffd48a }),
     glow = halo("#b0702a");
   const tiny = s.geometry("bulb", () => new T.SphereGeometry(0.032, 8, 6));
   const corners = [
-    [-4.3, -3.32],
-    [4.3, -3.32],
-    [4.3, 3.32],
-    [-4.3, 3.32],
+    [-5.55, -3.32],
+    [5.55, -3.32],
+    [5.55, 3.32],
+    [-5.55, 3.32],
   ] as const;
   for (const [i, [x, y]] of corners.entries()) {
     s.cylinder(m.metal, x, y, 0.62, 0.035, 2.75);
@@ -691,29 +911,7 @@ function rooftop(s: Shapes) {
       );
     }
   }
-  // Plants, where the club has its stools.
-  const pot = pbr(0xd8d2c6, 0.8),
-    leaves = [pbr(0x2f6b3c, 0.9), pbr(0x3f8446, 0.9)],
-    shade = occlusion(s);
-  const leaf = s.geometry("leaf", () => new T.IcosahedronGeometry(1, 1));
-  for (const [i, x] of spots.entries())
-    for (const way of [-1, 1]) {
-      const y = way * 2.91;
-      s.plane(shade, x, y, floor + 0.002, 1.1, 1);
-      s.cylinder(pot, x, y, -0.58, 0.12, 0.36, 0.175);
-      for (let n = 0; n < 9; n++) {
-        const a = n * 2.4 + i,
-          r = 0.035 + 0.075 * rand();
-        const tuft = s.mesh(
-          leaf,
-          leaves[n % 2] ?? pot,
-          x + r * Math.cos(a),
-          y + r * Math.sin(a),
-          -0.38 + 0.055 * n,
-        );
-        tuft.scale.set(0.1, 0.1, 0.13).multiplyScalar(1.2 - 0.07 * n);
-      }
-    }
+  garden(s);
   // Two slim bars of light hung from a beam.
   const white = new T.MeshBasicMaterial({ color: 0xfff1dc });
   for (const way of [-1, 1]) {
@@ -839,8 +1037,8 @@ export const venues: readonly Venue[] = [
     },
     background: 0x0b0f2a,
     sun: [0xfff1dd, 10.5],
-    hemi: [0xb9b4ff, 0x6a4a5e, 0.62],
-    fill: [0xffc9d8, 3.2],
+    hemi: [0xb4c0ff, 0x5e4a48, 0.6],
+    fill: [0xffdcc4, 3.2],
     design: {
       legs: "blades",
       plaque: ["#24262c", "#e9b95c", "#ffffff"],
@@ -851,8 +1049,8 @@ export const venues: readonly Venue[] = [
       [2.2, 3.1, 1.5, 0xffb866, 1.8, 3],
       [-2.2, -3.1, 1.5, 0xffb866, 1.8, 3],
       [2.2, -3.1, 1.5, 0xffb866, 1.8, 3],
-      [4.1, 0, 1.5, 0xffb866, 1.8, 3],
-      [-4.1, 0, 1.5, 0xffb866, 1.8, 3],
+      [4.7, 0, 1.4, 0xffb866, 3, 3.4],
+      [-4.5, 0, 0.95, 0xffb060, 3, 3],
       [0, 3.3, -0.7, 0xff8a4a, 0.8, 1.8],
       [0, -3.3, -0.7, 0xff8a4a, 0.8, 1.8],
       [0, 0, -0.5, 0xb03bff, 1.1, 1.8],

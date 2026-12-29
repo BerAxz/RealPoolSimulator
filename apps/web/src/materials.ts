@@ -25,7 +25,7 @@ export function random(seed: number) {
     return s / 4294967296;
   };
 }
-function surface(type: "cloth" | "wood" | "floor") {
+function surface(type: "cloth" | "wood") {
   const rand = random(1991);
   const width = 1024,
     height = 512;
@@ -52,18 +52,79 @@ function surface(type: "cloth" | "wood" | "floor") {
         pixels.data[index + 3] = 255;
       }
     c.putImageData(pixels, 0, 0);
-    if (type === "floor") {
-      for (let i = 0; i < 8; i++)
-        for (let j = -1; j < 3; j++) {
-          const x = j * 512 + (i % 3) * 180;
-          c.fillStyle = `rgba(20,6,0,${rand() * 0.35})`;
-          c.fillRect(x, i * 64, 512, 64);
-          c.strokeStyle = "#452b1b";
-          c.lineWidth = 2;
-          c.strokeRect(x, i * 64, 512, 64);
-        }
-    }
   });
+}
+// Oak boards: each with its own tone, veins and joints, and none repeated in
+// the same row. The other picture is how high and how polished each point is.
+function boards() {
+  const rand = random(77),
+    w = 1024,
+    h = 1024,
+    rows = 8,
+    tall = h / rows;
+  const wave = (x: number, seed: number) =>
+    Math.sin(x + seed) + 0.5 * Math.sin(2.3 * x + 1.7 * seed);
+  const plan = Array.from({ length: rows }, (_, i) => {
+    const cut = ((i * 0.37) % 1) * w,
+      other = (cut + w * (0.42 + 0.16 * rand())) % w;
+    return [cut, other].map((from) => ({
+      from,
+      tone: 0.8 + 0.3 * rand(),
+      warm: 0.94 + 0.1 * rand(),
+      seed: 90 * rand(),
+      // Where the rings of the tree are cut, above or below the board.
+      heart: (rand() - 0.5) * 2.4,
+      knot: rand() < 0.3 ? [rand() * 300 + 90, rand() * 0.6 + 0.2] : undefined,
+    }));
+  });
+  const color = new ImageData(w, h),
+    relief = new ImageData(w, h);
+  for (let y = 0; y < h; y++) {
+    const row = Math.floor(y / tall),
+      v = (y % tall) / tall,
+      [a, b] = plan[row] ?? [];
+    if (!a || !b) continue;
+    for (let x = 0; x < w; x++) {
+      const da = (x - a.from + w) % w,
+        db = (x - b.from + w) % w,
+        plank = da < db ? a : b,
+        along = Math.min(da, db);
+      let c = v - 0.5 - plank.heart;
+      if (plank.knot) {
+        const [kx = 0, ky = 0] = plank.knot,
+          q = Math.hypot((along - kx) / 60, (v - ky) * 3);
+        c += 0.32 * Math.exp(-q * q);
+      }
+      const bend = 0.035 * wave(along * 0.011, plank.seed);
+      const rings = Math.sin((c + bend) * 46 + 1.4 * wave(c * 9, plank.seed));
+      const pore = rand();
+      const vein =
+        0.5 + 0.5 * Math.sin(y * 2.9 + 2 * wave(along * 0.02, plank.seed));
+      const edge = Math.min(along, (v < 0.5 ? v : 1 - v) * tall);
+      const joint = edge < 1.6 ? 0.3 : edge < 4 ? 0.82 : 1;
+      const k =
+        (205 + 20 * rings + 13 * (vein - 0.5) - 16 * pore ** 6 + 5 * pore) *
+        plank.tone *
+        joint;
+      const i = (y * w + x) * 4;
+      color.data[i] = Math.min(255, k * plank.warm);
+      color.data[i + 1] = Math.min(255, k);
+      color.data[i + 2] = Math.min(255, k * (1.96 - plank.warm));
+      const up = joint < 0.5 ? 40 : joint < 1 ? 150 : 190 + 14 * rings;
+      relief.data[i] = relief.data[i + 2] = up;
+      relief.data[i + 1] = 150 - 26 * rings - 30 * (plank.tone - 0.95);
+      color.data[i + 3] = relief.data[i + 3] = 255;
+    }
+  }
+  const map = paint(w, h, (c) => c.putImageData(color, 0, 0)),
+    bump = paint(w, h, (c) => c.putImageData(relief, 0, 0));
+  bump.colorSpace = T.NoColorSpace;
+  // Boards of 14 cm by almost two metres, on a floor of nine by seven.
+  for (const t of [map, bump]) {
+    t.repeat.set(3.6, 6.2);
+    t.anisotropy = 8;
+  }
+  return { map, bump };
 }
 export const pbr = (
   color: number,
@@ -86,12 +147,12 @@ const spot = () =>
   });
 // The grain takes long to draw, so every venue shares the same one.
 function patterns() {
-  const floor = surface("floor");
-  floor.repeat.set(5, 10);
+  const { map: floor, bump: boarding } = boards();
   return {
     grain: surface("wood"),
     weave: surface("cloth"),
     floor,
+    boarding,
     shadow: spot(),
   };
 }
@@ -100,19 +161,22 @@ export const shared = (map: T.Texture) =>
   !!drawn && Object.values<T.Texture>(drawn).includes(map);
 export function palette(colors: Partial<Record<string, number>> = {}) {
   drawn ??= patterns();
-  const { grain, weave, floor, shadow } = drawn;
+  const { grain, weave, floor, boarding, shadow } = drawn;
   const oak = pbr(0x814021, 0.47, 0.05, grain);
   const felt = pbr(0x036855, 0.96, 0, weave);
   const rubber = pbr(0x075142, 0.91, 0, weave);
   rubber.polygonOffset = true;
   rubber.polygonOffsetFactor = -1;
   rubber.polygonOffsetUnits = -2;
+  const planks = pbr(0x8a5530, 0.78, 0, floor);
+  planks.bumpMap = planks.roughnessMap = boarding;
+  planks.bumpScale = 1.1;
   const made = {
     oak,
     felt,
     rubber,
     shadow,
-    floor: pbr(0x804c2d, 0.54, 0, floor),
+    floor: planks,
     dark: pbr(0x201d1b, 0.36),
     leather: pbr(0x100e0d, 0.76),
     brass: pbr(0xdaa965, 0.29, 0.73),

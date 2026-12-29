@@ -1,5 +1,6 @@
 import * as T from "three";
-import { random } from "./materials.js";
+import { paint, random } from "./materials.js";
+import { crown } from "./plants.js";
 import { noise } from "./powers/glsl.js";
 
 // The city round the rooftop, in metres and with Z up. Its streets are down
@@ -10,9 +11,9 @@ const deck = -0.762,
   streets = [-118, -66, -14, 14, 66, 118],
   half = 5.5,
   end = 150;
-const fog = "vec3(.075,.038,.085)";
+const fog = "vec3(.034,.036,.062)";
 const common = `${noise}
- vec3 haze(vec3 c,float d){return mix(c,${fog},1.-exp(-d*d/16000.));}`;
+ vec3 haze(vec3 c,float d){return mix(c,${fog},1.-exp(-d*d/21000.));}`;
 const finish = `
  #include <tonemapping_fragment>
  #include <colorspace_fragment>`;
@@ -27,9 +28,9 @@ function sky() {
       vertexShader: `varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
       fragmentShader: `varying vec3 p;${common}
  void main(){vec3 d=normalize(p);float h=max(d.z,0.);float west=.5+.5*dot(normalize(d.xy),vec2(.6,.8));
- vec3 c=mix(vec3(.36,.13,.11)*(.3+.9*west),vec3(.075,.04,.13),smoothstep(0.,.16,h));c=mix(c,vec3(.006,.009,.032),smoothstep(.1,.62,h));
+ vec3 c=mix(mix(vec3(.05,.05,.085),vec3(.42,.19,.1),west*west),vec3(.04,.045,.105),smoothstep(0.,.2,h));c=mix(c,vec3(.005,.009,.028),smoothstep(.12,.62,h));
  float cl=fbm(vec3(d.xy/(h+.22)*1.4,2.));float cloud=smoothstep(.5,.8,cl)*smoothstep(.02,.14,h)*smoothstep(.85,.25,h);
- c=mix(c,mix(vec3(.2,.085,.11),vec3(.035,.03,.075),smoothstep(.05,.4,h))*(.6+.8*west),cloud*.7);
+ c=mix(c,mix(mix(vec3(.07,.065,.09),vec3(.26,.12,.08),west),vec3(.025,.028,.06),smoothstep(.05,.4,h))*(.6+.8*west),cloud*.7);
  vec3 g=d*150.;vec3 id=floor(g);float s=hash(id+3.);float star=smoothstep(.45,.0,length(fract(g)-.5))*step(.9935,s);
  c+=star*smoothstep(.12,.45,h)*(1.-cloud)*vec3(.9,.95,1.)*(.3+1.2*hash(id));
  vec3 m=normalize(vec3(-.55,.62,.42));float a=length(d-m);float disc=smoothstep(.034,.032,a);
@@ -80,9 +81,13 @@ type Box = {
   h: number;
   from?: number;
   plain?: boolean;
+  seed?: number;
 };
+// A tank on its legs, with a roof like a hat.
+type Tank = { x: number; y: number; z: number; r: number; h: number };
 function buildings(rand: () => number) {
-  const boxes: Box[] = [];
+  const boxes: Box[] = [],
+    tanks: Tank[] = [];
   const gaps = [...streets, end + half];
   let before = -end - half;
   const spans: [number, number][] = [];
@@ -110,7 +115,70 @@ function buildings(rand: () => number) {
                 : 9 + 20 * rand() + (rand() < 0.3 ? 38 * rand() : 0),
             w = lx - 0.4 - 1.6 * rand(),
             d = ly - 0.4 - 1.6 * rand();
-          boxes.push({ x, y, w, d, h: tall });
+          const seed = 97 * rand();
+          boxes.push({ x, y, w, d, h: tall, seed });
+          const piece = (
+            dx: number,
+            dy: number,
+            sx: number,
+            sy: number,
+            from: number,
+            h: number,
+          ) =>
+            boxes.push({
+              ...{ x: x + dx, y: y + dy, w: sx, d: sy },
+              ...{ h, from, plain: true, seed },
+            });
+          if (far < 95) {
+            // The edge of the roof stands out, as does the one of the shops.
+            piece(0, 0, w + 0.5, d + 0.5, tall - 0.55, 0.3);
+            piece(0, 0, w + 0.3, d + 0.3, tall - 0.25, 0.6);
+            piece(0, 0, w + 0.36, d + 0.36, 3.34, 0.22);
+          }
+          if (far < 60) {
+            // Some balconies, one over another.
+            for (const [ax, ay] of [
+              [1, 0],
+              [-1, 0],
+              [0, 1],
+              [0, -1],
+            ] as const) {
+              if (rand() < 0.45) continue;
+              const long = ax ? d : w,
+                at = (rand() - 0.5) * (long - 4);
+              for (let z = 6.75; z < tall - 2.6; z += 3.1) {
+                const px = ax ? ax * (w / 2 + 0.5) : at,
+                  py = ay ? ay * (d / 2 + 0.5) : at;
+                piece(px, py, ax ? 1 : 2.9, ay ? 1 : 2.9, z - 0.12, 0.14);
+                // Three thin sides, so that the window behind is seen.
+                for (const k of [0.32, 0.62, 0.92])
+                  piece(
+                    px + ax * 0.47,
+                    py + ay * 0.47,
+                    ax ? 0.05 : 2.9,
+                    ay ? 0.05 : 2.9,
+                    z + k,
+                    0.05,
+                  );
+              }
+            }
+            // The machines of the roof, and here and there a tank of water.
+            for (let n = 0; n < 4; n++)
+              piece(
+                (rand() - 0.5) * w * 0.75,
+                (rand() - 0.5) * d * 0.75,
+                0.7 + rand(),
+                0.7 + 0.6 * rand(),
+                tall,
+                0.55 + 0.5 * rand(),
+              );
+            if (rand() < 0.45)
+              tanks.push({
+                x: x + (rand() - 0.5) * w * 0.4,
+                y: y + (rand() - 0.5) * d * 0.4,
+                ...{ z: ground + tall, r: 1.15 + 0.4 * rand(), h: 2.3 },
+              });
+          }
           // Something on every roof: a stair, a tank, a smaller tower.
           if (tall > 32)
             boxes.push({ x, y, w: w * 0.6, d: d * 0.6, h: 7, from: tall });
@@ -127,21 +195,24 @@ function buildings(rand: () => number) {
         }
     }
   // The one that holds the terrace.
-  boxes.push({ x: 0, y: 0, w: 9.2, d: 7.2, h: 10.6 });
+  boxes.push({ x: 0, y: 0, w: 11.8, d: 7.2, h: 10.6 });
   const position: number[] = [],
     face: number[] = [],
     kind: number[] = [],
+    side: number[] = [],
     index: number[] = [];
   const quad = (
     corners: [number, number, number][],
     uv: [number, number][],
     k: [number, number, number],
+    s: [number, number] = [1, 0],
   ) => {
     const n = position.length / 3;
     for (const [i, c] of corners.entries()) {
       position.push(...c);
       face.push(...(uv[i] ?? [0, 0]));
       kind.push(...k);
+      side.push(...s);
     }
     index.push(n, n + 1, n + 2, n, n + 2, n + 3);
   };
@@ -152,7 +223,7 @@ function buildings(rand: () => number) {
       x1 = b.x + b.w / 2,
       y0 = b.y - b.d / 2,
       y1 = b.y + b.d / 2,
-      seed = rand() * 97,
+      seed = b.seed ?? rand() * 97,
       low = b.from ?? 0;
     const sides: [number, number, number, number][] = [
       [x0, y0, x1, y0],
@@ -160,7 +231,7 @@ function buildings(rand: () => number) {
       [x1, y1, x0, y1],
       [x0, y1, x0, y0],
     ];
-    for (const [i, [ax, ay, bx, by]] of sides.entries()) {
+    for (const [ax, ay, bx, by] of sides) {
       const long = Math.hypot(bx - ax, by - ay);
       quad(
         [
@@ -175,7 +246,8 @@ function buildings(rand: () => number) {
           [long, low + b.h],
           [0, low + b.h],
         ],
-        [seed + i * 11, b.plain ? 2 : 0, long],
+        [seed, b.plain ? 2 : 0, long],
+        [(bx - ax) / long, (by - ay) / long],
       );
     }
     quad(
@@ -194,42 +266,145 @@ function buildings(rand: () => number) {
       [seed, 1, b.w],
     );
   }
+  for (const { x, y, z, r, h } of tanks) {
+    const spot = (
+      i: number,
+      k: number,
+      up: number,
+    ): [number, number, number] => [
+      x + k * Math.cos((i * Math.PI) / 7),
+      y + k * Math.sin((i * Math.PI) / 7),
+      z + up,
+    ];
+    for (let i = 0; i < 14; i++) {
+      const long = 0.45 * r;
+      const flat: [number, number][] = [
+        [i * long, 8],
+        [(i + 1) * long, 8],
+        [(i + 1) * long, 8 + h],
+        [i * long, 8 + h],
+      ];
+      const a = ((i + 0.5) * Math.PI) / 7,
+        s: [number, number] = [-Math.sin(a), Math.cos(a)];
+      quad(
+        [
+          spot(i, r, 1.3),
+          spot(i + 1, r, 1.3),
+          spot(i + 1, r, 1.3 + h),
+          spot(i, r, 1.3 + h),
+        ],
+        flat,
+        [40, 3, long],
+        s,
+      );
+      quad(
+        [
+          spot(i, r * 1.1, 1.25 + h),
+          spot(i + 1, r * 1.1, 1.25 + h),
+          spot(0, 0, 2.2 + h),
+          spot(0, 0, 2.2 + h),
+        ],
+        flat,
+        [41, 1, long],
+        s,
+      );
+      if (i % 4 === 0)
+        quad(
+          [
+            spot(i, r * 0.8, 0),
+            spot(i + 0.5, r * 0.8, 0),
+            spot(i + 0.5, r * 0.8, 1.35),
+            spot(i, r * 0.8, 1.35),
+          ],
+          flat,
+          [42, 1, long],
+          s,
+        );
+    }
+  }
   const g = new T.BufferGeometry();
   g.setAttribute("position", new T.Float32BufferAttribute(position, 3));
+  g.setAttribute("side", new T.Float32BufferAttribute(side, 2));
   g.setAttribute("face", new T.Float32BufferAttribute(face, 2));
   g.setAttribute("kind", new T.Float32BufferAttribute(kind, 3));
   g.setIndex(index);
   return new T.Mesh(
     g,
     new T.ShaderMaterial({
-      vertexShader: `attribute vec2 face;attribute vec3 kind;varying vec2 f;varying vec3 k;varying float far;
- void main(){f=face;k=kind;vec4 q=modelViewMatrix*vec4(position,1.);far=length(q.xyz);gl_Position=projectionMatrix*q;}`,
-      fragmentShader: `varying vec2 f;varying vec3 k;varying float far;${common}
- void main(){float seed=floor(k.x);float tone=hash(vec3(seed,1.,2.)),style=hash(vec3(seed,5.,2.));
- vec3 wall=mix(vec3(.026,.022,.03),mix(vec3(.05,.027,.02),vec3(.018,.024,.036),step(.5,style)),tone);
+      side: T.DoubleSide,
+      vertexShader: `attribute vec2 face;attribute vec3 kind;attribute vec2 side;varying vec2 f;varying vec3 k;varying vec2 t;varying vec3 dir;varying float far;
+ void main(){f=face;k=kind;t=side;dir=position-(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;vec4 q=modelViewMatrix*vec4(position,1.);far=length(q.xyz);gl_Position=projectionMatrix*q;}`,
+      fragmentShader: `varying vec2 f;varying vec3 k;varying vec2 t;varying vec3 dir;varying float far;${common}
+ // What there is behind a window: a room with its walls, its lamp and some
+ // furniture, as seen from here. In metres from the corner of the window.
+ vec3 inside(vec2 a,vec2 size,vec3 v,vec3 id,vec3 light){
+  float deep=3.4;vec2 to=vec2(v.x>0.?size.x:0.,v.y>0.?size.y:0.);
+  float b=deep/v.z,sx=(to.x-a.x)/(abs(v.x)<1e-4?1e-4:v.x),sy=(to.y-a.y)/(abs(v.y)<1e-4?1e-4:v.y);
+  float s=min(b,min(sx,sy));vec3 h=vec3(a,0.)+v*s;
+  float r1=hash(id+7.),r2=hash(id+13.);
+  vec3 wall=mix(vec3(.62,.5,.38),mix(vec3(.42,.5,.52),vec3(.6,.36,.28),step(.6,r2)),r1);vec3 c=wall;
+  if(s==b){c*=.9;vec2 q=vec2(h.x/size.x,h.y/size.y);
+   // A picture, a cupboard, or the door to the rest of the house.
+   float w=.12+.1*r1;vec2 p=abs(q-vec2(.25+.5*r2,.62));c=mix(c,vec3(.12,.1,.09)+.35*r1,step(p.x,w)*step(p.y,.13));
+   c=mix(c,vec3(.2,.12,.07)*(1.+step(.5,fract(q.x*7.))*.25),step(q.y,.18+.35*r1)*step(abs(q.x-.8+.6*r2),.2));}
+  else if(s==sy)c=v.y>0.?vec3(.75):vec3(.3,.19,.12);
+  else c*=.78;
+  vec3 d=vec3(size.x*.5,size.y*.88,1.5)-h;float l=.35+2.2/(1.+1.1*dot(d,d));
+  if(s==sy&&v.y>0.)l+=1.8*smoothstep(.34,.2,length(h.xz-vec2(size.x*.5,1.5)));
+  return c*light*l;}
+ void main(){float seed=floor(k.x);float tone=hash(vec3(seed,1.,2.)),style=hash(vec3(seed,5.,2.)),third=hash(vec3(seed,8.,4.));
+ vec3 wall=mix(mix(vec3(.075,.068,.062),vec3(.1,.078,.056),third),mix(vec3(.085,.036,.024),vec3(.04,.05,.062),step(.5,style)),tone);
  vec3 c;
- if(k.y>.5&&k.y<1.5){float n=fbm(vec3(f*1.3,seed));c=vec3(.016,.015,.022)*(.7+.7*n);}
+ if(k.y>2.5){float plank=fract(f.x*5.);c=vec3(.075,.045,.028)*(.6+.5*fbm(vec3(f*vec2(9.,1.),3.)))*(.7+.3*smoothstep(0.,.12,plank));c*=1.-.6*step(.86,fract(f.y*1.3));}
+ else if(k.y>.5&&k.y<1.5){float n=fbm(vec3(f*1.3,seed));c=vec3(.03,.031,.037)*(.6+.8*n);}
  else{
-  float grime=fbm(vec3(f*.6,seed));c=wall*(.6+.7*grime);
+  float grime=fbm(vec3(f*.6,seed));
+  // Bricks, or blocks of stone, only where they can be told apart.
+  vec2 bs=style<.5?vec2(.5,.17):vec2(1.3,.62);vec2 br=vec2(f.x/bs.x+.5*mod(floor(f.y/bs.y),2.),f.y/bs.y);vec2 bf=fract(br);
+  float near=smoothstep(60.,18.,far),joint=step(.06,bf.x)*step(.12,bf.y);
+  c=wall*(.62+.6*grime)*mix(1.,(.72+.42*hash(vec3(floor(br),seed)))*mix(.62,1.,joint),near);
+  vec2 n=vec2(t.y,-t.x);c*=.8+.45*max(0.,dot(n,vec2(.6,.8)));
+  if(k.y>1.5)c*=1.25;
   // The street lights the lower floors from below.
-  c+=wall*vec3(2.6,1.35,.6)*exp(-f.y/6.)*1.5;
+  c+=wall*vec3(2.5,1.4,.7)*exp(-f.y/6.)*1.3;
   if(k.y<.5){
-   float wide=style<.5?2.1:1.5;float cols=max(1.,floor(k.z/wide));vec2 g=vec2(f.x/k.z*cols,(f.y-3.6)/3.1);
+   float wide=style<.5?2.1:1.7;float cols=max(1.,floor(k.z/wide));vec2 size=vec2(k.z/cols,3.1);vec2 g=vec2(f.x/size.x,(f.y-3.6)/3.1);
    vec2 id=floor(g),u=fract(g);vec2 s=fwidth(g)+.001;float blurred=clamp(max(s.x,s.y)*1.6-.4,0.,1.);
-   vec2 m=style<.5?vec2(.24,.22):vec2(.09,.16);
-   vec2 e=smoothstep(m-s,m+s,u)*smoothstep(m-s,m+s,1.-u);float glass=e.x*e.y*step(0.,id.y);
-   float h=hash(vec3(id,seed)),lit=step(h,.1+.4*tone*hash(vec3(id.y,seed,1.)));
-   vec3 warm=mix(vec3(1.,.62,.27),vec3(.72,.85,1.),step(.78,hash(vec3(id,seed+9.))));
-   vec3 inside=warm*(.35+1.1*hash(vec3(id,seed+4.)))*(.55+.6*u.y)*(1.-.5*step(.52,u.x)*step(u.x,.55));
-   vec3 dark=vec3(.01,.013,.024)+vec3(.045,.022,.03)*u.y;
-   vec3 w=mix(dark,inside,lit);
-   c=mix(c,w,mix(glass,.42*step(0.,id.y),blurred));
+   vec2 m=style<.5?vec2(.24,.22):vec2(.12,.17);float tall=step(0.,id.y);
+   vec3 v=vec3(dot(dir.xy,t),dir.z,-dot(dir.xy,n));v.z=max(v.z,.02);
+   // The glass is set back in the wall.
+   vec2 set=u+v.xy/v.z*.2/size;
+   vec2 e=smoothstep(m-s,m+s,u)*smoothstep(m-s,m+s,1.-u),i=smoothstep(m-s,m+s,set)*smoothstep(m-s,m+s,1.-set);
+   float hole=e.x*e.y*tall,pane=i.x*i.y;
+   vec3 key=vec3(id,seed);float h=hash(key),lit=step(h,.13+.42*tone*hash(vec3(id.y,seed,1.)));
+   vec3 warm=mix(vec3(1.,.66,.34),mix(vec3(.75,.88,1.),vec3(1.,.5,.42),step(.93,hash(key+9.))),step(.8,hash(key+9.)));
+   // The frame, with its crossbar, and curtains or a blind on some.
+   vec2 q=(set-m)/(1.-2.*m);float bar=style<.5?1.-step(.035,abs(q.x-.5)):1.-step(.02,abs(q.x-.34));bar=max(bar,1.-step(.03,abs(q.y-(style<.5?.52:.78))));
+   bar=max(bar,1.-step(.045,min(min(q.x,1.-q.x),min(q.y,1.-q.y)*1.4)));
+   vec3 room=far<75.?inside(set*size,size,v,key,warm*1.05):warm*(.3+.5*hash(key+4.));
+   float drape=step(.55,hash(key+2.)),pull=.12+.3*hash(key+3.);float cloth=drape*step(min(q.x,1.-q.x),pull);
+   room=mix(room,warm*vec3(.8,.68,.55)*(.42+.25*sin(q.x*70.)),cloth);
+   float blind=step(.7,hash(key+5.))*(1.-drape)*step(1.-.7*hash(key+6.),q.y);room=mix(room,warm*(.36+.16*step(.5,fract(q.y*13.))),blind);
+   // Dark glass gives back the sky.
+   vec3 dark=vec3(.012,.016,.028)+mix(vec3(.05,.045,.06),vec3(.018,.024,.05),q.y)*(.6+.6*fbm(vec3(f*.35+v.xy/v.z*.4,seed)));
+   dark=mix(dark,vec3(.05,.047,.045),max(cloth,blind)*.5);
+   vec3 w=mix(dark,room,lit);w=mix(w,mix(vec3(.045,.04,.036),vec3(.16,.15,.14),step(.5,third)),bar);
+   // The sides of the hole, lit from inside, and the sill under it.
+   vec3 reveal=wall*(.35+lit*warm*1.3);w=mix(reveal,w,pane);
+   vec3 far_=mix(dark,warm*(.35+.5*hash(key+4.)),lit);
+   c=mix(c,mix(w,mix(c,far_,.45),blurred),mix(hole,.62*tall,blurred));
+   float sill=smoothstep(m.x-.05,m.x-.03,u.x)*smoothstep(m.x-.05,m.x-.03,1.-u.x)*step(m.y-.05,u.y)*step(u.y,m.y)*tall;c=mix(c,wall*2.1+.012,sill*(1.-blurred));
    // Shops at the foot.
-   if(f.y<3.3){float sh=floor(f.x/4.2);vec2 q=vec2(fract(f.x/4.2),f.y/3.3);float on=step(hash(vec3(sh,seed,3.)),.72);
-    float pane=smoothstep(.04,.06,q.x)*smoothstep(.04,.06,1.-q.x)*step(.1,q.y)*step(q.y,.72);
-    float hue=hash(vec3(sh,seed,8.));vec3 tint=.55+.45*cos(6.283*(hue+vec3(0.,.33,.67)));
-    c=mix(c,mix(vec3(1.,.72,.42),tint,.3)*(.5+.5*q.y)*on+.02,pane);
-    float board=smoothstep(.08,.1,q.x)*smoothstep(.08,.1,1.-q.x)*step(.77,q.y)*step(q.y,.95);c=mix(c,tint*1.25*on+.03,board);}
+   if(f.y<3.3){float sh=floor(f.x/4.2);vec3 sk=vec3(sh,seed,3.);vec2 q=vec2(fract(f.x/4.2),f.y/3.3);float on=step(hash(sk),.78);
+    float pane=step(.05,q.x)*step(q.x,.95)*step(.1,q.y)*step(q.y,.72);
+    float hue=hash(vec3(sh,seed,8.));vec3 tint=.5+.5*cos(6.283*(hue+vec3(0.,.33,.67)));tint=mix(tint,vec3(1.,.8,.55),.35);
+    vec3 shop=inside(vec2(q.x*4.2,f.y),vec2(4.2,2.5),v,sk,mix(vec3(1.,.8,.55),tint,.25)*1.25);
+    shop=mix(shop,vec3(.02),step(abs(q.x-.72),.006)+step(abs(q.x-.34),.004));
+    c=mix(c,shop*on+vec3(.012,.014,.02),pane);
+    float board=step(.05,q.x)*step(q.x,.95)*step(.77,q.y)*step(q.y,.96);
+    // The name of the shop, as strokes of light.
+    float word=step(.3,hash(vec3(floor(q.x*46.),sk.xy)))*step(abs(q.y-.865),.045)*step(abs(q.x-.5),.12+.2*hue);
+    c=mix(c,tint*.09+.01,board);c+=tint*1.5*on*word*board;c+=tint*.12*on*board;}
   }
  }
  gl_FragColor=vec4(haze(c,far),1.);${finish}}`,
@@ -310,26 +485,87 @@ function furniture(rand: () => number) {
     glow.at.setXYZW(i, x + dx * 1.1, y + dy * 1.1, ground + 5.05, 0.75);
     glow.tint.setXYZ(i, 1.5, 0.86, 0.36);
   }
-  const crown = new T.InstancedMesh(
-    new T.IcosahedronGeometry(1, 2),
+  const foliage = new T.InstancedMesh(
+    crown(),
     new T.ShaderMaterial({
-      vertexShader: `varying vec3 n;varying vec3 o;varying float far;void main(){o=position+vec3(instanceMatrix[3].xy,0.);n=normal;float k=1.+.24*sin(o.x*7.+o.y*5.)*sin(o.z*9.+o.x*4.);
- vec4 q=modelViewMatrix*instanceMatrix*vec4(position*k,1.);far=length(q.xyz);gl_Position=projectionMatrix*q;}`,
-      fragmentShader: `varying vec3 n;varying vec3 o;varying float far;${common}void main(){float f=fbm(o*4.5);
- vec3 c=vec3(.03,.055,.03)*(.4+1.3*f);c+=vec3(.22,.17,.05)*pow(max(0.,.62-n.z*.7),2.)*(.3+f);gl_FragColor=vec4(haze(c,far),1.);${finish}}`,
+      side: T.DoubleSide,
+      vertexShader: `varying vec2 q;varying vec3 n;varying vec3 o;varying float far;void main(){q=uv*2.-1.;vec4 w=instanceMatrix*vec4(position,1.);o=w.xyz;n=normalize(mat3(instanceMatrix)*normal);
+ vec4 e=modelViewMatrix*w;far=length(e.xyz);gl_Position=projectionMatrix*e;}`,
+      // Each card is a sprig: seven leaves round its stalk.
+      fragmentShader: `varying vec2 q;varying vec3 n;varying vec3 o;varying float far;${common}void main(){
+ float best=1.,vein=0.;for(int i=0;i<9;i++){float a=float(i)*2.4;vec2 c=vec2(cos(a),sin(a))*(.2+.052*float(i));vec2 d=q-c;vec2 x=vec2(cos(a+.5),sin(a+.5));vec2 l=vec2(dot(d,x),dot(d,vec2(-x.y,x.x)));
+  float e=length(l/vec2(.34,.17+.05*l.x));if(e<best){best=e;vein=abs(l.y);}}
+ if(best>.98)discard;
+ float f=hash(floor(o*3.));vec3 c=mix(vec3(.03,.065,.022),vec3(.075,.1,.03),f)*(.55+.5*smoothstep(0.,.03,vein));
+ c*=.45+.75*max(0.,n.z);c+=c*vec3(5.5,3.4,1.2)*pow(max(0.,.7-n.z*.75),2.);gl_FragColor=vec4(haze(c,far),1.);${finish}}`,
     }),
     clear.length,
   );
+  const trunk = new T.InstancedMesh(
+    new T.CylinderGeometry(0.07, 0.13, 2.7, 7).rotateX(Math.PI / 2),
+    new T.MeshBasicMaterial({ color: 0x1b130d }),
+    clear.length,
+  );
+  const spin = new T.Matrix4();
   for (const [i, [x, y]] of clear.entries()) {
-    const k = 1.1 + 0.7 * rand();
-    m.makeScale(k, k, k * 1.15).setPosition(x, y, ground + 2.7 + 0.5 * k);
-    crown.setMatrixAt(i, m);
+    const k = 1.35 + 0.7 * rand();
+    m.makeScale(k, k, k * 1.12)
+      .multiply(spin.makeRotationZ(6 * rand()))
+      .setPosition(x, y, ground + 2.7 + 0.55 * k);
+    foliage.setMatrixAt(i, m);
+    trunk.setMatrixAt(i, m.makeTranslation(x, y, ground + 1.35));
   }
-  for (const mesh of [post, arm, crown]) {
+  for (const mesh of [post, arm, foliage, trunk]) {
     mesh.frustumCulled = false;
     group.add(mesh);
   }
   group.add(glow.mesh);
+  return group;
+}
+// Signs that hang from the nearest corners.
+function signs() {
+  const group = new T.Group();
+  for (const [word, color, x, y, turn] of [
+    ["HOTEL", "#ff5a4a", 21.4, 9, 0],
+    ["CINE", "#ffd05a", -21.4, -4, 0],
+    ["JAZZ", "#5ac8ff", -6, 21.4, 1],
+    ["BAR", "#ff6fc0", 7.5, 21.4, 1],
+    ["RAMEN", "#ff7a3a", 5, -21.4, 1],
+    ["CAFÉ", "#8dffb0", -21.4, 7, 0],
+  ] as const) {
+    const tall = word.length;
+    const map = paint(96, 88 * tall, (c) => {
+      c.fillStyle = "#0a0b10";
+      c.fillRect(0, 0, 96, 88 * tall);
+      c.shadowColor = c.strokeStyle = c.fillStyle = color;
+      c.shadowBlur = 14;
+      c.lineWidth = 4;
+      c.strokeRect(9, 9, 78, 88 * tall - 18);
+      c.font = "bold 62px Arial";
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      for (const [i, letter] of [...word].entries())
+        c.fillText(letter, 48, 88 * (i + 0.5) + 4);
+    });
+    const board = new T.Mesh(
+      new T.BoxGeometry(0.12, 1.05, 0.95 * tall),
+      new T.MeshBasicMaterial({ map, color: 0xe0e0e0 }),
+    );
+    // The faces of the box that look along the street carry the word upright.
+    const uv = board.geometry.getAttribute("uv");
+    for (let i = 0; i < 8; i++) {
+      const p = board.geometry.getAttribute("position");
+      uv.setXY(
+        i,
+        0.5 + (p.getY(i) / 1.05) * (p.getX(i) > 0 ? 1 : -1),
+        0.5 + p.getZ(i) / (0.95 * tall),
+      );
+    }
+    for (let i = 8; i < 24; i++) uv.setXY(i, 0.01, 0.001);
+    board.position.set(x, y, ground + 5.2 + 0.48 * tall);
+    board.rotation.z = turn ? 0 : Math.PI / 2;
+    group.add(board);
+  }
   return group;
 }
 export function city() {
@@ -337,7 +573,7 @@ export function city() {
   const group = new T.Group();
   const dome = sky();
   dome.renderOrder = -2;
-  group.add(dome, land(), buildings(rand), furniture(rand));
+  group.add(dome, land(), buildings(rand), furniture(rand), signs());
   return group;
 }
 

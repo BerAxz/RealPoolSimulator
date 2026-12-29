@@ -44,6 +44,7 @@ export function cartoon(m: Palette) {
         gradientMap: steps,
         normalMap: source.normalMap,
         vertexColors: source.vertexColors,
+        side: source.side,
         polygonOffset: source.polygonOffset,
         polygonOffsetFactor: source.polygonOffsetFactor,
         polygonOffsetUnits: source.polygonOffsetUnits,
