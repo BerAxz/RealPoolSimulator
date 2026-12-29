@@ -5,6 +5,8 @@ import { paint, type Palette, pbr, random } from "./materials.js";
 import { room } from "./room.js";
 import type { Shapes } from "./shapes.js";
 import type { Theme } from "./music.js";
+import { city } from "./city.js";
+import type { Lamp } from "./glow.js";
 
 export type Legs = "posts" | "pedestals" | "turned" | "blades";
 export type Design = {
@@ -25,6 +27,11 @@ export type Venue = {
   hemi: readonly [number, number, number];
   fill: readonly [number, number];
   design: Design;
+  // The small lights of the place, and half of its size with floor and ceiling.
+  lamps: readonly Lamp[];
+  size: readonly [number, number, number, number];
+  // Cars that go by under it.
+  streets?: true;
   // Returns what hangs over the table, hidden when looking from above.
   build: (s: Shapes) => T.Group;
 };
@@ -221,6 +228,43 @@ function arena(s: Shapes) {
       cone.receiveShadow = false;
       sign(s, flare, "y", way, 6.7, x, 3, 1.5, 1.5);
     }
+  // The truss that carries them, all round the hall.
+  for (const way of [-1, 1]) {
+    for (const [dy, z] of [
+      [0, 3.24],
+      [0.26, 3.24],
+      [0.13, 3.46],
+    ] as const) {
+      const tube = s.cylinder(m.metal, 0, way * (6.9 + dy), z, 0.022, 13);
+      tube.rotation.y = Math.PI / 2;
+    }
+    for (let i = -14; i < 14; i++) {
+      const brace = s.cylinder(
+        m.metal,
+        i * 0.45 + 0.22,
+        way * 7.03,
+        3.35,
+        0.011,
+        0.5,
+      );
+      brace.rotation.y = i % 2 ? 1.05 : -1.05;
+    }
+  }
+  // Rows of lamps over the steps, and the phones of the public.
+  const step = new T.MeshBasicMaterial({ color: 0x3f7dff }),
+    phone = new T.MeshBasicMaterial({ color: 0xcfe2ff }),
+    spark = halo("#5f7fc4");
+  for (let row = 0; row < 4; row++)
+    for (const way of [-1, 1]) {
+      const y = way * (4.3 + row * 0.85 - 0.43);
+      s.box(step, 0, y, floor + 0.23 + row * 0.36, 11, 0.012, 0.02);
+      for (let i = 0; i < 3; i++) {
+        const x = -5 + 10 * rand(),
+          z = floor + 0.72 + row * 0.36 + 0.1 * rand();
+        s.box(phone, x, y + way * 0.18, z, 0.07, 0.01, 0.12);
+        sign(s, spark, "y", way, Math.abs(y) + 0.16, x, z, 0.5, 0.5);
+      }
+    }
   // The lit frame that hangs over tournament tables.
   const white = new T.MeshBasicMaterial({ color: 0xf6f9ff });
   for (const way of [-1, 1]) {
@@ -293,15 +337,18 @@ function basement(s: Shapes) {
     }
   });
   concrete.repeat.set(0.4, 0.4);
-  s.plane(pbr(0xffffff, 0.86, 0, concrete), 0, 0, floor, 9, 7);
+  const slab = pbr(0xffffff, 0.62, 0, concrete);
+  slab.bumpMap = concrete;
+  slab.bumpScale = 1.2;
+  s.plane(slab, 0, 0, floor, 9, 7);
   const bricks = (wide: number) => {
     const map = paint(512, 512, (c) => {
       c.fillStyle = "#4c423b";
       c.fillRect(0, 0, 512, 512);
       for (let row = 0; row < 16; row++)
         for (let i = -1; i < 8; i++) {
-          const k = 0.72 + 0.4 * rand();
-          c.fillStyle = `rgb(${132 * k},${66 * k},${48 * k})`;
+          const k = (0.62 + 0.5 * rand()) * (rand() < 0.08 ? 0.6 : 1);
+          c.fillStyle = `rgb(${138 * k},${88 * k},${70 * k})`;
           c.fillRect(i * 64 + (row % 2) * 32 + 2, row * 32 + 2, 60, 28);
           c.fillStyle = "rgba(255,220,190,.07)";
           c.fillRect(i * 64 + (row % 2) * 32 + 2, row * 32 + 2, 60, 5);
@@ -309,7 +356,10 @@ function basement(s: Shapes) {
     });
     // Around 25 cm for each brick.
     map.repeat.set(wide / 2, 1.3);
-    return pbr(0xffffff, 0.95, 0, map);
+    const wall = pbr(0xffffff, 0.88, 0, map);
+    wall.bumpMap = map;
+    wall.bumpScale = 5;
+    return wall;
   };
   const long = bricks(9),
     short = bricks(7);
@@ -449,6 +499,100 @@ function basement(s: Shapes) {
             s.cylinder(m.wood, x + a * 0.1, y + b * 0.1, -0.42, 0.018, 0.68);
       }
     }
+  // Street light through two windows at the level of the pavement.
+  const moon = lit(
+    paint(256, 96, (c) => {
+      const g = c.createLinearGradient(0, 0, 0, 96);
+      g.addColorStop(0, "#5f7fae");
+      g.addColorStop(1, "#24344f");
+      c.fillStyle = g;
+      c.fillRect(0, 0, 256, 96);
+      c.fillStyle = "#0d1420";
+      for (const x of [0, 82, 168, 248]) c.fillRect(x, 0, 8, 96);
+      c.fillRect(0, 0, 256, 7);
+      c.fillRect(0, 88, 256, 8);
+      // Somebody left a bicycle out there.
+      c.strokeStyle = "#0d1420";
+      c.lineWidth = 3;
+      for (const x of [112, 160]) {
+        c.beginPath();
+        c.arc(x, 74, 19, 0, 7);
+        c.stroke();
+      }
+      c.beginPath();
+      c.moveTo(112, 74);
+      c.lineTo(128, 44);
+      c.lineTo(150, 46);
+      c.lineTo(134, 74);
+      c.lineTo(112, 74);
+      c.moveTo(150, 40);
+      c.lineTo(160, 74);
+      c.stroke();
+    }),
+  );
+  for (const x of [-2.7, 2.7]) {
+    s.box(m.dark, x, 3.41, 1.02, 1.16, 0.06, 0.5, 0.01);
+    sign(s, moon, "y", 1, 3.375, x, 1.02, 1.06, 0.4);
+  }
+  // An old wooden stair to the street, and the boiler beside it.
+  for (let i = 0; i < 8; i++)
+    s.box(
+      m.wood,
+      -4.18,
+      -3.1 + i * 0.27,
+      floor + 0.12 + i * 0.24,
+      0.42,
+      0.29,
+      0.05,
+      0.008,
+    );
+  for (const x of [-4.38, -3.99]) {
+    const rail = s.box(m.dark, x, -2.15, floor + 0.93, 0.035, 2.95, 0.16);
+    rail.rotation.x = Math.atan2(0.24, 0.27);
+  }
+  s.cylinder(pbr(0x8f4a34, 0.45, 0.35), -4.05, 2.95, -0.1, 0.26, 1.25);
+  for (const z of [-0.6, 0.1, 0.45])
+    s.cylinder(m.brass, -4.05, 2.95, z, 0.268, 0.035);
+  s.cylinder(m.metal, -4.05, 2.95, 1.1, 0.055, 1.4);
+  // A dartboard with its lamp.
+  const darts = pbr(
+    0xffffff,
+    0.9,
+    0,
+    paint(256, 256, (c) => {
+      c.fillStyle = "#15110e";
+      c.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 20; i++)
+        for (const [r, even, odd] of [
+          [104, "#b3271e", "#1d6b3c"],
+          [96, "#e6d3a8", "#17130f"],
+          [62, "#b3271e", "#1d6b3c"],
+          [55, "#e6d3a8", "#17130f"],
+        ] as const) {
+          c.fillStyle = i % 2 ? odd : even;
+          c.beginPath();
+          c.moveTo(128, 128);
+          c.arc(
+            128,
+            128,
+            r,
+            ((i - 0.5) * Math.PI) / 10,
+            ((i + 0.5) * Math.PI) / 10,
+          );
+          c.fill();
+        }
+      c.fillStyle = "#1d6b3c";
+      c.beginPath();
+      c.arc(128, 128, 12, 0, 7);
+      c.fill();
+      c.fillStyle = "#b3271e";
+      c.beginPath();
+      c.arc(128, 128, 5, 0, 7);
+      c.fill();
+    }),
+  );
+  s.box(m.wood, 4.34, -2.1, 0.75, 0.05, 0.74, 0.74, 0.02);
+  sign(s, darts, "x", 1, 4.31, -2.1, 0.75, 0.62, 0.62);
   // A long lamp of green glass, as in old billiard rooms.
   const glass = pbr(0x1d6b43, 0.22),
     bulb = new T.MeshBasicMaterial({ color: 0xffdf9a });
@@ -469,59 +613,18 @@ function rooftop(s: Shapes) {
   const lamps = new T.Group();
   s.root.add(lamps);
   const rand = random(2077);
-  // Deck, and nothing beyond the railing but the city.
   s.plane(m.floor, 0, 0, floor, 9.2, 7.2);
   s.box(m.dark, 0, 0, floor - 0.2, 9.3, 7.3, 0.36);
-  const city = paint(2048, 512, (c) => {
-    const sky = c.createLinearGradient(0, 0, 0, 512);
-    sky.addColorStop(0, "#070b24");
-    sky.addColorStop(0.45, "#251a52");
-    sky.addColorStop(0.72, "#7a3569");
-    sky.addColorStop(0.86, "#e07a52");
-    sky.addColorStop(1, "#2a1630");
-    c.fillStyle = sky;
-    c.fillRect(0, 0, 2048, 512);
-    for (let i = 0; i < 420; i++) {
-      c.fillStyle = `rgba(255,255,255,${0.25 + 0.7 * rand()})`;
-      const r = 0.6 + rand();
-      c.fillRect(rand() * 2048, rand() * 210, r, r);
-    }
-    c.fillStyle = "#fff3d6";
-    c.shadowColor = "#fff3d6";
-    c.shadowBlur = 40;
-    c.beginPath();
-    c.arc(560, 90, 26, 0, 2 * Math.PI);
-    c.fill();
-    c.shadowBlur = 0;
-    for (const [color, low, high, step, light] of [
-      ["#35214f", 90, 190, 44, 0.12],
-      ["#150f2b", 40, 160, 62, 0.42],
-    ] as const)
-      for (let x = 0; x < 2048; x += step) {
-        const w = Math.min(2048 - x, step * (0.72 + 0.4 * rand())),
-          h = low + (high - low) * rand() ** 1.5,
-          top = 470 - h;
-        c.fillStyle = color;
-        c.fillRect(x, top, w, 512);
-        if (rand() < 0.2) c.fillRect(x + w / 2, top - 26, 2, 26);
-        for (let y = top + 6; y < 500; y += 9)
-          for (let u = x + 4; u < x + w - 5; u += 8)
-            if (rand() < light) {
-              c.fillStyle = rand() < 0.75 ? "#ffd27a" : "#9fd8ff";
-              c.globalAlpha = 0.4 + 0.6 * rand();
-              c.fillRect(u, y, 4, 5);
-              c.globalAlpha = 1;
-            }
-      }
-  });
-  const sky = s.mesh(
-    new T.CylinderGeometry(15, 15, 13, 48, 1, true).rotateX(Math.PI / 2),
-    new T.MeshBasicMaterial({ map: city, side: T.BackSide }),
-    0,
-    0,
-    3.4,
-  );
-  sky.receiveShadow = false;
+  // A line of light at the foot of the railing.
+  const strip = new T.MeshBasicMaterial({ color: 0xff9a5c });
+  for (const way of [-1, 1]) {
+    s.box(strip, 0, way * 3.36, floor + 0.035, 8.7, 0.012, 0.016);
+    s.box(strip, way * 4.34, 0, floor + 0.035, 0.012, 6.7, 0.016);
+    s.box(m.dark, 0, way * 3.5, floor + 0.03, 9.3, 0.3, 0.06);
+    s.box(m.dark, way * 4.5, 0, floor + 0.03, 0.3, 7.3, 0.06);
+  }
+  // Everything under and beyond the railing is there for real.
+  s.root.add(city());
   // Glass railing.
   const glass = new T.MeshStandardMaterial({
     color: 0xa9c4e0,
@@ -636,6 +739,15 @@ export const venues: readonly Venue[] = [
     hemi: [0xffe6ce, 0x9592a9, 0.5],
     fill: [0xe3ffff, 3.4],
     design: { legs: "posts", plaque: ["#201915", "#dfb777", "#efd296"] },
+    lamps: [
+      [-1.65, 2.95, 1.05, 0xffa85a, 3.4, 3.8],
+      [1.65, 2.95, 1.05, 0xffa85a, 3.4, 3.8],
+      [-1.65, -2.95, 1.05, 0xffa85a, 3.4, 3.8],
+      [1.65, -2.95, 1.05, 0xffa85a, 3.4, 3.8],
+      [3.8, 0, 1.3, 0xffc27a, 2.6, 3.2],
+      [-3.5, 0, 1.7, 0xffc080, 3.6, 3.8],
+    ],
+    size: [4.35, 3.38, -0.762, 2.49],
     build: room,
   },
   {
@@ -661,6 +773,17 @@ export const venues: readonly Venue[] = [
     hemi: [0xcfdcff, 0x39415c, 0.55],
     fill: [0xdce8ff, 3.6],
     design: { legs: "pedestals", plaque: ["#0b2a78", "#cfd6dd", "#ffffff"] },
+    lamps: [
+      [0, 5.2, 2.6, 0x4f7dff, 11, 7],
+      [0, -5.2, 2.6, 0x4f7dff, 11, 7],
+      [-5.4, 0, 1.2, 0x3f86ff, 9, 5],
+      [4.6, 3, 2.4, 0xffc46a, 6, 5],
+      [4.6, -3, 2.4, 0xffc46a, 6, 5],
+      [-3.6, 5, 2.4, 0xb45cff, 6, 5],
+      [3.6, -5, 2.4, 0xb45cff, 6, 5],
+      [0, 0, 1.9, 0xf4f8ff, 6, 5],
+    ],
+    size: [8.95, 8.05, -0.762, 3.9],
     build: arena,
   },
   {
@@ -684,6 +807,17 @@ export const venues: readonly Venue[] = [
     hemi: [0xffcf9f, 0x5d4a52, 0.42],
     fill: [0xffc78f, 2.6],
     design: { legs: "turned", plaque: ["#3a2417", "#a88654", "#e9dcc0"] },
+    lamps: [
+      [-0.6, 3.1, 0.75, 0xff3f9c, 2.3, 3.8],
+      [0.6, 3.1, 0.75, 0xff3f9c, 2.3, 3.8],
+      [4.05, 0, 0.75, 0x2fc0ff, 3.6, 3.8],
+      [-2.7, 3.1, 0.95, 0x7ea6e8, 1.1, 2.2],
+      [2.7, 3.1, 0.95, 0x7ea6e8, 1.1, 2.2],
+      [3.9, -2.1, 1.3, 0xffb45c, 1.3, 1.9],
+      [0, -2.7, 1.5, 0xffb45c, 1.7, 2.8],
+      [-3.4, 0, 1.4, 0xffc07a, 3, 3.8],
+    ],
+    size: [4.4, 3.43, -0.762, 1.82],
     build: basement,
   },
   {
@@ -712,6 +846,19 @@ export const venues: readonly Venue[] = [
       plaque: ["#24262c", "#e9b95c", "#ffffff"],
       under: 0xb03bff,
     },
+    lamps: [
+      [-2.2, 3.1, 1.5, 0xffb866, 1.8, 3],
+      [2.2, 3.1, 1.5, 0xffb866, 1.8, 3],
+      [-2.2, -3.1, 1.5, 0xffb866, 1.8, 3],
+      [2.2, -3.1, 1.5, 0xffb866, 1.8, 3],
+      [4.1, 0, 1.5, 0xffb866, 1.8, 3],
+      [-4.1, 0, 1.5, 0xffb866, 1.8, 3],
+      [0, 3.3, -0.7, 0xff8a4a, 0.8, 1.8],
+      [0, -3.3, -0.7, 0xff8a4a, 0.8, 1.8],
+      [0, 0, -0.5, 0xb03bff, 1.1, 1.8],
+    ],
+    size: [40, 40, -0.762, 40],
+    streets: true,
     build: rooftop,
   },
 ];
