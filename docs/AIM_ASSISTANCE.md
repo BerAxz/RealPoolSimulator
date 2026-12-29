@@ -33,3 +33,5 @@ En sala, J1 edita la configuración y cada modificación invalida la aceptación
 Con física experimental la copia simula el mismo perfil y añade altura a los puntos de guía. Un contacto con el paño al despegar no consume el primer contacto objetivo. El error por velocidad desconocida afecta también dónde aterriza la blanca.
 
 Desde la etapa 14, en salas solo se acuerda la línea de puntería. La prolongación del taco y la cenital están siempre autorizadas. Ver [ADR 0015](adr/0015-modes-spectators.md).
+
+Desde la etapa 27 la regla (V) se limita al alcance del brazo en lugar de a todo el paño. Sigue sin consultar bolas ni troneras. Ver CAM-08 y [ADR 0028](adr/0028-chalk-traces-city.md).

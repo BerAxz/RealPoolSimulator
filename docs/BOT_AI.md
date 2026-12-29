@@ -53,3 +53,5 @@ Si a los 1,75 s no hay ningún tiro legal, por ejemplo en un equipo muy cargado,
 Desde la etapa 18 el bot juega el tiro a banda. Busca con el motor la velocidad que deja la bola junto a la banda y le añade el error de su nivel.
 
 Desde la etapa 26, con un poder en la mano el bot prueba las direcciones con más bolas simulando el poder completo y elige la que más puntos da. Fácil prueba una, medio tres y difícil seis. Ver packages/bot/src/powers.ts.
+
+Desde la etapa 27 el bot también usa turbinas y mesa inclinada, y sus pruebas tienen en cuenta el rastro del poder anterior. No gasta tiza ni falla por ella.

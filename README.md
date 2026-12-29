@@ -66,11 +66,11 @@ En la sala, abre **Invitar espectadores** y comparte ese enlace o código. Tambi
 | Cutthroat | Tres jugadores con cinco bolas cada uno. Gana el último con bolas en la mesa |
 | Snooker | En su mesa. Mete una roja, después un color, y así. Sin rojas, los colores de menor a mayor valor. Gana quien suma más puntos |
 | Carambolas | En una mesa sin troneras. Toca con tu bola las otras dos en el mismo tiro. Gana quien llega a 15 |
-| Poderes | Arcade, con 28 bolas. Mete cualquiera y tu siguiente golpe lleva un poder al azar. Cada bola vale 1 punto y gana quien llega a 100 |
+| Poderes | Arcade, con 28 bolas. Mete cualquiera y tu siguiente golpe lleva un poder al azar. Cada bola vale 1 punto y gana quien llega a 50 |
 
 En snooker no se canta: la primera bola que tocas es la que juegas, y arriba aparece cuál toca. Tras una falta del rival puedes jugar o hacer que repita. En carambolas el primer jugador lleva la bola blanca y el segundo la amarilla.
 
-En Poderes golpeas igual que siempre y el poder sale por la línea de tu taco. La blanca gigante crece y arrolla. El tigre corre, vuelve al llegar a la banda y destroza hasta seis bolas. El tiro de fuego quema las que toca. Los ninjas golpean las cercanas a tu línea y el kraken se las lleva a las troneras. El agujero negro se abre donde la blanca encuentra la primera bola. La ventisca congela tu línea y la blanca rompe el hielo. El trueno salta de bola en bola. Con diez bolas o menos la mesa se rellena.
+En Poderes golpeas igual que siempre y el poder sale por la línea de tu taco. La blanca gigante crece y arrolla. El tigre corre, vuelve al llegar a la banda y destroza hasta seis bolas. El tiro de fuego quema las que toca. Los ninjas golpean las cercanas a tu línea y el kraken se las lleva a las troneras. El agujero negro se abre donde la blanca encuentra la primera bola. La ventisca congela tu línea y la blanca rompe el hielo. El trueno salta de bola en bola. Las turbinas tiran de las bolas cercanas a las troneras y la mesa inclinada las hace rodar a una esquina. Algunos poderes dejan algo para el siguiente golpe. Con diez bolas o menos la mesa se rellena.
 
 ## Jugar en local
 

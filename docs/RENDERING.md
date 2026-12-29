@@ -65,7 +65,7 @@ La sombra bajo las bandas es una sola textura de 1536×768 sobre la forma del pa
 
 ## Etapa 22 · inventario de vistas previas
 
-Recursos propios generados con la escena y los personajes de este repositorio, sin fotografías ni audio externo. Los cuatro retratos WebP de 224 × 224 en apps/web/public/players muestran los atuendos en el orden de outfits con fondo transparente. Se obtuvieron renderizando el avatar de pie con cámara de 35°, luz frontal y contraluz. Los cuatro WebM VP9 de apps/web/public/tours y sus portadas WebP proceden de Chromium y FFmpeg. Cada clip muestra una mesa de pool en Realista con su sala. La cámara recorre un ciclo de cinco segundos entre dos posiciones mediante un coseno y vuelve al inicio. Son 80 cuadros a 16 FPS, 512 × 224, sin pista de audio. Los doce archivos suman 983.061 bytes y no forman parte del JS inicial. Al cambiar los modelos o el escenario, revisar también las previsualizaciones.
+Recursos propios generados con la escena y los personajes de este repositorio, sin fotografías ni audio externo. Los cuatro retratos WebP de 224 × 224 en apps/web/public/players muestran los atuendos en el orden de outfits con fondo transparente. Se obtuvieron renderizando el avatar de pie con cámara de 35°, luz frontal y contraluz. Los cuatro WebM VP9 de apps/web/public/tours y sus portadas WebP proceden de Chromium y FFmpeg. Cada clip muestra una mesa de pool en Realista con su sala. La cámara recorre un ciclo de cinco segundos entre dos posiciones mediante un coseno y vuelve al inicio. Son 80 cuadros a 16 FPS, 512 × 224, sin pista de audio. Los doce archivos, grabados otra vez en la etapa 27, suman 995.276 bytes y no forman parte del JS inicial. Al cambiar los modelos o el escenario, revisar también las previsualizaciones.
 
 ## Etapa 23 · personajes de alta resolución
 
@@ -93,3 +93,14 @@ Los menús comparten screen.ts y screen.css. rig.ts dibuja la bola y el taco, qu
 | Sonidos | powers/voice.ts | Propios |
 
 show.ts reúne los efectos, atenúa la sala mientras actúa un poder y devuelve luz y cámara a su estado en cada fotograma. Mientras hay efectos no se usa el fondo guardado. Los ninjas se esculpen con figure/sculpt.ts, como los jugadores. El agujero negro copia la imagen ya dibujada y la curva a su alrededor.
+
+## Etapa 27
+
+| Recurso | Origen | Licencia |
+|---|---|---|
+| Calles, edificios, autos y semáforos de la azotea | city.ts | Propios |
+| Luz de lámparas y esquinas | glow.ts | Propios |
+| Turbinas y manos de piedra | powers/fans.ts y powers/tilt.ts | Propios |
+| Barra, botellas, alfombra, escalera, caldera, diana y gradas | room.ts y venues.ts | Propios |
+
+El tráfico mantiene la imagen en movimiento en la azotea, salvo desde la vista superior.

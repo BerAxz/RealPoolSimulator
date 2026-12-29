@@ -248,3 +248,7 @@ Rama feature/25-ball-sets-carved-cues desde develop, a partir de 9059e46. Ocho j
 ## Etapa 26 · 28 de diciembre de 2026
 
 Rama feature/26-powers desde develop. Modo Poderes con ocho poderes. SRS 1.12 (FIS-16, REG-15, VIS-15, AUD-04 y T-34) y protocolo 12: cliente y servidor se despliegan juntos y las páginas abiertas deben recargarse. Decisiones en [ADR 0027](adr/0027-powers.md), [recursos](RENDERING.md), [pruebas](TEST_REPORT.md) y [límites](KNOWN_ISSUES.md). El propietario aprobó el estilo con los dos primeros. Pendiente su opinión sobre los otros seis, el sonido de oído y verlo en teléfonos reales.
+
+## Etapa 27 · 29 de diciembre de 2026
+
+Rama feature/27-arcade-and-menus desde develop, a partir de 9261e97. SRS 1.13, motor rps-physics-4 y protocolo 13: cliente y servidor se despliegan juntos y las páginas abiertas deben recargarse. Decisiones en [ADR 0028](adr/0028-chalk-traces-city.md), [recursos](RENDERING.md), [pruebas](TEST_REPORT.md) y [límites](KNOWN_ISSUES.md). El menú anterior está en respaldos/menu-anterior. Pendiente la opinión de jugadores, teléfonos reales y medir tiza y troneras en una mesa real.

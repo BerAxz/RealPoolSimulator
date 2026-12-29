@@ -128,3 +128,7 @@ Desde la etapa 21, POST /api/v1/accounts responde también 400 si el nombre mezc
 Protocolo 11, 26 de diciembre de 2026. settings añade balls (clasicas, television, campeonato, salon, marmol, granito, galaxia o dragon). POST rooms y POST match aceptan balls opcional, clasicas si falta. Otro valor responde 400. Lo cambia el anfitrión antes de empezar, como venue. Al buscar partida se usan el escenario y las bolas de quien esperaba primero. Ver [ADR 0026](adr/0026-ball-sets-carved-cues.md).
 
 Protocolo 12, 28 de diciembre de 2026. mode acepta powers en sala y en búsqueda. match añade power, el poder del siguiente golpe o null. Durante un tiro con poder, snapshot añade power con su clase, edad, sitio, rumbo y marcas (qué bola, dónde y en qué tick actúa), y una bola puede llevar k. El servidor decide qué poder se juega: el cliente no lo envía.
+
+Protocolo 13, 29 de diciembre de 2026. settings añade pokes. player.pose añade rule: punta, rumbo y altura del taco usado como regla, o null. state añade chalk, de 0 a 1 por asiento, y match añade trace, lo que dejó el último poder. Entradas nuevas sin revisión: {"type":"cue.chalk"} y {"type":"player.poke"}, hasta 240 por minuto. Salidas: cue.chalk con seat y level, y player.poked con seat y by. El servidor ignora toques seguidos y rechaza los de una partida que no los permite.
+
+POST /api/v1/lobby recibe page, un UUID al azar de la página abierta, y responde online y searching por modo. Cada página cuenta durante 50 s y se guardan como máximo 5000. Ver [ADR 0028](adr/0028-chalk-traces-city.md).

@@ -111,3 +111,9 @@ Desde la etapa 17 `profile.table` elige la mesa: 0 pool, 1 snooker, 2 carambolas
 ## Poderes · etapa 26
 
 packages/physics/src/powers.ts. No representan una mesa real ni sirven para calibrar. Una bola puede llevar un multiplicador de radio k: masa por k³ e inercia por k⁵, con la misma densidad. Las bolas distintas chocan con sus propias masas y radios. Una bola grande encuentra las bandas como planos y no entra en troneras. El golpe de la caída y el del tigre son cambios de velocidad de las bolas cercanas, y añaden energía a propósito. packages/physics/src/spells.ts reúne los otros seis con sus tiempos y medidas. El kraken lleva la bola por el aire y la suelta en la tronera; si no hay hueco, espera. El agujero negro tira de las ocho bolas más cercanas cada ocho ticks, porque hacerlo en todas y en cada tick las hacía chocar sin fin. Fuera del modo Poderes k no existe y ninguna cuenta cambia. Ver [ADR 0027](adr/0027-powers.md).
+
+## Etapa 27 · rps-physics-4
+
+- Troneras. Borde y forro circulares, con radio de 57,5 mm en pool. El trabajo de pasar el borde sale solo de la velocidad normal a él. Medidas provisionales.
+- Tiza. Strike acepta tipMu, la fricción de la punta: 0,2 + 0,5 × tiza. La punta resbala si el punto de golpe pasa de R·μ/√(1 + μ²). Entonces la fuerza queda en el borde del cono de fricción. Sin tipMu nunca resbala, como hasta ahora. Coeficientes provisionales.
+- Rastros y poderes nuevos en spells.ts. Son reglas arcade y no sirven para calibrar. Ver [ADR 0028](adr/0028-chalk-traces-city.md).

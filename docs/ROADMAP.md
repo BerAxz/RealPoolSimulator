@@ -28,3 +28,5 @@ La etapa 24 entrega el juego en el navegador de un teléfono, P1 desde la revisi
 La etapa 25 entrega los juegos de bolas por partida y los tacos con relieve, P1 desde la revisión 1.10 del SRS. Ver [ADR 0026](adr/0026-ball-sets-carved-cues.md).
 
 La etapa 26 entrega el modo Poderes con sus ocho poderes, P1 desde la revisión 1.11 del SRS y completo en la 1.12. Ver [ADR 0027](adr/0027-powers.md).
+
+La etapa 27 entrega troneras redondas, tiza, regla al alcance del brazo, toques opcionales, jugadores en línea, menú nuevo, azotea con tráfico y dos poderes más con rastros, P1 desde la revisión 1.13 del SRS. Ver [ADR 0028](adr/0028-chalk-traces-city.md).

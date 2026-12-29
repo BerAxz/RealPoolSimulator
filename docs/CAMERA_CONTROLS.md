@@ -78,3 +78,13 @@ En tiros largos, cuando aparezca «puente», la mano delantera sujeta el mango d
 - La pausa se abre con su botón o con el gesto de volver.
 - En vertical el campo de visión se ensancha para que quepa la mesa.
 - Ver [ADR 0025](adr/0025-phone.md).
+
+## Etapa 27
+
+| Acción | Teclado y ratón | Teléfono |
+|---|---|---|
+| Tiza | F. La barra Tiza muestra cuánta queda | Tocar la barra Tiza |
+| Regla | V. El ratón mueve el taco hasta donde llega el brazo. Para medir más lejos, camina | Regla y deslizar |
+| Pegar con el taco, si la partida lo permite | Clic de pie, frente a la otra persona | Pegar |
+
+En salas la otra persona ve la regla donde la pones.

@@ -230,3 +230,14 @@ La previsión se oculta mientras cambia la pose si el worker no alcanza a respon
 - Con muy pocos fotogramas por segundo un poder corto puede verse a saltos. El resultado del tiro no cambia.
 - Los ninjas pueden atravesar bolas y otros ninjas con el cuerpo. Solo su taco golpea.
 - No se midió en teléfonos ni en la gráfica Intel.
+
+## Etapa 27
+
+- La fricción de la tiza, su gasto y el radio de las troneras no están medidos en un equipo real.
+- Los toques y la tiza no se guardan al cerrar la sala.
+- El número de personas en línea cuenta páginas abiertas: dos pestañas suman dos. Una página cerrada tarda hasta 50 s en restarse.
+- La mesa inclinada se dibuja con más ángulo que el que usa el motor.
+- El equilibrio de los dos poderes nuevos y de los rastros se ajustó sin jugadores.
+- En la azotea el tráfico impide reutilizar el fondo guardado y gasta más batería.
+- Una página abierta antes de actualizar usa el protocolo 12 y no puede entrar en salas hasta recargarla.
+- Falta probar el menú nuevo en teléfonos reales.

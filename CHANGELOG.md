@@ -1,5 +1,18 @@
 # Historial de cambios
 
+## Etapa 27 · 2026-12-29
+
+- Menú nuevo, más limpio: una mesa de billar con las opciones como bolas. El anterior queda en respaldos/menu-anterior.
+- El menú dice cuántas personas hay en línea y cuántas buscan partida en cada modo.
+- En el teléfono los menús caben en vertical y en horizontal sin taparse.
+- Troneras redondas. Corregido: una bola lenta ya no se queda en el borde antes de caer.
+- Tiza: se gasta con cada golpe y se repone con F. Sin ella la punta resbala. Una barra muestra cuánta queda.
+- El taco como regla (V) llega hasta donde llega el brazo, y la otra persona lo ve.
+- Opción para pegarle a la otra persona con el taco. Se activa al crear la partida.
+- Poderes: a 50 puntos, con el poder actual siempre a la vista. Dos nuevos, turbinas y mesa inclinada. Ventisca, kraken, agujero negro y mesa inclinada dejan algo para el siguiente golpe.
+- Azotea con calles y autos. Los cuatro locales tienen luz y adornos nuevos.
+- SRS 1.13, motor rps-physics-4 y protocolo 13. Hay que recargar las páginas abiertas.
+
 ## Etapa 26 · 2026-12-29
 
 - Modo nuevo, Poderes: 28 bolas, a 100 puntos. Mete una bola y tu siguiente golpe lleva un poder al azar.
