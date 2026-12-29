@@ -17,7 +17,7 @@ export const fire = {
   // It lights up, then leaves with at least this speed.
   charge: 0.9,
   least: 6.5,
-  most: 7,
+  most: 5,
   // Balls near its way are thrown aside by the heat.
   wind: 0.2,
   blow: 3.6,
@@ -49,6 +49,14 @@ export const kraken = {
   lane: 0.4,
 };
 export const hole = {
+  // Ticks between two pulls. Balls that touch would otherwise bounce on every
+  // tick without end.
+  beat: 8,
+  // Only the closest ones feel it: the others make way as those leave.
+  grip: 8,
+  // It opens, and then swallows one ball at a time.
+  first: 0.5,
+  every: 0.22,
   // The white goes on its way and opens where it touches the first ball.
   leave: 0.4,
   travel: 1.4,
@@ -201,6 +209,8 @@ const blaze: Spell = (power, white, balls, p, emit) => {
       continue;
     }
     if (near > fire.wind || along < 0 || done.includes(-b.id)) continue;
+    // What lies on its line waits for it.
+    if (Math.abs(side) < 2 * R + 0.012 && burnt < fire.most) continue;
     // Negative numbers were thrown aside. Each ball only once.
     done.push(-b.id);
     const out =
@@ -295,9 +305,6 @@ const deep: Spell = (power, white, balls, p) => {
   const { hz } = p,
     { age, marks } = power,
     { pockets } = tableOf(p);
-  const to = Math.round(
-    (kraken.grab + kraken.lift + kraken.carry + 5 * kraken.every + 0.25) * hz,
-  );
   if (age === Math.round(kraken.choose * hz)) {
     const pairs = pockets.flatMap((h) =>
       balls.filter(present).flatMap((b) => {
@@ -310,36 +317,73 @@ const deep: Spell = (power, white, balls, p) => {
     pairs.sort((a, b) => a.cost - b.cost || a.b.id - b.b.id || a.h.id - b.h.id);
     for (const { b, h } of pairs)
       if (!marks.some((m) => m.id === b.id || m.hole === h.id))
-        marks.push({ id: b.id, x: b.p[0], y: b.p[1], yaw: 0, age, hole: h.id });
+        marks.push({
+          id: b.id,
+          x: b.p[0],
+          y: b.p[1],
+          yaw: 0,
+          // When its arm closes. It waits longer if there is no room.
+          age: Math.round((kraken.grab + marks.length * kraken.every) * hz),
+          hole: h.id,
+        });
   }
+  const { lift, carry } = kraken,
+    R = radiusOf(p),
+    ease = (k: number) => k * k * (3 - 2 * k);
   for (const [i, m] of marks.entries()) {
     const b = balls.find((o) => o.id === m.id),
       h = pockets[m.hole],
-      t = age / hz - kraken.grab - i * kraken.every;
-    if (!b || !h || !present(b) || t < 0) continue;
-    const { lift, carry } = kraken,
-      R = radiusOf(p),
-      top = R + kraken.high + kraken.step * i;
-    if (t > lift + carry) continue;
-    if (t * hz < 1) {
+      t = (age - m.age) / hz;
+    if (!b || !h || !present(b) || t < 0 || t > lift + carry) continue;
+    if (age === m.age) {
       // Taken from wherever it is by then.
       m.x = b.p[0];
       m.y = b.p[1];
     }
-    const ease = (k: number) => k * k * (3 - 2 * k),
+    const top = R + kraken.high + kraken.step * i,
       up = ease(Math.min(1, t / lift)),
       on = ease(Math.max(0, Math.min(1, (t - lift) / carry))),
       deep = h.shelf + 0.045,
-      x = h.center[0] + deep * h.out[0],
-      y = h.center[1] + deep * h.out[1];
-    b.p = [m.x + on * (x - m.x), m.y + on * (y - m.y), R + up * (top - R)];
+      x = m.x + on * (h.center[0] + deep * h.out[0] - m.x),
+      y = m.y + on * (h.center[1] + deep * h.out[1] - m.y),
+      z = R + up * (top - R);
     b.v = zero();
     b.w = zero();
+    const free = balls.every(
+      (o) =>
+        o === b ||
+        inactive(o) ||
+        Math.hypot(o.p[0] - x, o.p[1] - y, o.p[2] - z) > 2 * R + 1e-6 ||
+        // Two that rest against each other may part, or stay as they are.
+        Math.hypot(o.p[0] - x, o.p[1] - y, o.p[2] - z) >
+          Math.hypot(o.p[0] - b.p[0], o.p[1] - b.p[1], o.p[2] - b.p[2]) - 1e-6,
+    );
+    if (free) b.p = [x, y, z];
+    else {
+      m.age++;
+      if (!on) {
+        // Its neighbours pushed it: straight up from where it is now.
+        m.x = b.p[0];
+        m.y = b.p[1];
+      }
+    }
     b.state = classify(b, R);
   }
-  if (age < to) halt(white, p);
-  if (age === to) release(power, white, p);
-  return age < to + 0.4 * hz;
+  const waits =
+    age < kraken.grab * hz ||
+    (age < 6 * hz &&
+      marks.some((m) => {
+        const b = balls.find((o) => o.id === m.id);
+        return !!b && present(b) && age <= m.age + (lift + carry) * hz;
+      }));
+  if (power.end === null) {
+    if (waits) halt(white, p);
+    else {
+      power.end = age;
+      release(power, white, p);
+    }
+  }
+  return power.end === null || age < power.end + 0.4 * hz;
 };
 
 const collapse: Spell = (power, white, balls, p, emit) => {
@@ -381,24 +425,33 @@ const collapse: Spell = (power, white, balls, p, emit) => {
   if (power.end !== null) return age < power.end + 0.5 * hz;
   halt(white, p);
   const force = Math.min(1, open / (0.5 * hz));
-  for (const b of balls) {
-    if (!present(b)) continue;
+  const ready = () => (hole.first + done.length * hole.every) * hz;
+  const pulls = open % hole.beat === 0;
+  const from = (b: Ball) => Math.hypot(core.x - b.p[0], core.y - b.p[1]),
+    closest = balls
+      .filter(present)
+      .sort((a, b) => from(a) - from(b) || a.id - b.id)
+      .slice(0, hole.grip);
+  for (const b of closest) {
     const dx = core.x - b.p[0],
       dy = core.y - b.p[1],
       far = Math.hypot(dx, dy) || 1e-9;
     if (far > hole.reach) continue;
     if (far < 2 * R + 0.012) {
-      if (done.length < hole.most) {
+      if (done.length < hole.most && open >= ready()) {
         done.push(b.id);
         burst(b, emit);
       }
       continue;
     }
+    if (!pulls) continue;
     // It turns around the centre while it falls.
     const near = 1 - far / hole.reach,
-      into = force * (0.12 + 1.1 * near),
+      // Close to it they go round until there is room for one more.
+      wait = far < 0.2 && open < ready() - 0.1 * hz ? 0.1 : 1,
+      into = wait * force * (0.12 + 1.1 * near),
       turn = force * (0.1 + 0.9 * near),
-      hold = Math.min(1, 9 / hz);
+      hold = Math.min(1, (9 * hole.beat) / hz);
     kick(
       b,
       ((into * dx - turn * dy) / far - b.v[0]) * hold,
