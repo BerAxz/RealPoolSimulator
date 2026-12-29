@@ -139,7 +139,12 @@ export function environment(
     mergeStatic(room);
     mergeStatic(lamps);
     // The cloth keeps only the light of its lamps.
-    const lighten = glow(venue.lamps, room, venue.size);
+    const lighten = glow(
+      venue.lamps,
+      room,
+      venue.size,
+      () => quality === "Bajo" || software,
+    );
     root.traverse((o) => {
       if (
         o instanceof T.Mesh &&
@@ -159,6 +164,13 @@ export function environment(
     sconces = room.children.filter((o) => o instanceof T.PointLight);
     comic.apply(root, look === "Cartoon");
   }
+  // Without a graphics card everything is drawn by the processor.
+  const info = context.getExtension("WEBGL_debug_renderer_info"),
+    software =
+      !!info &&
+      /swiftshader|llvmpipe|softpipe|basic render|software/i.test(
+        String(context.getParameter(info.UNMASKED_RENDERER_WEBGL)),
+      );
   furnish(place);
   const displayCue = cue(new Shapes(shadowRoot, m), (group) => dress(group));
   const rest = bridge(new Shapes(shadowRoot, m));
@@ -762,15 +774,8 @@ export function environment(
       zoom = T.MathUtils.clamp(zoom * Math.exp(-delta * 0.001), 0.82, 4);
       cameraPose();
     },
-    // Without a graphics card everything is drawn by the processor.
     get modest() {
-      const info = context.getExtension("WEBGL_debug_renderer_info");
-      return (
-        !!info &&
-        /swiftshader|llvmpipe|softpipe|basic render|software/i.test(
-          String(context.getParameter(info.UNMASKED_RENDERER_WEBGL)),
-        )
-      );
+      return software;
     },
     // Detailed figures or the simple ones.
     figures(high: boolean) {
@@ -778,6 +783,11 @@ export function environment(
       canvas.dataset.figures = high ? "high" : "low";
     },
     graphics(value: Quality) {
+      if ((value === "Bajo") !== (quality === "Bajo"))
+        root.traverse((o) => {
+          if (o instanceof T.Mesh)
+            for (const one of [o.material].flat()) one.needsUpdate = true;
+        });
       quality = value;
       detail = 1;
       paced = 0;
