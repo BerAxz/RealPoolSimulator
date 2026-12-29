@@ -12,6 +12,7 @@ import {
 } from "./acoustics.js";
 import { bed } from "./bed.js";
 import type { Frame } from "./playback.js";
+import { speak, type Voice, voices } from "./powers/voice.js";
 
 type Kind = "clack" | "tap" | "thud" | "drop" | "fart";
 type Sound = { kind: Kind; speed: number; gain: number };
@@ -165,8 +166,54 @@ export function sounds(
     source.connect(fade).connect(side).connect(out);
     source.start(context.currentTime + wait);
   }
+  function voiced(to: AudioContext, name: Voice) {
+    const key = `power/${name}`;
+    let buffer = made.get(key);
+    if (!buffer) {
+      buffer = wrap(to, speak(to.sampleRate, name));
+      made.set(key, buffer);
+    }
+    return buffer;
+  }
+  const level: Record<Voice, number> = {
+    charge: 0.4,
+    swell: 0.5,
+    slam: 1,
+    grind: 0.34,
+    roar: 1,
+    ignite: 0.55,
+    swipe: 0.4,
+    shatter: 0.7,
+    land: 0.3,
+    award: 0.45,
+  };
   return {
     silent,
+    // One voice at a time, so that none stops the drawing.
+    prepare() {
+      const left = [...voices];
+      const next = () => {
+        const name = left.shift();
+        if (!name) return;
+        if (context) voiced(context, name);
+        setTimeout(next, 120);
+      };
+      next();
+    },
+    power(name: Voice, wait = 0, x?: number, y?: number) {
+      const loud = (volume.valueAsNumber / 100) * level[name];
+      if (!context || !out || !(loud > 1e-4)) return;
+      const buffer = voiced(context, name);
+      const { near, pan } = place(x, y);
+      const source = context.createBufferSource(),
+        fade = context.createGain(),
+        side = context.createStereoPanner();
+      source.buffer = buffer;
+      fade.gain.value = loud * near;
+      side.pan.value = Math.max(-1, Math.min(1, pan));
+      source.connect(fade).connect(side).connect(out);
+      source.start(context.currentTime + wait);
+    },
     // Where the head is. Without one everything sounds in front.
     listen(view: { eye: Vec; yaw: number; overhead: boolean } | undefined) {
       ear = view && !view.overhead ? view : undefined;

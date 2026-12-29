@@ -531,7 +531,7 @@ export class Room {
         clearStroke(white.p, a.cmd, before, table),
     );
     const world = new PhysicsWorld(before, this.snapshot.profile);
-    world.applyCueStrike(a.cmd);
+    world.applyCueStrike(a.cmd, m.power);
     const initial = world.snapshot();
     const worker = new Worker(new URL("./shot.js", import.meta.url), {
       workerData: initial,

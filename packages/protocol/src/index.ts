@@ -2,7 +2,7 @@ import type { Event, Snapshot, Strike } from "@rps/physics";
 import type { Match, Mode, Seat } from "@rps/rules";
 import { z } from "zod";
 
-export const protocolVersion = 11;
+export const protocolVersion = 12;
 const n = z.number(),
   index = z.int().nonnegative();
 export const guest = z.strictObject({
@@ -50,6 +50,7 @@ const mode = z.enum([
   "cutthroat",
   "snooker",
   "carom",
+  "powers",
 ] satisfies Mode[]);
 const settings = z.strictObject({
   venue,

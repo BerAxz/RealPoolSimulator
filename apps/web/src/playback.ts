@@ -9,6 +9,8 @@ import {
   type Vec,
   ball,
   type Event,
+  type Power,
+  type PowerKind,
   standard,
 } from "@rps/physics";
 import rack from "../../../fixtures/break.json?raw";
@@ -43,7 +45,7 @@ export type Request = {
   initial?: Ball[];
   target: number;
   start: boolean;
-  shot?: { seq: number; cmd: Strike };
+  shot?: { seq: number; cmd: Strike; power?: PowerKind | null };
 };
 export type Frame = {
   revision: number;
@@ -54,6 +56,10 @@ export type Frame = {
   events: Event[];
   rest: boolean;
   strike?: Strike;
+  // The power at work, as the engine has it.
+  power?: Power;
+  // Ticks between the two states. One, unless they come from the network.
+  span?: number;
 };
 
 export function simulation(
@@ -79,7 +85,7 @@ export function simulation(
     to = from;
   return ({ revision, target, start, shot }: Request): Frame => {
     if (index === -1 && shot && shot.seq === accepted + 1 && world.isAtRest()) {
-      world.applyCueStrike(shot.cmd);
+      world.applyCueStrike(shot.cmd, shot.power);
       accepted = shot.seq;
       started = true;
       from = to = world.snapshot().balls;
@@ -105,8 +111,10 @@ export function simulation(
     const alpha = world.isAtRest()
       ? 1
       : Math.min(1, Math.max(0, target - world.tick + 1));
+    const { power } = world;
     return {
       revision,
+      ...(power ? { power } : {}),
       from,
       to,
       alpha,

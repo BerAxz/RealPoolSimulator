@@ -139,7 +139,7 @@ function mount(context: WebGL2RenderingContext) {
       started = running = true;
       target = frame.tick;
       previous = 0;
-      request({ seq: ++seq, cmd });
+      request({ seq: ++seq, cmd, power: session.power });
     },
     restart() {
       reset();
@@ -172,6 +172,8 @@ function mount(context: WebGL2RenderingContext) {
   }
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   const still = () => player.current.settings.reduced || calm.matches;
+  renderer.calm = still;
+  renderer.speak = (name, wait, x, y) => audio.power(name, wait, x, y);
   const shot = cueShot((speed) => audio.knock(speed), still);
   const screen = shell(shot, {
     closed(from) {
@@ -211,6 +213,15 @@ function mount(context: WebGL2RenderingContext) {
     return true;
   }
   const session = game({
+    rain: (ids) => {
+      renderer.rain(ids);
+      dirty = true;
+    },
+    arm: () => {
+      renderer.arm();
+      audio.prepare();
+    },
+    award: () => audio.power("award"),
     furnish,
     cancelBot: () => {
       rival.cancel();
@@ -318,6 +329,7 @@ function mount(context: WebGL2RenderingContext) {
     (data) => {
       frame = data;
       renderer.follow(data.to);
+      renderer.witness(data);
       audio.play(data);
       dirty = true;
     },
@@ -531,6 +543,7 @@ function mount(context: WebGL2RenderingContext) {
         subject.add(new Option(b.id ? String(b.id) : "Blanca", String(b.id)));
     frame = data;
     renderer.follow(data.to);
+    renderer.witness(data);
     audio.play(data);
     if (!lab) session.events(data.events);
     enter.disabled = !lab && session.blocked;
@@ -561,6 +574,7 @@ function mount(context: WebGL2RenderingContext) {
         bed: "Paño",
         jump: "Salto",
         off: "Fuera de mesa",
+        burst: "Rota",
         ball: "Choque",
         strike: "Taco",
         rail: "Banda",
@@ -762,7 +776,11 @@ function mount(context: WebGL2RenderingContext) {
         started = running = true;
         target = frame.tick;
         previous = 0;
-        request({ seq: ++seq, cmd: step.cmd });
+        request({
+          seq: ++seq,
+          cmd: step.cmd,
+          power: session.power,
+        });
       }
       canvas.dataset.table = String(bed.table.id);
       canvas.dataset.tick = String(frame.tick);

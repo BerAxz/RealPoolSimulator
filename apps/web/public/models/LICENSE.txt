@@ -1,0 +1,5 @@
+tiger.glb
+"Tiger" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+https://creativecommons.org/licenses/by/4.0/
+The file is unchanged. The game adds light, a burning edge and its own timing
+when it draws it.

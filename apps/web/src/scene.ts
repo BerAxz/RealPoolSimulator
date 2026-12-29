@@ -7,7 +7,7 @@ import { backdrop } from "./backdrop.js";
 import * as T from "three";
 import { type Ball, pool } from "@rps/physics";
 import { worn } from "./balls.js";
-import { bed, count } from "./bed.js";
+import { bed, count, twin } from "./bed.js";
 import { palette, ballSkin, reflections, shared } from "./materials.js";
 import { type Venue, venueAt } from "./venues.js";
 import { bridge, table, cue } from "./table.js";
@@ -24,7 +24,21 @@ import { drawings } from "./ink.js";
 import { flights } from "./flight.js";
 import { touch } from "./touch.js";
 import type { Emote } from "./figure/emotes.js";
+import type { Show, Speak } from "./powers/show.js";
 
+// Height of a ball let go from the lamps, with two small bounces.
+function fallen(t: number) {
+  if (t < 0) return 1.1;
+  let left = 1.1 - 4.9 * t * t;
+  if (left > 0) return left;
+  let at = t - Math.sqrt(1.1 / 4.9);
+  for (const up of [1.5, 0.6]) {
+    left = up * at - 4.9 * at * at;
+    if (left > 0) return left;
+    at -= up / 4.9;
+  }
+  return 0;
+}
 const presets = {
   Bajo: [0.75, 0, 20],
   Medio: [1, 1024, 32],
@@ -225,8 +239,13 @@ export function environment(
   };
   // Every table has its own set, made the first time it is needed.
   function set() {
+    const skins: T.Material[] = [];
+    for (let i = 0; i < count(); i++) {
+      const same = bed.table.id ? i : twin(i);
+      skins.push(skins[same] ?? ballSkin(i, bed.table.id, worn.set));
+    }
     const balls = Array.from({ length: count() }, (_, i) => {
-      const mesh = new T.Mesh(sphere(32), ballSkin(i, bed.table.id, worn.set));
+      const mesh = new T.Mesh(sphere(32), skins[i]);
       mesh.name = `ball-${i}`;
       mesh.castShadow = true;
       moving.add(mesh);
@@ -265,7 +284,7 @@ export function environment(
     polygonOffsetUnits: -8,
   });
   const flat = new Shapes(shadowRoot, m);
-  const shadows = Array.from({ length: 22 }, () =>
+  const shadows = Array.from({ length: 29 }, () =>
     flat.plane(contact, 0, 0, 0.00012, 0.112, 0.112),
   );
   const dress = (group: T.Object3D) => comic.apply(group, look === "Cartoon");
@@ -289,6 +308,11 @@ export function environment(
     palm = ownHand(shadowRoot, shop, dress, wanted);
   let clock = 0,
     animating = false;
+  // Effects of the powers, in a file of their own that is asked for once.
+  let show: Show | undefined,
+    asked = false;
+  const rain = new Map<number, number>();
+  const spoken: { speak?: Speak; calm?: () => boolean } = {};
   const hemi = new T.HemisphereLight(0xffe6ce, 0x9592a9, 0.5);
   scene.add(hemi);
   const sun = new T.SpotLight(0xfff4df, 10, 3.4, 0.96, 0.82, 2);
@@ -440,9 +464,26 @@ export function environment(
         prev = frame.from[i];
       if (!mesh || !shadow || !prev) continue;
       interpolate(mesh, prev, b, frame.alpha);
+      const k = (prev.k ?? 1) + ((b.k ?? 1) - (prev.k ?? 1)) * frame.alpha;
+      mesh.scale.setScalar(k);
+      shadow.scale.setScalar((k * bed.table.radius) / pool.radius);
       shadow.position.set(mesh.position.x, -mesh.position.z, 0.00012);
       shadow.visible =
         mesh.visible && b.state !== "FALLING" && b.state !== "POCKETED";
+    }
+    // Balls that fall to fill the table are already at rest for the engine.
+    const time = performance.now();
+    for (const [id, since] of rain) {
+      const mesh = meshOf(id),
+        t = (time - since) / 1000;
+      if (!mesh?.visible || t > 1.4) {
+        rain.delete(id);
+        continue;
+      }
+      mesh.position.y += fallen(t);
+      mesh.visible = t > 0;
+      const shadow = shadows[id];
+      if (shadow) shadow.visible = t > 0.25;
     }
     // A ball held by the player is only drawn. The engine gets it once left.
     if (carried) {
@@ -459,6 +500,7 @@ export function environment(
       seconds = Math.min(0.1, (now - clock) / 1000);
     clock = now;
     const eye = player && !player.overhead ? player.eye : undefined;
+    const magic = show?.update(frame, seconds, meshOf, !!eye) ?? false;
     gone.watch(frame.alpha < 1 ? frame.from : frame.to);
     gone.step(seconds, [body, ...others], (who) => {
       const at = who ? others[who - 1] : body;
@@ -494,7 +536,8 @@ export function environment(
         : undefined;
     rest(base);
     const posing = palm(player, seconds, frame.to, base);
-    animating = posing || walking || joking || gone.active;
+    animating =
+      posing || walking || joking || gone.active || magic || rain.size > 0;
     // The own body is made in time for the first gesture.
     if (detailed && player && !posing && !own) self.prepare(player.outfit);
     displayCue(
@@ -521,7 +564,12 @@ export function environment(
       }
     }
     // A fixed camera reuses the room. A moving one is cheaper drawn directly.
-    if (light() && ++still > 2) cache.draw(scene, camera, root, moving);
+    if (magic) {
+      cache.invalidate();
+      still = 0;
+      gpu.render(scene, camera);
+      show?.restore();
+    } else if (light() && ++still > 2) cache.draw(scene, camera, root, moving);
     else gpu.render(scene, camera);
 
     work.push(now);
@@ -542,6 +590,7 @@ export function environment(
       }
     });
     for (const obj of resources) obj.dispose();
+    show?.dispose();
     shop.dispose();
     studio.dispose();
     comic.dispose();
@@ -549,6 +598,31 @@ export function environment(
     cache.dispose();
     display?.dispose();
     gpu.dispose();
+  }
+  function arm() {
+    if (asked) return;
+    asked = true;
+    void import("./powers/show.js").then(
+      ({ show: build }) => {
+        show = build({
+          gpu,
+          scene,
+          camera,
+          sun,
+          hemi,
+          skin: (id) => comic.source(meshOf(id) as T.Mesh),
+          speak: (...args) => spoken.speak?.(...args),
+          calm: () => spoken.calm?.() ?? false,
+          ready: () => {
+            canvas.dataset.show = "ready";
+          },
+        });
+      },
+      () => {
+        // The mode is played the same without them.
+        asked = false;
+      },
+    );
   }
   const preview: DrawCue = (...args) => {
     display ??= showcase(gpu, m, studio);
@@ -568,6 +642,19 @@ export function environment(
       return animating;
     },
     forecast,
+    arm,
+    rain(ids: number[]) {
+      const now = performance.now();
+      for (const [i, id] of ids.entries()) rain.set(id, now + 60 * i);
+      for (const i of ids.keys()) spoken.speak?.("land", 0.45 + 0.06 * i, 0, 0);
+    },
+    witness: (frame: Frame) => show?.witness(frame),
+    set speak(fn: Speak) {
+      spoken.speak = fn;
+    },
+    set calm(fn: () => boolean) {
+      spoken.calm = fn;
+    },
     carry(ball?: { id: number; x: number; y: number; ok: boolean }) {
       carried = ball;
       marker.visible = !!ball;
@@ -648,9 +735,14 @@ export function environment(
     },
     // Another set over the pool balls. Snooker and carom have their own.
     dress() {
+      const skins: T.Material[] = [];
       for (const [i, mesh] of (sets.get(0)?.balls ?? []).entries()) {
-        const old = comic.source(mesh) as T.MeshPhysicalMaterial;
-        comic.wear(mesh, ballSkin(i, 0, worn.set), look === "Cartoon");
+        const old = comic.source(mesh) as T.MeshPhysicalMaterial,
+          first = skins[twin(i)];
+        const next = first ?? ballSkin(i, 0, worn.set);
+        skins.push(next);
+        comic.wear(mesh, next, look === "Cartoon");
+        if (first) continue;
         comic.forget(old);
         old.map?.dispose();
         old.dispose();
@@ -671,7 +763,10 @@ export function environment(
     style(value: Look) {
       look = value;
       const flat = look === "Cartoon";
+      // The effects have their own light in both looks.
+      show?.aside(true);
       comic.apply(scene, flat);
+      show?.aside(false);
       outlined();
       scene.environment = flat ? null : studio;
       gpu.toneMapping = flat ? T.NoToneMapping : T.ACESFilmicToneMapping;

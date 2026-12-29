@@ -37,3 +37,7 @@ La IA, las configuraciones de prueba, el maniquí y su articulación son propios
 - Imágenes oficiales Node 22.22.2 bookworm-slim y Caddy 2 Alpine fijadas por digest en Dockerfile. Conservar los avisos de las imágenes y sus componentes si se redistribuyen. No se incorporan nuevos assets.
 
 El mismo oráculo Pooltool Billiards 0.4.4 generó fixtures/reference-advanced.json con benchmarks/reference-advanced.py. Los CSV de fixtures/calibration son cálculos analíticos propios. Ver docs/CALIBRATION.md para dependencias externas de reproducción.
+
+## Etapa 26
+
+"Tiger" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Archivo apps/web/public/models/tiger.glb, sin modificar. El juego le añade luz y fuego al dibujarlo. El aviso se publica junto al modelo.

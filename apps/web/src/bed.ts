@@ -30,10 +30,13 @@ export const places = () => {
   };
 };
 // Balls that belong to each table.
-export const count = () => [16, 22, 3][bed.table.id] ?? 16;
+// The mode with powers plays with twenty-eight on the pool table.
+export const count = () => [29, 22, 3][bed.table.id] ?? 29;
+// Those above fifteen repeat the look of the first ones.
+export const twin = (id: number) => (id > 15 ? ((id - 1) % 15) + 1 : id);
 export function ballName(id: number) {
   if (!id) return "la blanca";
   if (bed.table.id === 1) return `la ${called(id)}`;
   if (bed.table.id === 2) return id === 2 ? "la roja" : "la bola del rival";
-  return `la bola ${id}`;
+  return `la bola ${twin(id)}`;
 }

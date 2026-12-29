@@ -180,6 +180,31 @@ export function lessons(topic: Topic): Lesson[] {
         ),
       ];
     }
+    case "powers":
+      return [
+        lesson(
+          topic,
+          "Cualquier bola vale, en cualquier tronera. Mete una con un tiro normal y ganas un poder.",
+          [white, easy(3), [5, -0.2, 0.4], [11, 0.3, -0.35]],
+          {},
+          (m) => !!m.power,
+        ),
+        lesson(
+          topic,
+          "Tienes el tigre. Correrá por la línea de tu taco y volverá al chocar con la banda. Llévate al menos tres bolas: cada una vale 1 punto y a 100 se gana.",
+          [
+            [0, -0.8, 0],
+            [1, -0.1, 0.03],
+            [2, 0.1, -0.05],
+            [3, 0.3, 0.05],
+            [4, 0.5, -0.02],
+            [5, 0.7, 0.04],
+            [6, 0.2, 0.3],
+          ],
+          { power: "tiger" },
+          (m) => m.run >= 3,
+        ),
+      ];
     case "carom":
       return [
         lesson(

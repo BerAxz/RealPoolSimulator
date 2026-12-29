@@ -4,6 +4,7 @@ import {
   ball,
   inactive,
   type Event as PhysicsEvent,
+  type PowerKind,
   PhysicsWorld,
   type Strike,
 } from "@rps/physics";
@@ -17,6 +18,8 @@ import {
   choose,
   conclude,
   distance,
+  goal as target,
+  powerNames,
   group,
   head,
   headOptions,
@@ -67,6 +70,11 @@ type Host = {
   enter: () => void;
   carry: (ball?: { id: number; x: number; y: number; ok: boolean }) => void;
   clear: () => void;
+  // Balls that fall on the table to fill it again.
+  rain: (ids: number[]) => void;
+  // What the powers draw is only loaded when somebody is going to play them.
+  arm: () => void;
+  award: () => void;
   // Back to the list of what can be learned.
   learn: () => void;
   // Shows or hides the pause, and on which of its pages when it matters.
@@ -122,6 +130,10 @@ const basics = [
   ),
   `¡Tu primer tiro! ${by("Pulsa Esc", "Toca la pausa")} para volver al menú.`,
 ];
+const about: Record<PowerKind, string> = {
+  giant: "crecerá y arrollará lo que pille",
+  tiger: "el tigre correrá por la línea del taco",
+};
 const far = (d: number) =>
   d < 0 ? "Tiro nulo" : `A ${Math.round(d * 100)} cm`;
 // A colour whose other ball is already down.
@@ -143,6 +155,8 @@ export function game(host: Host) {
     judged: boolean | undefined,
     lobby = false,
     lockedGuide: Guide = "OFF";
+  // Balls on the table after the last turn of a room.
+  let shown: number[] | undefined;
   let remote: State | undefined, send: ((a: Action) => void) | undefined;
   let dynamic = false,
     retry = false,
@@ -238,6 +252,15 @@ export function game(host: Host) {
               : `${fouls} de 3 faltas seguidas`,
         };
       }
+      if (m.mode === "powers")
+        return {
+          ...base,
+          balls: [],
+          label:
+            m.power && base.active
+              ? `${score} de ${target} · ${powerNames[m.power]}`
+              : `${score} de ${target} puntos`,
+        };
       if (m.mode === "numbers")
         return { ...base, balls: [], label: `${score} de 61 puntos` };
       if (m.mode === "colors")
@@ -373,6 +396,34 @@ export function game(host: Host) {
       });
     }
     if (after.phase !== "play") return;
+    if (after.mode === "powers" && !foul) {
+      const { power, run } = after;
+      if (power) host.award();
+      if (power)
+        view.say({
+          kind: "power",
+          title: `¡${powerNames[power]}!`,
+          text:
+            after.turn === me || !me
+              ? `+${run} · Vuelve a tirar: ${about[power]}`
+              : `+${run} para ${name(after.turn)}, y tira otra vez`,
+        });
+      else {
+        if (before?.power)
+          view.say({
+            kind: run ? "good" : "",
+            title: run ? `+${run}` : "Nada…",
+            text: run
+              ? `${powerNames[before.power]} · ${run} ${run === 1 ? "bola" : "bolas"}`
+              : "El poder no se llevó ninguna",
+          });
+        view.say({
+          title: turn(after.turn),
+          text: "Mete una bola y gana un poder",
+        });
+      }
+      return;
+    }
     const stays = before?.turn === after.turn && before.phase === "play";
     const g = group(after);
     const next = after.respot.length ? [] : targets(after, host.balls());
@@ -588,7 +639,9 @@ export function game(host: Host) {
     if (first) s = first.match;
     host.cancelBot();
     retry = stuck = false;
-    dynamic = input("advanced").checked;
+    // The powers throw balls into the air.
+    dynamic = input("advanced").checked || s?.mode === "powers";
+    if (s?.mode === "powers") host.arm();
     difficulty = ai;
     seed = crypto.getRandomValues(new Uint32Array(1))[0] ?? 42;
     match = s;
@@ -902,6 +955,10 @@ export function game(host: Host) {
       seed = (seed + 11743) >>> 0;
       const table = conclude(match, after),
         moved = table.balls !== after;
+      const had = live(after).map((b) => b.id),
+        fresh = live(table.balls)
+          .map((b) => b.id)
+          .filter((id) => id && !had.includes(id));
       ({ match, balls: after } = table);
       if (before.phase === "lag" && match.phase === "break") {
         rack(match);
@@ -920,6 +977,7 @@ export function game(host: Host) {
         if (id !== undefined) after = spot(after, id);
       }
       if (moved || hand || robot()) load(after);
+      if (match.mode === "powers" && fresh.length) host.rain(fresh);
       if (hand && !robot()) lift(0);
       ask();
       if (match.winner) {
@@ -963,6 +1021,7 @@ export function game(host: Host) {
       lobby = false;
       match = s.match ?? undefined;
       difficulty = undefined;
+      if (s.settings.mode === "powers") host.arm();
       lesson = -1;
       course = undefined;
       judged = undefined;
@@ -983,6 +1042,22 @@ export function game(host: Host) {
       if (hand) lift(0);
       if (match && (!before || s.turnId !== previous?.turnId))
         announce(before, match);
+      // The server fills the table together with the end of the turn.
+      if (
+        match?.mode === "powers" &&
+        previous &&
+        s.matchId === previous.matchId
+      ) {
+        const had = live(previous.snapshot.balls).length;
+        const now = live(s.snapshot.balls);
+        if (now.length > had) {
+          const on = shown ?? [];
+          host.rain(
+            now.map((b) => b.id).filter((id) => id && !on.includes(id)),
+          );
+        }
+      }
+      shown = live(s.snapshot.balls).map((b) => b.id);
       if (viewer()) panel(false);
       else if (!previous || !match || match.winner || absent()) {
         host.release();
@@ -1054,6 +1129,10 @@ export function game(host: Host) {
     // Whoever plays has the yellow ball of carom.
     get yellow() {
       return match?.mode === "carom" && match.turn === 2;
+    },
+    // The one that goes with the next stroke.
+    get power() {
+      return match?.power ?? null;
     },
     get versus() {
       return !!difficulty && !!match;

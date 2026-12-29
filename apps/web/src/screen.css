@@ -442,6 +442,9 @@ body:not(.laboratory) #sheet .labOnly {
     radial-gradient(circle at 60% 70%, transparent 45%, #0006),
     linear-gradient(#fff6df 24%, var(--ball) 24% 76%, #fff6df 76%);
 }
+.ball.power {
+  background: radial-gradient(circle at 35% 30%, #ffe08a, #ff7a1a 45%, #7a1a04);
+}
 .ball.plain {
   background:
     radial-gradient(circle at 32% 24%, #fffb, transparent 26%),

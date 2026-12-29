@@ -215,6 +215,8 @@ export function network(
           alpha: 0,
           rest: false,
           events: data.events,
+          span,
+          ...(snapshot.power ? { power: snapshot.power } : {}),
         };
         duration = (span * 1000) / snapshot.profile.hz;
         draw(frame);

@@ -245,6 +245,25 @@
   font-size: 15px;
   text-align: center;
 }
+#toast.power {
+  padding: 16px 44px 18px;
+  background: radial-gradient(circle at 50% 0, #7a2408ee, #1c0a06ee 78%);
+  box-shadow:
+    0 0 0 2px #ff8a2a,
+    0 0 46px #ff6a1c88;
+  animation: award 0.5s cubic-bezier(0.2, 1.7, 0.4, 1);
+}
+#toast.power b {
+  font-size: 40px;
+  color: #ffd27a;
+  text-shadow: 0 0 18px #ff7a1e;
+}
+@keyframes award {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) scale(0.4);
+  }
+}
 #toast.good b {
   color: var(--mint);
 }
