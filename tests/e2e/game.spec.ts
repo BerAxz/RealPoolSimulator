@@ -47,9 +47,9 @@ test.beforeEach(async ({ page }) => {
     ),
   );
   await page.goto("/");
-  await page.click("#settings");
+  await page.click("[data-go=settings]");
   await page.selectOption("#quality", "Bajo");
-  await page.click("#settings");
+  await page.click("#closeSetup");
 });
 test("T-19/25 práctica edita, recupera, invalida guías y repite sin alterar historial", async ({
   page,

@@ -789,7 +789,7 @@ test("REG-13 retirarse durante el tiro a banda", () => {
   room.close();
 });
 
-test("NET-09 la tiza se frota con su ritmo y los toques solo donde se permiten", () => {
+test("NET-17 FIS-18 la tiza se frota con su ritmo y los toques solo donde se permiten", () => {
   const { room, people, send, log } = table(["A", "B"]);
   const [a, b] = people;
   if (!a || !b) throw Error();

@@ -195,7 +195,7 @@ test("VIS-04/11/12 recorrido, visor de taco y selección compartida de personaje
   await expect(movie).toHaveJSProperty("paused", false);
   await page.click("#closeSetup");
   await expect(movie).toHaveJSProperty("paused", true);
-  await page.click("#settings");
+  await page.click("[data-go=settings]");
   await page.click("[data-page=player]");
   await expect(page.locator("#players [data-value='2']")).toHaveAttribute(
     "aria-checked",
@@ -234,7 +234,7 @@ test("UX-02 el golpe se ajusta al ratón desde el menú principal y se vuelve a 
   await expect(page.locator("[data-go=bot]")).toBeVisible();
 });
 
-test("NET-10 el menú dice cuántas personas hay en línea y cuántas buscan en cada modo", async ({
+test("NET-16 el menú dice cuántas personas hay en línea y cuántas buscan en cada modo", async ({
   page,
 }) => {
   await page.route("/api/v1/lobby", (route) =>

@@ -18,9 +18,9 @@ test("T-13/19 el bot prepara el saque sin guías y entrega un solo comando al wo
     };
   });
   await page.goto("/");
-  await page.click("#settings");
+  await page.click("[data-go=settings]");
   await page.selectOption("#quality", "Bajo");
-  await page.click("#settings");
+  await page.click("#closeSetup");
   await page.click("[data-go=bot]");
   for (const label of ["Difícil", "El bot", "Larga"])
     await page.locator("#sheet .segment label", { hasText: label }).click();
