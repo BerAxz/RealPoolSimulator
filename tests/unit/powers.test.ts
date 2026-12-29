@@ -3,7 +3,12 @@ import {
   type Ball,
   ball,
   type Event,
+  fire,
   giant,
+  hole,
+  ice,
+  ninjas,
+  thunder,
   halfLength,
   halfWidth,
   inactive,
@@ -85,6 +90,93 @@ test("FIS-16 el tigre sigue la línea del taco y rompe las bolas que encuentra",
   const [first, back] = trail([-0.8, 0, 0], 0, pool);
   expect(first?.yaw).toBe(0);
   expect(Math.abs(back?.yaw ?? 0)).toBeCloseTo(Math.PI, 6);
+});
+// Every state of a stroke, four times each tenth of a second.
+function watch(kind: PowerKind, balls = line(), azimuth = 0) {
+  const world = table(balls);
+  world.applyCueStrike(cmd(azimuth), kind);
+  const seen = [world.snapshot()],
+    events: Event[] = [];
+  for (let i = 0; i < 40 * 40 && !world.isAtRest(); i++) {
+    world.step(hz / 40);
+    seen.push(world.snapshot());
+    events.push(...world.drainEvents());
+  }
+  return { seen, events, last: world.snapshot() };
+}
+const bursts = (events: Event[]) => events.filter((e) => e.type === "burst");
+test("FIS-16 el fuego quema lo que toca la blanca en su camino real, con un máximo", () => {
+  const { events, seen } = watch("fire");
+  const burnt = bursts(events);
+  expect(burnt.length).toBeGreaterThanOrEqual(4);
+  expect(burnt.length).toBeLessThanOrEqual(fire.most);
+  expect(Math.min(...burnt.map((e) => e.tick))).toBeGreaterThan(
+    fire.charge * hz,
+  );
+  const from = seen[0]?.balls[0]?.p;
+  expect(seen[30]?.balls[0]?.p).toEqual(from);
+  // Aimed at nothing it burns nothing.
+  expect(
+    bursts(watch("fire", [ball(0, -0.4, -0.4), ball(1, 0.5, 0.45)]).events),
+  ).toEqual([]);
+});
+test("FIS-16 cada ninja golpea una bola y no rompe ninguna", () => {
+  const { events, seen } = watch("ninjas");
+  const marks = seen.flatMap((s) => s.power?.marks ?? []);
+  const each = new Set(marks.map((m) => m.id));
+  expect(each.size).toBeGreaterThanOrEqual(3);
+  expect(each.size).toBeLessThanOrEqual(ninjas.count);
+  expect(bursts(events)).toEqual([]);
+});
+test("FIS-16 el kraken lleva una bola a cada tronera, también desde el grupo apilado", () => {
+  for (const balls of [line(), layout(3, "powers")]) {
+    const { seen, last } = watch("kraken", balls);
+    const marks = seen.findLast((s) => s.power?.marks.length)?.power?.marks;
+    if (!marks) throw Error("No eligió ninguna");
+    expect(marks.length).toBeGreaterThanOrEqual(3);
+    expect(new Set(marks.map((m) => m.hole)).size).toBe(marks.length);
+    for (const { id, hole } of marks)
+      expect(last.balls.find((b) => b.id === id)).toMatchObject({
+        state: "POCKETED",
+        pocket: hole,
+      });
+  }
+});
+test("FIS-16 el agujero se abre donde toca la blanca y traga de una en una", () => {
+  const { events, seen } = watch("hole", layout(3, "powers"));
+  const gone = bursts(events);
+  expect(gone).toHaveLength(hole.most);
+  const open = seen.find((s) => s.power?.marks.length);
+  const core = open?.power?.marks[0],
+    white = open?.balls[0]?.p;
+  // The turn of each one is counted from the opening.
+  for (const [i, e] of gone.entries())
+    expect(e.tick - (core?.age ?? 0)).toBeGreaterThanOrEqual(
+      (hole.first + i * hole.every) * hz,
+    );
+  expect(core?.x).toBeCloseTo(white?.[0] ?? 9, 1);
+  expect(core?.y).toBeCloseTo(white?.[1] ?? 9, 1);
+});
+test("FIS-16 la ventisca congela y la blanca rompe el hielo", () => {
+  const { events, seen } = watch("ice");
+  const frozen = new Set(
+    seen.flatMap((s) => s.power?.marks ?? []).map((m) => m.id),
+  );
+  const broken = bursts(events);
+  expect(broken.length).toBeGreaterThanOrEqual(3);
+  expect(broken.length).toBeLessThanOrEqual(ice.most);
+  for (const e of broken) {
+    expect(frozen).toContain(e.id);
+    expect(e.tick).toBeGreaterThan(ice.leave * hz);
+  }
+});
+test("FIS-16 el trueno salta de bola en bola, a menos de tres destellos por segundo", () => {
+  const { events } = watch("thunder");
+  const struck = bursts(events);
+  expect(struck.length).toBeGreaterThanOrEqual(3);
+  expect(struck.length).toBeLessThanOrEqual(thunder.most);
+  for (const [i, e] of struck.entries())
+    if (i) expect(e.tick - (struck[i - 1]?.tick ?? 0)).toBeGreaterThan(hz / 3);
 });
 test("FIS-16 mismo tiro con poder, mismo resultado, también tras restaurar a mitad", () => {
   for (const kind of powers) {
