@@ -10,7 +10,16 @@ import type { Request, Result } from "./index.js";
 import { lift } from "./routes.js";
 
 // How wide a strip each power clears, to choose the directions worth trying.
-const strip: Record<PowerKind, number> = { giant: 0.14, tiger: 0.13 };
+const strip: Record<PowerKind, number> = {
+  giant: 0.14,
+  tiger: 0.13,
+  fire: 0.08,
+  ninjas: 0.3,
+  kraken: 0.3,
+  hole: 0.2,
+  ice: 0.12,
+  thunder: 0.15,
+};
 const tries = { easy: 1, medium: 3, hard: 6 };
 export function unleash(
   { state, match, level, seed }: Request,

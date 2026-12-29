@@ -11,13 +11,33 @@ import {
   zero,
 } from "./model.js";
 import { type Emit, girth } from "./solver.js";
+import { burst as shatter, spells } from "./spells.js";
 import { tableOf } from "./table.js";
 
 // What a power does to the balls. It lives in the engine, by ticks, so the
 // bot, the server and every screen get the same shot, and what is drawn only
 // follows it. A shot without a power never reaches this file.
-export const powers = ["giant", "tiger"] as const;
+export const powers = [
+  "giant",
+  "tiger",
+  "fire",
+  "ninjas",
+  "kraken",
+  "hole",
+  "ice",
+  "thunder",
+] as const;
 export type PowerKind = (typeof powers)[number];
+// What a power has chosen, where and when: a ball, and the pocket it is meant
+// for or -1.
+export type Mark = {
+  id: number;
+  x: number;
+  y: number;
+  yaw: number;
+  age: number;
+  hole: number;
+};
 export type Power = {
   kind: PowerKind;
   // Ticks since the cue touched the white.
@@ -30,6 +50,7 @@ export type Power = {
   done: number[];
   // Tick of the last chapter: the giant shrinks, the tiger leaves the table.
   end: number | null;
+  marks: Mark[];
 };
 // Seconds of each chapter. The drawing reads them too.
 export const giant = {
@@ -103,6 +124,7 @@ export function awake(kind: PowerKind, white: Ball, p: Profile): Power {
     w: [...white.w],
     done: [],
     end: null,
+    marks: [],
   };
   still(white, p);
   return power;
@@ -113,20 +135,19 @@ function still(b: Ball, p: Profile) {
   b.p[2] = radiusOf(p) * sizeOf(b);
   b.state = classify(b, radiusOf(p));
 }
-function shatter(b: Ball, emit: Emit) {
-  emit("burst", b, null, 0);
-  b.state = "BROKEN";
-  b.v = zero();
-  b.w = zero();
-}
 // One tick, before the engine moves the balls. Returns whether it goes on.
 export function act(power: Power, balls: Ball[], p: Profile, emit: Emit) {
   const white = balls[0];
   if (!white) return false;
   power.age++;
-  return power.kind === "giant"
-    ? swell(power, white, balls, p, emit)
-    : hunt(power, white, balls, p, emit);
+  const { kind } = power;
+  return (kind === "giant" ? swell : kind === "tiger" ? hunt : spells[kind])(
+    power,
+    white,
+    balls,
+    p,
+    emit,
+  );
 }
 
 function swell(

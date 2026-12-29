@@ -53,6 +53,7 @@ export const most = 29;
 export {
   giant,
   heading,
+  type Mark,
   type Power,
   type PowerKind,
   powers,
@@ -60,6 +61,14 @@ export {
   trail,
   tiger,
 } from "./powers.js";
+export {
+  fire,
+  hole,
+  ice,
+  kraken,
+  ninjas,
+  thunder,
+} from "./spells.js";
 export type { Event, Strike };
 export type Snapshot = {
   version: string;
@@ -90,6 +99,7 @@ const clone = (p: Power): Power => ({
   v: [...p.v],
   w: [...p.w],
   done: [...p.done],
+  marks: p.marks.map((m) => ({ ...m })),
 });
 function validate(balls: Ball[], p: Profile) {
   const table = tableOf(p);
@@ -233,7 +243,11 @@ export class PhysicsWorld {
           !powers.includes(s.power.kind) ||
           !Number.isSafeInteger(s.power.age) ||
           s.power.age < 0 ||
-          ![...s.power.at, ...s.power.v, ...s.power.w].every(Number.isFinite)))
+          ![...s.power.at, ...s.power.v, ...s.power.w].every(Number.isFinite) ||
+          s.power.marks.length > most ||
+          !s.power.marks.every((m) =>
+            [m.id, m.x, m.y, m.yaw, m.age, m.hole].every(Number.isFinite),
+          )))
     )
       throw RangeError("snapshot");
     if (s.power) w.#power = clone(s.power);

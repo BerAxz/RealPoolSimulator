@@ -1,0 +1,500 @@
+import {
+  type Ball,
+  classify,
+  inactive,
+  norm,
+  type Profile,
+  radiusOf,
+  zero,
+} from "./model.js";
+import type { Mark, Power } from "./powers.js";
+import type { Emit } from "./solver.js";
+import { tableOf } from "./table.js";
+
+// The rest of the powers. Times in seconds, lengths in metres. The drawing
+// reads these numbers too, so that both agree without sending anything else.
+export const fire = {
+  // It lights up, then leaves with at least this speed.
+  charge: 0.9,
+  least: 6.5,
+  most: 7,
+  // Balls near its way are thrown aside by the heat.
+  wind: 0.2,
+  blow: 3.6,
+  last: 4,
+  slow: 1,
+};
+export const ninjas = {
+  first: 0.5,
+  every: 0.28,
+  // From the smoke to the blow of the cue.
+  aim: 0.6,
+  count: 6,
+  after: 0.4,
+  // They only care for what is near the line of the cue.
+  lane: 0.32,
+};
+export const kraken = {
+  // The arms look for a ball, close on it, lift it over the others and let it
+  // fall in their pocket.
+  choose: 0.5,
+  grab: 1.2,
+  lift: 0.35,
+  carry: 0.95,
+  // Each one a little after the last, at its own height.
+  every: 0.16,
+  high: 0.17,
+  step: 0.07,
+  far: 1.1,
+  lane: 0.4,
+};
+export const hole = {
+  // The white goes on its way and opens where it touches the first ball.
+  leave: 0.4,
+  travel: 1.4,
+  pull: 2.4,
+  reach: 0.62,
+  most: 5,
+  blow: 2.2,
+};
+export const ice = {
+  breath: 0.3,
+  // Speed of the frost along the line, and how it widens.
+  front: 2.8,
+  narrow: 0.09,
+  widen: 0.09,
+  leave: 1.5,
+  least: 5,
+  // What a frozen ball stands, and how far the crack jumps to another one.
+  bear: 0.22,
+  jump: 0.21,
+  most: 8,
+  last: 3.5,
+};
+export const thunder = {
+  first: 0.8,
+  // Under three flashes per second, for whoever is sensitive to them.
+  every: 0.35,
+  // How far it jumps from one ball to the next.
+  jump: 0.42,
+  most: 6,
+  blast: 0.24,
+  blow: 1.7,
+};
+
+type Spell = (
+  power: Power,
+  white: Ball,
+  balls: Ball[],
+  p: Profile,
+  emit: Emit,
+) => boolean;
+
+function halt(b: Ball, p: Profile) {
+  b.v = zero();
+  b.w = zero();
+  b.p[2] = radiusOf(p);
+  b.state = classify(b, radiusOf(p));
+}
+export function burst(b: Ball, emit: Emit) {
+  emit("burst", b, null, 0);
+  b.state = "BROKEN";
+  b.v = zero();
+  b.w = zero();
+}
+const present = (b: Ball) => !!b.id && !inactive(b) && b.pocket === null;
+function kick(b: Ball, x: number, y: number, p: Profile) {
+  b.v = [b.v[0] + x, b.v[1] + y, b.v[2]];
+  b.state = classify(b, radiusOf(p));
+}
+// Rolling from the first moment, so that it goes where it is sent.
+function send(b: Ball, x: number, y: number, p: Profile) {
+  const R = radiusOf(p);
+  b.p[2] = R;
+  b.v = [x, y, 0];
+  b.w = [-y / R, x / R, 0];
+  b.state = classify(b, R);
+}
+// The stroke that the player gave, at once or with more strength.
+function release(power: Power, white: Ball, p: Profile, least = 0) {
+  const flat = Math.hypot(power.v[0], power.v[1]);
+  if (flat < least)
+    send(
+      white,
+      (power.v[0] * least) / (flat || 1),
+      (power.v[1] * least) / (flat || 1),
+      p,
+    );
+  else {
+    white.v = [...power.v];
+    white.w = [...power.w];
+    white.state = classify(white, radiusOf(p));
+  }
+}
+function blast(
+  x: number,
+  y: number,
+  reach: number,
+  blow: number,
+  balls: Ball[],
+  p: Profile,
+) {
+  for (const b of balls) {
+    if (!present(b)) continue;
+    const dx = b.p[0] - x,
+      dy = b.p[1] - y,
+      far = Math.hypot(dx, dy) || 1e-9;
+    if (far > reach) continue;
+    const out = blow * (1 - far / reach) + 0.4;
+    kick(b, (out * dx) / far, (out * dy) / far, p);
+  }
+}
+// Along the line of the cue and away from it.
+function lane({ at, v }: Power, b: Ball) {
+  const flat = Math.hypot(v[0], v[1]) || 1e-9,
+    c = v[0] / flat,
+    s = v[1] / flat,
+    x = b.p[0] - at[0],
+    y = b.p[1] - at[1];
+  return { along: x * c + y * s, side: y * c - x * s };
+}
+// Zero for what is on the line, more the further from it.
+function aside(power: Power, b: Ball) {
+  const { along, side } = lane(power, b);
+  return along > 0 ? Math.abs(side) : Math.hypot(along, side) + 0.3;
+}
+
+const blaze: Spell = (power, white, balls, p, emit) => {
+  const { hz } = p,
+    { age, done } = power,
+    R = radiusOf(p),
+    start = Math.round(fire.charge * hz);
+  if (age < start) {
+    halt(white, p);
+    return true;
+  }
+  if (age === start) release(power, white, p, fire.least);
+  const speed = Math.hypot(white.v[0], white.v[1]);
+  if (
+    inactive(white) ||
+    white.pocket !== null ||
+    speed < fire.slow ||
+    age > start + fire.last * hz
+  )
+    return false;
+  const c = white.v[0] / speed,
+    s = white.v[1] / speed,
+    ahead = speed / hz;
+  let burnt = done.filter((id) => id > 0).length;
+  for (const b of balls) {
+    if (!present(b)) continue;
+    const dx = b.p[0] - white.p[0],
+      dy = b.p[1] - white.p[1],
+      along = dx * c + dy * s,
+      side = dy * c - dx * s,
+      near = Math.hypot(along - Math.max(0, Math.min(ahead, along)), side);
+    // Nothing that is about to touch it is left to be touched.
+    if (near < 2 * R + 0.012 && burnt < fire.most) {
+      burnt++;
+      done.push(b.id);
+      burst(b, emit);
+      continue;
+    }
+    if (near > fire.wind || along < 0 || done.includes(-b.id)) continue;
+    // Negative numbers were thrown aside. Each ball only once.
+    done.push(-b.id);
+    const out =
+      fire.blow * (1 - 0.6 * (near / fire.wind)) * (side < 0 ? -1 : 1);
+    kick(b, 0.8 * c - out * s, 0.8 * s + out * c, p);
+  }
+  return true;
+};
+
+// Where a cue would send the ball: the pocket that is open and near.
+function shot(b: Ball, balls: Ball[], p: Profile) {
+  const { pockets, radius } = tableOf(p);
+  let best: { yaw: number; far: number; hole: number } | undefined;
+  for (const h of pockets) {
+    const x = h.center[0] - b.p[0],
+      y = h.center[1] - b.p[1],
+      far = Math.hypot(x, y) || 1e-9,
+      c = x / far,
+      s = y / far;
+    if (c * h.out[0] + s * h.out[1] < (h.curved ? 0.5 : 0.6)) continue;
+    const blocked = balls.some((o) => {
+      if (o === b || inactive(o)) return false;
+      const dx = o.p[0] - b.p[0],
+        dy = o.p[1] - b.p[1],
+        along = dx * c + dy * s;
+      return (
+        along > 0 && along < far && Math.abs(dy * c - dx * s) < 2.05 * radius
+      );
+    });
+    if (!blocked && (!best || far < best.far))
+      best = { yaw: Math.atan2(y, x), far, hole: h.id };
+  }
+  return best;
+}
+const shadows: Spell = (power, white, balls, p) => {
+  const { hz } = p,
+    { age, marks, v } = power;
+  for (let i = 0; i < ninjas.count; i++) {
+    const comes = Math.round((ninjas.first + i * ninjas.every) * hz),
+      hits = comes + Math.round(ninjas.aim * hz);
+    if (age === comes) {
+      let best: { mark: Mark; cost: number } | undefined;
+      for (const b of balls) {
+        if (!present(b) || norm(b.v) > 0.05) continue;
+        if (marks.some((m) => m.id === b.id)) continue;
+        if (aside(power, b) > ninjas.lane) continue;
+        const way = shot(b, balls, p);
+        const cost =
+          aside(power, b) + (way ? 0.3 * way.far : 5 + lane(power, b).along);
+        if (best && best.cost <= cost) continue;
+        best = {
+          cost,
+          mark: {
+            id: b.id,
+            x: b.p[0],
+            y: b.p[1],
+            yaw: way?.yaw ?? Math.atan2(v[1], v[0]),
+            age,
+            hole: way?.hole ?? -1,
+          },
+        };
+      }
+      if (best) marks.push(best.mark);
+    }
+    if (age !== hits) continue;
+    const mark = marks.find((m) => m.age === comes);
+    const b = mark && balls.find((o) => o.id === mark.id);
+    // A ball that another one has moved is not where the cue went.
+    if (
+      !mark ||
+      !b ||
+      !present(b) ||
+      Math.hypot(b.p[0] - mark.x, b.p[1] - mark.y) > radiusOf(p)
+    )
+      continue;
+    const h = tableOf(p).pockets[mark.hole];
+    const far = h
+      ? Math.hypot(h.center[0] - b.p[0], h.center[1] - b.p[1])
+      : 1.5;
+    const speed = 1.5 + 0.9 * far;
+    send(b, speed * Math.cos(mark.yaw), speed * Math.sin(mark.yaw), p);
+  }
+  const go = Math.round(
+    (ninjas.first + (ninjas.count - 1) * ninjas.every + ninjas.aim) * hz,
+  );
+  if (age < go) halt(white, p);
+  if (age === go) release(power, white, p);
+  return age < go + ninjas.after * hz;
+};
+
+const deep: Spell = (power, white, balls, p) => {
+  const { hz } = p,
+    { age, marks } = power,
+    { pockets } = tableOf(p);
+  const to = Math.round(
+    (kraken.grab + kraken.lift + kraken.carry + 5 * kraken.every + 0.25) * hz,
+  );
+  if (age === Math.round(kraken.choose * hz)) {
+    const pairs = pockets.flatMap((h) =>
+      balls.filter(present).flatMap((b) => {
+        const far = Math.hypot(b.p[0] - h.center[0], b.p[1] - h.center[1]);
+        return far < kraken.far && aside(power, b) < kraken.lane
+          ? [{ b, h, cost: far + 0.8 * aside(power, b) }]
+          : [];
+      }),
+    );
+    pairs.sort((a, b) => a.cost - b.cost || a.b.id - b.b.id || a.h.id - b.h.id);
+    for (const { b, h } of pairs)
+      if (!marks.some((m) => m.id === b.id || m.hole === h.id))
+        marks.push({ id: b.id, x: b.p[0], y: b.p[1], yaw: 0, age, hole: h.id });
+  }
+  for (const [i, m] of marks.entries()) {
+    const b = balls.find((o) => o.id === m.id),
+      h = pockets[m.hole],
+      t = age / hz - kraken.grab - i * kraken.every;
+    if (!b || !h || !present(b) || t < 0) continue;
+    const { lift, carry } = kraken,
+      R = radiusOf(p),
+      top = R + kraken.high + kraken.step * i;
+    if (t > lift + carry) continue;
+    if (t * hz < 1) {
+      // Taken from wherever it is by then.
+      m.x = b.p[0];
+      m.y = b.p[1];
+    }
+    const ease = (k: number) => k * k * (3 - 2 * k),
+      up = ease(Math.min(1, t / lift)),
+      on = ease(Math.max(0, Math.min(1, (t - lift) / carry))),
+      deep = h.shelf + 0.045,
+      x = h.center[0] + deep * h.out[0],
+      y = h.center[1] + deep * h.out[1];
+    b.p = [m.x + on * (x - m.x), m.y + on * (y - m.y), R + up * (top - R)];
+    b.v = zero();
+    b.w = zero();
+    b.state = classify(b, R);
+  }
+  if (age < to) halt(white, p);
+  if (age === to) release(power, white, p);
+  return age < to + 0.4 * hz;
+};
+
+const collapse: Spell = (power, white, balls, p, emit) => {
+  const { hz } = p,
+    { age, marks, done } = power,
+    R = radiusOf(p),
+    start = Math.round(hole.leave * hz);
+  if (age < start) {
+    halt(white, p);
+    return true;
+  }
+  if (age === start) release(power, white, p);
+  if (inactive(white) || white.pocket !== null) return false;
+  let core = marks[0];
+  if (!core) {
+    const next = norm(white.v) / hz;
+    const touches = balls.some(
+      (b) =>
+        present(b) &&
+        Math.hypot(b.p[0] - white.p[0], b.p[1] - white.p[1]) <
+          2 * R + next + 0.002,
+    );
+    if (
+      !touches &&
+      norm(white.v) > 0.3 &&
+      age < start + Math.round(hole.travel * hz)
+    )
+      return true;
+    core = { id: 0, x: white.p[0], y: white.p[1], yaw: 0, age, hole: -1 };
+    marks.push(core);
+  }
+  const open = age - core.age,
+    long = Math.round(hole.pull * hz);
+  if (power.end === null && (open >= long || done.length >= hole.most)) {
+    power.end = age;
+    blast(core.x, core.y, 0.5, hole.blow, balls, p);
+    release(power, white, p);
+  }
+  if (power.end !== null) return age < power.end + 0.5 * hz;
+  halt(white, p);
+  const force = Math.min(1, open / (0.5 * hz));
+  for (const b of balls) {
+    if (!present(b)) continue;
+    const dx = core.x - b.p[0],
+      dy = core.y - b.p[1],
+      far = Math.hypot(dx, dy) || 1e-9;
+    if (far > hole.reach) continue;
+    if (far < 2 * R + 0.012) {
+      if (done.length < hole.most) {
+        done.push(b.id);
+        burst(b, emit);
+      }
+      continue;
+    }
+    // It turns around the centre while it falls.
+    const near = 1 - far / hole.reach,
+      into = force * (0.12 + 1.1 * near),
+      turn = force * (0.1 + 0.9 * near),
+      hold = Math.min(1, 9 / hz);
+    kick(
+      b,
+      ((into * dx - turn * dy) / far - b.v[0]) * hold,
+      ((into * dy + turn * dx) / far - b.v[1]) * hold,
+      p,
+    );
+  }
+  return true;
+};
+
+const frost: Spell = (power, white, balls, p, emit) => {
+  const { hz } = p,
+    { age, marks, done } = power,
+    start = Math.round(ice.leave * hz);
+  if (age < start) halt(white, p);
+  if (age === start) release(power, white, p, ice.least);
+  const front = (age / hz - ice.breath) * ice.front;
+  if (front > 0 && age < start)
+    for (const b of balls) {
+      if (!present(b) || marks.length >= ice.most) continue;
+      if (marks.some((m) => m.id === b.id)) continue;
+      const { along, side } = lane(power, b);
+      if (
+        along > 0 &&
+        along < front &&
+        Math.abs(side) < ice.narrow + ice.widen * along
+      )
+        marks.push({ id: b.id, x: b.p[0], y: b.p[1], yaw: 0, age, hole: -1 });
+    }
+  const frozen = marks.flatMap((m) => {
+    const b = balls.find((o) => o.id === m.id);
+    return b && present(b) ? [b] : [];
+  });
+  // The blow of the white, or of a ball it moved, breaks them. The crack goes
+  // on to whatever is frozen beside it.
+  const broken = frozen.filter((b) => norm(b.v) > ice.bear);
+  for (let i = 0; i < broken.length; i++) {
+    const b = broken[i] as Ball;
+    done.push(b.id);
+    burst(b, emit);
+    for (const o of frozen)
+      if (
+        !broken.includes(o) &&
+        Math.hypot(o.p[0] - b.p[0], o.p[1] - b.p[1]) < ice.jump
+      )
+        broken.push(o);
+  }
+  for (const b of frozen) if (!broken.includes(b)) halt(b, p);
+  return (
+    age < start + ice.last * hz &&
+    (age < start + 0.3 * hz ||
+      (norm(white.v) > 0.3 && done.length < marks.length))
+  );
+};
+
+const storm: Spell = (power, white, balls, p, emit) => {
+  const { hz } = p,
+    { age, marks } = power,
+    first = Math.round(thunder.first * hz),
+    every = Math.round(thunder.every * hz);
+  if (power.end === null) {
+    halt(white, p);
+    if (age < first || (age - first) % every) return true;
+    const last = marks.at(-1);
+    let best: Ball | undefined,
+      cost = Infinity;
+    for (const b of balls) {
+      if (!present(b)) continue;
+      const { along, side } = lane(power, b);
+      const c = last
+        ? Math.hypot(b.p[0] - last.x, b.p[1] - last.y)
+        : along > 0
+          ? along + 5 * Math.abs(side)
+          : 20 + Math.hypot(along, side);
+      if (c >= cost || (last && c > thunder.jump)) continue;
+      cost = c;
+      best = b;
+    }
+    if (best && marks.length < thunder.most) {
+      const [x, y] = best.p;
+      marks.push({ id: best.id, x, y, yaw: 0, age, hole: -1 });
+      burst(best, emit);
+      blast(x, y, thunder.blast, thunder.blow, balls, p);
+      return true;
+    }
+    power.end = age;
+    release(power, white, p);
+  }
+  return age < power.end + 0.5 * hz;
+};
+
+export const spells = {
+  fire: blaze,
+  ninjas: shadows,
+  kraken: deep,
+  hole: collapse,
+  ice: frost,
+  thunder: storm,
+} satisfies Record<string, Spell>;

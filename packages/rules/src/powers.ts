@@ -21,6 +21,12 @@ export const few = 10;
 export const powerNames: Record<PowerKind, string> = {
   giant: "Blanca gigante",
   tiger: "Golpe del tigre",
+  fire: "Tiro de fuego",
+  ninjas: "Ninjas",
+  kraken: "Kraken",
+  hole: "Agujero negro",
+  ice: "Ventisca",
+  thunder: "Trueno",
 };
 
 // The shot itself draws the lot: nobody can know it beforehand, and whoever
