@@ -89,6 +89,7 @@ Los menús comparten screen.ts y screen.css. rig.ts dibuja la bola y el taco, qu
 |---|---|---|
 | apps/web/public/models/tiger.glb | "Tiger", vinish.dev, 61 765 triángulos, 32 huesos, 2,4 MB | CC BY 4.0, con aviso junto al archivo |
 | Fragmentos, humo, fuego, grietas, marcas y círculo | powers/shards.ts, smoke.ts, giant.ts y tiger.ts | Propios |
+| Cometa y quemadura, ninjas, tentáculos, agujero, hielo y rayos | powers/fire.ts, ninjas.ts, kraken.ts, hole.ts, ice.ts y thunder.ts, con piezas comunes en kit.ts | Propios |
 | Sonidos | powers/voice.ts | Propios |
 
-show.ts reúne los efectos, atenúa la sala mientras actúa un poder y devuelve luz y cámara a su estado en cada fotograma. Mientras hay efectos no se usa el fondo guardado.
+show.ts reúne los efectos, atenúa la sala mientras actúa un poder y devuelve luz y cámara a su estado en cada fotograma. Mientras hay efectos no se usa el fondo guardado. Los ninjas se esculpen con figure/sculpt.ts, como los jugadores. El agujero negro copia la imagen ya dibujada y la curva a su alrededor.

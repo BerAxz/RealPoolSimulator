@@ -1,12 +1,12 @@
 # Historial de cambios
 
-## Etapa 26 · 2026-12-28
+## Etapa 26 · 2026-12-29
 
 - Modo nuevo, Poderes: 28 bolas, a 100 puntos. Mete una bola y tu siguiente golpe lleva un poder al azar.
-- Primeros dos poderes, con animación y sonidos propios: blanca gigante y golpe del tigre.
+- Ocho poderes, cada uno con su animación y sus sonidos: blanca gigante, golpe del tigre, tiro de fuego, ninjas, kraken, agujero negro, ventisca y trueno.
 - La mesa se rellena cuando quedan diez bolas o menos.
 - Para dos en el mismo equipo, contra el bot y en sala. Con su tutorial.
-- SRS 1.11 y protocolo 12. Los demás modos no cambian. Hay que recargar las páginas abiertas.
+- SRS 1.12 y protocolo 12. Los demás modos no cambian. Hay que recargar las páginas abiertas.
 
 ## Etapa 25 · 2026-12-26
 

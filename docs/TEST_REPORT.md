@@ -730,4 +730,23 @@ Nota. El tutorial contaba ocho temas y ahora hay nueve. La prueba de los poderes
 
 Un tirón de 215 a 285 ms, una vez por partida, sale también en Bola 8. Es anterior a esta etapa.
 
-Sin validar: opinión de jugadores, sonido de oído, teléfonos, gráfica Intel y sala con dos navegadores en este modo.
+Sin validar: opinión de jugadores, sonido de oído, teléfonos y gráfica Intel.
+
+### Los otros seis poderes · 29 de diciembre de 2026
+
+Mismo equipo.
+
+| Comprobación | Resultado |
+|---|---|
+| Formato, lint, tipos y compilación | Correctos, sin avisos |
+| Vitest | 212/212 en 29 archivos, con seis pruebas nuevas en powers.test.ts |
+| Playwright completo, 59 pruebas, un proceso | 59/59 en 23,3 min |
+| Tiros con poder, al azar, apuntados y con la mesa apilada | Sin errores del motor, de 240 a 960 por poder en los que cambiaron |
+| Puntos por poder entre bots difíciles | De 4,2 (ventisca) a 7,3 (tigre) |
+| Peor cuarto de segundo del agujero negro en el motor | De 578 a 128 ms de cálculo |
+| Fluidez con cada poder, 1920 × 1080, Alto | Mediana 16,7 ms, p95 de 18,8 a 20,3 ms y un fotograma suelto de 72 a 146 ms |
+| Preparación al empezar | El mayor parón baja de 3,4 a 0,65 s. Sin GPU, lista en 5,4 s y no en 20 |
+| Sala con dos navegadores | Los dos ganan y ven el mismo poder y acaban con las mismas bolas |
+| Revisión visual | Fases de los seis en Realista y del agujero negro en Cartoon |
+
+Nota. Una pasada anterior con dos procesos agotó el tiempo con dos fallos por carga: la revancha en línea y el agujero negro. Los dos pasaron a solas y en la pasada completa. Las pruebas nuevas encontraron que el fuego apartaba bolas de su propia línea y que el kraken se bloqueaba con la mesa apilada. Ambos están corregidos.

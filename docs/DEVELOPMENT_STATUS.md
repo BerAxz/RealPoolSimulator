@@ -247,4 +247,4 @@ Rama feature/25-ball-sets-carved-cues desde develop, a partir de 9059e46. Ocho j
 
 ## Etapa 26 · 28 de diciembre de 2026
 
-Rama feature/26-powers desde develop. Modo Poderes con blanca gigante y golpe del tigre. SRS 1.11 (FIS-16, REG-15, VIS-15, AUD-04 y T-34) y protocolo 12: cliente y servidor se despliegan juntos y las páginas abiertas deben recargarse. Decisiones en [ADR 0027](adr/0027-powers.md), [recursos](RENDERING.md), [pruebas](TEST_REPORT.md) y [límites](KNOWN_ISSUES.md). Entrega parcial: el propietario debe aprobar el estilo antes de hacer los otros seis poderes.
+Rama feature/26-powers desde develop. Modo Poderes con ocho poderes. SRS 1.12 (FIS-16, REG-15, VIS-15, AUD-04 y T-34) y protocolo 12: cliente y servidor se despliegan juntos y las páginas abiertas deben recargarse. Decisiones en [ADR 0027](adr/0027-powers.md), [recursos](RENDERING.md), [pruebas](TEST_REPORT.md) y [límites](KNOWN_ISSUES.md). El propietario aprobó el estilo con los dos primeros. Pendiente su opinión sobre los otros seis, el sonido de oído y verlo en teléfonos reales.

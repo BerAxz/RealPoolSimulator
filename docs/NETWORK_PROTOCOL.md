@@ -127,4 +127,4 @@ Desde la etapa 21, POST /api/v1/accounts responde también 400 si el nombre mezc
 
 Protocolo 11, 26 de diciembre de 2026. settings añade balls (clasicas, television, campeonato, salon, marmol, granito, galaxia o dragon). POST rooms y POST match aceptan balls opcional, clasicas si falta. Otro valor responde 400. Lo cambia el anfitrión antes de empezar, como venue. Al buscar partida se usan el escenario y las bolas de quien esperaba primero. Ver [ADR 0026](adr/0026-ball-sets-carved-cues.md).
 
-Protocolo 12, 28 de diciembre de 2026. mode acepta powers en sala y en búsqueda. match añade power, el poder del siguiente golpe o null. Durante un tiro con poder, snapshot añade power con su clase, edad, sitio y rumbo, y una bola puede llevar k. El servidor decide qué poder se juega: el cliente no lo envía.
+Protocolo 12, 28 de diciembre de 2026. mode acepta powers en sala y en búsqueda. match añade power, el poder del siguiente golpe o null. Durante un tiro con poder, snapshot añade power con su clase, edad, sitio, rumbo y marcas (qué bola, dónde y en qué tick actúa), y una bola puede llevar k. El servidor decide qué poder se juega: el cliente no lo envía.

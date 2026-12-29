@@ -70,7 +70,7 @@ En la sala, abre **Invitar espectadores** y comparte ese enlace o código. Tambi
 
 En snooker no se canta: la primera bola que tocas es la que juegas, y arriba aparece cuál toca. Tras una falta del rival puedes jugar o hacer que repita. En carambolas el primer jugador lleva la bola blanca y el segundo la amarilla.
 
-En Poderes golpeas igual que siempre y el poder sale por la línea de tu taco. La blanca gigante crece y arrolla. El tigre corre, vuelve al llegar a la banda y destroza hasta seis bolas. Con diez bolas o menos la mesa se rellena.
+En Poderes golpeas igual que siempre y el poder sale por la línea de tu taco. La blanca gigante crece y arrolla. El tigre corre, vuelve al llegar a la banda y destroza hasta seis bolas. El tiro de fuego quema las que toca. Los ninjas golpean las cercanas a tu línea y el kraken se las lleva a las troneras. El agujero negro se abre donde la blanca encuentra la primera bola. La ventisca congela tu línea y la blanca rompe el hielo. El trueno salta de bola en bola. Con diez bolas o menos la mesa se rellena.
 
 ## Jugar en local
 

@@ -222,11 +222,11 @@ La previsión se oculta mientras cambia la pose si el worker no alcanza a respon
 
 ## Etapa 26 · modo Poderes
 
-- Solo hay dos poderes. Faltan los otros seis previstos.
-- Los sonidos se comprobaron por su forma de onda, no de oído. El rugido es sintetizado y falta la opinión de quien lo escuche.
-- El equilibrio se ajustó con bots de nivel medio, no con personas.
-- Al empezar una partida de este modo la imagen se detiene unos 2 s en el equipo de pruebas, mientras se preparan los efectos. En equipos lentos será más.
+- Los sonidos se comprobaron por su forma de onda, no de oído. Todos son sintetizados y falta la opinión de quien lo escuche.
+- El equilibrio se ajustó con bots, no con personas. La ventisca da menos puntos que los demás y depende más de la puntería.
+- Durante unos 8 s al empezar una partida de este modo hay tirones cortos en el equipo de pruebas, el mayor de 0,65 s, mientras se preparan los efectos. En equipos lentos será más.
 - El tigre pesa 2,4 MB. Si no ha llegado cuando se gana, el poder actúa igual pero sin verse el animal.
 - El tigre no pisa con cada pata en su marca, y atraviesa la banda al salir.
-- La sala se probó en el servidor y no con dos navegadores a la vez en este modo.
+- Con muy pocos fotogramas por segundo un poder corto puede verse a saltos. El resultado del tiro no cambia.
+- Los ninjas pueden atravesar bolas y otros ninjas con el cuerpo. Solo su taco golpea.
 - No se midió en teléfonos ni en la gráfica Intel.
