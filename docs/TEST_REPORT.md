@@ -750,3 +750,31 @@ Mismo equipo.
 | Revisión visual | Fases de los seis en Realista y del agujero negro en Cartoon |
 
 Nota. Una pasada anterior con dos procesos agotó el tiempo con dos fallos por carga: la revancha en línea y el agujero negro. Los dos pasaron a solas y en la pasada completa. Las pruebas nuevas encontraron que el fuego apartaba bolas de su propia línea y que el kraken se bloqueaba con la mesa apilada. Ambos están corregidos.
+
+## Etapa 27 · 29 de diciembre de 2026
+
+Mismo equipo, un portátil que baja de velocidad con carga sostenida. Chromium sin tarjeta gráfica salvo donde se indica.
+
+| Comprobación | Resultado |
+|---|---|
+| Instalación limpia, lint, formato, tipos y compilación | Correctos. 15 avisos de orden en las hojas de estilo, ningún error |
+| Vitest | 234/234 en 30 archivos |
+| Playwright, 63 pruebas | Todas pasan, en varias tandas y no en una sola pasada. Ver nota |
+| Física avanzada, cortes del bot y partida entre bots | Correctos. 24 de 24 cortes, sin faltas |
+| Mil tiros seguidos | Solape máximo de 9,4 × 10⁻¹⁰ m y sin ganancia de energía |
+| Bola lenta en el borde | Cae sin detenerse. Tronera lateral en los mismos 282 ticks que antes |
+| Dibujo con gráfica Intel, 1920 × 1080 | Bajo, 453 FPS frente a 517. Auto, 513 frente a 558 |
+| Dibujo sin tarjeta gráfica, Bajo, 720 × 480 | Club, 350 ms por cuadro frente a 265. Azotea, 376 frente a 253 |
+| Preparación de Poderes con gráfica | 25 s en segundo plano frente a 17. Mayor parón, 1,6 s frente a 1,4 a 1,8 |
+| Revisión visual | Menús en cinco tamaños, los cuatro locales, los dos poderes nuevos, rastros, regla, tiza y toque al bot |
+
+Nota. La pasada por archivos dio cinco fallos entre 62 pruebas y se corrigió cada uno:
+
+- Dos por un nombre del menú que se cortaba en teléfonos horizontales. Se acortó. La misma prueba comprueba ahora también la barra de tiza y encontró que tapaba el carril del taco en teléfonos bajos. Corregido.
+- Una porque el laboratorio solo mostraba los cinco últimos sucesos y la bola rebota más veces en el forro redondo. Muestra doce.
+- Una por el número de crujidos de la ventisca, que ahora incluye los del hielo que deja. El máximo sube de 8 a 16.
+- Una porque la preparación de los poderes supera los 15 s sin tarjeta gráfica. La espera sube a 40 s.
+
+Esos casos y los archivos afectados se repitieron después. Las pasadas anteriores, sin pausas, agotaron el tiempo por carga. De ahí salió una mejora: la luz nueva de los locales duplicaba el tiempo de dibujo en Bajo y ahora usa una media.
+
+Sin validar: opinión de jugadores, teléfonos reales, tiza y troneras medidas en una mesa, sonido de oído y dos personas reales tocándose en una sala.

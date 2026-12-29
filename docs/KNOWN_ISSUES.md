@@ -241,3 +241,5 @@ La previsión se oculta mientras cambia la pose si el worker no alcanza a respon
 - En la azotea el tráfico impide reutilizar el fondo guardado y gasta más batería.
 - Una página abierta antes de actualizar usa el protocolo 12 y no puede entrar en salas hasta recargarla.
 - Falta probar el menú nuevo en teléfonos reales.
+- Preparar los diez poderes al empezar una partida de este modo tarda unos 25 s en segundo plano en el equipo de pruebas, antes 17 s con ocho. El mayor parón, 1,6 s, es como el anterior. Un poder que llega antes entra sin esperar.
+- Bajo y los equipos sin tarjeta gráfica usan una luz media en lugar de cada lámpara. Aun así, sin tarjeta gráfica las salas nuevas tardan entre un 30 y un 50 % más en dibujarse.
