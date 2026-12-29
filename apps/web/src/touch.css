@@ -399,6 +399,10 @@ body.touch:has(#screen:not([hidden])) #score,
   }
 }
 @media (orientation: landscape) and (max-height: 560px) {
+  /* Beside the lane of the cue, not on it. */
+  .touch:is([data-mode="AIMING"], [data-mode="STROKING"]) #chalk {
+    right: calc(var(--right) + 100px);
+  }
   .touch nav button {
     height: 40px;
   }

@@ -651,7 +651,7 @@ function mount(context: WebGL2RenderingContext) {
         `${event.tick} · ${types[event.type]} · ${event.id}${event.other === null ? "" : ` / ${event.other}`}`,
       );
     }
-    history = history.slice(0, 5);
+    history = history.slice(0, 12);
     buttons();
   };
   worker.onerror = () => {
