@@ -1147,6 +1147,10 @@ function mount(context: WebGL2RenderingContext) {
     if (board) frameBoard();
     dirty = true;
   };
+  // Something of the place that came later.
+  document.addEventListener("furnished", () => {
+    dirty = true;
+  });
   document.onvisibilitychange = () => {
     previous = 0;
     dirty = true;

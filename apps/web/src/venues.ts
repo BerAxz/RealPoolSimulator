@@ -6,6 +6,7 @@ import { room } from "./room.js";
 import type { Shapes } from "./shapes.js";
 import type { Theme } from "./music.js";
 import { city } from "./city.js";
+import { type Cast, crowd, read, type Seat } from "./crowd.js";
 import { banana, grass, leafy, palm, pot, soil } from "./plants.js";
 import type { Lamp } from "./glow.js";
 
@@ -95,122 +96,318 @@ function occlusion(s: Shapes) {
   });
 }
 
+// Stands on three sides, with their seats, their stairs and the public.
+function stands(s: Shapes) {
+  const { m } = s,
+    rand = random(404);
+  const concrete = pbr(0x272b35, 0.85),
+    step = new T.MeshBasicMaterial({ color: 0x3f7dff }),
+    phone = new T.MeshBasicMaterial({ color: 0xcfe2ff }),
+    spark = halo("#33466e");
+  const shell = pbr(0x1c3f8f, 0.45);
+  // A moulded seat: bottom, back and the leg that holds it.
+  const chair = (() => {
+    const outline: T.Vector2[] = [
+      [0.43, 0.43],
+      [0.41, 0.455],
+      [0.2, 0.425],
+      [0.03, 0.43],
+      [-0.03, 0.47],
+      [-0.075, 0.62],
+      [-0.11, 0.86],
+      [-0.135, 0.86],
+      [-0.1, 0.6],
+      [-0.055, 0.45],
+      [0.02, 0.4],
+      [0.2, 0.395],
+    ].map(([x, y]) => new T.Vector2(x, y));
+    return new T.ExtrudeGeometry(new T.Shape(outline), {
+      depth: 0.42,
+      bevelSize: 0.012,
+      bevelThickness: 0.02,
+      bevelSegments: 2,
+    })
+      .translate(0, 0, -0.21)
+      .rotateX(Math.PI / 2);
+  })();
+  const sides = [
+    [0, 1, 11],
+    [0, -1, 11],
+    [1, 1, 8],
+  ] as const;
+  const all: Seat[][] = [];
+  for (const [across, way, wide] of sides) {
+    const list: Seat[] = [];
+    all.push(list);
+    const put = (along: number, out: number): [number, number] =>
+      across ? [way * out, along] : [along, way * out];
+    for (let row = 0; row < 4; row++) {
+      const out = (across ? 5.3 : 4.3) + row * 0.85,
+        z = floor + 0.22 + row * 0.36;
+      const [x, y] = put(0, out);
+      const [lx, ly] = put(0, out - 0.432);
+      if (across) {
+        s.box(concrete, x, 0, z - 0.18, 0.85, wide, 0.4, 0.01);
+        s.box(step, lx, 0, z + 0.004, 0.012, wide, 0.014);
+      } else {
+        s.box(concrete, 0, y, z - 0.18, wide, 0.85, 0.4, 0.01);
+        s.box(step, 0, ly, z + 0.004, wide, 0.012, 0.014);
+      }
+      // Half steps in the aisle of the middle.
+      const [sx, sy] = put(0, out - 0.29);
+      s.box(
+        m.dark,
+        sx,
+        sy,
+        z + 0.1,
+        across ? 0.28 : 0.72,
+        across ? 0.72 : 0.28,
+        0.18,
+        0.008,
+      );
+      const seats = Math.floor((wide / 2 - 0.55) / 0.6);
+      for (let i = 0; i < seats * 2; i++) {
+        const side = i % 2 ? 1 : -1,
+          along = side * (0.75 + Math.floor(i / 2) * 0.6);
+        const [px, py] = put(along, out + 0.17);
+        list.push({
+          ...{ x: px, y: py, z, row },
+          // Everybody looks at the table.
+          yaw:
+            Math.atan2(-py, -px) * 0.35 +
+            (across ? Math.PI : -way * (Math.PI / 2)) * 0.65,
+          empty: rand() < 0.1,
+        });
+      }
+    }
+  }
+  const people = new T.Group();
+  s.root.add(people);
+  const seats = all.flat(),
+    chairs = new T.InstancedMesh(chair, shell, seats.length),
+    p = new T.Matrix4();
+  for (const [i, { x, y, z, yaw }] of seats.entries())
+    chairs.setMatrixAt(i, p.makeRotationZ(yaw).setPosition(x, y, z));
+  chairs.frustumCulled = false;
+  chairs.receiveShadow = true;
+  people.add(chairs);
+  // Their shapes arrive apart: until then the seats are free.
+  const looks = new T.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.82,
+  });
+  const rows = all.map(() => {
+    const mesh = new T.Mesh(new T.BufferGeometry(), looks);
+    mesh.visible = false;
+    people.add(mesh);
+    return mesh;
+  });
+  cast ??= fetch("/models/crowd.bin")
+    .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(Error(r.statusText))))
+    .then(read);
+  cast.then(
+    (shapes) => {
+      // The place may be another by now.
+      if (!people.parent) return;
+      for (const [i, mesh] of rows.entries()) {
+        mesh.geometry.dispose();
+        mesh.geometry = crowd(shapes, all[i] ?? [], 31 + i);
+        mesh.visible = true;
+      }
+      document.dispatchEvent(new Event("furnished"));
+    },
+    () => {
+      // Without them the game is the same.
+      cast = undefined;
+    },
+  );
+  // Some phones shine among the public.
+  for (const { x, y, z, row } of seats.filter((_, i) => i % 23 === 7)) {
+    const across = Math.abs(x) > 5.2 && Math.abs(y) < 4.1;
+    const px = across ? x - 0.42 : x,
+      py = across ? y : y - Math.sign(y) * 0.42;
+    s.box(phone, px, py, z + 0.74 + 0.02 * row, 0.07, 0.07, 0.012);
+    sign(
+      s,
+      spark,
+      across ? "x" : "y",
+      across ? 1 : Math.sign(y),
+      Math.abs(across ? px : py) - 0.02,
+      across ? py : px,
+      z + 0.78,
+      0.45,
+      0.45,
+    );
+  }
+}
+let cast: Promise<Cast> | undefined;
+
 function arena(s: Shapes) {
   const { m } = s;
   const lamps = new T.Group();
   s.root.add(lamps);
-  s.plane(m.floor, 0, 0, floor, 24, 20);
-  const carpet = pbr(0x12336f, 0.97),
+  s.plane(pbr(0x1b1f29, 0.55), 0, 0, floor, 24, 20);
+  const carpet = pbr(0x12336f, 0.97, 0, m.felt.map),
     edge = pbr(0xd9dee6, 0.8);
   s.plane(edge, 0, 0, floor + 0.002, 8.02, 5.98);
   s.plane(carpet, 0, 0, floor + 0.004, 7.9, 5.86);
   // Boards around the playing area.
-  const board = paint(1024, 128, (c) => {
-    const g = c.createLinearGradient(0, 0, 1024, 0);
-    g.addColorStop(0, "#0b2a78");
-    g.addColorStop(0.5, "#1c62d8");
-    g.addColorStop(1, "#0b2a78");
+  const icon = (
+    c: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    r: number,
+    color: string,
+    text: string,
+  ) => {
+    const g = c.createRadialGradient(
+      x - r * 0.35,
+      y - r * 0.4,
+      r * 0.05,
+      x,
+      y,
+      r,
+    );
+    g.addColorStop(0, "#ffffff");
+    g.addColorStop(0.18, color);
+    g.addColorStop(1, "#05070c");
     c.fillStyle = g;
-    c.fillRect(0, 0, 1024, 128);
-    c.fillStyle = "#ffcf3f";
-    c.fillRect(0, 118, 1024, 10);
-    c.textBaseline = "middle";
+    c.beginPath();
+    c.arc(x, y, r, 0, 7);
+    c.fill();
+    c.fillStyle = "#f6f1e4";
+    c.beginPath();
+    c.arc(x, y, r * 0.46, 0, 7);
+    c.fill();
+    c.fillStyle = "#101216";
+    c.font = `bold ${r * 0.6}px Arial`;
     c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillText(text, x, y + r * 0.04);
+  };
+  const board = paint(2048, 256, (c) => {
+    const g = c.createLinearGradient(0, 0, 0, 256);
+    g.addColorStop(0, "#12429c");
+    g.addColorStop(1, "#061c4c");
+    c.fillStyle = g;
+    c.fillRect(0, 0, 2048, 256);
+    c.fillStyle = "#ffffff0c";
+    for (let i = 0; i < 26; i++) {
+      c.beginPath();
+      c.moveTo(i * 82, 256);
+      c.lineTo(i * 82 + 90, 0);
+      c.lineTo(i * 82 + 118, 0);
+      c.lineTo(i * 82 + 28, 256);
+      c.fill();
+    }
+    c.fillStyle = "#e8c15a";
+    c.fillRect(0, 244, 2048, 12);
+    icon(c, 122, 122, 66, "#f2b705", "1");
+    icon(c, 1100, 122, 66, "#1b1d22", "8");
     c.fillStyle = "#fff";
-    c.font = "italic bold 64px Arial";
-    c.fillText("REAL POOL", 270, 62);
-    c.font = "bold 46px Arial";
-    c.fillStyle = "#ffcf3f";
-    c.fillText("★  GRAN FINAL  ★", 740, 62);
+    c.textAlign = "left";
+    c.font = "bold 118px Arial";
+    c.fillText("REAL POOL", 226, 128);
+    c.fillStyle = "#ffd877";
+    c.font = "bold 84px Arial";
+    c.fillText("GRAN FINAL", 1210, 128);
   });
   const boards = lit(board);
-  boards.color.setScalar(0.72);
+  boards.color.setScalar(0.62);
   for (const way of [-1, 1]) {
-    s.box(m.dark, 0, way * 3.42, -0.42, 8.9, 0.09, 0.68);
-    s.box(m.dark, way * 4.44, 0, -0.42, 0.09, 6.9, 0.68);
+    s.box(m.dark, 0, way * 3.42, -0.42, 8.9, 0.09, 0.68, 0.02);
+    s.box(m.dark, way * 4.44, 0, -0.42, 0.09, 6.9, 0.68, 0.02);
     for (const x of [-2.2, 2.2])
       sign(s, boards, "y", way, 3.37, x, -0.42, 4.4, 0.55);
     for (const y of [-1.7, 1.7])
       sign(s, boards, "x", way, 4.39, y, -0.42, 3.4, 0.425);
   }
-  // Stands with public. Few shapes, and one draw for each colour of clothes.
-  const rand = random(404);
-  const clothes = [0x2c3e6b, 0x7b2632, 0x3a3f47, 0xb9b3a4, 0x2f6a58].map((c) =>
-    pbr(c, 0.95),
-  );
-  const faces = [0xd7a07e, 0x8c5a3c, 0xf0c5a4, 0x5d3a28].map((c) =>
-    pbr(c, 0.9),
-  );
-  const hair = [0x17110f, 0x4a2c1a, 0xa77b45].map((c) => pbr(c, 0.95));
-  const head = () =>
-      s.geometry("head", () => new T.SphereGeometry(0.105, 10, 8)),
-    cap = () =>
-      s.geometry("hair", () =>
-        new T.SphereGeometry(0.115, 10, 6, 0, 2 * Math.PI, 0, 1.6).rotateX(
-          Math.PI / 2,
-        ),
-      ),
-    trunk = () =>
-      s.geometry("trunk", () =>
-        new T.CapsuleGeometry(0.17, 0.3, 3, 8).rotateX(Math.PI / 2),
-      );
-  const pick = <V>(list: readonly V[]) =>
-    list[Math.floor(rand() * list.length)] as V;
-  for (const [side, way] of [
-    ["y", 1],
-    ["y", -1],
-    ["x", 1],
-  ] as const) {
-    const wide = side === "y" ? 11 : 8;
-    for (let row = 0; row < 4; row++) {
-      const out = (side === "y" ? 4.3 : 5.3) + row * 0.85,
-        z = floor + 0.22 + row * 0.36;
-      if (side === "y") s.box(m.panel, 0, way * out, z - 0.18, wide, 0.85, 0.4);
-      else s.box(m.panel, way * out, 0, z - 0.18, 0.85, wide, 0.4);
-      for (let i = 0; i < wide / 0.62; i++) {
-        if (rand() < 0.16) continue;
-        const along = -wide / 2 + 0.4 + i * 0.62 + (rand() - 0.5) * 0.14,
-          x = side === "y" ? along : way * out,
-          y = side === "y" ? way * out : along,
-          up = z + 0.55 + 0.07 * rand();
-        s.mesh(trunk(), pick(clothes), x, y, up - 0.22);
-        s.mesh(head(), pick(faces), x, y, up + 0.2);
-        s.mesh(cap(), pick(hair), x, y, up + 0.225);
-      }
-    }
-  }
+  stands(s);
   // Big screen over the end without public.
-  const screen = paint(1024, 512, (c) => {
-    const g = c.createLinearGradient(0, 0, 1024, 512);
-    g.addColorStop(0, "#071a4d");
-    g.addColorStop(1, "#1450c4");
+  const screen = paint(1536, 768, (c) => {
+    const g = c.createRadialGradient(520, 330, 40, 700, 400, 1000);
+    g.addColorStop(0, "#1a57c9");
+    g.addColorStop(0.55, "#0a245f");
+    g.addColorStop(1, "#040b20");
     c.fillStyle = g;
-    c.fillRect(0, 0, 1024, 512);
-    c.strokeStyle = "#ffffff14";
-    c.lineWidth = 40;
-    for (let i = -4; i < 14; i++) {
+    c.fillRect(0, 0, 1536, 768);
+    c.fillStyle = "#ffffff0a";
+    for (let i = -3; i < 12; i++) {
       c.beginPath();
-      c.moveTo(i * 120, 512);
-      c.lineTo(i * 120 + 300, 0);
-      c.stroke();
+      c.moveTo(i * 170, 768);
+      c.lineTo(i * 170 + 330, 0);
+      c.lineTo(i * 170 + 390, 0);
+      c.lineTo(i * 170 + 60, 768);
+      c.fill();
     }
-    c.textAlign = "center";
+    icon(c, 330, 330, 190, "#1c1f26", "8");
+    icon(c, 150, 480, 92, "#f2b705", "1");
+    icon(c, 510, 500, 80, "#c4201c", "3");
+    c.textAlign = "left";
     c.fillStyle = "#fff";
-    c.font = "italic bold 128px Arial";
-    c.fillText("REAL POOL", 512, 220);
-    c.fillStyle = "#ffcf3f";
-    c.font = "bold 62px Arial";
-    c.fillText("CAMPEONATO · GRAN FINAL", 512, 330);
-    c.fillRect(212, 372, 600, 8);
+    c.font = "bold 168px Arial";
+    c.fillText("REAL", 640, 230);
+    c.fillText("POOL", 640, 396);
+    c.fillStyle = "#e8c15a";
+    c.fillRect(646, 486, 640, 8);
+    c.font = "bold 74px Arial";
+    c.fillText("GRAN FINAL", 640, 552);
+    // The strip of the broadcast.
+    c.fillStyle = "#020817d9";
+    c.fillRect(0, 668, 1536, 100);
+    c.fillStyle = "#d42a24";
+    c.fillRect(40, 692, 150, 52);
+    c.fillStyle = "#fff";
+    c.font = "bold 34px Arial";
+    c.fillText("EN VIVO", 48, 720);
+    c.font = "36px Arial";
+    c.fillText("Campeonato mundial  ·  Mesa 1", 224, 720);
   });
   const display = lit(screen);
-  display.color.setScalar(0.85);
+  display.color.setScalar(0.8);
   s.box(m.black, -6.4, 0, 1.15, 0.16, 6.3, 3.2);
-  sign(s, display, "x", -1, 6.3, 0, 1.15, 6, 3);
+  s.box(m.metal, -6.34, 0, 1.15, 0.1, 6.16, 3.12, 0.03);
+  sign(s, display, "x", -1, 6.28, 0, 1.15, 6, 3);
+  // Walls of dark panels with lines of light, and banners between them.
+  const wall = pbr(0x141823, 0.8),
+    line = new T.MeshBasicMaterial({ color: 0x2b62d6 });
+  const cloth = lit(
+    paint(256, 640, (c) => {
+      const g = c.createLinearGradient(0, 0, 0, 640);
+      g.addColorStop(0, "#10398a");
+      g.addColorStop(1, "#071a45");
+      c.fillStyle = g;
+      c.fillRect(0, 0, 256, 640);
+      c.fillStyle = "#e8c15a";
+      c.fillRect(0, 0, 256, 10);
+      c.fillRect(0, 630, 256, 10);
+      icon(c, 128, 210, 84, "#1b1d22", "8");
+      c.fillStyle = "#fff";
+      c.font = "bold 44px Arial";
+      c.fillText("REAL", 128, 380);
+      c.fillText("POOL", 128, 430);
+      c.fillStyle = "#e8c15a";
+      c.font = "bold 24px Arial";
+      c.fillText("GRAN FINAL", 128, 500);
+    }),
+  );
+  cloth.color.setScalar(0.42);
   for (const way of [-1, 1]) {
-    s.box(m.black, 0, way * 8.1, 1.4, 16, 0.1, 5);
-    s.box(m.black, way * 9, 0, 1.4, 0.1, 17, 5);
+    s.box(wall, 0, way * 8.1, 1.4, 18, 0.1, 5);
+    s.box(wall, way * 9, 0, 1.4, 0.1, 17, 5);
+    for (let i = -6; i <= 6; i++) {
+      if (i % 2) {
+        s.box(m.dark, i * 1.4, way * 8.02, 1.4, 0.07, 0.08, 5);
+        s.box(line, i * 1.4, way * 7.975, 2.3, 0.02, 0.012, 1.9);
+      } else sign(s, cloth, "y", way, 7.99, i * 1.4, 2.25, 0.86, 2.15);
+      if (Math.abs(i) > 5) continue;
+      if (i % 2) {
+        s.box(m.dark, way * 8.92, i * 1.4, 1.4, 0.08, 0.07, 5);
+        s.box(line, way * 8.875, i * 1.4, 2.3, 0.012, 0.02, 1.9);
+      } else sign(s, cloth, "x", way, 8.89, i * 1.4, 2.25, 0.86, 2.15);
+    }
   }
+  s.plane(pbr(0x0b0d13, 1), 0, 0, 3.9, 18, 17).rotation.x = Math.PI;
   // Spotlights that shine through the smoke.
   const beam = new T.MeshBasicMaterial({
     color: 0x6f9dff,
@@ -251,21 +448,6 @@ function arena(s: Shapes) {
       brace.rotation.y = i % 2 ? 1.05 : -1.05;
     }
   }
-  // Rows of lamps over the steps, and the phones of the public.
-  const step = new T.MeshBasicMaterial({ color: 0x3f7dff }),
-    phone = new T.MeshBasicMaterial({ color: 0xcfe2ff }),
-    spark = halo("#5f7fc4");
-  for (let row = 0; row < 4; row++)
-    for (const way of [-1, 1]) {
-      const y = way * (4.3 + row * 0.85 - 0.43);
-      s.box(step, 0, y, floor + 0.23 + row * 0.36, 11, 0.012, 0.02);
-      for (let i = 0; i < 3; i++) {
-        const x = -5 + 10 * rand(),
-          z = floor + 0.72 + row * 0.36 + 0.1 * rand();
-        s.box(phone, x, y + way * 0.18, z, 0.07, 0.01, 0.12);
-        sign(s, spark, "y", way, Math.abs(y) + 0.16, x, z, 0.5, 0.5);
-      }
-    }
   // The lit frame that hangs over tournament tables.
   const white = new T.MeshBasicMaterial({ color: 0xf6f9ff });
   for (const way of [-1, 1]) {
@@ -276,24 +458,60 @@ function arena(s: Shapes) {
     for (const x of [-1.25, 1.25])
       lamps.add(s.cylinder(m.metal, x, way * 0.5, 2.5, 0.006, 2.1));
   }
-  // Chairs of the players and small tables, where the club has its stools.
-  const shade = occlusion(s);
+  // Armchairs for the players and small tables, where the club has its stools.
+  const shade = occlusion(s),
+    hide = pbr(0x1b2f63, 0.5),
+    water = new T.MeshStandardMaterial({
+      color: 0xbfe2ee,
+      roughness: 0.05,
+      transparent: true,
+      opacity: 0.45,
+    }),
+    towel = pbr(0xe9ecef, 0.98, 0, m.felt.map);
   for (const x of spots)
     for (const way of [-1, 1]) {
-      const y = way * 2.91;
-      s.plane(shade, x, y, floor + 0.006, 1.1, 1);
+      const y = way * 2.94;
+      s.plane(shade, x, y, floor + 0.006, 1.3, 1.1);
       if (Math.abs(x) > 2) {
-        s.box(carpet, x, y, -0.33, 0.34, 0.34, 0.09, 0.03);
-        s.box(carpet, x, y + way * 0.16, -0.05, 0.34, 0.05, 0.5, 0.02);
-        for (const a of [-0.14, 0.14])
-          for (const b of [-0.14, 0.14])
-            s.cylinder(m.metal, x + a, y + b, -0.57, 0.013, 0.38);
+        s.box(hide, x, y, floor + 0.28, 0.5, 0.42, 0.17, 0.05);
+        s.box(hide, x, y - way * 0.01, floor + 0.4, 0.38, 0.4, 0.12, 0.05);
+        const back = s.box(
+          hide,
+          x,
+          y + way * 0.19,
+          floor + 0.6,
+          0.48,
+          0.12,
+          0.56,
+          0.05,
+        );
+        back.rotation.x = way * -0.12;
+        for (const a of [-1, 1]) {
+          s.box(hide, x + a * 0.24, y, floor + 0.42, 0.085, 0.42, 0.2, 0.035);
+          for (const b of [-0.15, 0.15])
+            s.cylinder(m.metal, x + a * 0.19, y + b, floor + 0.1, 0.014, 0.2);
+        }
+        s.box(towel, x + 0.24, y - way * 0.02, floor + 0.53, 0.1, 0.24, 0.018);
+        s.box(
+          towel,
+          x + 0.292,
+          y - way * 0.02,
+          floor + 0.44,
+          0.012,
+          0.24,
+          0.17,
+        );
       } else {
-        s.cylinder(m.metal, x, y, -0.45, 0.03, 0.62);
+        s.cylinder(m.metal, x, y, -0.45, 0.024, 0.62);
         s.cylinder(m.dark, x, y, -0.745, 0.17, 0.03);
-        s.cylinder(m.dark, x, y, -0.13, 0.185, 0.025);
-        s.cylinder(edge, x - 0.06, y, -0.05, 0.03, 0.14);
-        s.cylinder(carpet, x + 0.07, y, -0.06, 0.035, 0.11);
+        s.cylinder(m.dark, x, y, -0.13, 0.2, 0.025);
+        s.cylinder(m.metal, x, y, -0.13, 0.203, 0.01);
+        // A bottle of water, a glass and a towel.
+        s.cylinder(water, x - 0.07, y, -0.03, 0.028, 0.17);
+        s.cylinder(water, x - 0.07, y, 0.07, 0.028, 0.03, 0.012);
+        s.cylinder(hide, x - 0.07, y, 0.095, 0.013, 0.02);
+        s.cylinder(water, x + 0.02, y + 0.08, -0.07, 0.026, 0.095, 0.031);
+        s.box(towel, x + 0.08, y - 0.03, -0.1, 0.13, 0.17, 0.035, 0.012);
       }
     }
   return lamps;
@@ -972,8 +1190,8 @@ export const venues: readonly Venue[] = [
     fill: [0xdce8ff, 3.6],
     design: { legs: "pedestals", plaque: ["#0b2a78", "#cfd6dd", "#ffffff"] },
     lamps: [
-      [0, 5.2, 2.6, 0x4f7dff, 11, 7],
-      [0, -5.2, 2.6, 0x4f7dff, 11, 7],
+      [0, 4.4, 2.6, 0xa9c0ff, 13, 7],
+      [0, -4.4, 2.6, 0xa9c0ff, 13, 7],
       [-5.4, 0, 1.2, 0x3f86ff, 9, 5],
       [4.6, 3, 2.4, 0xffc46a, 6, 5],
       [4.6, -3, 2.4, 0xffc46a, 6, 5],
