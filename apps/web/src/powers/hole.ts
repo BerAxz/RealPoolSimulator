@@ -277,6 +277,10 @@ export function hole({ root, sparks, speak, shake, glow }: Tools): Act {
       return cloth.visible;
     },
     stop() {
+      // Few frames may leave none for the moment in which it closes.
+      if (playing && cloth.visible && !ended)
+        speak("implode", 0, cloth.position.x, -cloth.position.z);
+      ended = true;
       playing = false;
       core.visible = veil.visible = false;
     },
