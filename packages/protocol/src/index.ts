@@ -2,7 +2,7 @@ import type { Event, Snapshot, Strike } from "@rps/physics";
 import type { Match, Mode, Seat } from "@rps/rules";
 import { z } from "zod";
 
-export const protocolVersion = 12;
+export const protocolVersion = 13;
 const n = z.number(),
   index = z.int().nonnegative();
 export const guest = z.strictObject({
@@ -57,6 +57,8 @@ const settings = z.strictObject({
   balls,
   mode,
   aimGuide: z.enum(["OFF", "BASIC", "EXTENDED"]),
+  // Whether the players may bother each other with the cue.
+  pokes: z.boolean(),
   // Without a seat the break is decided by a lag, like in a tournament.
   breaker: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]),
 });
@@ -112,13 +114,15 @@ export const packet = z.strictObject({
 // revision, is never stored and cannot reach a ball or a decision.
 const turn = n.min(-Math.PI).max(Math.PI);
 // Jokes of the figure. `take` tells a repeated one from the same one.
-// The last one is not chosen: it plays on whoever is hit by a ball.
+// The last two are not chosen: a thrust of the cue, and what plays on whoever
+// is hit by it or by a ball.
 export const emotes = [
   "dance",
   "finger",
   "trousers",
   "chalk",
   "fart",
+  "poke",
   "ouch",
 ] as const;
 export type Emote = (typeof emotes)[number];
@@ -140,6 +144,15 @@ export const presence = z.strictObject({
         rest: z.boolean(),
       })
       .nullable(),
+    // The cue held over the table as a ruler: its tip and where it points.
+    rule: z
+      .strictObject({
+        x: n.min(-5.6).max(5.6),
+        y: n.min(-4.6).max(4.6),
+        yaw: turn,
+        height: n.min(0.05).max(0.4),
+      })
+      .nullable(),
     grip: z.enum(["open", "closed"]),
     left: z.boolean(),
     outfit: z.int().min(0).max(15),
@@ -151,6 +164,15 @@ export const presence = z.strictObject({
 });
 export type Presence = z.infer<typeof presence>;
 export type Pose = Presence["pose"];
+// One rub of the chalk over the tip, or a thrust of the cue at somebody. The
+// server decides what comes of it. Neither changes the revision, so that a
+// shot under way is not refused.
+export const gesture = z.strictObject({
+  type: z.enum(["cue.chalk", "player.poke"]),
+});
+export type Gesture = z.infer<typeof gesture>;
+// What each rub leaves on the tip.
+export const rub = 0.25;
 // Drawings over the cloth. Only those who look on send and receive them.
 export const ink = z.discriminatedUnion("type", [
   z.strictObject({
@@ -201,6 +223,8 @@ export interface State extends Omit<Packet, "action"> {
   matched: boolean;
   players: { name: string; online: boolean; ready: boolean }[];
   settings: Settings;
+  // Chalk on the tip of each player, from 0 to 1.
+  chalk: number[];
   match: Match | null;
   snapshot: Snapshot;
   checksum: string;
@@ -213,6 +237,8 @@ export type Update =
   | State
   | (Presence & { seat: Seat })
   | Message
+  | { type: "cue.chalk"; seat: Seat; level: number }
+  | { type: "player.poked"; seat: Seat; by: Seat }
   | { type: "room.viewers"; names: string[] }
   | (Drawing & { author: number })
   // Without an author the whole table is clean again.
@@ -278,6 +304,13 @@ export const search = z.strictObject({
 });
 export type Search = z.infer<typeof search>;
 export type Found = { roomId: string | null; waiting: number };
+// How many people have the game open and what they are looking for. The page
+// makes up its own number, new every time: it says nothing about anybody.
+export const visit = z.strictObject({ page: z.uuid() });
+export type Lobby = {
+  online: number;
+  searching: Partial<Record<Search["mode"], number>>;
+};
 const person = z.int().positive();
 export const social = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("friend.add"), name: accountName }),

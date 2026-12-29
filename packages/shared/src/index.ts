@@ -42,6 +42,21 @@ export function walkable(x: number, y: number, table: Table = pool) {
     (cx) => Math.hypot(cx - x, Math.abs(y) - 2.91) >= bodyRadius + 0.185,
   );
 }
+// The cue as a ruler. How near and how far the front hand goes from the feet,
+// leaning over the table; how much shaft is ahead of it; and how far from the
+// body the shaft may pass for the other hand to hold the butt.
+export const arm = { near: 0.4, far: 1.05, ahead: 0.3, aside: 0.4 };
+// How much the cue may turn away from where the arm points.
+export const twist = (far: number) =>
+  Math.min(1.1, Math.asin(Math.min(1, arm.aside / far)));
+// Who is in front of the tip of a thrust: near enough and in its way.
+export function poked(from: Planar, at: { x: number; y: number }) {
+  const x = at.x - from.x,
+    y = at.y - from.y,
+    far = Math.hypot(x, y);
+  const off = Math.atan2(y, x) - from.yaw;
+  return far < 2.1 && Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < 0.42;
+}
 // Where the cue can be held from. Beyond the open hand, the mechanical bridge
 // supports the shaft and the player leans over the rail to hold only the butt.
 // The strike is the same.

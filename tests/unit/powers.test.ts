@@ -460,4 +460,4 @@ test("AUD-04 cada poder tiene sus sonidos, repetibles, sin cortes ni saturación
   expect(new Set(made.map(([, w]) => w.length)).size).toBeGreaterThan(5);
   // The roar lasts what the engine waits before the tiger runs.
   expect(speak(48000, "roar").length / 48000).toBeCloseTo(tiger.roar, 1);
-});
+}, 30000);

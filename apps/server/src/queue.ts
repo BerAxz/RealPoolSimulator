@@ -34,6 +34,12 @@ export class Queue {
   waiting(guest: Guest, now = Date.now()) {
     return this.current(now).filter((e) => e.guest !== guest).length;
   }
+  // How many look for each mode.
+  tally(now = Date.now()) {
+    const all: Partial<Record<Search["mode"], number>> = {};
+    for (const { mode } of this.current(now)) all[mode] = (all[mode] ?? 0) + 1;
+    return all;
+  }
   take(now = Date.now()): Group | undefined {
     for (const first of this.current(now)) {
       const mode = first.mode === "any" ? "eight" : first.mode;

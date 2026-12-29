@@ -366,7 +366,12 @@ export class PhysicsWorld {
       throw Error("Cue unavailable");
     if ((power || trace) && !this.profile.dynamic)
       throw RangeError("A power needs the dynamic profile");
-    if (trace && !sound(trace, this.#balls)) throw RangeError("trace");
+    // The table may have been filled again since it was left.
+    const left = trace && {
+      ...trace,
+      ids: trace.ids.filter((id) => this.#balls.some((b) => b.id === id)),
+    };
+    if (left && !sound(left, this.#balls)) throw RangeError("trace");
     if (this.#events.length >= 65536) throw Error("Drain physics events");
     this.#emit("strike", b, null, strike(b, cmd, this.profile));
     if (
@@ -376,7 +381,7 @@ export class PhysicsWorld {
     )
       this.#emit("miscue", b, null, 0);
     this.#left = undefined;
-    this.#trace = trace ? same(trace) : undefined;
+    this.#trace = left ? same(left) : undefined;
     if (this.profile.dynamic && b.v[2] < 0) {
       const j = bed(b, this.profile);
       this.#emit("bed", b, null, j);

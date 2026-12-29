@@ -1,9 +1,16 @@
 import { randomBytes, randomInt } from "node:crypto";
 import { Worker } from "node:worker_threads";
-import { type Event, PhysicsWorld, tableOf } from "@rps/physics";
+import {
+  chalkSpent,
+  type Event,
+  PhysicsWorld,
+  tableOf,
+  tipFriction,
+} from "@rps/physics";
 import type {
   Decor,
   Drawing,
+  Gesture,
   Ink,
   Message,
   Packet,
@@ -14,7 +21,7 @@ import type {
   Talk,
   Update,
 } from "@rps/protocol";
-import { checksum, protocolVersion } from "@rps/protocol";
+import { checksum, protocolVersion, rub } from "@rps/protocol";
 import {
   abandon,
   adjudicate,
@@ -34,7 +41,7 @@ import {
   start,
   tableFor,
 } from "@rps/rules";
-import { clearStroke, reachable, walkable } from "@rps/shared";
+import { clearStroke, poked, reachable, walkable } from "@rps/shared";
 import type { WebSocket } from "ws";
 import type { Frame } from "./shot.js";
 
@@ -86,6 +93,7 @@ export class Room {
     balls: "clasicas",
     mode: "eight",
     aimGuide: "OFF",
+    pokes: false,
     breaker: 0,
   };
   private settingsRevision = 1;
@@ -99,6 +107,13 @@ export class Room {
   private last: Shot | null = null;
   private ids = new Set<string>();
   private leaving = new Set<Seat>();
+  // What only lasts while its owner is here: chalk, place and last thrust.
+  private chalk = new Map<Guest, number>();
+  private poses = new Map<Guest, Pose>();
+  private gestures = new Map<
+    Guest,
+    { rub: number; poke: number; hurt: number }
+  >();
   private journal: unknown[] = [];
   touched = Date.now();
   closed = false;
@@ -297,6 +312,7 @@ export class Room {
       turnId: this.turnId,
       settingsRevision: this.settingsRevision,
       settings: this.settings,
+      chalk: this.members.map((m) => this.tip(m)),
       matched: !!this.matched,
       match: this.match,
       placed: this.placed,
@@ -357,9 +373,55 @@ export class Room {
         walkable(pose.x, pose.y, tableOf(this.snapshot.profile)),
     );
     const seat = this.seat(p);
+    this.poses.set(p, pose);
     for (const m of this.present)
       if (m !== p && (m.socket?.bufferedAmount ?? 0) < 65536)
         m.send({ type: "player.pose", seat, pose });
+  }
+  // Chalk and thrusts, at the pace at which a person makes them.
+  gesture(p: Guest, { type }: Gesture, now = Date.now()) {
+    check(!this.closed && this.members.includes(p));
+    const seat = this.seat(p),
+      last = this.gestures.get(p) ?? { rub: 0, poke: 0, hurt: 0 };
+    if (type === "cue.chalk") {
+      if (now - last.rub < 250) return;
+      this.gestures.set(p, { ...last, rub: now });
+      const level = Math.min(1, this.tip(p) + rub);
+      this.chalk.set(p, level);
+      for (const m of this.present) m.send({ type: "cue.chalk", seat, level });
+      return;
+    }
+    const from = this.poses.get(p);
+    check(this.settings.pokes && from && !from.aim);
+    if (now - last.poke < 900) return;
+    this.gestures.set(p, { ...last, poke: now });
+    const [hit] = this.members
+      .filter(
+        (m) =>
+          m !== p &&
+          m.socket &&
+          this.playing(m) &&
+          // Time to recover, so that nobody is kept from playing.
+          now - (this.gestures.get(m)?.hurt ?? 0) > 3500,
+      )
+      .flatMap((m) => {
+        const at = this.poses.get(m);
+        return at && poked(from, at)
+          ? [{ m, far: Math.hypot(at.x - from.x, at.y - from.y) }]
+          : [];
+      })
+      .sort((a, b) => a.far - b.far);
+    if (!hit) return;
+    this.gestures.set(hit.m, {
+      ...(this.gestures.get(hit.m) ?? { rub: 0, poke: 0 }),
+      hurt: now,
+    });
+    for (const m of this.present)
+      m.send({ type: "player.poked", seat: this.seat(hit.m), by: seat });
+  }
+  // Nobody arrives with a bare tip.
+  private tip(p: Guest) {
+    return this.chalk.get(p) ?? 1;
   }
   private resign(seat: Seat) {
     if (this.worker) {
@@ -531,7 +593,19 @@ export class Room {
         clearStroke(white.p, a.cmd, before, table),
     );
     const world = new PhysicsWorld(before, this.snapshot.profile);
-    world.applyCueStrike(a.cmd, m.power);
+    // How the tip grips is a matter of the server, like the rest.
+    const player = this.members[m.turn - 1];
+    check(player);
+    const level = this.tip(player);
+    world.applyCueStrike(
+      { ...a.cmd, tipMu: tipFriction(level) },
+      m.power,
+      m.trace,
+    );
+    this.chalk.set(
+      player,
+      Math.max(0, level - chalkSpent(a.cmd, table.radius)),
+    );
     const initial = world.snapshot();
     const worker = new Worker(new URL("./shot.js", import.meta.url), {
       workerData: initial,
@@ -565,7 +639,10 @@ export class Room {
           });
         if (!rest) return;
         this.worker = null;
-        const after = conclude(adjudicate(m, before, events), snapshot.balls);
+        const after = conclude(
+          adjudicate(m, before, events, snapshot.left),
+          snapshot.balls,
+        );
         this.match = after.match;
         // The lag is over: now the balls of the game.
         if (m.phase === "lag" && after.match.phase === "break")

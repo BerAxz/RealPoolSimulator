@@ -4,9 +4,11 @@ import {
   credentials,
   type Found,
   farewell,
+  gesture,
   guest,
   ink,
   join,
+  type Lobby,
   type Person,
   packet,
   presence,
@@ -16,6 +18,7 @@ import {
   search,
   social,
   talk,
+  visit,
 } from "@rps/protocol";
 import Fastify, { type FastifyReply, type FastifyRequest } from "fastify";
 import type { WebSocket } from "ws";
@@ -101,6 +104,9 @@ export function createServer(
   const session = (req: FastifyRequest) => sessions.get(key(req));
   const login = (req: FastifyRequest) => key(req, member);
   const queue = new Queue();
+  // Pages open right now, by the number that each one made up.
+  const pages = new Map<string, number>(),
+    present = 50000;
   const links = new Set<Link>();
   const guestOf = (id: number) =>
     [...sessions.values()].filter((p) => p.account === id);
@@ -193,6 +199,7 @@ export function createServer(
     for (const [k, p] of sessions)
       if (!p.room && now - p.offline > 900000) sessions.delete(k);
     for (const [k, v] of limits) if (v.end <= now) limits.delete(k);
+    for (const [k, seen] of pages) if (now - seen > present) pages.delete(k);
     refresh();
   }, 1000);
   const prune = setInterval(() => accounts.prune(), 3600000);
@@ -360,6 +367,17 @@ export function createServer(
         waiting: queue.waiting(p),
       } satisfies Found;
     });
+    // How many people there are. Nothing about who they are is kept.
+    api.post("/api/v1/lobby", async (req, reply) => {
+      const data = visit.safeParse(req.body);
+      if (!data.success) return reply.code(400).send();
+      const { page } = data.data;
+      if (pages.has(page) || pages.size < 5000) pages.set(page, Date.now());
+      return {
+        online: pages.size,
+        searching: queue.tally(),
+      } satisfies Lobby;
+    });
     api.post("/api/v1/match/stop", async (req, reply) => {
       const p = session(req);
       if (!p) return reply.code(403).send();
@@ -518,6 +536,16 @@ export function createServer(
                 r.pose(p, seen.data.pose);
               } catch {
                 /* An impossible place is not shown. */
+              }
+            return;
+          }
+          const moved = gesture.safeParse(data);
+          if (moved.success) {
+            if (allow(`gesture${key(req)}`, 240) && !r.closed)
+              try {
+                r.gesture(p, moved.data);
+              } catch {
+                /* Thrusts are off, or whoever looks on tried one. */
               }
             return;
           }

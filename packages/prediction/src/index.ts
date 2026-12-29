@@ -3,6 +3,7 @@ import {
   type Snapshot,
   type Strike,
   type Event,
+  type Trace,
 } from "@rps/physics";
 export type Guide = "OFF" | "BASIC" | "EXTENDED";
 export type Point = [number, number, number?];
@@ -12,6 +13,8 @@ export interface Query {
   level: Guide;
   state: Snapshot;
   cmd: Strike;
+  // What a power left on the table for this stroke.
+  trace?: Trace | null;
 }
 export interface Result {
   revision: number;
@@ -23,7 +26,7 @@ function point(e: Event, id: number): Point {
   const z = id === e.id ? e.z : e.otherZ;
   return z === undefined ? [x, y] : [x, y, z];
 }
-export function predict({ state, level, cmd, revision }: Query): Result {
+export function predict({ state, level, cmd, revision, trace }: Query): Result {
   const paths: Path[] = [];
   const result = { revision, paths };
   if (level === "OFF") return result;
@@ -31,7 +34,7 @@ export function predict({ state, level, cmd, revision }: Query): Result {
   const cue = state.balls.find((b) => !b.id);
   if (cue?.state !== "REST" || !world.isAtRest()) return result;
   world.drainEvents();
-  world.applyCueStrike(cmd);
+  world.applyCueStrike(cmd, null, trace);
   const hz = state.profile.hz;
   let limit = Math.ceil(2 * hz);
   const tracking = new Map<number, Point[]>();
@@ -46,6 +49,7 @@ export function predict({ state, level, cmd, revision }: Query): Result {
     for (const e of world.drainEvents()) {
       if (e.type === "jump" || e.type === "bed") continue;
       if (e.type === "strike" || e.type === "rest") continue;
+      if (e.type === "miscue" || e.type === "thaw") continue;
       if (!tracking.size) break;
       for (const [id, points] of tracking) {
         if (e.id !== id && (e.type !== "ball" || e.other !== id)) continue;

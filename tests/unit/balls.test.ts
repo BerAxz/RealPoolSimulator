@@ -53,7 +53,7 @@ test("VIS-12 todos los tacos caben en la postura que recibe el rival", () => {
   expect(new Set(sticks.map((s) => s.name)).size).toBe(sticks.length);
   expect(sticks.filter((s) => "carve" in s)).toHaveLength(8);
   const pose = {
-    ...{ x: 0, y: 1, yaw: 0, pitch: 0, crouch: 0, aim: null },
+    ...{ x: 0, y: 1, yaw: 0, pitch: 0, crouch: 0, aim: null, rule: null },
     ...{ grip: "open", left: false, outfit: 0, emote: null },
   };
   for (const stick of sticks.keys())
