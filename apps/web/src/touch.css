@@ -251,16 +251,39 @@ body:not(.touch) .byTouch,
 .touch #chalk i {
   width: 30px;
 }
+/* What the match says goes in the corner, one thing under the other, so that
+   the table is never covered: the score, then the turn or the power. */
+.touch {
+  --top: max(8px, env(safe-area-inset-top));
+  --news: calc(var(--top) + 62px);
+}
+.touch #score {
+  top: var(--top);
+  left: var(--left);
+  gap: 8px;
+  transform: none;
+}
+.touch :is(#toast, #spell) {
+  top: var(--news);
+  left: var(--left);
+  max-width: min(270px, 62vw);
+  transform: none;
+}
+body.touch:has(#lesson:not([hidden])) :is(#toast, #spell) {
+  top: calc(var(--news) + 74px);
+}
 .touch #spell {
-  top: calc(max(8px, env(safe-area-inset-top)) + 62px);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
 }
 .touch .badge {
   gap: 7px;
-  padding: 3px 12px 4px 8px;
-  border-radius: 12px;
+  padding: 3px 11px 4px 8px;
+  border-radius: 10px;
 }
 .touch .badge i {
-  font-size: 19px;
+  font-size: 17px;
 }
 .touch .badge b {
   font-size: 13px;
@@ -269,9 +292,6 @@ body:not(.touch) .byTouch,
   display: none;
 }
 /* The rest of the match, out of the way of the thumbs */
-.touch #score {
-  top: max(8px, env(safe-area-inset-top));
-}
 .touch #score.three {
   width: calc(100vw - 2 * var(--right) - 116px);
 }
@@ -301,13 +321,34 @@ body:not(.touch) .byTouch,
   font-size: 12px;
 }
 .touch #toast {
-  padding: 8px 22px 10px;
+  gap: 2px;
+  align-items: flex-start;
+  padding: 6px 13px 7px;
+  text-align: left;
+  border-radius: 10px;
 }
 .touch #toast b {
-  font-size: 20px;
+  font-size: 15px;
 }
 .touch #toast span {
-  font-size: 13px;
+  font-size: 12px;
+}
+.touch #toast .chip {
+  width: 22px;
+  height: 22px;
+}
+.touch #toast .chip span {
+  width: 13px;
+  height: 13px;
+  font-size: 9px;
+}
+.touch #toast.power {
+  padding: 7px 14px 8px;
+  box-shadow: 0 0 0 1.5px #ff8a2a;
+  animation: arrive 0.25s ease-out;
+}
+.touch #toast.power b {
+  font-size: 18px;
 }
 .touch :is(#tip, #lesson, #prompt) {
   bottom: var(--low);
@@ -343,15 +384,16 @@ body.touch:has(#score:not([hidden])) #lesson {
   padding: 0 12px 0 8px;
 }
 .touch #crowd {
-  top: max(10px, env(safe-area-inset-top));
-  left: var(--left);
+  top: calc(var(--top) + 104px);
+  right: var(--right);
+  left: auto;
 }
 .touch #board p {
   margin-bottom: 6px;
   font-size: 12px;
 }
 .touch.locked #chat {
-  top: 66px;
+  top: calc(var(--news) + 48px);
   right: auto;
   left: var(--left);
   width: min(230px, 34vw);
@@ -447,39 +489,16 @@ body.touch:has(#screen:not([hidden])) #score,
     width: 186px;
   }
   .touch #choices {
-    --rail: 14px;
-    flex: none;
-    display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-    gap: 0 12px;
-    align-content: center;
-    width: min(720px, 100%);
-    margin: auto;
-    padding: calc(var(--rail) + 8px) calc(var(--rail) + 12px);
+    margin-block: auto;
   }
   .touch #choices > .option {
-    grid-column: 1;
-    height: clamp(46px, 14vh, 62px);
-  }
-  .touch #more {
-    grid-row: 1 / span 4;
-    grid-column: 2;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-content: space-evenly;
-    margin: 0;
-    padding: 0 0 0 12px;
-    border-top: 0;
-    border-left: 1.5px solid #ffffff24;
-  }
-  .touch .option.tile {
-    height: 68px;
+    height: clamp(44px, 13vh, 52px);
   }
   .touch #choices > .option b {
-    font-size: 18px;
+    font-size: 22px;
   }
-  .touch #choices > .option em {
-    width: 38px;
-    height: 38px;
+  .touch #more {
+    margin-top: 2px;
   }
   .touch #screen {
     grid-template-columns: minmax(212px, 29vw) minmax(0, 1fr);
@@ -517,9 +536,15 @@ body.touch:has(#screen:not([hidden])) #score,
     min-width: 0;
     padding: 0 4px;
     text-align: center;
-    border-color: #ffffff24;
-    border-radius: 12px;
-    background-color: #0b1410cc;
+    border: 1px solid #ffffff24;
+    border-radius: 10px;
+    background-color: #0a1013cc;
+  }
+  .touch #screen[data-place="pause"] #tabs .option::after {
+    display: none;
+  }
+  .touch #screen[data-place="pause"] #tabs [aria-pressed="true"] {
+    border-color: var(--ivory);
   }
   .touch #screen[data-place="pause"] #tabs .option b {
     white-space: normal;
@@ -540,7 +565,7 @@ body.touch:has(#screen:not([hidden])) #score,
   .touch #tabs .option small {
     display: none;
   }
-  .touch #screen:not([data-place="pause"]) #tabs .option em {
+  .touch #screen:not([data-place="pause"]) #tabs .option:not(.main) em {
     display: grid;
     width: 28px;
     height: 28px;
@@ -571,11 +596,30 @@ body.touch:has(#screen:not([hidden])) #score,
   .touch header {
     top: max(12px, env(safe-area-inset-top));
   }
+  .touch {
+    --news: calc(var(--top) + 68px);
+  }
   .touch header h1 {
     display: none;
   }
+  /* The table above, and the words below it, near the thumb */
   .touch #home {
     padding-top: calc(max(12px, env(safe-area-inset-top)) + 54px);
+    background: linear-gradient(
+      #04080b99,
+      transparent 26%,
+      #04080b40 48%,
+      #04080bf2 66%
+    );
+  }
+  .touch #choices {
+    margin-block: auto 0;
+  }
+  .touch #choices > .option {
+    height: 54px;
+  }
+  .touch #choices > .option b {
+    font-size: 26px;
   }
   .touch #home.inside #brand {
     display: none;
@@ -602,9 +646,9 @@ body.touch:has(#screen:not([hidden])) #score,
     min-width: 0;
     padding: 0 6px;
     text-align: center;
-    border-color: #ffffff24;
-    border-radius: 12px;
-    background-color: #0b1410cc;
+    border: 1px solid #ffffff24;
+    border-radius: 10px;
+    background-color: #0a1013cc;
   }
   .touch #tabs .option b {
     font-size: 13px;
@@ -614,6 +658,12 @@ body.touch:has(#screen:not([hidden])) #score,
   .touch #tabs .option small,
   .touch #tabs .option em {
     display: none;
+  }
+  .touch #tabs .option::after {
+    display: none;
+  }
+  .touch #tabs [aria-pressed="true"] {
+    border-color: var(--ivory);
   }
   .touch #tabs .main {
     grid-column: 1 / -1;
@@ -644,27 +694,31 @@ body.touch:has(#screen:not([hidden])) #score,
     ) {
     padding-bottom: calc(var(--low) + 72px);
   }
-  .touch #tabs .option:is(:hover, :focus-visible) {
-    transform: none;
-  }
   .touch #sheet {
     width: 100%;
     padding: 14px 16px 18px;
   }
-  /* The hands are below, so what has to be read goes above them. */
-  .touch :is(#tip, #prompt) {
+  /* What has to be answered waits over the hands. The advice goes with the
+     rest of the news, off the table. */
+  .touch #prompt {
     bottom: calc(var(--low) + 300px);
     width: max-content;
     max-width: 92vw;
+  }
+  .touch #tip {
+    top: calc(var(--news) + 70px);
+    bottom: auto;
+    left: var(--left);
+    max-width: 62vw;
+    transform: none;
+    text-align: left;
   }
   .touch .seat {
     width: 31vw;
   }
   .touch #score {
-    left: 14px;
     gap: 6px;
     width: calc(100vw - 84px);
-    transform: none;
   }
   .touch #score.three {
     width: calc(100vw - 84px);
@@ -691,15 +745,12 @@ body.touch:has(#screen:not([hidden])) #score,
     top: calc(max(12px, env(safe-area-inset-top)) + 52px);
     max-width: 92vw;
   }
-  .touch #toast {
-    width: max-content;
-  }
   .touch #emotes {
     right: var(--right);
     bottom: calc(var(--low) + 300px);
   }
   .touch.locked #chat {
-    top: 84px;
+    top: calc(var(--news) + 132px);
     width: 58vw;
   }
 }

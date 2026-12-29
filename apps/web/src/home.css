@@ -27,12 +27,10 @@ header {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 3.4vh;
-  padding: 5vh 5vw 3.2vh;
+  gap: clamp(14px, 5vh, 52px);
+  padding: 5.4vh 5vw 4vh;
   overflow: hidden auto;
-  background:
-    radial-gradient(circle at 78% 42%, transparent, #060a08a6 75%),
-    linear-gradient(90deg, #060a08d9 14%, #060a0880 42%, transparent 74%);
+  background: linear-gradient(90deg, #04080be0, #04080b8c 34%, transparent 62%);
   animation: arrive 0.45s ease-out;
 }
 /* Not over the hands either, while the stroke is calibrated from a menu. */
@@ -55,153 +53,127 @@ header {
   align-items: center;
   gap: 8px;
   margin: 0;
-  padding: 7px 14px;
-  font-size: 14px;
-  font-weight: 600;
-  border-radius: 20px;
-  background: #06100cbf;
+  font-size: 13px;
+  color: #ffffffa6;
 }
 #online::before {
   content: "";
-  width: 9px;
-  height: 9px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: #56e39a;
-  box-shadow: 0 0 8px #56e39a;
+  background: var(--mint);
 }
 #online[hidden],
 .inside #online {
   display: none;
 }
-/* The menu is a table: rails with their sights, pockets and cloth */
+/* Only words over the table: a ball for each, and the cue on the chosen one */
 #choices {
-  --rail: 20px;
-  position: relative;
   display: flex;
   flex-direction: column;
-  width: min(420px, 100%);
-  padding: calc(var(--rail) + 9px);
-  border-radius: 30px;
-  background:
-    radial-gradient(circle 2.6px at 50% 50%, #f3e6c4 88%, transparent) 50%
-    calc(var(--rail) / 2 - 5px) / 25% 10px repeat-x,
-    radial-gradient(circle 2.6px at 50% 50%, #f3e6c4 88%, transparent) 50%
-    calc(100% - var(--rail) / 2 + 5px) / 25% 10px repeat-x,
-    linear-gradient(#0d6b4e, #084a37) center / calc(100% - 2 * var(--rail))
-    calc(100% - 2 * var(--rail)) no-repeat,
-    linear-gradient(100deg, #6b3018, #8a4423 30%, #5a2611 62%, #7d3c1e);
-  box-shadow:
-    inset 0 1px 0 #ffcf9a59,
-    inset 0 0 0 1px #2b1006,
-    0 24px 50px #000a;
-}
-#choices::before {
-  content: "";
-  position: absolute;
-  inset: var(--rail);
-  pointer-events: none;
-  border-radius: 5px;
-  box-shadow:
-    inset 0 0 0 1.5px #c99a55,
-    inset 0 5px 14px #0009;
-}
-#choices::after {
-  --mouth:
-    #050505 13px, #b98a48 13.5px 15.5px, #20130b 16px 19px, transparent 19.5px;
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(circle at 21px 21px, var(--mouth)),
-    radial-gradient(circle at calc(100% - 21px) 21px, var(--mouth)),
-    radial-gradient(circle at 21px calc(100% - 21px), var(--mouth)),
-    radial-gradient(circle at calc(100% - 21px) calc(100% - 21px), var(--mouth));
+  align-items: flex-start;
+  width: min(430px, 100%);
+  margin-block: auto;
 }
 .option {
   position: relative;
   justify-content: flex-start;
-  gap: 15px;
-  height: clamp(50px, 8.6vh, 68px);
-  padding: 0 18px 0 12px;
+  gap: 16px;
+  height: clamp(46px, 8.4vh, 66px);
+  padding: 0 14px 0 0;
   text-align: left;
-  border-color: transparent;
-  border-radius: 34px;
-  background: transparent;
+  color: #ffffffb8;
+  border: 0;
+  border-radius: 0;
+  background: none;
   box-shadow: none;
-  transition:
-    transform 0.18s,
-    background 0.18s;
+  text-shadow: 0 1px 10px #000c;
+  transition: color 0.15s;
 }
 .option[hidden] {
   display: none;
 }
-#choices .option {
-  z-index: 1;
+#choices > .option {
+  width: 100%;
 }
 .option:is(:hover, :focus-visible) {
-  transform: translateX(6px);
-  background: #ffffff1f;
-  outline: none;
   color: #fff;
+  outline: none;
+  background: none;
 }
-.option:focus-visible {
-  border-color: #ffe0a0;
+/* The line of the shot, drawn from the ball to the cue */
+.option::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 3px;
+  left: 0;
+  height: 2px;
+  transform: scaleX(0);
+  transform-origin: left;
+  background: linear-gradient(90deg, var(--ball, #fff), #ffffff30);
+  transition: transform 0.22s ease-out;
+}
+.option:is(:hover, :focus-visible)::after {
+  transform: none;
 }
 .option em {
   display: grid;
   place-items: center;
   flex: none;
-  width: 44px;
-  height: 44px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   font:
-    700 14px / 1 Arial,
+    700 10px / 1 Arial,
     sans-serif;
   color: #111;
+  text-shadow: none;
   background:
-    radial-gradient(circle at 33% 26%, #ffffffb8, transparent 26%),
-    radial-gradient(circle, #fffaf0 10.5px, transparent 11px),
+    radial-gradient(circle at 33% 26%, #ffffff9c, transparent 26%),
+    radial-gradient(circle, #fffaf0 7px, transparent 7.5px),
     radial-gradient(circle at 60% 70%, transparent 45%, #0007), var(--ball);
-  box-shadow: 0 5px 8px #0008;
+  filter: brightness(0.8);
+  transition:
+    transform 0.22s ease-out,
+    filter 0.15s;
+}
+/* It rolls half a turn towards the word. */
+.option:is(:hover, :focus-visible) em {
+  filter: none;
+  transform: translateX(3px) rotate(360deg);
 }
 .option b {
   display: block;
-  font-size: 20px;
-  letter-spacing: 0.2px;
+  font-size: clamp(22px, 3.7vh, 31px);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
   white-space: pre;
 }
+.option small {
+  margin-top: 2px;
+  font-size: 12.5px;
+  font-weight: 400;
+  text-transform: none;
+  color: var(--mint);
+}
 #more {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1.5px solid #ffffff24;
+  display: flex;
+  gap: 26px;
+  margin-top: clamp(8px, 2.4vh, 22px);
 }
 .option.tile {
-  flex-direction: column;
-  justify-content: center;
-  gap: 6px;
-  height: 76px;
-  min-width: 0;
+  height: 44px;
   padding: 0;
-  border-radius: 16px;
 }
 .tile em {
-  width: 34px;
-  height: 34px;
-  font-size: 11px;
-  background:
-    radial-gradient(circle at 33% 26%, #ffffffb8, transparent 26%),
-    radial-gradient(circle, #fffaf0 8px, transparent 8.5px),
-    radial-gradient(circle at 60% 70%, transparent 45%, #0007), var(--ball);
+  display: none;
 }
 .option.tile b {
-  font-size: 13.5px;
+  font-size: 15px;
+  font-weight: 600;
   letter-spacing: 0;
-}
-.option.tile:is(:hover, :focus-visible) {
-  transform: translateY(-3px);
 }
 .tile .rig,
 .option small:empty {
@@ -212,13 +184,6 @@ header {
 }
 .letter {
   display: inline-block;
-}
-.option small {
-  margin-top: 3px;
-  font-size: 12.5px;
-  font-weight: 400;
-  text-transform: none;
-  color: #ffe3a6;
 }
 .bumped {
   animation: bump 0.42s ease-out;
@@ -370,9 +335,9 @@ body:not(.home) #me {
   gap: 6px;
   width: min(300px, 90vw);
   padding: 16px 18px;
-  border: 1px solid var(--mint);
-  border-radius: 16px;
-  background: #0b1f1df5;
+  border: var(--line);
+  border-radius: 12px;
+  background: #0b1114f5;
   box-shadow: 0 14px 40px #000a;
   animation: arrive 0.25s ease-out;
 }
@@ -393,21 +358,17 @@ body:not(.home) #me {
   flex: 1;
   height: 42px;
 }
-:is(#invited, .ask) .main {
-  color: #07231d;
-  background: var(--mint);
-}
 .ask {
   width: min(380px, 90vw);
   padding: 22px 24px;
   color: inherit;
   border: var(--line);
-  border-radius: 18px;
-  background: #0b1f1d;
+  border-radius: 14px;
+  background: #0b1114;
   box-shadow: 0 18px 50px #000a;
 }
 .ask::backdrop {
-  background: #04100fb0;
+  background: #04080bb0;
 }
 .ask p {
   margin: 0 0 14px;
@@ -444,7 +405,7 @@ body:not(.home) #me {
 }
 @media (max-width: 860px) {
   #choices .rig {
-    left: calc(100% - 62px);
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -453,7 +414,7 @@ body:not(.home) #me {
   .stick {
     animation: none;
   }
-  .option {
+  :is(.option, .option em, .option::after) {
     transition: none;
   }
 }

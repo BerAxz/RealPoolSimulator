@@ -5,6 +5,8 @@
     sans-serif;
   color: #fcfcf8;
   --mint: #71efd0;
+  /* The white ball: what is chosen, and what starts a game */
+  --ivory: #f4efe2;
   --glass: rgba(14, 21, 21, 0.94);
   --line: 1px solid #ffffff2a;
 }

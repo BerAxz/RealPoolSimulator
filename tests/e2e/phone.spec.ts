@@ -310,6 +310,38 @@ for (const [name, device] of [
               `${selectors[i]} y ${selectors[j]} se tapan`,
             ).toBe(true);
     };
+    // What the match says goes in the corner of the left and never over the
+    // middle of the table, with all of it at once.
+    await page.evaluate(() => {
+      const fill = (id: string, html: string) => {
+        const node = document.getElementById(id) as HTMLElement;
+        node.innerHTML = html;
+        node.hidden = false;
+      };
+      const seat =
+        "<div class=seat><b>Invitado</b><small>12 de 50</small></div>";
+      const badge =
+        "<div class=badge><i>8</i><div><b>Mesa inclinada</b></div></div>";
+      fill("score", `${seat}<div class=status>Bolas en juego</div>${seat}`);
+      fill("toast", "<b>Turno del rival</b><span>Metiste la blanca</span>");
+      fill("spell", badge + badge.replace("badge", "'badge left'"));
+      fill("messages", "<p>Uno</p><p>Dos</p>");
+      (document.getElementById("chat") as HTMLElement).hidden = false;
+    });
+    for (const id of ["#toast", "#spell"]) {
+      const box = await fits(id);
+      expect(box.x, id).toBeLessThan(40);
+      expect(box.x + box.width, id).toBeLessThan(width * 0.72);
+      expect(box.y + box.height, id).toBeLessThan(height * 0.45);
+      await apart(["#score", id, "#stop", "#chalk", "#joystick > i"]);
+    }
+    await apart(["#toast", "#messages", "#joystick > i"]);
+    await page.evaluate(() => {
+      for (const id of ["score", "toast", "spell", "chat"])
+        (document.getElementById(id) as HTMLElement).hidden = true;
+    });
+    // The buttons are laid out again without the one of the chat.
+    await expect(page.locator("#acts [data-icon=talk]")).toHaveCount(0);
     await h.tap("#acts [data-icon=more]");
     await apart(["#joystick > i", "#stop", "#chalk", "#acts .main"]);
     await h.tap("#acts [data-icon=more]");
