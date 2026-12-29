@@ -30,6 +30,7 @@ export const powerNames: Record<PowerKind, string> = {
   thunder: "Trueno",
   fans: "Turbinas",
   tilt: "Mesa inclinada",
+  tank: "Tanque",
 };
 
 // The shot itself draws the lot: nobody can know it beforehand, and whoever
@@ -99,8 +100,20 @@ export function adjudicate(
       events.length,
       ...last.flatMap((e) => [e.x ?? 0, e.y ?? 0, e.speedMps]),
     ]);
-    const won = powers[pick % powers.length] ?? "giant";
-    return { ...next, turn, power: won, message: powerNames[won] };
+    // Like a deck of cards: all of them come out once before any comes back,
+    // and the first of the new deck is never the last of the old one.
+    const rest = powers.filter((k) => !s.drawn.includes(k)),
+      deck = rest.length
+        ? rest
+        : powers.filter((k) => k !== s.drawn[s.drawn.length - 1]);
+    const won = deck[pick % deck.length] ?? "giant";
+    return {
+      ...next,
+      turn,
+      power: won,
+      drawn: rest.length ? [...s.drawn, won] : [won],
+      message: powerNames[won],
+    };
   }
   next.message = scratch
     ? `Falta · ${scratch}`

@@ -645,6 +645,7 @@ function mount(context: WebGL2RenderingContext) {
         miscue: "Pifia",
         swat: "Tentáculo",
         thaw: "Hielo roto",
+        mine: "Mina",
       };
       if (event.type === "rest" && event.id !== frame.to[0]?.id) continue;
       history.unshift(

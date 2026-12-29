@@ -21,6 +21,7 @@ const strip: Record<PowerKind, number> = {
   thunder: 0.15,
   fans: 0.15,
   tilt: 0.1,
+  tank: 0.16,
 };
 const tries = { easy: 1, medium: 3, hard: 6 };
 export function unleash(

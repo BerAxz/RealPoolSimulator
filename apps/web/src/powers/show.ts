@@ -20,6 +20,7 @@ import { kraken } from "./kraken.js";
 import { ninjas } from "./ninjas.js";
 import { type Shards, shards } from "./shards.js";
 import { type Smoke, smoke } from "./smoke.js";
+import { tank } from "./tank.js";
 import { thunder } from "./thunder.js";
 import { tiger } from "./tiger.js";
 import { slant, tilt } from "./tilt.js";
@@ -111,6 +112,7 @@ export function show({
     thunder,
     fans,
     tilt,
+    tank,
   };
   function actOf(kind: PowerKind) {
     const ready = made[kind];
@@ -259,7 +261,9 @@ export function show({
               ? "ice"
               : e.type === "swat"
                 ? "kraken"
-                : undefined;
+                : e.type === "mine"
+                  ? "tank"
+                  : undefined;
           if (kind)
             actOf(kind).struck?.(
               position([e.x, e.y, e.z ?? bed.table.radius]),

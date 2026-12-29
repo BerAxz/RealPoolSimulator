@@ -69,6 +69,8 @@ export interface Match {
   power: PowerKind | null;
   // Powers: what the last one left for the next stroke.
   trace: Trace | null;
+  // Powers: the ones already dealt from the deck, in order.
+  drawn: readonly PowerKind[];
 }
 export const head = -halfLength / 2;
 // The rival in a game of two.
@@ -103,6 +105,7 @@ export function start(
     lag: [],
     power: null,
     trace: null,
+    drawn: [],
   };
 }
 // Who breaks in the next game: whoever lost this one. Among three, the next in

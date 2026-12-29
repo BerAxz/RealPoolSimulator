@@ -64,6 +64,8 @@ export type Event = {
     // The arm left in a pocket sent the ball back, or its ice broke.
     | "swat"
     | "thaw"
+    // A ball went over the mine that the tank left.
+    | "mine"
     | "rest";
   id: number;
   other: number | null;

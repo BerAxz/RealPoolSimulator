@@ -75,6 +75,8 @@ export {
   fans,
   fire,
   leaning,
+  swing,
+  tank,
   tilt,
   tiltEnd,
   trace,
@@ -113,7 +115,7 @@ function copy(b: Ball): Ball {
   };
 }
 const same = (t: Trace): Trace => ({ ...t, ids: [...t.ids] });
-const kinds = ["ice", "kraken", "hole", "tilt"];
+const kinds = ["ice", "kraken", "hole", "tilt", "tank"];
 function sound(t: Trace | undefined, balls: Ball[]) {
   return (
     !t ||

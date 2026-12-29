@@ -28,6 +28,7 @@ export const powers = [
   "thunder",
   "fans",
   "tilt",
+  "tank",
 ] as const;
 export type PowerKind = (typeof powers)[number];
 // What a power has chosen, where and when: a ball, and the pocket it is meant
@@ -117,15 +118,15 @@ export function trail(
 }
 // What some powers leave on the table for the next stroke, whoever plays it.
 export type Trace = {
-  kind: "ice" | "kraken" | "hole" | "tilt";
+  kind: "ice" | "kraken" | "hole" | "tilt" | "tank";
   // Balls still inside their ice.
   ids: number[];
-  // Centre of the puddle or of what is left of the black hole.
+  // Centre of the puddle, of what is left of the black hole or of the mine.
   x: number;
   y: number;
   // Where the table leans to.
   yaw: number;
-  // Pocket with the arm.
+  // Pocket with the arm. For the mine, 0 until it goes off and then -1.
   hole: number;
 };
 export const heading = ({ v }: Power) => Math.atan2(v[1], v[0]);

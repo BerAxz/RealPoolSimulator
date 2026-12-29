@@ -33,6 +33,9 @@ export const voices = [
   "gust",
   "creak",
   "heave",
+  "engine",
+  "cannon",
+  "boom",
 ] as const;
 export type Voice = (typeof voices)[number];
 
@@ -132,6 +135,9 @@ const seconds: Record<Voice, number> = {
   gust: 0.7,
   creak: 1.5,
   heave: 0.9,
+  engine: 5.2,
+  cannon: 1.65,
+  boom: 1.35,
 };
 export function speak(rate: number, name: Voice): Wave {
   const long = seconds[name],
@@ -443,6 +449,55 @@ export function speak(rate: number, name: Voice): Wave {
             Math.exp(-t / 0.13) +
           0.4 * Math.sin(2 * Math.PI * 310 * t) * Math.exp(-t / 0.05);
         y = drive(y, 1.8);
+        break;
+      case "engine": {
+        // A diesel that starts, idles and pulls: twelve blows in each turn.
+        const run = smooth(0.24, 0.3, k) * (1 - smooth(0.9, 1, k));
+        const pull = smooth(0.3, 0.36, k) * (1 - smooth(0.44, 0.52, k));
+        s.slow += (s.next() - s.slow) * (10 / rate);
+        s.phase += ((15 + 13 * pull) * (1 + 1.2 * s.slow)) / rate;
+        const blow = (s.phase * 6) % 1,
+          uneven = 0.7 + 0.3 * Math.sin(2 * Math.PI * s.phase);
+        y =
+          1.5 * pass(s.next(), 190 + 260 * pull) +
+          1.3 * Math.exp(-blow * 5) * Math.sin(2 * Math.PI * blow) * uneven +
+          0.5 *
+            s.ring(0, s.next(), 760 + 500 * pull, 90) *
+            (blow < 0.2 ? 1 : 0.2) +
+          // The links of the tracks as it turns.
+          1.6 *
+            pull *
+            s.ring(1, s.next(), 2300, 240) *
+            ((t * 21) % 1 < 0.16 ? 1 : 0);
+        y = drive(y, 1.3) * run * (0.6 + 0.4 * pull);
+        break;
+      }
+      case "cannon":
+        // The crack at the mouth, the blow in the chest and the room after.
+        s.slow += (s.next() - s.slow) * (14 / rate);
+        y =
+          2.6 * s.next() * Math.exp(-t / 0.011) +
+          2.4 *
+            pass(s.next(), 3000 * Math.exp(-t / 0.05) + 130) *
+            (Math.exp(-t / 0.11) + 0.35 * Math.exp(-t / 0.5)) +
+          1.9 * sine(33 + 130 * Math.exp(-t / 0.03)) * Math.exp(-t / 0.26) +
+          0.25 * s.ring(0, s.next(), 1150, 20) * Math.exp(-t / 0.2);
+        y = drive(y, 2.4) * (1 - smooth(0.7, 1, k));
+        break;
+      case "boom":
+        y =
+          1.7 * sine(28 + 88 * Math.exp(-t / 0.06)) * Math.exp(-t / 0.3) +
+          2.6 *
+            pass(s.next(), 1500 * Math.exp(-t / 0.1) + 100) *
+            (Math.exp(-t / 0.16) + 0.4 * Math.exp(-t / 0.45));
+        for (const { from, hz, gain } of grains)
+          if (t > from * 1.5 + 0.08 && t < from * 1.5 + 0.16)
+            y +=
+              0.16 *
+              gain *
+              Math.sin(2 * Math.PI * hz * 0.5 * (t - from * 1.5)) *
+              Math.exp(-(t - from * 1.5 - 0.08) / 0.012);
+        y = drive(y, 2.1) * (1 - smooth(0.75, 1, k));
         break;
       case "award": {
         // Three rising notes over a drum.

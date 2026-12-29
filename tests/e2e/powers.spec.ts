@@ -25,6 +25,7 @@ const sounds = {
   thunder: { 180: [1, 1], 190: [1, 6], 30: [1, 1] },
   fans: { 460: [1, 1], 70: [0, 30] },
   tilt: { 180: [1, 1], 230: [1, 1], 130: [1, 1], 90: [1, 1] },
+  tank: { 520: [1, 1], 130: [1, 1], 165: [4, 4], 135: [3, 4] },
 } as const;
 for (const power of powers)
   test(`VIS-15 REG-15 el poder ${power} se ve, no detiene la partida y deja la escena como estaba`, async ({
@@ -85,7 +86,7 @@ for (const power of powers)
     const canvas = page.locator("#view"),
       status = page.locator("#score .status");
     await expect(canvas).toHaveAttribute("data-balls", "29");
-    // Ten powers take the processor alone some 25 s to prepare.
+    // Eleven powers take the processor alone some 25 s to prepare.
     await expect(canvas).toHaveAttribute("data-show", "ready", {
       timeout: 40000,
     });

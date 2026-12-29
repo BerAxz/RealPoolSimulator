@@ -118,6 +118,29 @@ export const tilt = {
   left: (0.25 * Math.PI) / 180,
   beat: 8,
 };
+export const tank = {
+  // It comes down by parachute over the white, which waits inside.
+  land: 1.3,
+  thump: 0.27,
+  push: 1.1,
+  // One shell on the line of the cue and one to each side.
+  first: 2.4,
+  every: 0.8,
+  shells: 3,
+  spread: (7 * Math.PI) / 180,
+  speed: 6.5,
+  // What it breaks where it goes off, and what it throws aside.
+  heart: 0.1,
+  each: 2,
+  reach: 0.4,
+  blow: 2.4,
+  // The white is the last shell, with the stroke of the player.
+  last: 1,
+  least: 5,
+  after: 0.7,
+};
+// Where the turret looks for each shell, from the line of the cue.
+export const swing = (n: number) => [0, tank.spread, -tank.spread][n] ?? 0;
 // How far the table leans at an instant, from 0 to 1.
 export function leaning(t: number) {
   const { grab, up, hold, down } = tilt,
@@ -164,6 +187,10 @@ export const trace = {
   // What is left of the black hole only bends the way of what moves near.
   bend: 0.36,
   pull: 1.5,
+  // The mine breaks nothing: it throws whatever is around it.
+  touch: 0.045,
+  mine: 0.42,
+  boom: 2.3,
 };
 // What a power leaves behind when it ends.
 export function leave(power: Power, balls: Ball[], p: Profile): Trace | null {
@@ -201,6 +228,20 @@ export function leave(power: Power, balls: Ball[], p: Profile): Trace | null {
     return core ? { ...none, kind, x: core.x, y: core.y } : null;
   }
   if (kind === "tilt") return { ...none, kind, yaw: corner(power, p).yaw };
+  if (kind === "tank") {
+    const last = marks.at(-1),
+      { halfLength, halfWidth } = tableOf(p),
+      into = (x: number, most: number) => Math.max(-most, Math.min(most, x));
+    return last
+      ? {
+          ...none,
+          kind,
+          x: into(last.x, halfLength - 0.16),
+          y: into(last.y, halfWidth - 0.16),
+          hole: 0,
+        }
+      : null;
+  }
   return null;
 }
 // One tick of what was left. It only touches balls that are already moving.
@@ -225,6 +266,30 @@ export function linger(
         b.state = classify(b, R);
         emit("thaw", b, null, 0);
       } else halt(b, p);
+    }
+    return;
+  }
+  if (t.kind === "tank") {
+    if (t.hole < 0) return;
+    const foot = balls.find(
+      (b) =>
+        !inactive(b) &&
+        b.pocket === null &&
+        b.p[2] < 2 * R &&
+        Math.hypot(b.v[0], b.v[1]) > 0.1 &&
+        Math.hypot(b.p[0] - t.x, b.p[1] - t.y) < trace.touch,
+    );
+    if (!foot) return;
+    t.hole = -1;
+    emit("mine", foot, null, 0);
+    for (const b of balls) {
+      if (inactive(b) || b.pocket !== null) continue;
+      const x = b.p[0] - t.x,
+        y = b.p[1] - t.y,
+        d = Math.hypot(x, y) || 1e-9;
+      if (d > trace.mine) continue;
+      const out = trace.boom * (1 - d / trace.mine) + 0.3;
+      kick(b, (out * x) / d, (out * y) / d, p);
     }
     return;
   }
@@ -882,6 +947,68 @@ const lean: Spell = (power, white, balls, p) => {
   return true;
 };
 
+const barrage: Spell = (power, white, balls, p, emit) => {
+  const { hz } = p,
+    { age, marks, at, v } = power,
+    { halfLength, halfWidth } = tableOf(p),
+    R = radiusOf(p),
+    aim = Math.atan2(v[1], v[0]);
+  if (power.end === null) halt(white, p);
+  else return age < power.end + tank.after * hz;
+  if (age === Math.round(tank.land * hz))
+    blast(at[0], at[1], tank.thump, tank.push, balls, p);
+  const n = marks.length;
+  if (
+    n < tank.shells &&
+    age === Math.round((tank.first + n * tank.every) * hz)
+  ) {
+    const yaw = aim + swing(n);
+    // From the mouth of the gun. Beyond a cushion there is nothing to cross.
+    const x = at[0] + 0.08 * Math.cos(yaw),
+      y = at[1] + 0.08 * Math.sin(yaw);
+    marks.push({ id: n, x, y, yaw, age, hole: -1 });
+  }
+  // `hole` is -1 while it flies, and then the tick at which it went off.
+  for (const m of marks) {
+    if (m.hole >= 0) continue;
+    const c = Math.cos(m.yaw),
+      s = Math.sin(m.yaw);
+    let step = tank.speed / hz,
+      stops = false;
+    for (const b of balls) {
+      if (!present(b)) continue;
+      const dx = b.p[0] - m.x,
+        dy = b.p[1] - m.y,
+        along = dx * c + dy * s;
+      if (along < 0 || along - R > step || Math.abs(dy * c - dx * s) > R + 0.01)
+        continue;
+      step = Math.max(0, Math.min(step, along - R));
+      stops = true;
+    }
+    m.x += step * c;
+    m.y += step * s;
+    if (Math.abs(m.x) > halfLength - R || Math.abs(m.y) > halfWidth - R) {
+      m.x = Math.max(R - halfLength, Math.min(halfLength - R, m.x));
+      m.y = Math.max(R - halfWidth, Math.min(halfWidth - R, m.y));
+      stops = true;
+    }
+    if (!stops) continue;
+    m.hole = age;
+    const far = (b: Ball) => Math.hypot(b.p[0] - m.x, b.p[1] - m.y);
+    const heart = balls
+      .filter((b) => present(b) && far(b) < tank.heart)
+      .sort((a, b) => far(a) - far(b) || a.id - b.id);
+    for (const b of heart.slice(0, tank.each)) burst(b, emit);
+    blast(m.x, m.y, tank.reach, tank.blow, balls, p);
+  }
+  const over = tank.first + (tank.shells - 1) * tank.every + tank.last + 0.001;
+  if (age >= over * hz && marks.every((m) => m.hole >= 0)) {
+    power.end = age;
+    release(power, white, p, tank.least);
+  }
+  return true;
+};
+
 export const spells = {
   fire: blaze,
   ninjas: shadows,
@@ -891,4 +1018,5 @@ export const spells = {
   thunder: storm,
   fans: turbines,
   tilt: lean,
+  tank: barrage,
 } satisfies Record<string, Spell>;

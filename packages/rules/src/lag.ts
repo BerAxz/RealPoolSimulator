@@ -123,5 +123,6 @@ export function lagging(mode: Mode, gone: Seat[] = []): Match {
     lag: each<number | null>(null),
     power: null,
     trace: null,
+    drawn: [],
   };
 }

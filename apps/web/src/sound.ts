@@ -171,6 +171,7 @@ export function sounds(
     source.connect(fade).connect(side).connect(out);
     source.start(context.currentTime + wait);
   }
+  let maker: Worker | undefined;
   function voiced(to: AudioContext, name: Voice) {
     const key = `power/${name}`;
     let buffer = made.get(key);
@@ -212,19 +213,30 @@ export function sounds(
     gust: 0.4,
     creak: 0.6,
     heave: 0.8,
+    engine: 0.32,
+    cannon: 0.95,
+    boom: 0.9,
   };
   return {
     silent,
-    // One voice at a time, so that none stops the drawing.
+    // Away from the thread that draws. What is needed before it is ready is
+    // worked out on the spot.
     prepare() {
-      const left = [...voices];
-      const next = () => {
-        const name = left.shift();
-        if (!name) return;
-        if (context) voiced(context, name);
-        setTimeout(next, 120);
+      const ctx = context;
+      if (!ctx || maker) return;
+      let left = voices.length;
+      maker = new Worker(new URL("./powers/voice.worker.ts", import.meta.url), {
+        type: "module",
+      });
+      maker.onmessage = ({
+        data,
+      }: MessageEvent<{ name: Voice; wave: Float32Array<ArrayBuffer> }>) => {
+        const key = `power/${data.name}`;
+        if (!made.has(key)) made.set(key, wrap(ctx, data.wave));
+        if (!--left) maker?.terminate();
       };
-      next();
+      for (const name of voices)
+        maker.postMessage({ rate: ctx.sampleRate, name });
     },
     power(name: Voice, wait = 0, x?: number, y?: number) {
       const loud = (volume.valueAsNumber / 100) * level[name];

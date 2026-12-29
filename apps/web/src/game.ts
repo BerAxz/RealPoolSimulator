@@ -146,6 +146,7 @@ const about: Record<PowerKind, string> = {
   thunder: "caerá en tu línea y saltará de bola en bola",
   fans: "las troneras se abren y se tragan lo que esté cerca",
   tilt: "la mesa se inclina hacia la tronera a la que apuntes",
+  tank: "tres cañonazos en tu línea y la blanca sale al final",
 };
 const icons: Record<PowerKind, string> = {
   giant: "🪨",
@@ -158,6 +159,7 @@ const icons: Record<PowerKind, string> = {
   thunder: "⚡",
   fans: "🌀",
   tilt: "🫴",
+  tank: "🎖️",
 };
 // What stays on the table for whoever comes next.
 const remains: Record<Trace["kind"], readonly [string, string]> = {
@@ -165,6 +167,7 @@ const remains: Record<Trace["kind"], readonly [string, string]> = {
   kraken: ["Tentáculo de guardia", "Esa tronera está tapada y hay un charco"],
   hole: ["Gravedad suelta", "Las bolas se desvían al pasar cerca"],
   tilt: ["Mesa desnivelada", "Todo cae un poco hacia un lado"],
+  tank: ["Mina en la mesa", "Estalla con la primera bola que la pise"],
 };
 const far = (d: number) =>
   d < 0 ? "Tiro nulo" : `A ${Math.round(d * 100)} cm`;

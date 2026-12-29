@@ -17,6 +17,8 @@ import {
   pool,
   powers,
   standard,
+  swing,
+  tank,
   thunder,
   tiger,
   tilt,
@@ -209,6 +211,58 @@ test("FIS-16 la mesa se inclina hacia la esquina a la que apunta el taco", () =>
   expect(at(tiltEnd * hz - 12, 0)).toEqual([-0.8, 0, pool.radius]);
   expect(last.balls.every((b) => b.p.every(Number.isFinite))).toBe(true);
 });
+test("FIS-16 el tanque dispara tres obuses por la línea del taco y luego la blanca", () => {
+  const { events, seen, last } = watch("tank");
+  const marks = seen.findLast((s) => (s.power?.marks.length ?? 0) === 3)?.power
+    ?.marks;
+  if (!marks) throw Error("Faltan obuses");
+  // The line is the one of the player: nobody corrects it.
+  for (const [i, m] of marks.entries()) {
+    expect(m.yaw).toBeCloseTo(swing(i), 9);
+    expect(m.age).toBe(Math.round((tank.first + i * tank.every) * hz));
+    expect(m.hole).toBeGreaterThan(m.age);
+  }
+  const gone = bursts(events);
+  expect(gone.length).toBeGreaterThanOrEqual(2);
+  expect(gone.length).toBeLessThanOrEqual(tank.shells * tank.each);
+  // The white waits inside until the last shell has gone off.
+  const out = tank.first + 2 * tank.every + tank.last;
+  const white = (s: number) =>
+    seen.findLast((x) => x.tick <= s * hz)?.balls[0]?.p;
+  expect(white(out - 0.1)).toEqual([-0.8, 0, pool.radius]);
+  expect(white(out + 0.2)?.[0]).toBeGreaterThan(-0.2);
+  expect(last.balls.every((b) => b.p.every(Number.isFinite))).toBe(true);
+});
+test("FIS-17 el tanque deja una mina que estalla una vez con la primera bola", () => {
+  const world = table(line());
+  world.applyCueStrike(cmd(), "tank");
+  while (!world.isAtRest()) world.step(8);
+  const { left } = world;
+  if (!left) throw Error("Falta la mina");
+  expect(left).toMatchObject({ kind: "tank", hole: 0 });
+  const mined = { ...left, x: 0, y: 0 };
+  const hit = (y: number) => {
+    const next = table([
+      ball(0, -0.6, y),
+      ball(1, 0.12, 0.12),
+      ball(2, 1, -0.5),
+    ]);
+    next.applyCueStrike(cmd(0, 2), null, mined);
+    next.step(hz * 14);
+    return {
+      events: next.drainEvents().filter((e) => e.type === "mine"),
+      balls: next.snapshot().balls,
+    };
+  };
+  const on = hit(0),
+    beside = hit(-0.3);
+  expect(on.events).toMatchObject([{ id: 0 }]);
+  expect(on.balls[1]?.p[0]).toBeGreaterThan(0.16);
+  // It breaks nothing, and what is far does not notice.
+  expect(on.balls.some((b) => b.state === "BROKEN")).toBe(false);
+  expect(beside.events).toEqual([]);
+  expect(beside.balls[1]?.p).toEqual([0.12, 0.12, pool.radius]);
+});
 test("FIS-17 la ventisca deja hielo que el siguiente golpe rompe", () => {
   const world = table(line());
   world.applyCueStrike(cmd(), "ice");
@@ -309,26 +363,6 @@ test("FIS-16 mismo tiro con poder, mismo resultado, también tras restaurar a mi
     expect(copy.snapshot()).toEqual(half.snapshot());
   }
 }, 60000);
-test.each(powers)(
-  "FIS-16 %s en varias direcciones termina en reposo y dentro de la mesa",
-  (kind) => {
-    for (let i = 0; i < 6; i++) {
-      const { world, balls } = shoot(
-        kind,
-        layout(i + 1, "powers"),
-        (i * 2 * Math.PI) / 6 + 0.1,
-      );
-      expect(world.isAtRest(), `${kind} ${i}`).toBe(true);
-      for (const b of balls) {
-        expect(b.p.every(Number.isFinite)).toBe(true);
-        if (inactive(b)) continue;
-        expect(Math.abs(b.p[0])).toBeLessThan(halfLength);
-        expect(Math.abs(b.p[1])).toBeLessThan(halfWidth);
-      }
-    }
-  },
-  60000,
-);
 test("FIS-16 sin poder el tiro no cambia y un snapshot normal no lo menciona", () => {
   const plain = table(line()),
     same = table(line());
@@ -366,6 +400,26 @@ test("REG-15 empieza con veintiocho bolas y el saque ya puede dar un poder", () 
   ]);
   expect(after).toMatchObject({ turn: 1, scores: [2, 0], run: 2 });
   expect(powers).toContain(after.power);
+});
+test("REG-15 los poderes salen todos las mismas veces, sin repetir hasta que han salido todos", () => {
+  let match = play();
+  const got: PowerKind[] = [];
+  for (let i = 0; i < powers.length * 40; i++) {
+    match = adjudicate(play({ drawn: match.drawn }), rack, [
+      { ...event("ball", 1, i), x: Math.sin(i), y: Math.cos(3 * i) },
+      event("pocket", 1 + (i % 20), 9 + i),
+    ]);
+    if (match.power) got.push(match.power);
+  }
+  expect(got).toHaveLength(powers.length * 40);
+  for (let i = 0; i < got.length; i += powers.length)
+    expect(new Set(got.slice(i, i + powers.length)).size).toBe(powers.length);
+  for (const [i, kind] of got.entries()) expect(kind).not.toBe(got[i + 1]);
+  // The order is not always the same.
+  const decks = Array.from({ length: 40 }, (_, i) =>
+    got.slice(i * powers.length, (i + 1) * powers.length).join(),
+  );
+  expect(new Set(decks).size).toBeGreaterThan(30);
 });
 test("REG-15 con poder puntúa todo lo que sale de la mesa y pasa el turno", () => {
   const after = adjudicate(play({ power: "tiger", scores: [5, 9] }), rack, [

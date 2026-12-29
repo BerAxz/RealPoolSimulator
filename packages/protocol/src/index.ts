@@ -2,7 +2,7 @@ import type { Event, Snapshot, Strike } from "@rps/physics";
 import type { Match, Mode, Seat } from "@rps/rules";
 import { z } from "zod";
 
-export const protocolVersion = 13;
+export const protocolVersion = 14;
 const n = z.number(),
   index = z.int().nonnegative();
 export const guest = z.strictObject({
