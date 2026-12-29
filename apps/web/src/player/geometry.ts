@@ -1,6 +1,6 @@
 import type { Aim, Ball, Vec } from "@rps/physics";
 import * as shared from "@rps/shared";
-import { length, type Planar, type Reference, type CuePose } from "@rps/shared";
+import type { Planar, Reference, CuePose } from "@rps/shared";
 import { bed } from "../bed.js";
 export * from "@rps/shared";
 // The same questions as the server asks, about the table on this screen.
@@ -31,11 +31,12 @@ export function walk(body: Planar, forward: number, right: number) {
     if (walkable(body.x, body.y + dy)) body.y += dy;
   }
 }
+// The reference is the tip, like in any other pose of the cue.
 export function referencePose(r: Reference): CuePose {
   const u = Math.cos(r.yaw),
     v = Math.sin(r.yaw);
   return {
-    center: [r.x + (length / 2) * u, r.y + (length / 2) * v, r.height],
+    center: [r.x, r.y, r.height],
     direction: [u, v, 0],
   };
 }

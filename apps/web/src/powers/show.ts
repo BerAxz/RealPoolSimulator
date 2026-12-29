@@ -1,9 +1,16 @@
-import { type PowerKind, powers, standard } from "@rps/physics";
+import {
+  leaning,
+  type PowerKind,
+  powers,
+  standard,
+  type Trace,
+} from "@rps/physics";
 import * as T from "three";
 import { colorOf, worn } from "../balls.js";
 import { bed, twin } from "../bed.js";
 import type { Frame } from "../playback.js";
 import { position } from "../transform.js";
+import { fans } from "./fans.js";
 import { fire } from "./fire.js";
 import { giant } from "./giant.js";
 import { hole } from "./hole.js";
@@ -15,6 +22,7 @@ import { type Shards, shards } from "./shards.js";
 import { type Smoke, smoke } from "./smoke.js";
 import { thunder } from "./thunder.js";
 import { tiger } from "./tiger.js";
+import { slant, tilt } from "./tilt.js";
 import type { Voice } from "./voice.js";
 
 export type Speak = (name: Voice, wait: number, x: number, y: number) => void;
@@ -101,6 +109,8 @@ export function show({
     hole,
     ice,
     thunder,
+    fans,
+    tilt,
   };
   function actOf(kind: PowerKind) {
     const ready = made[kind];
@@ -192,7 +202,7 @@ export function show({
     for (const kind of powers) {
       await breath();
       if (gone || hurry) break;
-      actOf(kind);
+      await actOf(kind).ready;
       await breath();
       await learn(groups[kind]);
     }
@@ -228,11 +238,34 @@ export function show({
     turn = new T.Quaternion();
   let changed = false;
   const where = new Map<number, T.Quaternion>();
+  let remains: Trace[] = [],
+    leans: ReturnType<typeof slant> | undefined;
   return {
     root,
+    // What earlier powers left on the table.
+    traces(list: Trace[]) {
+      remains = list;
+    },
+    // How the table leans right now, if it does.
+    get slant() {
+      return leans;
+    },
     // What happened since the last delivery, drawn or not.
     witness(frame: Frame) {
       for (const e of frame.events) {
+        if (e.x !== undefined && e.y !== undefined) {
+          const kind =
+            e.type === "thaw"
+              ? "ice"
+              : e.type === "swat"
+                ? "kraken"
+                : undefined;
+          if (kind)
+            actOf(kind).struck?.(
+              position([e.x, e.y, e.z ?? bed.table.radius]),
+              where.get(e.id) ?? new T.Quaternion(),
+            );
+        }
         if (e.type !== "burst" || e.x === undefined || e.y === undefined)
           continue;
         const at = position([e.x, e.y, e.z ?? bed.table.radius]);
@@ -304,10 +337,21 @@ export function show({
           Math.max(0, power.age - (frame.span ?? 1) * (1 - frame.alpha)) /
           standard.hz;
         act.update(power, age, white, seconds, meshOf);
+        const { yaw } = power.marks[0] ?? {};
+        leans =
+          power.kind === "tilt" && yaw !== undefined
+            ? slant(yaw, leaning(age))
+            : undefined;
       } else if (playing) {
         actOf(playing).stop();
         playing = undefined;
+        leans = undefined;
       }
+      for (const t of remains)
+        if (t.kind !== playing) {
+          enter();
+          actOf(t.kind).linger?.(t, meshOf);
+        }
       const smoking = air.update(seconds, camera),
         falling = broken.update(seconds),
         flying = chips.update(seconds);

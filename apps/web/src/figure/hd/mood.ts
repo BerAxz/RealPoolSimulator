@@ -78,6 +78,8 @@ export function acting(name: Emote, t: number): Partial<Mood> {
         squint: 0.3 * relief,
       };
     }
+    case "poke":
+      return { smile: 0.7, focus: 0.5, squint: 0.4 };
     case "ouch": {
       const pain = during(t, 0, 0.1, 1.9, 2.8);
       return {

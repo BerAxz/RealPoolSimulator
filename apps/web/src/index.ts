@@ -1,5 +1,13 @@
-import { type Ball, norm, PhysicsWorld, type Strike } from "@rps/physics";
+import {
+  type Ball,
+  norm,
+  PhysicsWorld,
+  type Strike,
+  tipFriction,
+} from "@rps/physics";
+import { rub } from "@rps/protocol";
 import { lagging, modes, type Seat, start } from "@rps/rules";
+import { poked } from "@rps/shared";
 import { ballSetAt, ballSets, worn } from "./balls.js";
 import { bed, lay, places } from "./bed.js";
 import { chat } from "./chat.js";
@@ -123,6 +131,27 @@ function mount(context: WebGL2RenderingContext) {
     },
     hints: (items) => session.hints(items),
     denied: panel,
+    pokes: () => session.pokes,
+    poke() {
+      const { body } = player.current;
+      audio.power("swipe", 0.1, body.x, body.y);
+      if (online) return connection.gesture("player.poke");
+      const at = rival.body;
+      if (!at || !poked(body, at)) return;
+      // When the tip arrives.
+      setTimeout(() => {
+        rival.hurt(performance.now());
+        audio.blow(at.x, at.y);
+        session.poked(undefined, undefined);
+        dirty = true;
+      }, 260);
+    },
+    rub(times) {
+      const { x, y } = player.current.body;
+      audio.power("rub", 0, x, y);
+      if (online) connection.gesture("cue.chalk");
+      else session.rub(times * rub);
+    },
     observeGesture: (p) => session.tutorial(p),
     canShoot: () => !busy && !running && session.canShoot(),
     balls: () => frame?.to ?? initial ?? [],
@@ -133,13 +162,16 @@ function mount(context: WebGL2RenderingContext) {
         prediction.clear();
         return;
       }
+      const trace = session.trace,
+        power = session.power;
+      cmd = session.grip(cmd);
       session.begin(cmd);
       // Present the exact crossing against the last resting snapshot.
       renderer.draw(frame, false, player.update(performance.now()));
       started = running = true;
       target = frame.tick;
       previous = 0;
-      request({ seq: ++seq, cmd, power: session.power });
+      request({ seq: ++seq, cmd, power, trace });
     },
     restart() {
       reset();
@@ -331,6 +363,7 @@ function mount(context: WebGL2RenderingContext) {
       renderer.follow(data.to);
       renderer.witness(data);
       audio.play(data);
+      slipped(data);
       dirty = true;
     },
     () => {
@@ -365,7 +398,18 @@ function mount(context: WebGL2RenderingContext) {
         dirty = true;
       },
     },
-    { hear: talk.receive, refuse: talk.warn },
+    {
+      hear: talk.receive,
+      refuse: talk.warn,
+      poked(seat, by) {
+        const own = seat === session.seat,
+          at = own ? player.current.body : guest(seat).body;
+        if (at) audio.blow(at.x, at.y);
+        if (own) player.current.jolt((Math.random() < 0.5 ? -1 : 1) * 0.045);
+        session.poked(seat, by);
+        dirty = true;
+      },
+    },
   );
   const menu = home({
     shot,
@@ -377,7 +421,7 @@ function mount(context: WebGL2RenderingContext) {
         menu.hide();
         session.lobby();
       }),
-    go(section, { level, breaker, aid, mode, topic }) {
+    go(section, { level, breaker, aid, mode, topic, pokes }) {
       renderer.view(0);
       dirty = true;
       if (section === "online") return session.lobby();
@@ -394,6 +438,7 @@ function mount(context: WebGL2RenderingContext) {
           topic,
           tutorial: section === "tutorial" && !topic,
           level: section === "bot" ? level : undefined,
+          pokes,
         });
         if (section === "bot") {
           // The lag starts with whoever sits here.
@@ -535,6 +580,11 @@ function mount(context: WebGL2RenderingContext) {
     buttons();
     request();
   }
+  function slipped(data: Frame) {
+    if (!data.events.some((e) => e.type === "miscue")) return;
+    audio.power("squeak");
+    session.slipped();
+  }
   worker.onmessage = ({ data }: MessageEvent<Frame>) => {
     if (lost || data.revision !== revision) return;
     busy = false;
@@ -545,7 +595,10 @@ function mount(context: WebGL2RenderingContext) {
     renderer.follow(data.to);
     renderer.witness(data);
     audio.play(data);
-    if (!lab) session.events(data.events);
+    if (!lab) {
+      session.events(data.events);
+      slipped(data);
+    }
     enter.disabled = !lab && session.blocked;
     if (!lab) player.acknowledge(frame.rest);
     dirty = true;
@@ -555,7 +608,7 @@ function mount(context: WebGL2RenderingContext) {
       running = false;
       audio.silent();
       if (!lab) {
-        session.finish(frame.to);
+        session.finish(frame.to, frame.left);
         if (data.revision !== revision) return;
         enter.disabled = session.blocked;
       }
@@ -584,6 +637,9 @@ function mount(context: WebGL2RenderingContext) {
         lip: "Borde",
         pocket: "Embocada",
         rest: "Reposo",
+        miscue: "Pifia",
+        swat: "Tentáculo",
+        thaw: "Hielo roto",
       };
       if (event.type === "rest" && event.id !== frame.to[0]?.id) continue;
       history.unshift(
@@ -681,6 +737,7 @@ function mount(context: WebGL2RenderingContext) {
         : undefined;
     if (step) dirty = true;
     const above = overhead();
+    player.current.chalk = session.chalk;
     const view = lab || above ? undefined : player.update(now);
     audio.listen(view);
     // The own figure is only seen while it jokes.
@@ -737,15 +794,28 @@ function mount(context: WebGL2RenderingContext) {
         session.level(),
         frame.to,
         player.aiming && view?.cue && !running && session.canShoot()
-          ? { ...player.current.aim, cueSpeedMps: session.reference }
+          ? {
+              ...player.current.aim,
+              cueSpeedMps: session.reference,
+              tipMu: tipFriction(session.chalk),
+            }
           : undefined,
         session.dynamic,
+        session.trace,
       );
     }
     if (!lost && frame && dirty && (step?.contact || !renderer.late)) {
       if (drawn && !menu.visible) renderer.pace(now - drawn);
       drawn = now;
       renderer.exchange(session.yellow);
+      const resting = !running && !session.rolling;
+      renderer.traces(
+        menu.visible || lab
+          ? []
+          : resting
+            ? [session.trace]
+            : [frame.trace, frame.left],
+      );
       const visible = renderer.draw(
         frame,
         !metrics.hidden,
@@ -772,6 +842,7 @@ function mount(context: WebGL2RenderingContext) {
             : "thinking"
           : "idle";
       if (step?.contact && !busy && !running) {
+        const trace = session.trace;
         session.begin(step.cmd);
         started = running = true;
         target = frame.tick;
@@ -780,6 +851,7 @@ function mount(context: WebGL2RenderingContext) {
           seq: ++seq,
           cmd: step.cmd,
           power: session.power,
+          trace,
         });
       }
       canvas.dataset.table = String(bed.table.id);

@@ -1,4 +1,4 @@
-import type { Ball, Strike } from "@rps/physics";
+import { type Ball, slipLimit, type Strike, tipFriction } from "@rps/physics";
 import { bed } from "../bed.js";
 import { outfits } from "../figure/body.js";
 import { guard } from "../guard.js";
@@ -27,6 +27,10 @@ export interface Hooks {
   denied: () => void;
   // Whether closing the page now would lose something.
   playing: () => boolean;
+  // Thrusts with the cue at the others, when the match has them.
+  pokes: () => boolean;
+  poke: () => void;
+  rub: (times: number) => void;
   observeGesture: (p: Player) => void;
   canShoot: () => boolean;
   balls: () => readonly Ball[];
@@ -43,6 +47,7 @@ function element<T extends HTMLElement = HTMLElement>(id: string) {
   if (!el) throw Error(id);
   return el as T;
 }
+const chalkKey = ["F", "Tiza al taco"] as const;
 const jokeKey = ["X", "Gestos"] as const;
 const walkKeys = ["W A S D", "Caminar · Shift para correr"] as const;
 function hints(
@@ -52,7 +57,9 @@ function hints(
   practising: boolean,
   returnable: boolean,
   crouch: string,
+  pokes: boolean,
 ): Hint[] {
+  const thrust = pokes ? [["Clic", "Pegar con el taco"] as const] : [];
   const again = returnable ? [["R", "Repetir el tiro"] as const] : [];
   if (p.joking) return [["W A S D", "Dejar el gesto"], jokeKey];
   if (p.overhead) return [["O", "Volver a la mesa"]];
@@ -66,9 +73,11 @@ function hints(
     ];
   if (p.manual)
     return [
-      ["Ratón", "Girar el taco"],
-      ["W A S D", "Mover el taco"],
+      ["Ratón ↔", "Girar el taco"],
+      ["Ratón ↕", "Estirar o recoger el brazo"],
+      ["W A S D", "Caminar con el taco"],
       ["Rueda", "Altura"],
+      ["L", "Prolongar la línea"],
       ["V", "Salir"],
     ];
   if (p.preparing)
@@ -88,16 +97,27 @@ function hints(
       ["Clic", "Mantener y golpear"],
       ["Q o flechas", "Efecto"],
       ["Rueda", "Inclinar el taco"],
+      chalkKey,
       ["T", "Cambiar agarre"],
       ["Alt", "Mirar alrededor"],
       ["E", "Levantarse"],
     ];
   if (p.mode === "INSPECTING")
     return [walkKeys, [crouch, "Bajar o subir"], ["C", "Volver"]];
-  if (p.moving) return [...again, walkKeys, ["C", "Mirar de cerca"], jokeKey];
+  if (p.moving)
+    return [
+      ...again,
+      walkKeys,
+      ...thrust,
+      ["C", "Mirar de cerca"],
+      chalkKey,
+      jokeKey,
+    ];
   return [
     walkKeys,
     ["E", "Apuntar"],
+    chalkKey,
+    ...thrust,
     ...again,
     ...(movable ? [["B", "Mover la blanca"] as const] : []),
     ...(practising ? [["M", "Acomodar bolas"] as const] : []),
@@ -116,6 +136,7 @@ function acts(
     practising: boolean;
     returnable: boolean;
     online: boolean;
+    pokes: boolean;
   },
 ): Act[] {
   const above: Act = {
@@ -129,6 +150,9 @@ function acts(
     : [];
   const talk: Act[] = now.online
     ? [{ code: "Enter", label: "Chat", icon: "talk" }]
+    : [];
+  const thrust: Act[] = now.pokes
+    ? [{ code: "Poke", label: "Pegar", icon: "poke" }]
     : [];
   const joke: Act = { code: "KeyX", label: "Gestos", icon: "joke" };
   if (p.mode === "IMPACT" || p.preparing) return [];
@@ -157,13 +181,14 @@ function acts(
       ...line,
       ...talk,
     ];
-  if (p.moving) return [...again, ...seen, joke, ...talk];
+  if (p.moving) return [...again, ...thrust, ...seen, joke, ...talk];
   return [
     { code: "KeyE", label: "Apuntar", icon: "aim", main: true },
     ...(now.movable
       ? [{ code: "KeyB", label: "Blanca", icon: "white" } as const]
       : []),
     ...again,
+    ...thrust,
     ...seen,
     ...talk,
     joke,
@@ -432,9 +457,15 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
     hooks.hush();
     if (calibrating) calibrator.arm(t);
     else if (hooks.placing()) hooks.drop();
+    else if (!player.aiming && !player.manual && hooks.pokes()) poke();
     else if (!hooks.canShoot()) player.message = "Espera tu turno";
     else player.press(t, hooks.balls());
     hooks.redraw();
+  }
+  // At most one at a time, and never over the shot.
+  function poke() {
+    if (player.poking || !player.emote("poke")) return;
+    hooks.poke();
   }
   function loose() {
     player.cancel();
@@ -530,6 +561,7 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
           if (!locked()) return;
           if (code === "Enter") hooks.talk();
           else if (code === "Click") arm(performance.now());
+          else if (code === "Poke") poke();
           else {
             command(code);
             player.key(code, false, hooks.balls());
@@ -592,7 +624,7 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
       return;
     }
     if (code === "KeyG" && player.mode === "AIMING") hooks.command(code);
-    if (hooks.placing() && ["KeyE", "KeyV", "KeyX"].includes(code)) {
+    if (hooks.placing() && ["KeyE", "KeyV", "KeyX", "KeyF"].includes(code)) {
       player.message = `Primero deja la bola${by(" con un clic", "")}`;
       hooks.redraw();
       return;
@@ -629,7 +661,24 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
       ? "Desliza para girar el taco. Bájalo con el dedo y súbelo para golpear"
       : "";
   }
+  const tin = element("chalk");
+  tin.onclick = () => {
+    if (!touch || !locked() || calibrating || player.preparing) return;
+    command("KeyF");
+    player.key("KeyF", false, hooks.balls());
+  };
+  // What is left on the tip, and how far from the centre it still grips.
+  function chalk() {
+    const level = Math.round(player.chalk * 100);
+    tin.style.setProperty("--level", `${level}%`);
+    tin.classList.toggle("low", level < 35);
+    tin.ariaLabel = tin.title = `Tiza: ${level} %`;
+    const size = 100 * slipLimit(tipFriction(player.chalk));
+    element("hold").style.inset = `${50 - size / 2}%`;
+    element("white").classList.toggle("slips", player.slippery);
+  }
   function hud() {
+    chalk();
     const tip = element("tip"),
       marker = element("contact");
     marker.hidden = calibrating || !player.aiming;
@@ -657,6 +706,7 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
               practising: hooks.practising(),
               returnable: hooks.returnable(),
               online: hooks.online(),
+              pokes: hooks.pokes(),
             }),
         calibrating
           ? calibrator.s
@@ -677,6 +727,7 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
               hooks.practising(),
               hooks.returnable(),
               shield.safe ? "Ctrl Espacio" : "Z Espacio",
+              hooks.pokes(),
             )),
         ...(help && hooks.online() ? [["Intro", "Chat"] as const] : []),
         ["H", help ? "Ocultar ayuda" : "Ayuda"],
@@ -736,6 +787,8 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
       if (!playing) return;
       const view = player.update(last ? (now - last) / 1000 : 0, hooks.balls());
       last = now;
+      const rubbed = player.rubbed();
+      if (rubbed) hooks.rub(rubbed);
       if (player.aiming && player.keys.size > 0) hooks.observeGesture(player);
       if (
         !lastView ||
@@ -743,6 +796,7 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
           (player.keys.size > 0 || player.driving)) ||
         lastView.overhead !== view.overhead ||
         lastView.stroke !== view.stroke ||
+        player.poking ||
         !lastView.cue !== !view.cue ||
         Math.abs(view.pitch - lastView.pitch) > 1e-6 ||
         Math.abs(view.yaw - lastView.yaw) > 1e-6 ||

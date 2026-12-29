@@ -27,6 +27,12 @@ export const voices = [
   "rumble",
   "thunder",
   "zap",
+  "squeak",
+  "rub",
+  "fans",
+  "gust",
+  "creak",
+  "heave",
 ] as const;
 export type Voice = (typeof voices)[number];
 
@@ -120,6 +126,12 @@ const seconds: Record<Voice, number> = {
   rumble: 1.8,
   thunder: 1.9,
   zap: 0.3,
+  squeak: 0.24,
+  rub: 0.34,
+  fans: 4.6,
+  gust: 0.7,
+  creak: 1.5,
+  heave: 0.9,
 };
 export function speak(rate: number, name: Voice): Wave {
   const long = seconds[name],
@@ -374,6 +386,63 @@ export function speak(rate: number, name: Voice): Wave {
           (s.phase % 1 < 0.5 ? 1 : -1) * 0.5 * Math.abs(s.next()) +
           0.6 * (s.next() - pass(s.next(), 3000));
         y *= (1 - k) ** 1.5;
+        break;
+      case "squeak":
+        // Bare leather that skids over the resin.
+        s.phase += (1500 + 2100 * k + 260 * Math.sin(190 * t)) / rate;
+        y =
+          Math.sin(2 * Math.PI * s.phase) * (0.6 + 0.4 * s.next()) +
+          0.5 * s.next() * Math.exp(-t / 0.01);
+        y *= smooth(0, 0.04, k) * (1 - k) ** 1.6;
+        break;
+      case "rub":
+        // The cube goes round the tip.
+        y =
+          (s.next() - pass(s.next(), 2300)) *
+          (0.35 + 0.65 * Math.abs(Math.sin(2 * Math.PI * 9 * t)));
+        y *= smooth(0, 0.2, k) * (1 - smooth(0.6, 1, k));
+        break;
+      case "fans": {
+        // Six turbines that start, howl and stop: blades, motor and air.
+        const run = smooth(0, 0.24, k) * (1 - smooth(0.82, 1, k));
+        const hz = 22 + 96 * run;
+        s.phase += hz / rate;
+        const blade = Math.max(0, Math.sin(2 * Math.PI * s.phase)) ** 3;
+        y =
+          1.6 * pass(s.next(), 260 + 1900 * run) * (0.55 + 0.75 * blade) +
+          0.32 * Math.sin(2 * Math.PI * s.phase * 7) * run +
+          0.18 * Math.sin(2 * Math.PI * s.phase * 11.02) * run +
+          0.3 * Math.sin(2 * Math.PI * s.phase) * run;
+        y = drive(y, 1.4) * (0.15 + 0.85 * run) * (1 - smooth(0.95, 1, k));
+        break;
+      }
+      case "gust":
+        // Something passes between the blades and is gone.
+        y =
+          2.4 * s.ring(0, s.next(), 380 + 2600 * k, 420) +
+          0.9 * Math.sin(2 * Math.PI * (120 - 60 * k) * t) * Math.exp(-t / 0.1);
+        y *= smooth(0, 0.08, k) * (1 - k) ** 1.3;
+        break;
+      case "creak":
+        // Slate and old wood lifted off the floor.
+        s.slow += (s.next() - s.slow) * (9 / rate);
+        s.phase += (19 + 26 * k + 90 * s.slow) / rate;
+        y =
+          (s.phase % 1 < 0.12 ? 1 : 0) *
+          (2.2 * s.ring(0, s.next(), 420 + 260 * k, 60) +
+            1.4 * s.ring(1, s.next(), 980, 110));
+        y += 0.7 * pass(s.next(), 90);
+        y *= smooth(0, 0.12, k) * (1 - smooth(0.75, 1, k));
+        break;
+      case "heave":
+        // The table comes back to the floor.
+        y =
+          1.4 * sine(34 + 60 * Math.exp(-t / 0.04)) * Math.exp(-t / 0.22) +
+          0.9 *
+            pass(s.next(), 600 * Math.exp(-t / 0.08) + 80) *
+            Math.exp(-t / 0.13) +
+          0.4 * Math.sin(2 * Math.PI * 310 * t) * Math.exp(-t / 0.05);
+        y = drive(y, 1.8);
         break;
       case "award": {
         // Three rising notes over a drum.

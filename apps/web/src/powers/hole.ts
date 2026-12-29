@@ -115,9 +115,22 @@ export function hole({ root, sparks, speak, shake, glow }: Tools): Act {
   const moment = clock(),
     v = new T.Vector3(),
     o = new T.Vector3();
-  let ended = false;
+  let ended = false,
+    playing = false,
+    asked = false,
+    // What is left of it once it closes: a point that still weighs.
+    kept = 0;
   return {
+    linger(t) {
+      if (playing) return;
+      asked = true;
+      core.position.set(t.x, 0.11, -t.y);
+      cloth.position.set(t.x, 0.0007, -t.y);
+    },
     begin() {
+      playing = true;
+      kept = 0;
+      cloth.scale.setScalar(1);
       moment.reset();
       ended = false;
     },
@@ -241,11 +254,30 @@ export function hole({ root, sparks, speak, shake, glow }: Tools): Act {
     },
     rest(seconds) {
       pulse.value += seconds;
+      if (!playing) {
+        kept += (Number(asked) - kept) * (1 - Math.exp(-seconds * 2.2));
+        asked = false;
+        core.visible = kept > 0.02;
+        if (core.visible) {
+          time.value += seconds;
+          const breath = 1 + 0.08 * Math.sin(time.value * 3);
+          core.scale.setScalar(0.42 * kept * breath);
+          mass.value = 0.5 * kept;
+          level.value = Math.max(
+            0.62 * kept,
+            level.value * Math.exp(-seconds * 5),
+          );
+          cloth.visible = true;
+          if (pulse.value > 0.9) cloth.scale.setScalar(0.52);
+          return true;
+        }
+      }
       if (!core.visible) level.value *= Math.exp(-seconds * 5);
       cloth.visible &&= level.value > 0.01 || pulse.value < 0.9;
       return cloth.visible;
     },
     stop() {
+      playing = false;
       core.visible = veil.visible = false;
     },
     warm() {

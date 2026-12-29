@@ -6,6 +6,7 @@ import {
   type Drawing,
   envelope,
   type Found,
+  type Gesture,
   type Ink,
   type Message,
   type Pose,
@@ -55,6 +56,8 @@ export function network(
   room: {
     hear: (message: Message) => void;
     refuse: (text: string) => void;
+    // Somebody touched somebody else with the cue.
+    poked: (seat: Seat, by: Seat) => void;
   },
 ) {
   let socket: WebSocket | undefined,
@@ -69,7 +72,8 @@ export function network(
     mode = select("netMode"),
     breaker = select("netBreak"),
     venue = select("netVenue"),
-    balls = select("netBalls");
+    balls = select("netBalls"),
+    pokes = field("netPokes");
   for (const v of venues) venue.add(new Option(v.name, v.id));
   for (const s of ballSets) balls.add(new Option(s.name, s.id));
   const send = (action: Action) => {
@@ -129,7 +133,8 @@ export function network(
       ),
     );
     breaker.selectedIndex = s.settings.breaker;
-    for (const list of [guide, mode, breaker, venue, balls])
+    pokes.checked = s.settings.pokes;
+    for (const list of [guide, mode, breaker, venue, balls, pokes])
       list.disabled = !host || !!m;
     status.textContent =
       s.matched && !m && !s.players.every((p) => p.online)
@@ -175,6 +180,11 @@ export function network(
         watching = data.names.length;
         return audience.names(data.names);
       }
+      if (data.type === "cue.chalk") {
+        if (state) state.chalk[data.seat - 1] = data.level;
+        return;
+      }
+      if (data.type === "player.poked") return room.poked(data.seat, data.by);
       if (data.type === "ink.draw") return audience.draw(data);
       if (data.type === "ink.clear") return audience.clear(data.author);
       const { snapshot } = data;
@@ -217,6 +227,8 @@ export function network(
           events: data.events,
           span,
           ...(snapshot.power ? { power: snapshot.power } : {}),
+          ...(snapshot.trace ? { trace: snapshot.trace } : {}),
+          ...(snapshot.left ? { left: snapshot.left } : {}),
         };
         duration = (span * 1000) / snapshot.profile.hz;
         draw(frame);
@@ -414,6 +426,7 @@ export function network(
     breaker.onchange =
     venue.onchange =
     balls.onchange =
+    pokes.onchange =
       () =>
         send({
           type: "room.settings",
@@ -422,6 +435,7 @@ export function network(
             balls: balls.value as BallsId,
             aimGuide: guide.value as State["settings"]["aimGuide"],
             mode: mode.value as Mode,
+            pokes: pokes.checked,
             breaker: (breaker.selectedIndex > modes[mode.value as Mode].seats
               ? 0
               : breaker.selectedIndex) as Seat | 0,
@@ -452,6 +466,9 @@ export function network(
       if (socket?.readyState !== 1) return false;
       socket.send(JSON.stringify({ type: "chat.say", text }));
       return true;
+    },
+    gesture(type: Gesture["type"]) {
+      if (socket?.readyState === 1) socket.send(JSON.stringify({ type }));
     },
     sketch(piece: Ink) {
       if (socket?.readyState === 1) socket.send(JSON.stringify(piece));

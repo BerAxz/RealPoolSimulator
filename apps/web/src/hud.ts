@@ -47,6 +47,7 @@ export type SeatView = {
   // Plain counters, when what counts is not a ball of one's own.
   slots?: { filled: number; total: number } | undefined;
 };
+export type Badge = { icon: string; name: string; text: string };
 export type Option = { label: string; run: () => void };
 type Toast = { title: string; text?: string; balls?: number[]; kind?: string };
 export type Hint = readonly [key: string, label: string];
@@ -58,11 +59,13 @@ export function hud() {
   const score = el("score"),
     toast = el("toast"),
     prompt = el("prompt"),
+    spell = el("spell"),
     list = el("instructions");
   const queue: Toast[] = [];
   let timer = 0,
     drawn = "",
     keys = "",
+    cast = "",
     options: Option[] = [];
   function next() {
     const t = queue.shift();
@@ -116,6 +119,23 @@ export function hud() {
       const [first, ...rest] = data.map(seat);
       score.classList.toggle("three", data.length > 2);
       score.replaceChildren(...(first ? [first] : []), middle, ...rest);
+    },
+    // The power of the next stroke and what an earlier one left behind.
+    power(now: Badge | undefined, left: Badge | undefined) {
+      const key = JSON.stringify([now, left]);
+      if (key === cast) return;
+      cast = key;
+      spell.hidden = !now && !left;
+      spell.replaceChildren(
+        ...[now, left].flatMap((b, i) => {
+          if (!b) return [];
+          const node = make("div", i ? "badge left" : "badge"),
+            text = make("div");
+          text.append(make("b", "", b.name), make("small", "", b.text));
+          node.append(make("i", "", b.icon), text);
+          return [node];
+        }),
+      );
     },
     say(t: Toast) {
       queue.push(t);

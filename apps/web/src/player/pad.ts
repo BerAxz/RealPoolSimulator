@@ -38,6 +38,7 @@ const icons = {
   rule: '<path d="M3 17 17 3l4 4L7 21ZM8 12l2 2M12 8l2 2"/>',
   line: '<path d="M3 21 9 15M11.5 12.5 13 11"/><circle cx="17" cy="7" r="3.6"/>',
   joke: '<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5q3.5 3.5 7 0M9 9.5h.01M15 9.5h.01"/>',
+  poke: '<path d="M3 21 14 10M16 3l1 4 4 1-4 1.5L16 14l-1.5-4L11 8l3.5-1Z"/>',
   talk: '<path d="M4 5h16v11h-9l-5 4v-4H4Z"/>',
   done: '<path d="m5 12.5 5 5L19.5 7"/>',
   more: '<path d="M5 12h.01M12 12h.01M19 12h.01"/>',

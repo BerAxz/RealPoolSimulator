@@ -121,7 +121,12 @@ export function opponent(
       const { body } = walker;
       if (!body) return;
       if (held && now > held.until) held = undefined;
-      if (joke && joke.name !== "ouch" && joke.take !== heard?.take) {
+      if (
+        joke &&
+        joke.name !== "ouch" &&
+        joke.name !== "poke" &&
+        joke.take !== heard?.take
+      ) {
         heard = {
           take: joke.take,
           until: now + gestures[joke.name].seconds * 1000,
@@ -164,6 +169,9 @@ export function opponent(
     // A ball that left the table hit it.
     hurt(now: number) {
       reply = { name: "ouch", take: 1000 + ++blows, from: now };
+    },
+    get body() {
+      return walker.body;
     },
     get waiting() {
       return waiting;

@@ -5,7 +5,7 @@ import { workshop } from "./figure/workshop.js";
 import type { FigureView } from "./figure/stance.js";
 import { backdrop } from "./backdrop.js";
 import * as T from "three";
-import { type Ball, pool } from "@rps/physics";
+import { type Ball, pool, type Trace } from "@rps/physics";
 import { worn } from "./balls.js";
 import { bed, count, twin } from "./bed.js";
 import { palette, ballSkin, reflections, shared } from "./materials.js";
@@ -13,6 +13,8 @@ import { type Venue, venueAt } from "./venues.js";
 import { bridge, table, cue } from "./table.js";
 import { Shapes } from "./shapes.js";
 import { mergeStatic } from "./merge.js";
+import { glow } from "./glow.js";
+import { type Traffic, traffic } from "./city.js";
 import { cartoon } from "./cartoon.js";
 import type { PlayerView } from "./player/control.js";
 import { interpolate, position } from "./transform.js";
@@ -74,7 +76,7 @@ export function environment(
   let display: ReturnType<typeof showcase> | undefined;
   scene.environment = studio;
   scene.environmentIntensity = 0.52;
-  const camera = new T.PerspectiveCamera(38, 1, 0.025, 22);
+  const camera = new T.PerspectiveCamera(38, 1, 0.025, 260);
   const root = new T.Group();
   root.rotation.x = -Math.PI / 2;
   scene.add(root);
@@ -90,7 +92,9 @@ export function environment(
   let look: Look = "Realista";
   let place: Venue = venueAt("club"),
     lamps = new T.Group(),
-    sconces: T.Object3D[] = [];
+    board = new T.Group(),
+    sconces: T.Object3D[] = [],
+    cars: Traffic | undefined;
   function clear() {
     const used = new Set<T.Material | T.BufferGeometry>();
     root.traverse((o) => {
@@ -127,10 +131,31 @@ export function environment(
     lamps = venue.build(new Shapes(room, own));
     lamps.scale.setScalar(k);
     lamps.position.z = 1.24 * (1 - k) - room.position.z;
-    table(new Shapes(root, own), venue.design);
-    mergeStatic(root);
+    // On its own, because there is a power that lifts it.
+    board = new T.Group();
+    root.add(board);
+    table(new Shapes(board, own), venue.design);
+    mergeStatic(board);
     mergeStatic(room);
     mergeStatic(lamps);
+    // The cloth keeps only the light of its lamps.
+    const lighten = glow(venue.lamps, room, venue.size);
+    root.traverse((o) => {
+      if (
+        o instanceof T.Mesh &&
+        o.material !== own.felt &&
+        o.material !== own.rubber
+      )
+        lighten(o.material);
+    });
+    if (venue.streets && !cars) {
+      cars = traffic();
+      shadowRoot.add(cars.group);
+    }
+    if (cars) {
+      cars.group.visible = !!venue.streets;
+      cars.group.position.z = room.position.z;
+    }
     sconces = room.children.filter((o) => o instanceof T.PointLight);
     comic.apply(root, look === "Cartoon");
   }
@@ -312,6 +337,7 @@ export function environment(
   let show: Show | undefined,
     asked = false;
   const rain = new Map<number, number>();
+  let traces: Trace[] = [];
   const spoken: { speak?: Speak; calm?: () => boolean } = {};
   const hemi = new T.HemisphereLight(0xffe6ce, 0x9592a9, 0.5);
   scene.add(hemi);
@@ -438,6 +464,32 @@ export function environment(
   }
   resize();
 
+  // The table and what is on it, all as one piece.
+  let leant = false;
+  function lean(s: Show["slant"]) {
+    if (!s && !leant) return;
+    leant = !!s;
+    if (!s) {
+      board.position.z = 0;
+      board.quaternion.identity();
+      return;
+    }
+    const turn = new T.Quaternion().setFromAxisAngle(s.axis, s.angle);
+    board.quaternion.copy(turn);
+    board.position.z = s.lift;
+    for (const shadow of shadows) {
+      shadow.position.applyQuaternion(turn).z += s.lift;
+      shadow.quaternion.copy(turn);
+    }
+    // The balls are drawn with Y up.
+    const { x, y } = s.axis;
+    turn.setFromAxisAngle(new T.Vector3(x, 0, -y), s.angle);
+    for (const mesh of balls) {
+      if (!mesh.visible) continue;
+      mesh.position.applyQuaternion(turn).y += s.lift;
+      mesh.quaternion.premultiply(turn);
+    }
+  }
   function draw(
     frame: Frame,
     inspect: boolean,
@@ -468,6 +520,7 @@ export function environment(
       mesh.scale.setScalar(k);
       shadow.scale.setScalar((k * bed.table.radius) / pool.radius);
       shadow.position.set(mesh.position.x, -mesh.position.z, 0.00012);
+      shadow.quaternion.identity();
       shadow.visible =
         mesh.visible && b.state !== "FALLING" && b.state !== "POCKETED";
     }
@@ -500,7 +553,9 @@ export function environment(
       seconds = Math.min(0.1, (now - clock) / 1000);
     clock = now;
     const eye = player && !player.overhead ? player.eye : undefined;
+    show?.traces(traces);
     const magic = show?.update(frame, seconds, meshOf, !!eye) ?? false;
+    lean(show?.slant);
     gone.watch(frame.alpha < 1 ? frame.from : frame.to);
     gone.step(seconds, [body, ...others], (who) => {
       const at = who ? others[who - 1] : body;
@@ -536,8 +591,17 @@ export function environment(
         : undefined;
     rest(base);
     const posing = palm(player, seconds, frame.to, base);
+    // Down in the street nobody waits for the players.
+    const passing = !!cars?.group.visible && lamps.visible;
+    if (passing) cars?.update(seconds);
     animating =
-      posing || walking || joking || gone.active || magic || rain.size > 0;
+      passing ||
+      posing ||
+      walking ||
+      joking ||
+      gone.active ||
+      magic ||
+      rain.size > 0;
     // The own body is made in time for the first gesture.
     if (detailed && player && !posing && !own) self.prepare(player.outfit);
     displayCue(
@@ -647,6 +711,10 @@ export function environment(
       const now = performance.now();
       for (const [i, id] of ids.entries()) rain.set(id, now + 60 * i);
       for (const i of ids.keys()) spoken.speak?.("land", 0.45 + 0.06 * i, 0, 0);
+    },
+    // What earlier powers left, for this frame.
+    traces(list: readonly (Trace | null | undefined)[]) {
+      traces = list.filter((t): t is Trace => !!t);
     },
     witness: (frame: Frame) => show?.witness(frame),
     set speak(fn: Speak) {

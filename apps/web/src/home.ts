@@ -22,6 +22,7 @@ type Choice = {
   aid: string;
   mode: Mode;
   topic?: Topic | undefined;
+  pokes: boolean;
 };
 type Host = {
   shot: CueShot;
@@ -120,6 +121,7 @@ export function home({ shot, screen, ...host }: Host) {
       breaker: Number(pick("first")) as Seat | 0,
       mode: pick("mode") as Mode,
       aid: pick("aid"),
+      pokes: el<HTMLInputElement>("pokes").checked,
       topic,
     });
   }

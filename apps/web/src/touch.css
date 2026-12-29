@@ -240,6 +240,34 @@ body:not(.touch) .byTouch,
   border-radius: 50%;
   background: #0c1f1dcc;
 }
+/* The chalk is a button here */
+.touch #chalk {
+  top: calc(max(10px, env(safe-area-inset-top)) + 56px);
+  right: var(--right);
+  bottom: auto;
+  height: 38px;
+  pointer-events: auto;
+}
+.touch #chalk i {
+  width: 30px;
+}
+.touch #spell {
+  top: calc(max(8px, env(safe-area-inset-top)) + 62px);
+}
+.touch .badge {
+  gap: 7px;
+  padding: 3px 12px 4px 8px;
+  border-radius: 12px;
+}
+.touch .badge i {
+  font-size: 19px;
+}
+.touch .badge b {
+  font-size: 13px;
+}
+.touch .badge small {
+  display: none;
+}
 /* The rest of the match, out of the way of the thumbs */
 .touch #score {
   top: max(8px, env(safe-area-inset-top));

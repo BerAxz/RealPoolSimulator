@@ -2,11 +2,14 @@ import { type Level, type Plan, pose } from "@rps/bot";
 import {
   type Ball,
   ball,
+  chalkSpent,
   inactive,
   type Event as PhysicsEvent,
   type PowerKind,
   PhysicsWorld,
   type Strike,
+  tipFriction,
+  type Trace,
 } from "@rps/physics";
 import type { Guide } from "@rps/prediction";
 import type { Action, State } from "@rps/protocol";
@@ -85,6 +88,8 @@ export type Setup = {
   tutorial?: boolean;
   level?: Level | undefined;
   topic?: Topic | undefined;
+  // Thrusts with the cue between players.
+  pokes?: boolean | undefined;
 };
 const el = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
@@ -139,6 +144,27 @@ const about: Record<PowerKind, string> = {
   hole: "se abrirá donde la blanca toque la primera bola",
   ice: "congela tu línea y rómpela con la blanca",
   thunder: "caerá en tu línea y saltará de bola en bola",
+  fans: "las troneras se abren y se tragan lo que esté cerca",
+  tilt: "la mesa se inclina hacia la tronera a la que apuntes",
+};
+const icons: Record<PowerKind, string> = {
+  giant: "🪨",
+  tiger: "🐅",
+  fire: "🔥",
+  ninjas: "🥷",
+  kraken: "🐙",
+  hole: "🌌",
+  ice: "❄️",
+  thunder: "⚡",
+  fans: "🌀",
+  tilt: "🫴",
+};
+// What stays on the table for whoever comes next.
+const remains: Record<Trace["kind"], readonly [string, string]> = {
+  ice: ["Bolas congeladas", "Dales fuerte para romper el hielo"],
+  kraken: ["Tentáculo de guardia", "Esa tronera está tapada y hay un charco"],
+  hole: ["Gravedad suelta", "Las bolas se desvían al pasar cerca"],
+  tilt: ["Mesa desnivelada", "Todo cae un poco hacia un lado"],
 };
 const far = (d: number) =>
   d < 0 ? "Tiro nulo" : `A ${Math.round(d * 100)} cm`;
@@ -169,7 +195,12 @@ export function game(host: Host) {
     stuck = false,
     arranging = false,
     difficulty: Level | undefined,
-    seed = 0;
+    seed = 0,
+    thrusts = false;
+  // Chalk on the tip of each player of this table.
+  let tips = [1, 1, 1];
+  // Whose cue answers to these controls.
+  const holder = () => (!match || difficulty || course ? 0 : match.turn - 1);
   const history: Shot[] = [];
   const absent = () =>
     !!remote?.players.some(
@@ -211,7 +242,21 @@ export function game(host: Host) {
   function level() {
     return match ? lockedGuide : (guide.value as Guide);
   }
+  function spell() {
+    const m = match?.mode === "powers" && !match.winner ? match : undefined,
+      power = m?.power,
+      left = m?.trace && remains[m.trace.kind];
+    view.power(
+      power
+        ? { icon: icons[power], name: powerNames[power], text: about[power] }
+        : undefined,
+      m?.trace && left
+        ? { icon: icons[m.trace.kind], name: left[0], text: left[1] }
+        : undefined,
+    );
+  }
   function show() {
+    spell();
     if (!match) return view.seats(undefined);
     const m = match;
     const left = live(host.balls()).map((b) => b.id);
@@ -262,10 +307,7 @@ export function game(host: Host) {
         return {
           ...base,
           balls: [],
-          label:
-            m.power && base.active
-              ? `${score} de ${target} · ${powerNames[m.power]}`
-              : `${score} de ${target} puntos`,
+          label: `${score} de ${target} puntos`,
         };
       if (m.mode === "numbers")
         return { ...base, balls: [], label: `${score} de 61 puntos` };
@@ -638,7 +680,16 @@ export function game(host: Host) {
     load(next);
     ask();
   }
-  function setup({ match: s, tutorial = false, level: ai, topic }: Setup = {}) {
+  function setup({
+    match: s,
+    tutorial = false,
+    level: ai,
+    topic,
+    pokes,
+  }: Setup = {}) {
+    // Playing again keeps what was chosen at first.
+    thrusts = !!ai && (pokes ?? thrusts);
+    tips = [1, 1, 1];
     course = topic && { topic, list: lessons(topic), step: 0 };
     judged = undefined;
     const first = course?.list[0];
@@ -936,7 +987,7 @@ export function game(host: Host) {
     history.length = 0;
     edit(balls);
   });
-  function finish(after: Ball[]) {
+  function finish(after: Ball[], left?: Trace) {
     if (!active) return;
     const shot = active;
     active = undefined;
@@ -956,7 +1007,7 @@ export function game(host: Host) {
       ask();
     } else if (match) {
       const before = match;
-      match = adjudicate(match, shot.before, shot.events);
+      match = adjudicate(match, shot.before, shot.events, left);
       retry = stuck = false;
       seed = (seed + 11743) >>> 0;
       const table = conclude(match, after),
@@ -1109,6 +1160,49 @@ export function game(host: Host) {
       });
       return true;
     },
+    // How much chalk is left on this cue, from 0 to 1.
+    get chalk() {
+      return remote
+        ? (remote.chalk[(remote.seat ?? 0) - 1] ?? 1)
+        : (tips[holder()] ?? 1);
+    },
+    rub(level: number) {
+      if (!remote) tips[holder()] = Math.min(1, (tips[holder()] ?? 1) + level);
+    },
+    // The stroke with the grip of its tip, which it wears.
+    grip(cmd: Strike): Strike {
+      if (remote) return cmd;
+      const i = holder(),
+        level = tips[i] ?? 1;
+      tips[i] = Math.max(0, level - chalkSpent(cmd, bed.table.radius));
+      return { ...cmd, tipMu: tipFriction(level) };
+    },
+    slipped() {
+      view.say({
+        kind: "bad",
+        title: "¡Pifia!",
+        text: `El taco resbaló. Ponle tiza${by(" con F", "")}`,
+      });
+    },
+    // Whether the cue may also be used on the others.
+    get pokes() {
+      return remote ? remote.settings.pokes && !!remote.seat : thrusts;
+    },
+    poked(seat: Seat | undefined, by: Seat | undefined) {
+      const me = mine();
+      if (seat && seat === me)
+        view.say({
+          kind: "bad",
+          title: "¡Ay!",
+          text: `${by ? name(by) : "Alguien"} te dio con el taco`,
+        });
+      else if (by === me || !by)
+        view.say({
+          kind: "good",
+          title: "¡Toma!",
+          text: "Le diste con el taco",
+        });
+    },
     // A ball flew off the table into somebody.
     blow(own: boolean) {
       view.say(
@@ -1139,6 +1233,16 @@ export function game(host: Host) {
     // The one that goes with the next stroke.
     get power() {
       return match?.power ?? null;
+    },
+    get trace() {
+      return match?.trace ?? null;
+    },
+    get seat() {
+      return remote?.seat ?? undefined;
+    },
+    // Balls under way for the match, wherever they are computed.
+    get rolling() {
+      return !!active || !!remote?.moving;
     },
     get versus() {
       return !!difficulty && !!match;

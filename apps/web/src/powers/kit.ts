@@ -1,4 +1,4 @@
-import type { Power } from "@rps/physics";
+import type { Power, Trace } from "@rps/physics";
 import * as T from "three";
 import { bed } from "../bed.js";
 import { noise } from "./glsl.js";
@@ -21,6 +21,15 @@ export type Act = {
     turn: T.Quaternion,
     skin: T.Material,
   ) => boolean;
+  // What it left for the next player. Asked for in every frame that it lasts.
+  linger?: (
+    trace: Trace,
+    meshOf: (id: number) => T.Object3D | undefined,
+  ) => void;
+  // Something met what was left: the ice broke, or the arm hit a ball.
+  struck?: (at: T.Vector3, turn: T.Quaternion) => void;
+  // Until what it needs has arrived.
+  ready?: Promise<void>;
   // What stays after it, for a while.
   rest: (seconds: number) => boolean;
   stop: () => void;

@@ -1,4 +1,4 @@
-import { PhysicsWorld, type Strike, type Ball } from "@rps/physics";
+import { PhysicsWorld, type Strike, type Ball, type Trace } from "@rps/physics";
 import { bed } from "./bed.js";
 import type { Guide, Path, Query, Result } from "@rps/prediction";
 
@@ -34,9 +34,12 @@ export function guides(draw: (paths: Path[]) => void) {
       balls: Ball[],
       cmd: Strike | undefined,
       dynamic = false,
+      trace: Trace | null = null,
     ) {
       change(
-        cmd && level !== "OFF" ? JSON.stringify([cmd, level, dynamic]) : "",
+        cmd && level !== "OFF"
+          ? JSON.stringify([cmd, level, dynamic, trace])
+          : "",
       );
       if (!key || !cmd || pending || sent === revision || now - last < 60)
         return;
@@ -47,6 +50,7 @@ export function guides(draw: (paths: Path[]) => void) {
         revision,
         level,
         cmd,
+        trace,
         state: new PhysicsWorld(balls, {
           dynamic: Number(dynamic),
           table: bed.table.id,

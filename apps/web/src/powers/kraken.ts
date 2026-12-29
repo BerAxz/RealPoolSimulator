@@ -75,15 +75,9 @@ vec3 round3(vec2 s){return vec3(s.x*16.,cos(s.y*6.2832)*1.3,sin(s.y*6.2832)*1.3)
     clearcoat: 1,
     side: T.DoubleSide,
   });
-  const { pockets } = bed.table;
-  const arms = pockets.map((h, n) => {
-    const t = tube(rings, sides),
-      mesh = new T.Mesh(t.geometry, flesh),
-      cup = new T.InstancedMesh(cupShape, cupSkin, cups * 2);
-    mesh.frustumCulled = cup.frustumCulled = false;
-    mesh.castShadow = true;
-    const water = decal(
-      { time, power: { value: 0 }, seed: { value: n * 7 } },
+  const pond = (seed: number, wide: number) =>
+    decal(
+      { time, power: { value: 0 }, seed: { value: seed } },
       `uniform float time,power,seed;void main(){float r=length(p),a=atan(p.y,p.x);if(r>1.)discard;
  float n=fbm(vec3(cos(a)*2.+seed,sin(a)*2.,r*5.-time*.7));float edge=power*.95-r-(n-.5)*.4;if(edge<0.)discard;
  float curl=fbm(vec3(p*6.+vec2(cos(r*9.-time*2.),sin(r*9.-time*2.))*.6,seed+time*.25));
@@ -91,8 +85,16 @@ vec3 round3(vec2 s){return vec3(s.x*16.,cos(s.y*6.2832)*1.3,sin(s.y*6.2832)*1.3)
  float glint=pow(smoothstep(.45,.75,fbm(vec3(p*15.,time*.9+seed))),2.);
  vec3 c=vec3(.004,.03,.045)+vec3(.0,.22,.24)*curl*curl+vec3(.5,.8,.78)*foam*.5+vec3(.6,1.,.95)*glint*.35;
  float k=smoothstep(0.,.1,edge)*.9;gl_FragColor=vec4(c*k,k);}`,
-      0.62,
+      wide,
     );
+  const { pockets } = bed.table;
+  const arms = pockets.map((h, n) => {
+    const t = tube(rings, sides),
+      mesh = new T.Mesh(t.geometry, flesh),
+      cup = new T.InstancedMesh(cupShape, cupSkin, cups * 2);
+    mesh.frustumCulled = cup.frustumCulled = false;
+    mesh.castShadow = true;
+    const water = pond(n * 7, 0.62);
     const deep = h.shelf + 0.045;
     const mouth = new T.Vector3(
       h.center[0] + deep * h.out[0],
@@ -116,6 +118,13 @@ vec3 round3(vec2 s){return vec3(s.x*16.,cos(s.y*6.2832)*1.3,sin(s.y*6.2832)*1.3)
       seed: n * 1.7,
     };
   });
+  // What it leaves: one arm on guard and the water in front of it.
+  const puddle = pond(31, 0.6);
+  root.add(puddle);
+  const guard = { hole: -1, asked: false, out: 0, lash: 0 },
+    prey = new T.Vector3();
+  let playing = false,
+    beat = 0;
   const moment = clock(),
     m4 = new T.Matrix4(),
     q = new T.Quaternion(),
@@ -248,6 +257,8 @@ vec3 round3(vec2 s){return vec3(s.x*16.,cos(s.y*6.2832)*1.3,sin(s.y*6.2832)*1.3)
   return {
     begin() {
       moment.reset();
+      playing = true;
+      guard.out = 0;
     },
     update(power, age, white, _, meshOf) {
       time.value = age;
@@ -297,8 +308,51 @@ vec3 round3(vec2 s){return vec3(s.x*16.,cos(s.y*6.2832)*1.3,sin(s.y*6.2832)*1.3)
       }
       moment.keep(age);
     },
+    linger(t) {
+      // Another pocket: the old arm goes down before the new one comes.
+      if (guard.hole !== t.hole && guard.out > 0.02) return;
+      guard.hole = t.hole;
+      guard.asked = true;
+      puddle.position.x = t.x;
+      puddle.position.z = -t.y;
+    },
+    struck(at) {
+      prey.copy(at);
+      guard.lash = 1;
+      const a = arms[guard.hole];
+      if (a) splash(a.mouth, 16, 1.4);
+      speak("grip", 0, at.x, -at.z);
+      shake(0.5);
+    },
     rest(seconds) {
       let any = false;
+      beat += seconds;
+      const watch = guard.asked && !playing,
+        own = arms[guard.hole];
+      guard.asked = false;
+      guard.out +=
+        (Number(watch) - guard.out) *
+        (1 - Math.exp(-seconds * (watch ? 2 : 4)));
+      guard.lash = Math.max(0, guard.lash - seconds / 0.7);
+      if (own && !playing) {
+        const on = guard.out > 0.03;
+        own.mesh.visible = own.cup.visible = on;
+        if (on) {
+          // It sways over its pocket and falls on whoever comes near.
+          const k = Math.sin(Math.PI * Math.sqrt(guard.lash));
+          lay(own, beat * 0.62, 0.86 * guard.out, k, k > 0 ? prey : undefined);
+        }
+        own.wet = watch ? 0.75 : 0;
+        any = on;
+      }
+      const { power: depth } = puddle.material.uniforms;
+      if (depth) {
+        const now = depth.value as number;
+        depth.value =
+          now + (0.92 * Number(watch) - now) * (1 - Math.exp(-seconds * 2.4));
+        puddle.visible = (depth.value as number) > 0.03;
+        any ||= puddle.visible;
+      }
       for (const a of arms) {
         const { power } = a.water.material.uniforms;
         if (!power) continue;
@@ -312,15 +366,18 @@ vec3 round3(vec2 s){return vec3(s.x*16.,cos(s.y*6.2832)*1.3,sin(s.y*6.2832)*1.3)
       return any;
     },
     stop() {
+      playing = false;
       for (const a of arms) {
         a.mesh.visible = a.cup.visible = false;
         a.wet = 0;
       }
     },
     warm() {
+      puddle.visible = true;
       for (const a of arms)
         a.mesh.visible = a.cup.visible = a.water.visible = true;
       return () => {
+        puddle.visible = false;
         for (const a of arms)
           a.mesh.visible = a.cup.visible = a.water.visible = false;
       };
@@ -331,6 +388,8 @@ vec3 round3(vec2 s){return vec3(s.x*16.,cos(s.y*6.2832)*1.3,sin(s.y*6.2832)*1.3)
         a.water.geometry.dispose();
         a.water.material.dispose();
       }
+      puddle.geometry.dispose();
+      puddle.material.dispose();
       flesh.dispose();
       cupSkin.dispose();
       cupShape.dispose();

@@ -240,6 +240,97 @@
   font-size: 13px;
   color: #101016;
 }
+/* The power of the next stroke, and what another one left on the table */
+#spell {
+  position: absolute;
+  top: calc(2.4vh + 92px);
+  left: 50%;
+  display: flex;
+  gap: 8px;
+  max-width: 94vw;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.badge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 16px 7px 11px;
+  border-radius: 16px;
+  background: linear-gradient(100deg, #6d2108e6, #1c0a06e0 80%);
+  box-shadow: 0 0 0 1.5px #ff8a2a;
+  animation: arrive 0.3s ease-out;
+}
+.badge i {
+  font-size: 25px;
+  font-style: normal;
+}
+.badge b {
+  display: block;
+  font-size: 15px;
+  color: #ffd27a;
+}
+.badge small {
+  font-size: 12px;
+  text-transform: none;
+  letter-spacing: 0;
+  color: #f0dcc8;
+}
+.badge.left {
+  background: #071f2cd9;
+  box-shadow: 0 0 0 1px #7cc4e88c;
+}
+.badge.left b {
+  color: #aee2ff;
+}
+.badge.left small {
+  color: #c4d9e2;
+}
+body:has(#toast:not([hidden])) #spell {
+  opacity: 0.35;
+}
+/* How much chalk is left on the tip */
+#chalk {
+  position: absolute;
+  right: 2vw;
+  bottom: 3.5vh;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  min-width: 0;
+  padding: 0 10px 0 6px;
+  pointer-events: none;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 10px;
+  background: #071312b8;
+}
+#chalk i {
+  width: 58px;
+  height: 14px;
+  border: 1px solid #ffffff3d;
+  border-radius: 4px;
+  background:
+    linear-gradient(#fff5, transparent 60%),
+    linear-gradient(
+      90deg,
+      #3b8fd4 var(--level, 100%),
+      #0b1a24 var(--level, 100%)
+    );
+}
+#chalk.low {
+  color: #ffb3a8;
+}
+#chalk.low i {
+  border-color: #ff7a66;
+  animation: ebb 1s ease-in-out infinite alternate;
+}
+@keyframes ebb {
+  to {
+    opacity: 0.45;
+  }
+}
 #prompt b {
   flex-basis: 100%;
   font-size: 15px;
@@ -288,7 +379,7 @@
 #emotes {
   position: absolute;
   right: 2vw;
-  bottom: 3.5vh;
+  bottom: calc(3.5vh + 40px);
   z-index: 1;
   display: grid;
   gap: 6px;
@@ -370,7 +461,7 @@ body:has(#score:not([hidden])) #lesson {
 #contact {
   position: absolute;
   right: 2vw;
-  bottom: 3.5vh;
+  bottom: calc(3.5vh + 40px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -418,7 +509,7 @@ body:has(#score:not([hidden])) header h1 {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  :is(#toast, #emotes) {
+  :is(#toast, #emotes, .badge, #chalk.low i) {
     animation: none;
   }
 }

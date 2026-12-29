@@ -44,6 +44,11 @@ export function voice(e: Event): Sound | undefined {
       return { kind: "thud", speed: 1, gain: 0.35 * loud(j / 0.17, 3) };
     case "pocket":
       return { kind: "drop", speed: 1, gain: 0.35 + 0.3 * loud(e.speedMps, 4) };
+    // The tip skids over the ball, dry.
+    case "miscue":
+      return { kind: "tap", speed: 6, gain: 0.7 };
+    case "swat":
+      return { kind: "thud", speed: 1, gain: 0.8 };
     case "off":
       return { kind: "drop", speed: 1, gain: 0.8 };
   }
@@ -201,6 +206,12 @@ export function sounds(
     rumble: 0.6,
     thunder: 0.95,
     zap: 0.35,
+    squeak: 0.4,
+    rub: 0.16,
+    fans: 0.6,
+    gust: 0.4,
+    creak: 0.6,
+    heave: 0.8,
   };
   return {
     silent,

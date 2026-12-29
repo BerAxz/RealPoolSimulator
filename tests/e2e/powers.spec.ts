@@ -22,6 +22,8 @@ const sounds = {
   hole: { 105: [1, 1], 260: [1, 1], 125: [1, 1] },
   ice: { 150: [1, 1], 75: [1, 8] },
   thunder: { 180: [1, 1], 190: [1, 6], 30: [1, 1] },
+  fans: { 460: [1, 1], 70: [0, 30] },
+  tilt: { 180: [1, 1], 230: [1, 1], 130: [1, 1], 90: [1, 1] },
 } as const;
 for (const power of powers)
   test(`VIS-15 REG-15 el poder ${power} se ve, no detiene la partida y deja la escena como estaba`, async ({
@@ -83,7 +85,7 @@ for (const power of powers)
       status = page.locator("#score .status");
     await expect(canvas).toHaveAttribute("data-balls", "29");
     await expect(canvas).toHaveAttribute("data-show", "ready");
-    await expect(page.locator("#score")).toContainText("0 de 100");
+    await expect(page.locator("#score")).toContainText("0 de 50");
     await expect(page.locator("html")).toHaveAttribute("data-fired", power);
     await page.waitForTimeout(1500);
     await page.screenshot({ path: `test-results/power-${power}.png` });

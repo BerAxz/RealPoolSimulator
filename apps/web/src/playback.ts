@@ -12,6 +12,7 @@ import {
   type Power,
   type PowerKind,
   standard,
+  type Trace,
 } from "@rps/physics";
 import rack from "../../../fixtures/break.json?raw";
 import draw from "../../../fixtures/draw.json?raw";
@@ -45,7 +46,12 @@ export type Request = {
   initial?: Ball[];
   target: number;
   start: boolean;
-  shot?: { seq: number; cmd: Strike; power?: PowerKind | null };
+  shot?: {
+    seq: number;
+    cmd: Strike;
+    power?: PowerKind | null;
+    trace?: Trace | null;
+  };
 };
 export type Frame = {
   revision: number;
@@ -58,6 +64,9 @@ export type Frame = {
   strike?: Strike;
   // The power at work, as the engine has it.
   power?: Power;
+  // What an earlier power left, and what this one leaves behind.
+  trace?: Trace;
+  left?: Trace;
   // Ticks between the two states. One, unless they come from the network.
   span?: number;
 };
@@ -85,7 +94,7 @@ export function simulation(
     to = from;
   return ({ revision, target, start, shot }: Request): Frame => {
     if (index === -1 && shot && shot.seq === accepted + 1 && world.isAtRest()) {
-      world.applyCueStrike(shot.cmd, shot.power);
+      world.applyCueStrike(shot.cmd, shot.power, shot.trace);
       accepted = shot.seq;
       started = true;
       from = to = world.snapshot().balls;
@@ -111,10 +120,12 @@ export function simulation(
     const alpha = world.isAtRest()
       ? 1
       : Math.min(1, Math.max(0, target - world.tick + 1));
-    const { power } = world;
+    const { power, trace, left } = world;
     return {
       revision,
       ...(power ? { power } : {}),
+      ...(trace ? { trace } : {}),
+      ...(left ? { left } : {}),
       from,
       to,
       alpha,

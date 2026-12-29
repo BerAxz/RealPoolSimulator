@@ -14,10 +14,13 @@ export const gestures: Record<
   trousers: { label: "Pantalones abajo", icon: "🩳", seconds: 5 },
   chalk: { label: "Tiza al taco", icon: "🧊", seconds: 3.4 },
   fart: { label: "Tirarse un pedo", icon: "💨", seconds: 4.2, noise: 0.95 },
+  poke: { label: "Toque con el taco", icon: "🤺", seconds: 0.85 },
   ouch: { label: "Pelotazo", icon: "💥", seconds: 2.9 },
 };
-// Those of the list. The other one is not chosen.
-export const jokes = emotes.filter((name) => name !== "ouch");
+// Those of the list. The others are not chosen.
+export const jokes = emotes.filter(
+  (name) => name !== "ouch" && name !== "poke",
+);
 export { emotes, type Emote };
 
 // Every point is [ahead, towards the front hand, up], in metres.
@@ -253,5 +256,32 @@ function ouch(t: number): Act {
     chalk: false,
   };
 }
-const play = { dance, finger, trousers, chalk, fart, ouch };
+// A thrust of the cue at whoever is in front.
+function poke(t: number): Act {
+  const back = during(t, 0, 0.14, 0.15, 0.24),
+    out = during(t, 0.16, 0.28, 0.36, 0.75);
+  return {
+    pelvis: [0.12 * out - 0.05 * back, 0, -0.06 * out],
+    tilt: [0.3 * out - 0.08 * back, 0],
+    feet: [
+      [0.24 * out, 0, 0],
+      [-0.05 * out, 0, 0],
+    ],
+    front: {
+      at: [0.46 + 0.1 * out, 0.02, 1.12],
+      fingers: [0.6, -0.7, 0.1],
+      little: [-0.5, -0.4, -0.75],
+      grasp: fist,
+    },
+    stick: {
+      hand: [-0.12 - 0.12 * back + 0.42 * out, -0.1, 1.06],
+      axis: [1, 0.14, 0.08],
+      from: 1.12,
+    },
+    nod: 0.05,
+    drop: 0,
+    chalk: false,
+  };
+}
+const play = { poke, dance, finger, trousers, chalk, fart, ouch };
 export const act = (name: Emote, seconds: number) => play[name](seconds);

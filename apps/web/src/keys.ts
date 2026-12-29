@@ -18,6 +18,7 @@ const keys: Groups = {
     ["← → ↑ ↓", "Efecto, poco a poco"],
     ["Rueda", "Inclinar el taco"],
     ["Alt", "Mirar alrededor sin soltar el tiro"],
+    ["F", "Poner tiza. Sin ella el taco resbala lejos del centro"],
     ["T", "Cambiar el agarre"],
   ],
   "La mesa": [
@@ -30,6 +31,7 @@ const keys: Groups = {
   ],
   "Y además": [
     ["X", "Gestos para tu rival"],
+    ["Clic", "De pie, pegar con el taco si la partida lo permite"],
     ["Intro", "Escribir en el chat de la sala"],
     ["H", "Mostrar u ocultar la ayuda"],
     ["Esc", "Pausa, con todas las opciones"],
@@ -48,6 +50,7 @@ const fingers: Groups = {
     ["Taco", "Bajar el dedo para retirarlo y subirlo para golpear"],
     ["Blanca", "Tocar o arrastrar el punto donde se golpea"],
     ["+ −", "Inclinar el taco"],
+    ["Tiza", "Ponerla. Sin ella el taco resbala lejos del centro"],
     ["Levantarse", "Volver a caminar"],
   ],
   "La mesa": [
@@ -60,6 +63,7 @@ const fingers: Groups = {
   ],
   "Y además": [
     ["Gestos", "Gestos para tu rival"],
+    ["Pegar", "Un toque con el taco, si la partida lo permite"],
     ["Chat", "Escribir en el chat de la sala"],
     ["Pausa", "Todas las opciones de la partida"],
   ],

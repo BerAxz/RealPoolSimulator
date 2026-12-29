@@ -2,6 +2,8 @@ import {
   steepLimit,
   maxElevation,
   offsetLimit,
+  slipLimit,
+  tipFriction,
   type Aim,
   type Ball,
   type Strike,
@@ -11,7 +13,9 @@ import {
   clearElevation,
   obstruction,
   cuePose,
+  arm,
   projectAxis,
+  twist,
   reach,
   reachable,
   referencePose,
@@ -89,6 +93,14 @@ export type PlayerView = {
   emote?: NonNullable<Pose["emote"]>;
 };
 const level = (5 * Math.PI) / 180;
+// How far a thrust of the cue has gone out, from 0 to 1.
+export function thrust(age: number) {
+  const t = Math.max(0, age);
+  return t < 0.28
+    ? -0.35 * Math.sin((Math.PI * Math.min(t, 0.16)) / 0.32) +
+        1.35 * Math.max(0, (t - 0.16) / 0.12)
+    : Math.max(0, 1 - ((t - 0.28) / 0.42) ** 1.4);
+}
 // The follow-through keeps pushing the mouse. The head stays down meanwhile.
 export const holdSeconds = 0.7;
 function describe(o: Obstacle) {
@@ -108,7 +120,14 @@ export class Player {
   mode: Mode = "EXPLORING";
   dynamic = false;
   aim = initialAim(0);
+  // Tip of the cue as a ruler. It goes where the arm takes it.
   reference: Reference = { x: 0, y: 0, yaw: 0, height: 0.13 };
+  private hand = { far: 0.8, off: 0 };
+  // Chalk on the tip, as the match has it.
+  chalk = 1;
+  // Rubs of the chalk since the last time somebody asked.
+  private rubs = 0;
+  private shock = 0;
   settings = { ...defaults };
   policy: Policy = {
     manualAxisExtensionEnabled: false,
@@ -144,6 +163,7 @@ export class Player {
     | { name: Emote; take: number; left: number; shown: boolean }
     | undefined;
   private takes = 0;
+  private rubbing = 0;
   private rise = 0;
   private eye: Vec = [this.body.x, this.body.y, this.settings.eye + bed.floor];
   private pitch = this.body.pitch;
@@ -175,8 +195,48 @@ export class Player {
   private get shift() {
     return this.keys.has("ShiftLeft") || this.keys.has("ShiftRight");
   }
+  get poking() {
+    return this.joke?.name === "poke";
+  }
   get joking() {
     return !!this.joke;
+  }
+  // The point chosen on the white slips with the chalk that is left.
+  get slippery() {
+    const { tipOffsetXMeter: x, tipOffsetZMeter: z } = this.aim;
+    return (
+      Math.hypot(x, z) > bed.table.radius * slipLimit(tipFriction(this.chalk))
+    );
+  }
+  rubbed() {
+    const n = this.rubs;
+    this.rubs = 0;
+    return n;
+  }
+  // Somebody else's cue. Over the shot it spoils the aim, and otherwise hurts.
+  jolt(side: number) {
+    this.shock = this.settings.reduced ? 0 : 1;
+    if (this.aiming) {
+      this.cancel();
+      this.aim.azimuthRad += side;
+      this.message = "¡Te empujaron! Revisa la puntería";
+      return true;
+    }
+    return this.emote("ouch");
+  }
+  // The front hand from the feet, and the cue ahead of it.
+  private carry() {
+    const { yaw } = this.body,
+      { hand } = this,
+      most = twist(hand.far);
+    hand.off = clamp(hand.off, -most, most);
+    const way = yaw + hand.off;
+    this.reference = {
+      x: this.body.x + hand.far * Math.cos(yaw) + arm.ahead * Math.cos(way),
+      y: this.body.y + hand.far * Math.sin(yaw) + arm.ahead * Math.sin(way),
+      yaw: way,
+      height: this.reference.height,
+    };
   }
   // The stick works like the keys that walk. All the way out, it runs.
   drive(x: number, y: number) {
@@ -211,6 +271,7 @@ export class Player {
       this.mode = this.activeShot ? "BALLS_MOVING" : "EXPLORING";
     this.keys.clear();
     this.takes = (this.takes + 1) % 1000;
+    this.rubbing = 0;
     this.joke = {
       name,
       take: this.takes,
@@ -338,6 +399,15 @@ export class Player {
       return;
     }
     if (this.mode === "INSPECTING" || this.activeShot) return;
+    if (code === "KeyF") {
+      // One stands up to do it. The aim waits.
+      if (this.aiming) this.body.yaw = this.aim.azimuthRad;
+      if (this.manual) this.line = false;
+      this.mode = "EXPLORING";
+      this.spinning = false;
+      this.emote("chalk");
+      return;
+    }
     if (code === "KeyV") {
       if (this.manual) {
         this.mode = "EXPLORING";
@@ -345,15 +415,9 @@ export class Player {
         return;
       }
       if (this.aiming) this.body.yaw = this.aim.azimuthRad;
-      const { x, y, yaw } = this.body,
-        length = bed.table.halfLength - 0.01,
-        width = bed.table.halfWidth - 0.01;
-      this.reference = {
-        x: clamp(x + 0.92 * Math.cos(yaw), -length, length),
-        y: clamp(y + 0.92 * Math.sin(yaw), -width, width),
-        yaw,
-        height: 0.13,
-      };
+      this.hand = { far: 0.85, off: 0 };
+      this.reference.height = 0.13;
+      this.carry();
       this.mode = "MANUAL_ALIGNMENT";
       this.line = false;
       return;
@@ -470,12 +534,14 @@ export class Player {
         1.28,
       );
     } else if (this.manual) {
-      this.reference.yaw -= x * k;
-      this.body.pitch = clamp(
-        this.body.pitch - y * k * (this.settings.invertY ? -1 : 1),
-        -1.55,
-        1.28,
-      );
+      // The wrist turns the cue. Where it can no more, the arm goes with it.
+      const { hand } = this,
+        most = twist(hand.far),
+        want = hand.off - x * k;
+      hand.off = clamp(want, -most, most);
+      this.body.yaw += want - hand.off;
+      hand.far = clamp(hand.far - y * k * 0.5, arm.near, arm.far);
+      this.carry();
     } else if (this.adjusting) {
       if (x || y) this.turned = true;
       this.contact(x * k * 0.052, -y * k * 0.052);
@@ -557,6 +623,17 @@ export class Player {
                 : !!b && reach(this.body, b.p, aim.azimuthRad) === "bridge",
             }
           : null,
+      rule: this.manual
+        ? {
+            x: this.reference.x,
+            y: this.reference.y,
+            yaw: Math.atan2(
+              Math.sin(this.reference.yaw),
+              Math.cos(this.reference.yaw),
+            ),
+            height: this.reference.height,
+          }
+        : null,
       grip: this.settings.grip,
       left: this.settings.left,
       outfit: this.settings.outfit,
@@ -600,11 +677,17 @@ export class Player {
     if (!this.preparing && !this.overhead && !held) {
       this.height = clamp(this.height + vertical * dt * 0.65, -1.2, 0.32);
       if (this.manual && !this.looking) {
-        const ref = this.reference,
-          c = Math.cos(this.body.yaw),
-          s = Math.sin(this.body.yaw);
-        ref.x = clamp(ref.x + scale * (f * c + r * s) * 0.55, -1.26, 1.26);
-        ref.y = clamp(ref.y + scale * (f * s - r * c) * 0.55, -0.625, 0.625);
+        // The feet walk and the cue goes with them. The arrows move the hand.
+        const step = dt * (this.fine ? 0.08 : 0.4);
+        this.hand.far = clamp(
+          this.hand.far + step * axis("ArrowUp", "ArrowDown"),
+          arm.near,
+          arm.far,
+        );
+        this.body.yaw +=
+          (step * axis("ArrowLeft", "ArrowRight")) / this.hand.far;
+        walk(this.body, scale * f, scale * r);
+        this.carry();
       } else if (this.aiming) {
         if (!this.looking) {
           // The arrows need neither mouse nor touchpad.
@@ -637,6 +720,12 @@ export class Player {
     };
     if (this.manual) {
       z = Math.max(z, this.reference.height + 0.09);
+      // The eyes follow the tip, leaning over it a little.
+      const { x: tx, y: ty, height } = this.reference;
+      x += 0.24 * Math.cos(yaw);
+      y += 0.24 * Math.sin(yaw);
+      yaw = Math.atan2(ty - y, tx - x);
+      pitch = Math.atan2(height - 0.05 - z, Math.hypot(tx - x, ty - y)) + 0.1;
       view.cue = referencePose(this.reference);
       if (this.line && this.policy.manualAxisExtensionEnabled) {
         const projected = projectAxis(this.reference);
@@ -706,9 +795,31 @@ export class Player {
       // stretches nor skips it.
       if (this.joke.shown) this.joke.left -= Math.max(0, seconds);
       this.joke.shown = true;
-      const { name, take, left } = this.joke;
+      const { name, take, left } = this.joke,
+        age = gestures[name].seconds - left;
+      // The cube goes over the tip a few times.
+      if (name === "chalk")
+        while (this.rubbing < 4 && age > 0.7 + 0.5 * this.rubbing) {
+          this.rubbing++;
+          this.rubs++;
+        }
       if (left <= 0) this.joke = undefined;
-      else {
+      else if (name === "poke") {
+        // Seen from one's own eyes: the cue goes out and comes back.
+        const out = thrust(age),
+          c = Math.cos(this.body.yaw),
+          s = Math.sin(this.body.yaw),
+          far = 0.62 + 0.75 * out,
+          side = 0.16 * (1 - 0.6 * out) * (this.settings.left ? -1 : 1);
+        view.cue = {
+          center: [
+            this.body.x + far * c + side * s,
+            this.body.y + far * s - side * c,
+            this.settings.eye + bed.floor - 0.3,
+          ],
+          direction: [c, s, 0],
+        };
+      } else {
         view.emote = { name, take };
         const shot = stage(this.body);
         [x, y, z] = shot.eye;
@@ -740,6 +851,14 @@ export class Player {
     this.yaw +=
       Math.atan2(Math.sin(yaw - this.yaw), Math.cos(yaw - this.yaw)) * mix;
     this.pitch += (pitch - this.pitch) * mix;
-    return { ...view, eye: this.eye, yaw: this.yaw, pitch: this.pitch };
+    // A push shakes the head and leaves no trace on the aim.
+    this.shock = this.shock < 0.01 ? 0 : this.shock * Math.exp(-dt * 5);
+    const t = this.shock * 9;
+    return {
+      ...view,
+      eye: this.eye,
+      yaw: this.yaw + 0.05 * this.shock * Math.sin(t * 2.3),
+      pitch: this.pitch - 0.07 * this.shock * Math.cos(t * 1.7),
+    };
   }
 }

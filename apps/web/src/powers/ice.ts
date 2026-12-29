@@ -98,6 +98,24 @@ export function ice({
     root.add(mesh);
     return mesh;
   });
+  // Those left for the next player, each on its own patch of frost.
+  const kept = Array.from({ length: phases.most }, (_, i) => {
+    const mesh = new T.Mesh(block, material);
+    mesh.castShadow = true;
+    const size = { value: 0 };
+    const patch = decal(
+      { time: { value: i * 5 }, size },
+      `uniform float time,size;void main(){float r=length(p);vec3 q=vec3(p*3.,time);float n=fbm(q*1.6);
+ float edge=size*.86-r-(n-.5)*.5;if(edge<0.)discard;float fern=1.-smoothstep(0.,.09,crack(q*2.1+n));
+ float fine=1.-smoothstep(0.,.08,crack(q*5.6));float k=smoothstep(0.,.22,edge);
+ float a=clamp(k*(.42+.34*fern+.2*fine),0.,.92);gl_FragColor=vec4(mix(vec3(.3,.45,.6),vec3(.9,.96,1.),fern*.6+fine*.3)*a*.66,a);}`,
+      0.25,
+    );
+    mesh.visible = false;
+    root.add(mesh, patch);
+    return { mesh, patch, size, id: -1, on: false, grown: 0 };
+  });
+  let playing = false;
   const front = { value: 0 },
     left = { value: 0 },
     long = 3;
@@ -200,6 +218,56 @@ export function ice({
       whole = 1;
       leaving = 9;
       left.value = 1;
+      playing = true;
+    },
+    linger(t, meshOf) {
+      if (playing) return;
+      for (const id of t.ids) {
+        const slot =
+            kept.find((k) => k.id === id) ??
+            kept.find((k) => k.id < 0 || (!k.on && k.grown < 0.02)),
+          ball = meshOf(id);
+        if (!slot || !ball?.visible) continue;
+        if (slot.id !== id) {
+          slot.id = id;
+          // Those that come from the power are already in their block.
+          slot.grown = blocks.some((b) => b.userData.id === id) ? 1 : 0;
+        }
+        slot.on = true;
+        slot.mesh.position.copy(ball.position);
+        slot.mesh.rotation.set(id, id * 2.1, id * 0.7);
+        slot.patch.position.x = ball.position.x;
+        slot.patch.position.z = ball.position.z;
+      }
+    },
+    struck(at, turn) {
+      speak("crack", 0, at.x, -at.z);
+      shake(0.3);
+      shards.burst(
+        at,
+        turn,
+        material,
+        0xa9d6f7,
+        o.randomDirection().setY(0).multiplyScalar(0.5),
+        0x1f66b8,
+        1.3,
+      );
+      for (let i = 0; i < 20; i++)
+        sparks.add(
+          at,
+          v
+            .randomDirection()
+            .multiplyScalar(0.9)
+            .setY(0.3 + Math.random()),
+          0xd6efff,
+          0.0024,
+          0.7,
+        );
+      const slot = kept.find((k) => k.mesh.position.distanceTo(at) < 0.1);
+      if (slot) {
+        slot.grown = 0;
+        slot.on = false;
+      }
     },
     update(power, age, white, seconds, meshOf) {
       time.value = age;
@@ -262,6 +330,7 @@ export function ice({
         const mark = power.marks[i],
           ball = mark && meshOf(mark.id);
         mesh.visible = !!ball?.visible;
+        mesh.userData.id = mark?.id;
         if (!mark || !ball?.visible) continue;
         const t = age - mark.age / standard.hz;
         if (!caught.has(mark.id)) {
@@ -319,6 +388,32 @@ export function ice({
     // It melts: the crystals sink and the frost withdraws.
     rest(seconds) {
       leaving += seconds;
+      let some = false;
+      for (const k of kept) {
+        k.grown +=
+          (Number(k.on) - k.grown) * (1 - Math.exp(-seconds * (k.on ? 6 : 9)));
+        const on = k.grown > 0.02;
+        k.mesh.visible = on;
+        if (!on && !k.on) k.id = -1;
+        k.mesh.scale.setScalar(bed.table.radius * (0.55 + 0.72 * k.grown));
+        k.size.value +=
+          (Number(k.on) - k.size.value) * (1 - Math.exp(-seconds * 1.6));
+        k.patch.visible = k.size.value > 0.03;
+        some ||= on || k.patch.visible;
+        // Cold that falls off the block.
+        if (k.on && Math.random() < seconds * 1.6)
+          smoke.add({
+            at: v.copy(k.mesh.position).setY(0.04),
+            v: o.randomDirection().multiplyScalar(0.12).setY(0),
+            size: 0.02,
+            grow: 0.08,
+            life: 1.6,
+            fire: 0,
+            color: 0xd2e8f7,
+            rise: -0.02,
+          });
+        k.on = false;
+      }
       if (leaving > seconds * 1.5) {
         whole = Math.max(0, 1 - leaving / 1.6);
         left.value = Math.max(0, 1 - leaving / 2.6);
@@ -326,23 +421,31 @@ export function ice({
       }
       field.visible &&= whole > 0.01;
       frost.visible &&= left.value > 0.01;
-      return field.visible || frost.visible;
+      return field.visible || frost.visible || some;
     },
     stop() {
+      playing = false;
       wind.visible = false;
       for (const b of blocks) b.visible = false;
     },
     warm() {
       field.visible = frost.visible = wind.visible = true;
       if (blocks[0]) blocks[0].visible = true;
+      const [first] = kept;
+      if (first) first.patch.visible = true;
       return () => {
         field.visible = frost.visible = wind.visible = false;
         if (blocks[0]) blocks[0].visible = false;
+        if (first) first.patch.visible = false;
       };
     },
     dispose() {
       for (const g of [crystal, block, frost.geometry, wind.geometry])
         g.dispose();
+      for (const { patch } of kept) {
+        patch.geometry.dispose();
+        patch.material.dispose();
+      }
       for (const m of [material, frost.material, wind.material]) m.dispose();
     },
   };

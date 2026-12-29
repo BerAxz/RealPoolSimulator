@@ -393,12 +393,20 @@ body:not(.laboratory) #view {
   border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, white, #e8e7d8 60%, #77766b);
 }
-#white:after {
-  content: "";
+/* As far as the chalk that is left holds the tip */
+#hold {
   position: absolute;
-  border: 1px dashed #627979;
-  inset: 27.5%;
+  inset: 21%;
+  border: 1px dashed #4f6f6f;
   border-radius: 50%;
+}
+#white.slips #hold {
+  border-color: #d3301f;
+  background: #d3301f1f;
+}
+#white.slips #point {
+  background: #d3301f;
+  border-color: #7d1409;
 }
 #point {
   position: absolute;

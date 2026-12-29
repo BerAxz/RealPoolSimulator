@@ -1,6 +1,6 @@
 import type { Ball, Vec } from "@rps/physics";
 import type { Pose } from "@rps/protocol";
-import { cuePose } from "../player/geometry.js";
+import { cuePose, referencePose } from "../player/geometry.js";
 import type { FigureView } from "./stance.js";
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -27,6 +27,15 @@ function between(a: Pose, b: Pose, t: number): Pose {
             stroke: mix(from.stroke, to.stroke, t),
           }
         : to,
+    rule:
+      a.rule && b.rule
+        ? {
+            x: mix(a.rule.x, b.rule.x, t),
+            y: mix(a.rule.y, b.rule.y, t),
+            yaw: swing(a.rule.yaw, b.rule.yaw, t),
+            height: mix(a.rule.height, b.rule.height, t),
+          }
+        : b.rule,
   };
 }
 // The line as the other player sees it. An impossible one is not drawn.
@@ -62,6 +71,10 @@ export function remote() {
       from = to = current = white = undefined;
       struck = false;
     },
+    // Where it stands, for whoever gives it a thrust.
+    get body() {
+      return current;
+    },
     get walking() {
       return !!to && current !== to;
     },
@@ -69,7 +82,7 @@ export function remote() {
       if (!from || !to) return;
       const t = (now - since) / span;
       current = t >= 1 ? to : between(from, to, Math.max(0, t));
-      const { aim, ...rest } = current,
+      const { aim, rule, ...rest } = current,
         ball = balls.find((b) => !b.id);
       if (!aim) struck = false;
       else if (ball?.state !== "REST") struck = true;
@@ -79,7 +92,12 @@ export function remote() {
         ...rest,
         stroke: aim?.stroke ?? 0,
         rest: !!aim?.rest,
-        cue: aim && white ? held(white, aim) : undefined,
+        // The cue over the table as a ruler is seen too.
+        cue: rule
+          ? referencePose(rule)
+          : aim && white
+            ? held(white, aim)
+            : undefined,
       };
     },
   };
