@@ -1,4 +1,4 @@
-# Trazabilidad de SRS 1.11
+# Trazabilidad de SRS 1.12
 
 Cada enlace apunta al requisito y su aceptación en el original. Las etapas indican implementación prevista y revisiones. Estado por defecto **pendiente**. Ver evidencias de etapas 0, 01, 02 y 03 en [el informe](TEST_REPORT.md) y el detalle al final. P0 rige la primera versión jugable, P1 completa la simulación. BOT hereda P0 del modo de §1.2. RNF es transversal. Las pruebas T se definen íntegramente en §11.
 
@@ -417,9 +417,9 @@ Ver [informe](TEST_REPORT.md), [ADR 0008](adr/0008-advanced.md) y [protocolo de 
 
 | Requisitos | Evidencia | Pendiente |
 |---|---|---|
-| FIS-16, T-34 | tests/unit/powers.test.ts, fases de cada poder, mismo resultado también tras restaurar, reposo y límites, tiro normal igual. tables.test.ts, mesa de pool idéntica bit a bit | Los seis poderes siguientes |
+| FIS-16, T-34 | tests/unit/powers.test.ts, fases y máximo de cada uno de los ocho poderes, mismo resultado también tras restaurar, reposo y límites, tiro normal igual. tables.test.ts, mesa de pool idéntica bit a bit | Ninguno |
 | REG-15 | powers.test.ts, poder en el saque, puntos, falta, relleno y final a 100. modes.test.ts, colocación | Equilibrio con jugadores |
-| VIS-15 | tests/e2e/powers.spec.ts, los dos poderes se dibujan con la política de seguridad publicada, sin errores, y la partida sigue | Aprobación del estilo |
-| AUD-04 | powers.test.ts, sonidos repetibles, sin saturar y con final suave | Escucha por personas |
+| VIS-15 | tests/e2e/powers.spec.ts, los ocho poderes se dibujan con la política de seguridad publicada, sin errores, y la partida sigue | Opinión sobre los seis nuevos |
+| AUD-04 | powers.test.ts, sonidos repetibles, sin saturar y con final suave. powers.spec.ts, los de cada poder suenan las veces debidas | Escucha por personas |
 | MOD-03, MOD-07 | powers.test.ts, el bot usa su poder. lag.test.ts, las situaciones del tutorial se resuelven | Ninguno |
-| NET-11, NET-04 | tests/integration/online.test.ts, el servidor juega el poder y lo envía | Dos navegadores en una sala |
+| NET-11, NET-04 | tests/integration/online.test.ts, el servidor juega el poder y lo envía. powers.spec.ts, dos navegadores ganan y ven el mismo poder en su sala | Ninguno |
