@@ -1,5 +1,4 @@
 import {
-  ball,
   halfLength,
   halfWidth,
   inactive,

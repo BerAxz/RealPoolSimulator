@@ -2,7 +2,7 @@
 //   node tools/crowd.mjs
 // Everything comes from the shapes of apps/web/src/figure/public.ts.
 import { writeFileSync } from "node:fs";
-import { MeshoptSimplifier } from "meshoptimizer";
+import { MeshoptSimplifier } from "three/examples/jsm/libs/meshopt_simplifier.module.js";
 import { createServer } from "vite";
 
 const server = await createServer({
@@ -17,17 +17,19 @@ const { body, head, poses, styles } = await server.ssrLoadModule(
 );
 await server.close();
 await MeshoptSimplifier.ready;
-// Triangles of each part near and far.
+// Triangles of each part in the first row, in the second and at the back.
 const most = {
-  top: [760, 230],
-  skin: [620, 170],
-  legs: [360, 110],
-  shoes: [130, 50],
-  hair: [420, 130],
-  cap: [260, 90],
-  white: [80, 0],
-  dark: [70, 14],
+  top: [620, 200, 90],
+  skin: [480, 130, 60],
+  legs: [280, 80, 50],
+  shoes: [100, 36, 16],
+  hair: [340, 110, 48],
+  cap: [220, 80, 40],
+  white: [40, 0, 0],
+  dark: [40, 12, 0],
 };
+// Eyes and brows.
+const tiny = [36, 8, 0];
 const scale = 20000;
 const pieces = [],
   places = [],
@@ -35,7 +37,9 @@ const pieces = [],
   normals = [];
 function keep(key, list, level) {
   for (const { part, position, normal, index } of list) {
-    const target = most[part][level] * 3;
+    const wide = position.filter((_, i) => i % 3 === 1),
+      small = Math.max(...wide) - Math.min(...wide) < 0.05;
+    const target = (small ? tiny : most[part])[level] * 3;
     if (!target) continue;
     const from = new Float32Array(position);
     let left = new Uint32Array(index);
@@ -53,7 +57,7 @@ function keep(key, list, level) {
     pieces.push({ key, part, v: map.size, i: left.length });
   }
 }
-for (const [level, name] of ["near", "far"].entries()) {
+for (const [level, name] of ["near", "far", "back"].entries()) {
   for (const [n, pose] of poses.entries())
     for (const sleeves of [true, false])
       keep(

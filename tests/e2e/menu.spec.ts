@@ -1,7 +1,6 @@
 import { expect, test } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
-  test.setTimeout(60000);
   await page.setViewportSize({ width: 960, height: 640 });
 });
 test("UX el menú muestra la bola y el taco, golpea y abre la partida elegida", async ({

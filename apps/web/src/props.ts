@@ -4,28 +4,53 @@ import type { Shapes } from "./shapes.js";
 
 const floor = -0.762;
 // Smooth noise that repeats, from 0 to 1, for the pictures of walls and floors.
+// It is worked out once in a grid and then only looked up.
 export function clouds(seed: number, size: number) {
   const rand = random(seed),
-    grid = Float32Array.from({ length: size * size }, rand);
-  const at = (x: number, y: number) =>
-    grid[(((y % size) + size) % size) * size + (((x % size) + size) % size)] ??
-    0;
-  return (u: number, v: number) => {
-    let sum = 0,
-      gain = 0.5;
-    for (let o = 1; o < 17; o *= 2) {
-      const x = u * size * o,
-        y = v * size * o,
-        i = Math.floor(x),
-        j = Math.floor(y),
-        a = (x - i) ** 2 * (3 - 2 * (x - i)),
-        b = (y - j) ** 2 * (3 - 2 * (y - j));
-      const top = at(i, j) + (at(i + 1, j) - at(i, j)) * a,
-        low = at(i, j + 1) + (at(i + 1, j + 1) - at(i, j + 1)) * a;
-      sum += gain * (top + (low - top) * b);
-      gain /= 2;
+    cells = Float32Array.from({ length: size * size }, rand),
+    n = 512,
+    sum = new Float32Array(n * n);
+  for (let o = 1, gain = 0.5; o < 17; o *= 2, gain /= 2) {
+    const step = new Float32Array(n),
+      from = new Uint16Array(n),
+      to = new Uint16Array(n);
+    for (let x = 0; x < n; x++) {
+      const at = (x / n) * size * o,
+        i = Math.floor(at),
+        f = at - i;
+      from[x] = i % size;
+      to[x] = (i + 1) % size;
+      step[x] = f * f * (3 - 2 * f);
     }
-    return sum;
+    for (let y = 0; y < n; y++) {
+      const up = (from[y] ?? 0) * size,
+        low = (to[y] ?? 0) * size,
+        b = step[y] ?? 0;
+      for (let x = 0; x < n; x++) {
+        const i = from[x] ?? 0,
+          j = to[x] ?? 0,
+          a = step[x] ?? 0,
+          p = cells[up + i] ?? 0,
+          q = cells[low + i] ?? 0,
+          t = p + ((cells[up + j] ?? 0) - p) * a,
+          w = q + ((cells[low + j] ?? 0) - q) * a;
+        sum[y * n + x] = (sum[y * n + x] ?? 0) + gain * (t + (w - t) * b);
+      }
+    }
+  }
+  return (u: number, v: number) => {
+    const x = u * n,
+      y = v * n,
+      i = Math.floor(x),
+      j = Math.floor(y),
+      a = x - i,
+      up = (j & 511) * n,
+      low = ((j + 1) & 511) * n,
+      p = sum[up + (i & 511)] ?? 0,
+      q = sum[low + (i & 511)] ?? 0,
+      t = p + ((sum[up + ((i + 1) & 511)] ?? 0) - p) * a,
+      w = q + ((sum[low + ((i + 1) & 511)] ?? 0) - q) * a;
+    return t + (w - t) * (y - j);
   };
 }
 // Colour and height of each point, from 0 to 255.
@@ -37,12 +62,16 @@ export function textured(
 ) {
   const color = new ImageData(w, h),
     relief = new ImageData(w, h);
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) {
-      const i = (y * w + x) * 4,
-        [r, g, b, up] = dot(x, y);
-      color.data.set([r, g, b, 255], i);
-      relief.data.set([up, up, up, 255], i);
+  const ink = color.data,
+    high = relief.data;
+  for (let y = 0, i = 0; y < h; y++)
+    for (let x = 0; x < w; x++, i += 4) {
+      const d = dot(x, y);
+      ink[i] = d[0];
+      ink[i + 1] = d[1];
+      ink[i + 2] = d[2];
+      high[i] = high[i + 1] = high[i + 2] = d[3];
+      ink[i + 3] = high[i + 3] = 255;
     }
   const map = paint(w, h, (c) => c.putImageData(color, 0, 0)),
     bump = paint(w, h, (c) => c.putImageData(relief, 0, 0));
@@ -98,12 +127,13 @@ export function stool(
           [0.176, 0.016],
           [0.165, 0],
           [0, 0],
-        ].map(([a, b]) => new T.Vector2(a, b)),
+        ]
+          .reverse()
+          .map(([a, b]) => new T.Vector2(a, b)),
         40,
       ).rotateX(Math.PI / 2),
     );
-    const seatOf = s.mesh(seat, m.oak, x, y, top);
-    seatOf.material.side = T.DoubleSide;
+    s.mesh(seat, m.oak, x, y, top);
     return;
   }
   const cushion = s.geometry("stool-cushion", () =>
@@ -114,14 +144,15 @@ export function stool(
           0.184 * Math.sin(Math.min(Math.PI / 2, a * 1.25)) ** 0.75,
           0.03 + 0.062 * Math.cos(a) ** (i < 8 ? 0.6 : 1),
         );
-      }).concat(new T.Vector2(0.178, 0.005)),
+      })
+        .concat(new T.Vector2(0.178, 0.005))
+        .reverse(),
       44,
     ).rotateX(Math.PI / 2),
   );
   s.cylinder(m.wood, x, y, top - 0.004, 0.172, 0.028);
   s.cylinder(m.brass, x, y, top + 0.014, 0.186, 0.014);
   const pad = s.mesh(cushion, m.leather, x, y, top + 0.005);
-  pad.material.side = T.DoubleSide;
   pad.castShadow = true;
   s.cylinder(m.brass, x, y, top + 0.096, 0.012, 0.006);
 }

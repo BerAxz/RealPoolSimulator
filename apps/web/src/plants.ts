@@ -75,7 +75,7 @@ function foliage() {
 const shade = (hex: number, k: number) => new T.Color(hex).multiplyScalar(k);
 
 // Areca palm: arched canes with leaflets on both sides.
-export function palm(seed = 3, tall = 1.5) {
+export function palm(seed = 3, tall = 1.5, pairs = 17) {
   const rand = random(seed),
     plant = foliage();
   for (let i = 0; i < 13; i++) {
@@ -96,7 +96,6 @@ export function palm(seed = 3, tall = 1.5) {
       color: (t) => shade(t < 0.4 ? 0x9a9a45 : 0x6f8a36, tone),
       steps: 9,
     });
-    const pairs = 17;
     for (let n = 0; n < pairs; n++)
       for (const side of [-1, 1]) {
         const at = 0.34 + (0.65 * (n + 0.3 * rand())) / pairs,
@@ -115,7 +114,9 @@ export function palm(seed = 3, tall = 1.5) {
             root[2] + long * (rise * t - sag * t * t),
           ],
           wide: (t) =>
-            0.0135 * Math.sin(Math.PI * Math.min(1, 0.16 + 0.84 * t)) ** 0.7,
+            0.0135 *
+            (17 / pairs) ** 0.6 *
+            Math.sin(Math.PI * Math.min(1, 0.16 + 0.84 * t)) ** 0.7,
           fold: 0.5,
           color: (t) =>
             shade(u > 0.85 ? 0x7fa040 : 0x4c7f33, k * (0.75 + 0.5 * t)),

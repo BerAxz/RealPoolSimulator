@@ -95,6 +95,11 @@ export function environment(
     board = new T.Group(),
     sconces: T.Object3D[] = [],
     cars: Traffic | undefined;
+  // The reliefs taken off in Bajo.
+  const relief = new WeakMap<
+    T.Material,
+    Pick<T.MeshStandardMaterial, "bumpMap" | "roughnessMap">
+  >();
   function clear() {
     const used = new Set<T.Material | T.BufferGeometry>();
     root.traverse((o) => {
@@ -106,8 +111,9 @@ export function environment(
     for (const item of used) {
       if (item instanceof T.Material) {
         comic.forget(item);
-        const { map } = item as T.MeshStandardMaterial;
-        if (map && !shared(map)) map.dispose();
+        const { map, bumpMap } = item as T.MeshStandardMaterial;
+        for (const t of [map, relief.get(item)?.bumpMap ?? bumpMap])
+          if (t && !shared(t)) t.dispose();
       }
       item.dispose();
     }
@@ -242,6 +248,7 @@ export function environment(
       cache.invalidate();
       still = 0;
     }
+    camera.near = closest;
     camera.up.set(0, overhead ? 0 : 1, overhead ? -1 : 0);
     if (overhead) {
       camera.fov =
@@ -381,6 +388,24 @@ export function environment(
   let baked = false,
     shadowKey = "";
   sun.shadow.autoUpdate = false;
+  // The relief of walls and floors costs in each pixel: without a GPU, or in
+  // Bajo, only their pictures are left.
+  function emboss() {
+    const flat = quality === "Bajo" || software;
+    root.traverse((o) => {
+      if (!(o instanceof T.Mesh)) return;
+      const m = comic.source(o);
+      if (!(m instanceof T.MeshStandardMaterial)) return;
+      const { bumpMap, roughnessMap } = m;
+      if (!relief.has(m) && bumpMap) relief.set(m, { bumpMap, roughnessMap });
+      const own = relief.get(m);
+      if (!own || flat === !bumpMap) return;
+      m.bumpMap = flat ? null : own.bumpMap;
+      m.roughnessMap = flat ? null : own.roughnessMap;
+      m.needsUpdate = true;
+    });
+  }
+  emboss();
   const light = () =>
     quality === "Bajo" || quality === "Auto" || look === "Cartoon";
   function atmosphere() {
@@ -407,10 +432,13 @@ export function environment(
     fill.distance = 3.7 * k;
     fill.intensity *= k * k;
   }
+  const closest = camera.near;
   function cameraPose() {
     still = 0;
     cache.invalidate();
     const overhead = angle === 1;
+    // From beside the walls, a leaf or a stool would cover the table.
+    camera.near = angle ? closest : 1.2;
     camera.up.set(0, overhead ? 0 : 1, overhead ? -1 : 0);
     // The walls limit how far back it can go. A larger table then needs a
     // wider lens.
@@ -789,6 +817,7 @@ export function environment(
             for (const one of [o.material].flat()) one.needsUpdate = true;
         });
       quality = value;
+      emboss();
       detail = 1;
       paced = 0;
       resize();
@@ -808,6 +837,7 @@ export function environment(
       marker.scale.setScalar(size);
       ink.clear(null);
       furnish(place);
+      emboss();
       atmosphere();
       resize();
     },
@@ -835,6 +865,7 @@ export function environment(
       const next = venueAt(id);
       if (next === place) return;
       furnish(next);
+      emboss();
       atmosphere();
       resize();
     },

@@ -85,7 +85,7 @@ export function crowd(cast: Cast, seats: readonly Seat[], seed: number) {
     up = new T.Vector3(0, 0, 1);
   for (const { x, y, z, yaw, row, empty } of seats) {
     if (empty) continue;
-    const near = row ? "far" : "near";
+    const near = ["near", "far"][row] ?? "back";
     let n = Math.floor(rand() * cast.leans.length);
     // Two neighbours never sit alike, and few lift their arms.
     if (n === before || (n === 5 && rand() < 0.6)) n = (n + 1) % 3;

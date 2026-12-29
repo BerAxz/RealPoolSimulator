@@ -35,7 +35,10 @@ export class Shapes {
     r = 0,
   ) {
     const g = this.geometry(`box:${w},${d},${h},${r}`, () =>
-      r ? new RoundedBoxGeometry(w, d, h, 2, r) : new T.BoxGeometry(w, d, h),
+      // A small edge looks as round with a third of the triangles.
+      r
+        ? new RoundedBoxGeometry(w, d, h, r > 0.012 ? 2 : 1, r)
+        : new T.BoxGeometry(w, d, h),
     );
     return this.mesh(g, mat, x, y, z);
   }

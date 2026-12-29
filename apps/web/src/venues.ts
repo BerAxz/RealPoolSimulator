@@ -1,6 +1,7 @@
 // Places to play, each with its own table. Only paint, furniture and light:
 // the cloth, the cushions and the pockets always have the simulated shape.
 import * as T from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { paint, type Palette, pbr, random } from "./materials.js";
 import { room } from "./room.js";
 import type { Shapes } from "./shapes.js";
@@ -185,13 +186,20 @@ function stands(s: Shapes) {
   const people = new T.Group();
   s.root.add(people);
   const seats = all.flat(),
-    chairs = new T.InstancedMesh(chair, shell, seats.length),
-    p = new T.Matrix4();
-  for (const [i, { x, y, z, yaw }] of seats.entries())
-    chairs.setMatrixAt(i, p.makeRotationZ(yaw).setPosition(x, y, z));
-  chairs.frustumCulled = false;
+    turned = new T.Matrix4();
+  // One mesh, with the same shader as the rest of the furniture.
+  const chairs = s.mesh(
+    mergeGeometries(
+      seats.map(({ x, y, z, yaw }) =>
+        chair
+          .clone()
+          .applyMatrix4(turned.makeRotationZ(yaw).setPosition(x, y, z)),
+      ),
+    ),
+    shell,
+  );
+  chair.dispose();
   chairs.receiveShadow = true;
-  people.add(chairs);
   // Their shapes arrive apart: until then the seats are free.
   const looks = new T.MeshStandardMaterial({
     vertexColors: true,
@@ -209,7 +217,7 @@ function stands(s: Shapes) {
   cast.then(
     (shapes) => {
       // The place may be another by now.
-      if (!people.parent) return;
+      if (!people.parent?.parent) return;
       for (const [i, mesh] of rows.entries()) {
         mesh.geometry.dispose();
         mesh.geometry = crowd(shapes, all[i] ?? [], 31 + i);
@@ -1140,7 +1148,6 @@ function rooftop(s: Shapes) {
   const { m } = s;
   const lamps = new T.Group();
   s.root.add(lamps);
-  const rand = random(2077);
   // Longer than wide: at both ends there is room to sit and to drink, and on
   // the sides the railing is at hand to look at the street.
   s.plane(m.floor, 0, 0, floor, 11.8, 7.2);

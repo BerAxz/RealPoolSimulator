@@ -62,8 +62,12 @@ function boards() {
     h = 1024,
     rows = 8,
     tall = h / rows;
+  // A million points with several waves each: they are looked up.
+  const turn = 4096 / (2 * Math.PI),
+    waves = Float32Array.from({ length: 4096 }, (_, i) => Math.sin(i / turn));
+  const sin = (x: number) => waves[(x * turn) & 4095] ?? 0;
   const wave = (x: number, seed: number) =>
-    Math.sin(x + seed) + 0.5 * Math.sin(2.3 * x + 1.7 * seed);
+    sin(x + seed) + 0.5 * sin(2.3 * x + 1.7 * seed);
   const plan = Array.from({ length: rows }, (_, i) => {
     const cut = ((i * 0.37) % 1) * w,
       other = (cut + w * (0.42 + 0.16 * rand())) % w;
@@ -96,14 +100,18 @@ function boards() {
         c += 0.32 * Math.exp(-q * q);
       }
       const bend = 0.035 * wave(along * 0.011, plank.seed);
-      const rings = Math.sin((c + bend) * 46 + 1.4 * wave(c * 9, plank.seed));
+      const rings = sin((c + bend) * 46 + 1.4 * wave(c * 9, plank.seed));
       const pore = rand();
       const vein =
-        0.5 + 0.5 * Math.sin(y * 2.9 + 2 * wave(along * 0.02, plank.seed));
+        0.5 + 0.5 * sin(y * 2.9 + 2 * wave(along * 0.02, plank.seed));
       const edge = Math.min(along, (v < 0.5 ? v : 1 - v) * tall);
       const joint = edge < 1.6 ? 0.3 : edge < 4 ? 0.82 : 1;
       const k =
-        (208 + 9 * rings + 9 * (vein - 0.5) - 14 * pore ** 6 + 5 * pore) *
+        (208 +
+          9 * rings +
+          9 * (vein - 0.5) -
+          14 * pore * pore * pore * pore * pore * pore +
+          5 * pore) *
         plank.tone *
         joint;
       const i = (y * w + x) * 4;

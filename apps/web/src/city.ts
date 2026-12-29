@@ -28,9 +28,11 @@ function sky() {
       vertexShader: `varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
       fragmentShader: `varying vec3 p;${common}
  void main(){vec3 d=normalize(p);float h=max(d.z,0.);float west=.5+.5*dot(normalize(d.xy),vec2(.6,.8));
- vec3 c=mix(mix(vec3(.05,.05,.085),vec3(.42,.19,.1),west*west),vec3(.04,.045,.105),smoothstep(0.,.2,h));c=mix(c,vec3(.005,.009,.028),smoothstep(.12,.62,h));
+ vec3 c=mix(mix(vec3(.05,.05,.085),vec3(.3,.14,.085),west*west),vec3(.04,.045,.105),smoothstep(0.,.2,h));c=mix(c,vec3(.005,.009,.028),smoothstep(.12,.62,h));
  float cl=fbm(vec3(d.xy/(h+.22)*1.4,2.));float cloud=smoothstep(.5,.8,cl)*smoothstep(.02,.14,h)*smoothstep(.85,.25,h);
  c=mix(c,mix(mix(vec3(.07,.065,.09),vec3(.26,.12,.08),west),vec3(.025,.028,.06),smoothstep(.05,.4,h))*(.6+.8*west),cloud*.7);
+ // Where the streets end there is only haze.
+ c=mix(${fog}*1.15,c,smoothstep(-.07,.11,d.z));
  vec3 g=d*150.;vec3 id=floor(g);float s=hash(id+3.);float star=smoothstep(.45,.0,length(fract(g)-.5))*step(.9935,s);
  c+=star*smoothstep(.12,.45,h)*(1.-cloud)*vec3(.9,.95,1.)*(.3+1.2*hash(id));
  vec3 m=normalize(vec3(-.55,.62,.42));float a=length(d-m);float disc=smoothstep(.034,.032,a);
@@ -196,6 +198,8 @@ function buildings(rand: () => number) {
     }
   // The one that holds the terrace.
   boxes.push({ x: 0, y: 0, w: 11.8, d: 7.2, h: 10.6 });
+  // The nearest first, so that what they hide costs nothing.
+  boxes.sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y));
   const position: number[] = [],
     face: number[] = [],
     kind: number[] = [],
@@ -331,7 +335,6 @@ function buildings(rand: () => number) {
   return new T.Mesh(
     g,
     new T.ShaderMaterial({
-      side: T.DoubleSide,
       vertexShader: `attribute vec2 face;attribute vec3 kind;attribute vec2 side;varying vec2 f;varying vec3 k;varying vec2 t;varying vec3 dir;varying float far;
  void main(){f=face;k=kind;t=side;dir=position-(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;vec4 q=modelViewMatrix*vec4(position,1.);far=length(q.xyz);gl_Position=projectionMatrix*q;}`,
       fragmentShader: `varying vec2 f;varying vec3 k;varying vec2 t;varying vec3 dir;varying float far;${common}

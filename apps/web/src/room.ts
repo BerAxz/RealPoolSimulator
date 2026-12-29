@@ -285,7 +285,7 @@ export function room(s: Shapes) {
       [-4.02, 3.02],
       [-4.02, -3.02],
     ] as const,
-    plants = new T.InstancedMesh(palm(11, 1.45), leaves, corners.length),
+    plants = new T.InstancedMesh(palm(11, 1.45, 11), leaves, corners.length),
     p = new T.Matrix4();
   for (const [i, [x, y]] of corners.entries()) {
     s.mesh(
