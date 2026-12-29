@@ -24,18 +24,24 @@ function jaw(h: Pocket, sign: number, slate: boolean) {
     xy(h.center)
       .addScaledVector(xy(h.out), depth)
       .addScaledVector(xy(h.side), sign * half);
-  const path: T.Vector2[] = [];
-  let before: readonly [number, number] | undefined;
-  for (const wall of h.walls) {
-    if (slate && wall[0] > h.shelf) {
-      if (before) {
-        const t = (h.shelf - before[0]) / (wall[0] - before[0]);
-        path.push(at(h.shelf, before[1] + (wall[1] - before[1]) * t));
-      }
-      break;
-    }
-    path.push(at(...wall));
-    before = wall;
+  // Both sides meet on the axis: only one of them brings that point.
+  const last = sign < 0 ? 0 : 1;
+  if (!slate)
+    return h.walls.slice(0, h.walls.length - last).map((w) => at(...w));
+  // The slate ends on the near half of the same circle as the liner.
+  const path = h.walls.slice(0, h.jaws + 1).map((w) => at(...w));
+  const [depth, half] = h.walls[h.jaws] ?? [0, 0],
+    centre = h.shelf + h.round,
+    from = Math.atan2(depth - centre, half),
+    steps = 14;
+  for (let i = 1; i <= steps - last; i++) {
+    const a = from + ((-Math.PI / 2 - from) * i) / steps;
+    path.push(
+      at(
+        centre + h.round * Math.sin(a),
+        i === steps ? 0 : h.round * Math.cos(a),
+      ),
+    );
   }
   return path;
 }
@@ -74,41 +80,90 @@ function surround() {
   ring.holes.push(new T.Path(outline(false)));
   return ring;
 }
-// The piping sits outside the simulated opening. The rear liner remains planar.
+// A round collar of leather over the wood, with a brass ring around the hole and
+// a seam. It stays outside the simulated opening.
 function pocketTrim(s: Shapes) {
-  const leather = pbr(0x332925, 0.52);
+  const leather = pbr(0x2a211d, 0.58);
   const thread = new T.LineDashedMaterial({
-    color: 0x987354,
-    dashSize: 0.003,
+    color: 0xb08a63,
+    dashSize: 0.004,
     gapSize: 0.003,
   });
+  const top = bed.table.railTop;
   for (const h of bed.table.pockets) {
-    const corner = h.out[0] !== 0;
-    const path = (offset: number) => {
-      const point = (side: number, d: number) =>
-        new T.Vector3(
-          h.center[0] + side * h.side[0] + d * h.out[0],
-          h.center[1] + side * h.side[1] + d * h.out[1],
-          bed.table.railTop - 0.013,
-        );
-      const width =
-        (h.curved ? (h.walls.at(-1)?.[1] ?? 0) : h.mouth / 2) + offset;
-      const near = h.curved ? h.shelf : 0.042;
-      const back = h.shelf + 0.115 + offset;
-      return new T.CatmullRomCurve3([
-        point(-width, near),
-        point(-width, back - 0.018),
-        point(-width + 0.015, back),
-        point(0, back + 0.006),
-        point(width - 0.015, back),
-        point(width, back - 0.018),
-        point(width, near),
-      ]);
+    const corner = h.out[0] !== 0,
+      far = h.shelf + h.round,
+      // Where the collar begins at each side: past the end of the cushions.
+      open = corner ? -0.42 : -0.12;
+    const at = (r: number, a: number, z: number) => {
+      const d = far + r * Math.sin(a),
+        w = r * Math.cos(a);
+      return new T.Vector3(
+        h.center[0] + d * h.out[0] + w * h.side[0],
+        h.center[1] + d * h.out[1] + w * h.side[1],
+        z,
+      );
     };
-    s.mesh(new T.TubeGeometry(path(0.002), 40, 0.0055, 8), leather);
+    const arc = (r: number, z: number, steps: number, from = open) =>
+      Array.from({ length: steps + 1 }, (_, i) =>
+        at(r, from + ((Math.PI - 2 * from) * i) / steps, z),
+      );
+    // Section of the collar, from the hole outwards: a soft hump.
+    const inner = h.round + 0.0008,
+      wide = corner ? 0.034 : 0.026;
+    const section = [
+      [0, -0.03],
+      [0.0004, -0.004],
+      [0.004, 0.0035],
+      [0.011, 0.0062],
+      [wide - 0.008, 0.0052],
+      [wide - 0.002, 0.0022],
+      [wide, -0.004],
+    ] as const;
+    const steps = 48,
+      places: number[] = [],
+      faces: number[] = [];
+    for (const [out, up] of section)
+      for (const p of arc(inner + out, top + up, steps))
+        places.push(p.x, p.y, p.z);
+    for (let i = 0; i + 1 < section.length; i++)
+      for (let k = 0; k < steps; k++) {
+        const q = i * (steps + 1) + k,
+          r = q + steps + 1;
+        faces.push(q, q + 1, r, r, q + 1, r + 1);
+      }
+    const collar = new T.BufferGeometry();
+    collar.setAttribute("position", new T.Float32BufferAttribute(places, 3));
+    collar.setAttribute(
+      "uv",
+      new T.Float32BufferAttribute(
+        new Float32Array((places.length / 3) * 2),
+        2,
+      ),
+    );
+    collar.setIndex(faces);
+    collar.computeVertexNormals();
+    // The two halves of the table wind the other way.
+    const flip = (collar.getAttribute("normal").getZ(3 * (steps + 1)) ?? 1) < 0;
+    if (flip) {
+      collar.setIndex(
+        faces.map((_, i) => faces[i - (i % 3) + (2 - (i % 3))] as number),
+      );
+      collar.computeVertexNormals();
+    }
+    s.mesh(collar, leather).castShadow = true;
+    s.mesh(
+      new T.TubeGeometry(
+        new T.CatmullRomCurve3(arc(h.round + 0.0035, top + 0.0032, 40)),
+        64,
+        0.0022,
+        8,
+      ),
+      s.m.brass,
+    );
     const seam = new T.Line(
       new T.BufferGeometry().setFromPoints(
-        path(corner ? 0.018 : 0.009).getPoints(90),
+        arc(inner + wide - 0.009, top + 0.0066, 90, open + 0.05),
       ),
       thread,
     );

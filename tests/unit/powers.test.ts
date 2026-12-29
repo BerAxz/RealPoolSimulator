@@ -192,8 +192,9 @@ test("FIS-16 mismo tiro con poder, mismo resultado, también tras restaurar a mi
     expect(copy.snapshot()).toEqual(half.snapshot());
   }
 });
-test("FIS-16 tiros con poder en varias direcciones terminan en reposo y dentro de la mesa", () => {
-  for (const kind of powers)
+test.each(powers)(
+  "FIS-16 %s en varias direcciones termina en reposo y dentro de la mesa",
+  (kind) => {
     for (let i = 0; i < 6; i++) {
       const { world, balls } = shoot(
         kind,
@@ -208,7 +209,9 @@ test("FIS-16 tiros con poder en varias direcciones terminan en reposo y dentro d
         expect(Math.abs(b.p[1])).toBeLessThan(halfWidth);
       }
     }
-}, 60000);
+  },
+  60000,
+);
 test("FIS-16 sin poder el tiro no cambia y un snapshot normal no lo menciona", () => {
   const plain = table(line()),
     same = table(line());

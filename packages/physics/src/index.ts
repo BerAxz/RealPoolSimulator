@@ -9,12 +9,11 @@ import {
   inactive,
   zero,
   sub,
-  dot,
 } from "./model.js";
 import { bed, strike, type Strike } from "./impact.js";
 import { simulate, type Event } from "./solver.js";
 import { act, awake, type Power, type PowerKind, powers } from "./powers.js";
-import { gap, inside, overWell, beyondFrame, tableOf } from "./table.js";
+import { gap, inside, overWell, beyondFrame, rim, tableOf } from "./table.js";
 export {
   ball,
   profile,
@@ -155,11 +154,7 @@ function validate(balls: Ball[], p: Profile) {
         !inside(table, b.p) ||
         b.p[2] !== radius ||
         b.v[2] !== 0 ||
-        pockets.some(
-          (h) =>
-            Math.abs(dot(sub(b.p, h.center), h.side)) < h.mouth / 2 &&
-            dot(sub(b.p, h.center), h.out) > h.shelf + 1e-9,
-        )
+        pockets.some((h) => rim(h, b.p).d > 1e-9)
       )
         throw RangeError("Unsupported airborne/outside ball");
     } else {
@@ -168,9 +163,7 @@ function validate(balls: Ball[], p: Profile) {
         !h ||
         b.p[2] > radius + 1e-9 ||
         (!p.dynamic && b.v[2] > 0) ||
-        dot(sub(b.p, h.center), h.out) < h.shelf - 1e-8 ||
-        dot(sub(b.p, h.center), h.out) > h.shelf + 0.115 ||
-        Math.abs(dot(sub(b.p, h.center), h.side)) > h.mouth / 2 ||
+        rim(h, b.p).d < -1e-8 ||
         inactive(b) !== b.p[2] <= -h.depth
       )
         throw RangeError("pocket");

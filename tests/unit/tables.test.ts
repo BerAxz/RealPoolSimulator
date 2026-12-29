@@ -56,9 +56,9 @@ test("FIS-15 la mesa de billar americano no cambia ni un bit", () => {
       const { tick, balls, events } = w.snapshot();
       hash.update(JSON.stringify([tick, balls, events]));
     }
-  // Taken from the engine before it knew any other table.
+  // Taken again when the pockets became round, in version 4 of the engine.
   expect(hash.digest("hex")).toBe(
-    "d5253114275a951a6fb3b870100534f0d8c50ac1ae2bf03e14488a3c8e65daac",
+    "3871d2d0d7eecd290265c9ceeefd61abbbb9e35a667cf3190ba00a49df950b86",
   );
 });
 
@@ -75,12 +75,22 @@ test("FIS-15 medidas de cada mesa y de sus bolas", () => {
   // Every pocket lets its ball through, and the walls of each table close.
   for (const t of [pool, snooker])
     for (const h of t.pockets)
-      expect(Math.min(...h.walls.map(([, half]) => half))).toBeGreaterThan(
-        t.radius * 1.3,
-      );
+      expect(
+        Math.min(...h.walls.slice(0, h.jaws + 1).map(([, half]) => half)),
+      ).toBeGreaterThan(t.radius * 1.3);
+  // Behind the jaws the hole is round and closes on the axis.
+  for (const t of [pool, snooker])
+    for (const h of t.pockets) {
+      for (const [depth, half] of h.walls.slice(h.jaws))
+        expect(Math.hypot(depth - h.shelf - h.round, half)).toBeCloseTo(
+          h.round,
+          9,
+        );
+      expect(h.walls.at(-1)?.[1]).toBe(0);
+    }
   // The arcs leave the cushion without a corner.
   for (const h of snooker.pockets)
-    for (const [i, wall] of h.walls.entries()) {
+    for (const [i, wall] of h.walls.slice(0, h.jaws).entries()) {
       const next = h.walls[i + 1];
       if (next) expect(next[1]).toBeLessThanOrEqual(wall[1] + 1e-12);
     }
@@ -371,4 +381,44 @@ test("MOD-03 el bot saca en las mesas nuevas sin hacer falta", () => {
       /^Falta/,
     );
   }
+});
+
+test("FIS-05 una bola lenta que llega al hueco cae enseguida, sin quedarse en el borde", () => {
+  for (const t of [pool, snooker])
+    for (const h of t.pockets)
+      for (const [turn, side] of [
+        [0, 0],
+        [0.35, 0.01],
+        [-0.35, 0.01],
+        [0.55, -0.012],
+      ] as const)
+        for (const speed of [0.2, 0.25, 0.32, 0.6]) {
+          const a = Math.atan2(h.out[1], h.out[0]) + turn,
+            [c, s] = [Math.cos(a), Math.sin(a)],
+            R = t.radius;
+          const w = new PhysicsWorld(
+            [
+              ball(
+                1,
+                h.center[0] - 0.14 * c + side * h.side[0],
+                h.center[1] - 0.14 * s + side * h.side[1],
+                [speed * c, speed * s, 0],
+                [(-speed * s) / R, (speed * c) / R, 0],
+                R,
+              ),
+            ],
+            { table: t.id, dynamic: 1 },
+          );
+          let fell: number | undefined;
+          for (let i = 0; i < 480 * 6 && !w.isAtRest(); i++) {
+            w.step();
+            for (const e of w.drainEvents()) {
+              if (e.type === "fall") fell ??= e.tick;
+              if (e.type === "pocket")
+                expect((e.tick - (fell ?? 0)) / 480).toBeLessThan(0.7);
+            }
+          }
+          expect(w.isAtRest()).toBe(true);
+          expect(w.snapshot().balls[0]?.state).not.toBe("FALLING");
+        }
 });

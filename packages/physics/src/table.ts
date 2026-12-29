@@ -16,10 +16,18 @@ export type Pocket = {
   shelf: number;
   mouth: number;
   depth: number;
+  // The hole is round. Its edge touches the end of the shelf on the axis, and
+  // the liner follows the same circle behind the jaws.
+  round: number;
   // Half the opening at each depth, from the mouth to the back.
   walls: readonly (readonly [depth: number, half: number])[];
   // Curved jaws close the opening behind the mouth.
   curved: boolean;
+  // How many of the walls are jaws. The rest is the liner.
+  jaws: number;
+  // Its own walls, and how far from the centre of the hole they reach.
+  segments: readonly Segment[];
+  reach: number;
 };
 export type Table = {
   id: 0 | 1 | 2;
@@ -35,13 +43,54 @@ export type Table = {
   // From the floor to the cloth.
   height: number;
   segments: readonly Segment[];
+  // Only the cushions between pockets.
+  rails: readonly Segment[];
   pockets: readonly Pocket[];
 };
-// How far a pocket goes behind its shelf.
-export const well = 0.115;
+// Radius of the hole of every pocket, and how many sides the liner has.
+const hole = 0.0575,
+  sides = 14;
 export const frameMargin = 0.18;
 
 type Shape = { mouth: number; shelf: number; walls: [number, number][] };
+// Cuts the walls where they reach the circle of the hole and goes on around it.
+function round(walls: [number, number][], shelf: number) {
+  const jaws: [number, number][] = [],
+    centre = shelf + hole;
+  for (const [depth, half] of walls) {
+    const last = jaws.at(-1);
+    if (depth > centre || Math.hypot(depth - centre, half) < hole) {
+      if (!last) throw Error("pocket");
+      // Halving finds the crossing on the last stretch.
+      let a = 0,
+        b = 1;
+      const at = (t: number): [number, number] => [
+        last[0] + (Math.min(depth, centre) - last[0]) * t,
+        last[1] + (half - last[1]) * t,
+      ];
+      for (let i = 0; i < 60; i++) {
+        const t = (a + b) / 2,
+          [d, h] = at(t);
+        if (Math.hypot(d - centre, h) < hole) b = t;
+        else a = t;
+      }
+      jaws.push(at(b));
+      break;
+    }
+    jaws.push([depth, half]);
+  }
+  const [d, h] = jaws.at(-1) ?? [0, 0],
+    from = Math.atan2(d - centre, h),
+    path = [...jaws];
+  for (let i = 1; i <= sides; i++) {
+    const a = from + ((Math.PI / 2 - from) * i) / sides;
+    path.push([
+      centre + hole * Math.sin(a),
+      i === sides ? 0 : hole * Math.cos(a),
+    ]);
+  }
+  return { walls: path, jaws: jaws.length - 1 };
+}
 function straight(corner: boolean, R: number): Shape {
   const shelf = corner ? 0.038 : 0.007,
     mouth = corner ? 0.115 : 0.128;
@@ -53,7 +102,7 @@ function straight(corner: boolean, R: number): Shape {
     walls: [
       [0, mouth / 2],
       [shelf + R, half],
-      [shelf + well, half],
+      [shelf + 2 * hole, half],
     ],
   };
 }
@@ -77,9 +126,7 @@ function rounded(
     const t = turn * (1 - i / steps);
     return [along - bend * Math.sin(t) - start, across - bend * Math.cos(t)];
   });
-  const end = walls.at(-1)?.[0] ?? 0;
-  if (end < shelf + R) walls.push([shelf + R, throat / 2]);
-  walls.push([shelf + well, throat / 2]);
+  walls.push([shelf + 2 * hole, throat / 2]);
   return { start, shelf, mouth: 2 * (walls[0]?.[1] ?? 0), walls };
 }
 
@@ -106,11 +153,13 @@ function build(
   function pocket(
     center: Vec,
     out: Vec,
-    { shelf, mouth, walls }: Shape,
+    { shelf, mouth, walls: straight }: Shape,
     curved: boolean,
   ) {
-    const side: Vec = [-out[1], out[0], 0];
-    pockets.push({
+    const { walls, jaws } = round(straight, shelf);
+    const side: Vec = [-out[1], out[0], 0],
+      first = segments.length;
+    const made = {
       id: pockets.length,
       center,
       out,
@@ -118,9 +167,14 @@ function build(
       mouth,
       shelf,
       depth: 0.09,
+      round: hole,
       walls,
       curved,
-    });
+      jaws,
+      segments: [] as Segment[],
+      reach: 0,
+    };
+    pockets.push(made);
     const point = ([d, half]: readonly [number, number], sign: number) =>
       add(add(center, scale(out, d)), scale(side, sign * half));
     for (const sign of [-1, 1])
@@ -130,11 +184,16 @@ function build(
           edge(
             point(wall, sign),
             point(next, sign),
-            i < walls.length - 2 ? "jaw" : "liner",
+            i < jaws ? "jaw" : "liner",
           );
       }
-    const back = walls.at(-1);
-    if (back) edge(point(back, -1), point(back, 1), "liner");
+    made.segments = segments.slice(first);
+    const hollow = add(center, scale(out, shelf + hole));
+    made.reach = Math.max(
+      ...made.segments.flatMap((s) =>
+        [s.a, s.b].map((p) => norm(sub(p, hollow))),
+      ),
+    );
   }
   if (id === 2) {
     // No pockets: four cushions that meet.
@@ -204,6 +263,7 @@ function build(
     cushion: (1 + measures.nose) * radius,
     ...measures,
     segments: Object.freeze(segments),
+    rails: Object.freeze(segments.filter((s) => s.kind === "rail")),
     pockets: Object.freeze(pockets),
   });
 }
@@ -237,9 +297,32 @@ export function gap(s: Segment, p: Vec): Vec {
   const t = projection(s, p[0], p[1]);
   return [p[0] - s.a[0] - s.axis[0] * t, p[1] - s.a[1] - s.axis[1] * t, 0];
 }
+// How far a point is inside the edge of the hole, less than zero over the
+// slate, and the way from the edge to the centre of the hole.
+export function rim(h: Pocket, p: Vec): { d: number; n: Vec } {
+  const c = h.shelf + h.round,
+    x = h.center[0] + c * h.out[0] - p[0],
+    y = h.center[1] + c * h.out[1] - p[1],
+    far = Math.hypot(x, y);
+  return {
+    d: h.round - far,
+    n: far > 1e-9 ? [x / far, y / far, 0] : h.out,
+  };
+}
+// The walls that a ball may touch while it moves this far.
+export function* around(t: Table, x: number, y: number, travel: number) {
+  yield* t.rails;
+  for (const h of t.pockets) {
+    const c = h.shelf + h.round,
+      dx = h.center[0] + c * h.out[0] - x,
+      dy = h.center[1] + c * h.out[1] - y,
+      far = h.reach + t.radius + travel + 0.001;
+    if (dx * dx + dy * dy < far * far) yield* h.segments;
+  }
+}
 // Half the opening of a pocket at a depth.
 function opening(h: Pocket, depth: number) {
-  if (!h.curved) return h.mouth / 2;
+  if (!h.curved && depth < h.shelf + h.round) return h.mouth / 2;
   for (const [i, [d, half]] of h.walls.entries()) {
     const next = h.walls[i + 1];
     if (next && depth <= next[0])
@@ -253,22 +336,15 @@ export const inside = (t: Table, p: Vec) =>
     const depth = dot(sub(p, h.center), h.out);
     return (
       Math.abs(dot(sub(p, h.center), h.side)) < opening(h, depth) &&
-      Math.abs(depth) <= h.shelf
+      depth >= -h.shelf &&
+      depth <= h.shelf + h.round &&
+      rim(h, p).d <= 0
     );
   });
 
-// Horizontal footprint of the well, including the liner behind the shelf.
-export function overWell(t: Table, p: Vec) {
-  return t.pockets.some((h) => {
-    const r = sub(p, h.center),
-      depth = dot(r, h.out);
-    return (
-      depth >= h.shelf &&
-      depth <= h.shelf + well &&
-      Math.abs(dot(r, h.side)) < opening(h, depth)
-    );
-  });
-}
+// Horizontal footprint of the well.
+export const overWell = (t: Table, p: Vec) =>
+  t.pockets.some((h) => rim(h, p).d >= 0);
 
 export const beyondFrame = (t: Table, [x, y]: Vec) =>
   Math.abs(x) >= t.halfLength + frameMargin - 1e-10 ||

@@ -16,9 +16,11 @@ import {
 } from "./model.js";
 import { advance } from "./cloth.js";
 import {
+  around,
   gap,
   inside,
   overWell,
+  rim,
   type Segment,
   type Table,
   tableOf,
@@ -151,7 +153,6 @@ function freeFlight(balls: Ball[], dt: number, p: Profile) {
     railTop: top,
     halfLength,
     halfWidth,
-    segments,
     pockets,
   } = table;
   // Split at exact descending cloth contact before sweeping the chord.
@@ -197,28 +198,23 @@ function freeFlight(balls: Ball[], dt: number, p: Profile) {
       if (p.dynamic && w && (b.p[2] - top) * (end.p[2] - top) < 0)
         fraction = Math.min(fraction, (top - b.p[2]) / w);
 
-      for (const s of segments)
+      for (const s of around(table, x, y, Math.abs(u) + Math.abs(v)))
         fraction = Math.min(fraction, wallTime(R, s, x, y, u, v, z, dw));
+      // Where it crosses the round edge of a hole, going in or coming out.
       for (const h of pockets) {
-        const d =
-          (x - h.center[0]) * h.out[0] + (y - h.center[1]) * h.out[1] - h.shelf;
-        const rate = u * h.out[0] + v * h.out[1];
-        if (
-          Math.abs(d) > eps &&
-          d * rate < 0 &&
-          Math.abs(d) < Math.abs(rate) &&
-          (b.pocket === h.id || (b.pocket === null && d < 0))
-        ) {
-          const t = -d / rate;
-          if (
-            Math.abs(
-              (x + t * u - h.center[0]) * h.side[0] +
-                (y + t * v - h.center[1]) * h.side[1],
-            ) <
-            h.mouth / 2
-          )
-            fraction = Math.min(fraction, t);
-        }
+        const { d, n } = rim(h, b.p);
+        if (Math.abs(d) <= eps || d < -Math.abs(u) - Math.abs(v)) continue;
+        const own = b.pocket === h.id;
+        if (d < 0 ? !own && b.pocket !== null : !own) continue;
+        const far = h.round - d,
+          along = -(u * n[0] + v * n[1]) * far,
+          a = u * u + v * v,
+          c = far * far - h.round * h.round,
+          disc = along * along - a * c;
+        if (a < 1e-24 || disc <= 0) continue;
+        const t =
+          (d < 0 ? -along - Math.sqrt(disc) : -along + Math.sqrt(disc)) / a;
+        if (t > 0 && t < 1) fraction = Math.min(fraction, t);
       }
     }
     return { end, u, v, w };
@@ -277,7 +273,7 @@ function freeFlight(balls: Ball[], dt: number, p: Profile) {
 
 function boundary(b: Ball, p: Profile, emit: Emit) {
   const table = tableOf(p);
-  const { railTop: top, segments, pockets } = table,
+  const { railTop: top, pockets } = table,
     R = table.radius * sizeOf(b);
   let changed = false;
   // A rim rebound may pass its apex within one tick above the shelf.
@@ -332,7 +328,7 @@ function boundary(b: Ball, p: Profile, emit: Emit) {
     return changed;
   }
   if (!nearEdge(table, b.p[0], b.p[1], 0)) return changed;
-  for (const s of segments) {
+  for (const s of around(table, b.p[0], b.p[1], 0)) {
     const delta = gap(s, b.p);
     if (p.dynamic) delta[2] = Math.max(0, b.p[2] - top);
     const l = norm(delta);
@@ -358,15 +354,14 @@ function boundary(b: Ball, p: Profile, emit: Emit) {
     }
   }
   for (const h of pockets) {
-    const r = sub(b.p, h.center),
-      d = dot(r, h.out) - h.shelf;
-    if (Math.abs(dot(r, h.side)) >= h.mouth / 2) continue;
+    const { d, n: out } = rim(h, b.p);
+    if (d < -R) continue;
     if (
       b.pocket === null &&
       b.p[2] <= R + eps &&
       b.v[2] <= 0 &&
       d >= -eps &&
-      (d > 0 || dot(b.v, h.out) > 0)
+      (d > eps || dot(b.v, out) > 0)
     ) {
       b.pocket = h.id;
       b.state = "FALLING";
@@ -377,11 +372,7 @@ function boundary(b: Ball, p: Profile, emit: Emit) {
       // Upper quarter of the rounded centre-space rim at the shelf edge.
       const d3 = Math.hypot(d, b.p[2]);
       if (d3 < R - 1e-13 && d3 > 1e-12) {
-        const normal: Vec = [
-          (h.out[0] * d) / d3,
-          (h.out[1] * d) / d3,
-          b.p[2] / d3,
-        ];
+        const normal: Vec = [(out[0] * d) / d3, (out[1] * d) / d3, b.p[2] / d3];
         // Project out of the rim at fixed mechanical energy before restitution.
         const lift = (R - d3) * normal[2];
         const speed2 = dot(b.v, b.v);
@@ -391,26 +382,38 @@ function boundary(b: Ball, p: Profile, emit: Emit) {
           // it allows and clear the rest of the rim towards the well.
           b.p[2] += speed2 / (2 * gravity);
           const depth = Math.sqrt(Math.max(0, R * R - b.p[2] ** 2));
-          b.p = add(b.p, scale(h.out, depth - d));
+          b.p = add(b.p, scale(out, depth - d));
           b.v = zero();
         } else {
-          if (speed2) b.v = scale(b.v, Math.sqrt(1 - cost / speed2));
+          // The edge only pushes along its normal: the work of the lift comes
+          // out of that part of the speed. Taking it from the whole of it held
+          // slow balls on the edge for seconds.
+          const into = dot(b.v, normal),
+            along = sub(b.v, scale(normal, into)),
+            rest = into * into - cost;
+          b.v =
+            rest >= 0
+              ? add(along, scale(normal, Math.sign(into) * Math.sqrt(rest)))
+              : scale(
+                  along,
+                  Math.sqrt(Math.max(0, 1 + rest / (dot(along, along) || 1))),
+                );
           b.p = add(b.p, scale(normal, R - d3));
         }
         if (dot(normal, b.v) < 0)
           emit("lip", b, h.id, plane(b, normal, p.linerE, p.linerMu, p));
         changed = d3 < R - eps || changed;
       }
-      if (d <= eps && dot(b.v, h.out) < 0 && b.p[2] >= R - eps) {
+      if (d <= eps && dot(b.v, out) < 0 && b.p[2] >= R - eps) {
         b.p[2] = R;
         b.pocket = null;
         b.state = classify(b, R);
         return true;
       }
     }
-    if (d < 0) b.p = add(b.p, scale(h.out, -d));
-    if (d <= eps && dot(b.v, h.out) < 0) {
-      emit("lip", b, h.id, rebound(b, h.out, p, "lip"));
+    if (d < 0) b.p = add(b.p, scale(out, -d));
+    if (d <= eps && dot(b.v, out) < 0) {
+      emit("lip", b, h.id, rebound(b, out, p, "lip"));
       changed = true;
     }
     if (p.dynamic && b.p[2] >= R && b.v[2] > 0) {

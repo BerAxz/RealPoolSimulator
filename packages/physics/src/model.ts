@@ -21,7 +21,7 @@ export type Ball = {
   // How many times its ordinary radius it has now. Only a power changes it.
   k?: number;
 };
-export const version = "rps-physics-3";
+export const version = "rps-physics-4";
 export const radius = 0.028575,
   diameter = 2 * radius,
   gravity = 9.81;
