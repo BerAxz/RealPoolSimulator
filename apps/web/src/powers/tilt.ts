@@ -68,6 +68,8 @@ const open: Grasp = {
 };
 // Two hands of stone come out of the floor and lift the table by one end. The
 // engine lets the balls run down the slope; everything here only looks it.
+// When its feet are on the floor again.
+const landed = phases.grab + phases.up + phases.hold + phases.down * 0.72;
 export function tilt({ root, smoke, sparks, speak, shake, glow }: Tools): Act {
   // A sculptor of its own, so as not to wait behind the figures.
   const shop = workshop();
@@ -308,7 +310,7 @@ export function tilt({ root, smoke, sparks, speak, shake, glow }: Tools): Act {
     update(power, age, _, seconds) {
       time.value = age;
       yaw = power.marks[0]?.yaw ?? yaw;
-      const { grab, up: rise, hold, down } = phases;
+      const { grab, up: rise } = phases;
       if (moment.fresh) {
         speak("rumble", 0, 0, 0);
         speak("deep", 0.1, 0, 0);
@@ -326,7 +328,7 @@ export function tilt({ root, smoke, sparks, speak, shake, glow }: Tools): Act {
         shake(0.7);
       }
       if (moment.passed(age, grab + rise)) speak("creak", 0, 0, 0);
-      if (moment.passed(age, grab + rise + hold + down * 0.72)) {
+      if (moment.passed(age, landed)) {
         speak("heave", 0, 0, 0);
         shake(1);
         for (let i = 0; i < 46; i++) {
@@ -380,6 +382,9 @@ export function tilt({ root, smoke, sparks, speak, shake, glow }: Tools): Act {
       return out > 0 || arrows.visible;
     },
     stop() {
+      // With very few frames it may come down between two of them.
+      if (!moment.fresh && moment.passed(Infinity, landed))
+        speak("heave", 0, 0, 0);
       leaving = true;
     },
     warm() {

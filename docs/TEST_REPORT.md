@@ -775,6 +775,6 @@ Nota. La pasada por archivos dio cinco fallos entre 62 pruebas y se corrigió ca
 - Una por el número de crujidos de la ventisca, que ahora incluye los del hielo que deja. El máximo sube de 8 a 16.
 - Una porque la preparación de los poderes supera los 15 s sin tarjeta gráfica. La espera sube a 40 s.
 
-Esos casos y los archivos afectados se repitieron después. En GitHub falló después el sonido de cierre del agujero negro, que se perdía con muy pocos fotogramas. Corregido en el juego. Las pasadas anteriores, sin pausas, agotaron el tiempo por carga. De ahí salió una mejora: la luz nueva de los locales duplicaba el tiempo de dibujo en Bajo y ahora usa una media.
+Esos casos y los archivos afectados se repitieron después. En GitHub fallaron después los sonidos finales del agujero negro y de la mesa inclinada, que se perdían con muy pocos fotogramas. Corregido en el juego, también para el trueno. La prueba del toque al bot usa ahora data-reach, que dice si alguien está al alcance. Las pasadas anteriores, sin pausas, agotaron el tiempo por carga. De ahí salió una mejora: la luz nueva de los locales duplicaba el tiempo de dibujo en Bajo y ahora usa una media.
 
 Sin validar: opinión de jugadores, teléfonos reales, tiza y troneras medidas en una mesa, sonido de oído y dos personas reales tocándose en una sala.

@@ -833,6 +833,14 @@ function mount(context: WebGL2RenderingContext) {
           : undefined,
       );
       canvas.dataset.emote = own?.emote?.name ?? "";
+      const { body, manual, aiming } = player.current;
+      canvas.dataset.reach = String(
+        session.pokes &&
+          !aiming &&
+          !manual &&
+          !!rival.body &&
+          poked(body, rival.body),
+      );
       canvas.dataset.figure = !others.length
         ? ""
         : others.some((o) => o.cue)

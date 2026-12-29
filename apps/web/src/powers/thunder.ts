@@ -126,6 +126,7 @@ export function thunder({
     o = new T.Vector3(),
     over = new T.Vector3();
   let strike = 9,
+    ended = true,
     jagged = 0,
     from: T.Vector3 | undefined;
   const to = new T.Vector3();
@@ -159,6 +160,7 @@ export function thunder({
     begin() {
       moment.reset();
       strike = 9;
+      ended = false;
       from = undefined;
     },
     update(power, age, white, seconds) {
@@ -240,7 +242,10 @@ export function thunder({
           if (level) level.value = k;
         }
       } else dark();
-      if (moment.passed(age, end)) speak("zap", 0, p.x, -p.z);
+      if (moment.passed(age, end)) {
+        speak("zap", 0, p.x, -p.z);
+        ended = true;
+      }
       moment.keep(age);
     },
     took(_, at, turn, skin) {
@@ -274,6 +279,9 @@ export function thunder({
       return any;
     },
     stop() {
+      // Few frames may leave none for the moment in which the white leaves.
+      if (!moment.fresh && !ended) speak("zap", 0, over.x, -over.z);
+      ended = true;
       dark();
       shell.visible = false;
     },

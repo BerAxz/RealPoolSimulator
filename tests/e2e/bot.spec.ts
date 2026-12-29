@@ -66,14 +66,14 @@ test("NET-17 al bot se le puede dar con el taco si se activa al crear la partida
   await page.waitForTimeout(1000);
   await expect(toast).not.toContainText("¡Toma!");
   // Around the corner of the table until it is within reach.
-  await expect(async () => {
-    await page.keyboard.down("d");
-    await page.keyboard.down("w");
-    await page.waitForTimeout(2000);
-    await page.keyboard.up("w");
-    await page.keyboard.up("d");
-    await page.mouse.down();
-    await page.mouse.up();
-    await expect(toast).toContainText("¡Toma!", { timeout: 1200 });
-  }).toPass({ timeout: 45000 });
+  const view = page.locator("#view");
+  await expect(view).toHaveAttribute("data-reach", "false");
+  await page.keyboard.down("d");
+  await page.keyboard.down("w");
+  await expect(view).toHaveAttribute("data-reach", "true", { timeout: 45000 });
+  await page.keyboard.up("w");
+  await page.keyboard.up("d");
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect(toast).toContainText("¡Toma!");
 });
