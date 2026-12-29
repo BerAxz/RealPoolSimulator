@@ -1,5 +1,7 @@
 import * as T from "three";
 import { paint, pbr, random } from "./materials.js";
+import { leafy, palm, pot, soil } from "./plants.js";
+import { prints, stool } from "./props.js";
 import type { Shapes } from "./shapes.js";
 
 // Shelves with bottles in front of a mirror, lit from below.
@@ -184,35 +186,7 @@ export function room(s: Shapes) {
       c.fillRect(0, 0, 256, 256);
     }),
   });
-  const poster = paint(384, 512, (c) => {
-    c.fillStyle = "#d9b771";
-    c.fillRect(0, 0, 384, 512);
-    c.fillStyle = "#1f423c";
-    c.fillRect(14, 14, 356, 484);
-    c.fillStyle = "#e2c795";
-    c.font = "bold 43px Georgia";
-    c.textAlign = "center";
-    c.fillText("BILLIARDS", 192, 86);
-    c.font = "21px Georgia";
-    c.fillText("S O C I A L    C L U B", 192, 451);
-    for (let i = 0; i < 3; i++)
-      for (let j = 0; j <= i; j++) {
-        const x = 192 + 88 * (j - i / 2),
-          y = 178 + 78 * i;
-        c.fillStyle = ["#c58c34", "#ab4932", "#17221f"][i] ?? "white";
-        c.beginPath();
-        c.arc(x, y, 42, 0, Math.PI * 2);
-        c.fill();
-        c.fillStyle = "#efe1c4";
-        c.beginPath();
-        c.arc(x, y, 17, 0, Math.PI * 2);
-        c.fill();
-        c.font = "bold 24px serif";
-        c.fillStyle = "#161a18";
-        c.fillText(String(i * 3 + j + 1), x, y + 9);
-      }
-  });
-  const print = pbr(0xffffff, 0.75, 0, poster);
+  const art = prints();
   for (let i = -3; i <= 3; i++)
     lamps.add(s.box(m.wood, i * 1.3, 0, 2.38, 0.13, 6.8, 0.16));
   for (const y of [-2.2, 0, 2.2])
@@ -236,14 +210,42 @@ export function room(s: Shapes) {
     for (let i = -8; i <= 8; i++) {
       s.box(m.wood, i * 0.52, sign * 3.256, -0.24, 0.045, 0.04, 0.85);
       s.box(m.wood, sign * 4.23, i * 0.52, -0.24, 0.04, 0.045, 0.85);
+      // A raised panel between each two.
+      s.box(
+        m.panel,
+        (i + 0.5) * 0.52,
+        sign * 3.272,
+        -0.235,
+        0.36,
+        0.03,
+        0.66,
+        0.012,
+      );
+      s.box(
+        m.panel,
+        sign * 4.243,
+        (i + 0.5) * 0.52,
+        -0.235,
+        0.03,
+        0.36,
+        0.66,
+        0.012,
+      );
     }
-    for (const x of [-3, 0, 3]) {
+    for (const [i, x] of [-3, 0, 3].entries()) {
       s.box(m.wood, x, sign * 3.32, 0.98, 0.8, 0.07, 1.02, 0.018);
       s.box(m.brass, x, sign * 3.275, 0.98, 0.73, 0.03, 0.95);
-      const art = s.plane(print, x, sign * 3.255, 0.98, 0.7, 0.92);
-      art.rotation.order = "ZXY";
-      art.rotation.x = Math.PI / 2;
-      art.rotation.z = sign === 1 ? 0 : Math.PI;
+      const picture = s.plane(
+        art[(i + (sign > 0 ? 0 : 1)) % 3] ?? m.ivory,
+        x,
+        sign * 3.255,
+        0.98,
+        0.7,
+        0.92,
+      );
+      picture.rotation.order = "ZXY";
+      picture.rotation.x = Math.PI / 2;
+      picture.rotation.z = sign === 1 ? 0 : Math.PI;
     }
     for (const x of [-1.65, 1.65]) {
       const light = new T.PointLight(0xffad57, 1.5, 2);
@@ -260,18 +262,7 @@ export function room(s: Shapes) {
     for (const x of [-2.75, -0.87, 0.87, 2.75]) {
       const y = sign * 2.91;
       s.plane(occlusion, x, y, floor + 0.001, 1.36, 1.28);
-      s.cylinder(m.leather, x, y, -0.028, 0.185, 0.09);
-      s.cylinder(m.brass, x, y, -0.08, 0.182, 0.015);
-      for (const a of [-1, 1])
-        for (const b of [-1, 1])
-          s.cylinder(m.wood, x + a * 0.093, y + b * 0.093, -0.42, 0.022, 0.68);
-      s.mesh(
-        s.geometry("foot", () => new T.TorusGeometry(0.14, 0.012, 8, 32)),
-        m.brass,
-        x,
-        y,
-        -0.5,
-      );
+      stool(s, x, y, true, x);
     }
     // The other end has the bottles.
     if (sign > 0) continue;
@@ -280,6 +271,140 @@ export function room(s: Shapes) {
     for (let i = -3; i <= 3; i++) {
       s.cylinder(m.ivory, sign * 4.14, i * 0.14, 0.41, 0.012, 0.93, 0.006);
       s.cylinder(m.wood, sign * 4.14, i * 0.14, -0.28, 0.015, 0.48, 0.012);
+    }
+  }
+  // Palms in the corners.
+  const leaves = leafy(),
+    clay = pbr(0x7d4a30, 0.7),
+    earth = pbr(0x2a1c13, 1),
+    green = new T.Group();
+  s.root.add(green);
+  const corners = [
+      [4.02, 3.02],
+      [4.02, -3.02],
+      [-4.02, 3.02],
+      [-4.02, -3.02],
+    ] as const,
+    plants = new T.InstancedMesh(palm(11, 1.45), leaves, corners.length),
+    p = new T.Matrix4();
+  for (const [i, [x, y]] of corners.entries()) {
+    s.mesh(
+      s.geometry("pot", () => pot(0.17, 0.36)),
+      clay,
+      x,
+      y,
+      floor,
+    );
+    s.mesh(
+      s.geometry("soil", () => soil(0.17)),
+      earth,
+      x,
+      y,
+      floor + 0.32,
+    );
+    // Narrow, so as not to go through the walls.
+    plants.setMatrixAt(
+      i,
+      p
+        .makeRotationZ(i * 1.9)
+        .scale(new T.Vector3(0.62, 0.62, 0.98))
+        .setPosition(x, y, floor + 0.32),
+    );
+  }
+  plants.frustumCulled = false;
+  green.add(plants);
+  // A clock and a shelf with cups beside the cues.
+  const face = pbr(
+    0xffffff,
+    0.6,
+    0,
+    paint(256, 256, (c) => {
+      c.fillStyle = "#efe3c6";
+      c.fillRect(0, 0, 256, 256);
+      c.fillStyle = "#1d1712";
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.font = "bold 27px Georgia";
+      for (let i = 1; i <= 12; i++) {
+        const a = (i / 6) * Math.PI;
+        c.fillText(
+          [
+            "I",
+            "II",
+            "III",
+            "IV",
+            "V",
+            "VI",
+            "VII",
+            "VIII",
+            "IX",
+            "X",
+            "XI",
+            "XII",
+          ][i - 1] ?? "",
+          128 + 94 * Math.sin(a),
+          128 - 94 * Math.cos(a),
+        );
+      }
+      c.lineCap = "round";
+      c.strokeStyle = "#1d1712";
+      for (const [a, l, w] of [
+        [-1.05, 48, 9],
+        [0.85, 78, 6],
+      ] as const) {
+        c.lineWidth = w;
+        c.beginPath();
+        c.moveTo(128, 128);
+        c.lineTo(128 + l * Math.sin(a), 128 - l * Math.cos(a));
+        c.stroke();
+      }
+    }),
+  );
+  const rim = s.mesh(
+    new T.TorusGeometry(0.235, 0.026, 12, 48),
+    m.brass,
+    -4.3,
+    -1.75,
+    1.05,
+  );
+  rim.rotation.y = Math.PI / 2;
+  const dial = s.mesh(new T.CircleGeometry(0.23, 48), face, -4.31, -1.75, 1.05);
+  dial.rotation.order = "ZXY";
+  dial.rotation.set(Math.PI / 2, 0, Math.PI / 2);
+  s.box(m.oak, -4.22, 1.75, 0.74, 0.2, 1.15, 0.035, 0.008);
+  for (const y of [1.35, 2.15])
+    s.box(m.wood, -4.27, y, 0.66, 0.1, 0.035, 0.13, 0.008);
+  const cup = new T.LatheGeometry(
+    [
+      [0, 0],
+      [0.05, 0],
+      [0.05, 0.02],
+      [0.015, 0.04],
+      [0.012, 0.09],
+      [0.045, 0.13],
+      [0.062, 0.2],
+      [0.066, 0.25],
+      [0.058, 0.25],
+    ].map(([a, b]) => new T.Vector2(a, b)),
+    32,
+  ).rotateX(Math.PI / 2);
+  for (const [y, k] of [
+    [1.4, 1.15],
+    [1.68, 0.85],
+    [2.1, 1],
+  ] as const) {
+    const c = s.mesh(cup, m.brass, -4.21, y, 0.758);
+    c.scale.setScalar(k);
+    for (const way of [-1, 1]) {
+      const ear = s.mesh(
+        s.geometry("ear", () => new T.TorusGeometry(0.032, 0.006, 8, 20)),
+        m.brass,
+        -4.21,
+        y + way * 0.075 * k,
+        0.758 + 0.19 * k,
+      );
+      ear.rotation.y = Math.PI / 2;
+      ear.scale.setScalar(k);
     }
   }
   return lamps;

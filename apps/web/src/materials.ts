@@ -103,16 +103,16 @@ function boards() {
       const edge = Math.min(along, (v < 0.5 ? v : 1 - v) * tall);
       const joint = edge < 1.6 ? 0.3 : edge < 4 ? 0.82 : 1;
       const k =
-        (205 + 20 * rings + 13 * (vein - 0.5) - 16 * pore ** 6 + 5 * pore) *
+        (208 + 9 * rings + 9 * (vein - 0.5) - 14 * pore ** 6 + 5 * pore) *
         plank.tone *
         joint;
       const i = (y * w + x) * 4;
       color.data[i] = Math.min(255, k * plank.warm);
       color.data[i + 1] = Math.min(255, k);
       color.data[i + 2] = Math.min(255, k * (1.96 - plank.warm));
-      const up = joint < 0.5 ? 40 : joint < 1 ? 150 : 190 + 14 * rings;
+      const up = joint < 0.5 ? 40 : joint < 1 ? 150 : 190 + 5 * rings;
       relief.data[i] = relief.data[i + 2] = up;
-      relief.data[i + 1] = 150 - 26 * rings - 30 * (plank.tone - 0.95);
+      relief.data[i + 1] = 150 - 12 * rings - 30 * (plank.tone - 0.95);
       color.data[i + 3] = relief.data[i + 3] = 255;
     }
   }
@@ -170,7 +170,7 @@ export function palette(colors: Partial<Record<string, number>> = {}) {
   rubber.polygonOffsetUnits = -2;
   const planks = pbr(0x8a5530, 0.78, 0, floor);
   planks.bumpMap = planks.roughnessMap = boarding;
-  planks.bumpScale = 1.1;
+  planks.bumpScale = 0.8;
   const made = {
     oak,
     felt,
@@ -185,7 +185,7 @@ export function palette(colors: Partial<Record<string, number>> = {}) {
     wood: pbr(0x5e301d, 0.36, 0, grain),
     metal: pbr(0x40413e, 0.32, 0.7),
     wall: pbr(0x233833, 0.95),
-    panel: pbr(0x32231c, 0.53, 0, grain),
+    panel: pbr(0x5b3220, 0.5, 0, grain),
   };
   for (const [name, material] of Object.entries(made)) {
     const color = colors[name];

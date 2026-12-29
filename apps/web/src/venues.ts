@@ -7,6 +7,7 @@ import type { Shapes } from "./shapes.js";
 import type { Theme } from "./music.js";
 import { city } from "./city.js";
 import { type Cast, crowd, read, type Seat } from "./crowd.js";
+import { arcade, clouds, crate, prints, stool, textured } from "./props.js";
 import { banana, grass, leafy, palm, pot, soil } from "./plants.js";
 import type { Lamp } from "./glow.js";
 
@@ -522,62 +523,70 @@ function basement(s: Shapes) {
   const lamps = new T.Group();
   s.root.add(lamps);
   const rand = random(88);
-  const concrete = paint(1024, 1024, (c) => {
-    c.fillStyle = "#8b8780";
-    c.fillRect(0, 0, 1024, 1024);
-    for (let i = 0; i < 5200; i++) {
-      const k = 100 + 80 * rand();
-      c.fillStyle = `rgba(${k},${k - 4},${k - 10},.22)`;
-      c.fillRect(rand() * 1024, rand() * 1024, 2 + 12 * rand(), 2 + 9 * rand());
-    }
-    for (let i = 0; i < 9; i++) {
-      const x = 90 + 840 * rand(),
-        y = 90 + 840 * rand(),
-        r = 30 + 60 * rand();
-      const g = c.createRadialGradient(x, y, 0, x, y, r);
-      g.addColorStop(0, "rgba(40,34,28,.35)");
-      g.addColorStop(1, "transparent");
-      c.fillStyle = g;
-      c.fillRect(x - r, y - r, 2 * r, 2 * r);
-    }
-    c.strokeStyle = "rgba(45,40,36,.75)";
-    for (let i = 0; i < 6; i++) {
-      let x = rand() * 1024,
-        y = rand() * 1024;
-      c.lineWidth = 1 + 1.5 * rand();
-      c.beginPath();
-      c.moveTo(x, y);
-      for (let n = 0; n < 14; n++) {
-        x += 60 * (rand() - 0.4);
-        y += 60 * (rand() - 0.5);
-        c.lineTo(x, y);
-      }
-      c.stroke();
-    }
+  const large = clouds(5, 5),
+    fine = clouds(9, 24),
+    rift = clouds(14, 4);
+  // Worn concrete: stains, pores and some cracks.
+  const cement = textured(1024, 1024, (x, y) => {
+    const u = x / 1024,
+      v = y / 1024,
+      a = large(u, v),
+      b = fine(u, v);
+    const split = Math.abs(rift(u, v) - 0.47),
+      broken = split < 0.0022 && a > 0.44 ? 1 : 0;
+    const joint = Math.min(x % 512, y % 512) < 4 ? 1 : 0;
+    const k =
+      (92 + 74 * a + 30 * (b - 0.5) - 9 * rand()) *
+      (1 - 0.5 * broken) *
+      (1 - 0.42 * joint);
+    return [
+      k * 1.02,
+      k * 0.985,
+      k * 0.93,
+      170 + 50 * (b - 0.5) - 120 * Math.max(broken, joint),
+    ];
   });
-  concrete.repeat.set(0.4, 0.4);
-  const slab = pbr(0xffffff, 0.62, 0, concrete);
-  slab.bumpMap = concrete;
-  slab.bumpScale = 1.2;
+  for (const t of [cement.map, cement.bump]) t.repeat.set(2, 1.6);
+  const slab = pbr(0xffffff, 0.66, 0, cement.map);
+  slab.bumpMap = cement.bump;
+  slab.bumpScale = 0.9;
   s.plane(slab, 0, 0, floor, 9, 7);
+  const tones = Array.from({ length: 128 }, () => [rand(), rand()] as const);
+  const masonry = textured(1024, 1024, (x, y) => {
+    const u = x / 1024,
+      v = y / 1024,
+      n = fine(u, v),
+      row = Math.floor(y / 64),
+      // Not quite straight.
+      px = x + (row % 2) * 64 + 5 * (n - 0.5),
+      py = y + 5 * (large(v, u) - 0.5);
+    const col = Math.floor(px / 128) % 8,
+      dx = Math.min(px % 128, 128 - (px % 128)),
+      dy = Math.min(py - row * 64, row * 64 + 64 - py),
+      d = Math.min(dx, dy) + 5 * (n - 0.5);
+    if (d < 4) {
+      const k = 74 + 60 * n;
+      return [k, k * 0.93, k * 0.85, 60 + 40 * n];
+    }
+    const [t = 0, w = 0] = tones[(row * 8 + col) % 128] ?? [];
+    const k =
+        (0.62 + 0.42 * t + 0.4 * (n - 0.5) + 0.14 * (large(u, v) - 0.5)) *
+        (d < 7 ? 0.86 : 1),
+      burnt = t < 0.09 ? 0.62 : 1;
+    return [
+      172 * k * burnt,
+      (92 + 26 * w) * k * burnt,
+      (68 + 22 * w) * k * burnt,
+      Math.min(1, (d - 3) / 6) * 150 + 60 + 45 * (n - 0.5),
+    ];
+  });
   const bricks = (wide: number) => {
-    const map = paint(512, 512, (c) => {
-      c.fillStyle = "#4c423b";
-      c.fillRect(0, 0, 512, 512);
-      for (let row = 0; row < 16; row++)
-        for (let i = -1; i < 8; i++) {
-          const k = (0.62 + 0.5 * rand()) * (rand() < 0.08 ? 0.6 : 1);
-          c.fillStyle = `rgb(${138 * k},${88 * k},${70 * k})`;
-          c.fillRect(i * 64 + (row % 2) * 32 + 2, row * 32 + 2, 60, 28);
-          c.fillStyle = "rgba(255,220,190,.07)";
-          c.fillRect(i * 64 + (row % 2) * 32 + 2, row * 32 + 2, 60, 5);
-        }
-    });
+    const { map, bump } = masonry;
+    const wall = pbr(0xffffff, 0.9, 0, map.clone());
+    wall.bumpMap = bump.clone();
     // Around 25 cm for each brick.
-    map.repeat.set(wide / 2, 1.3);
-    const wall = pbr(0xffffff, 0.88, 0, map);
-    wall.bumpMap = map;
-    wall.bumpScale = 5;
+    for (const t of [wall.map, wall.bumpMap]) t?.repeat.set(wide / 2, 1.3);
+    wall.bumpScale = 3.2;
     return wall;
   };
   const long = bricks(9),
@@ -684,40 +693,81 @@ function basement(s: Shapes) {
             0.16,
           );
     }
-  // Old sofa against the other wall.
-  const velvet = pbr(0x5a3550, 0.98);
-  s.box(velvet, 0, 3.2, -0.5, 1.45, 0.4, 0.3, 0.05);
-  s.box(velvet, 0, 3.36, -0.16, 1.45, 0.13, 0.52, 0.05);
-  for (const x of [-0.68, 0.68])
-    s.box(velvet, x, 3.2, -0.36, 0.15, 0.42, 0.44, 0.05);
-  // Beer crates and stools, where the club has its stools.
+  // Old leather sofa against the other wall, with a blanket over it.
+  const hide = pbr(0x6b3a24, 0.48),
+    wool = pbr(0x8d2f2a, 1, 0, m.felt.map),
+    mustard = pbr(0xc08a2c, 1, 0, m.felt.map);
+  s.plane(occlusion(s), 0, 3.12, floor + 0.003, 2.3, 1);
+  s.box(hide, 0, 3.2, floor + 0.2, 1.62, 0.42, 0.22, 0.05);
+  for (const x of [-0.36, 0.36]) {
+    s.box(hide, x, 3.16, floor + 0.36, 0.69, 0.42, 0.15, 0.06);
+    const back = s.box(hide, x, 3.33, floor + 0.6, 0.69, 0.15, 0.44, 0.065);
+    back.rotation.x = -0.12;
+    for (const [u, z] of [
+      [-0.18, 0.68],
+      [0, 0.68],
+      [0.18, 0.68],
+      [-0.09, 0.57],
+      [0.09, 0.57],
+    ] as const)
+      s.mesh(
+        s.geometry("stud", () => new T.SphereGeometry(0.011, 10, 8)),
+        m.brass,
+        x + u,
+        3.245 + (z - 0.6) * 0.12,
+        floor + z,
+      );
+  }
+  for (const x of [-0.8, 0.8]) {
+    s.box(hide, x, 3.2, floor + 0.36, 0.15, 0.44, 0.36, 0.06);
+    const roll = s.cylinder(hide, x, 3.2, floor + 0.54, 0.085, 0.44);
+    roll.rotation.x = Math.PI / 2;
+    for (const y of [3.03, 3.36])
+      s.cylinder(m.wood, x * 0.94, y, floor + 0.05, 0.022, 0.1, 0.03);
+  }
+  for (const [x, turn, of] of [
+    [-0.52, 0.25, mustard],
+    [0.5, -0.3, wool],
+  ] as const) {
+    const pillow = s.box(of, x, 3.18, floor + 0.57, 0.34, 0.12, 0.33, 0.055);
+    pillow.rotation.set(-0.3, turn, 0);
+  }
+  s.box(wool, 0.8, 3.18, floor + 0.632, 0.3, 0.3, 0.014, 0.006);
+  s.box(wool, 0.892, 3.18, floor + 0.49, 0.014, 0.3, 0.3, 0.006);
+  // Crates of bottles and stools, where the club has its stools.
   const shade = occlusion(s),
-    crate = [pbr(0xa3271f, 0.7), pbr(0x25533b, 0.7)];
+    plastic = [pbr(0xb52a20, 0.45), pbr(0x1f6b45, 0.45), pbr(0xd9a11f, 0.45)],
+    amber = pbr(0x4a2208, 0.12),
+    cap = pbr(0xd8d2c4, 0.35, 0.6);
   for (const [i, x] of spots.entries())
     for (const way of [-1, 1]) {
       const y = way * 2.91;
       s.plane(shade, x, y, floor + 0.002, 1.1, 1);
       if ((i + (way > 0 ? 1 : 0)) % 2)
-        for (const [n, z] of [-0.63, -0.35].entries()) {
-          const box = s.box(
-            crate[(i + n) % 2] ?? card,
+        for (const n of [0, 1])
+          crate(
+            s,
             x,
             y,
-            z,
-            0.3,
-            0.25,
-            0.26,
-            0.015,
+            floor + n * 0.262,
+            (n ? 0.22 : -0.12) * way,
+            plastic[(i + n + (way > 0 ? 1 : 0)) % 3] ?? card,
+            amber,
+            cap,
+            i * 7 + n + way,
           );
-          box.rotation.z = 0.2 * (n ? 1 : -1);
-        }
-      else {
-        s.cylinder(m.wood, x, y, -0.06, 0.17, 0.05);
-        for (const a of [-1, 1])
-          for (const b of [-1, 1])
-            s.cylinder(m.wood, x + a * 0.1, y + b * 0.1, -0.42, 0.018, 0.68);
-      }
+      else stool(s, x, y, false, i);
     }
+  arcade(s, -4.37, 0.75);
+  // Two old prints on the wall of the stair.
+  const art = prints();
+  for (const [n, y] of [
+    [2, 1.75],
+    [0, -0.35],
+  ] as const) {
+    s.box(m.wood, -4.375, y, 0.72, 0.03, 0.66, 0.86, 0.008);
+    sign(s, art[n] ?? card, "x", -1, 4.355, y, 0.72, 0.58, 0.78);
+  }
   // Street light through two windows at the level of the pavement.
   const moon = lit(
     paint(256, 96, (c) => {
@@ -766,13 +816,57 @@ function basement(s: Shapes) {
       0.008,
     );
   for (const x of [-4.38, -3.99]) {
-    const rail = s.box(m.dark, x, -2.15, floor + 0.93, 0.035, 2.95, 0.16);
+    const rail = s.box(m.oak, x, -2.15, floor + 0.93, 0.035, 2.95, 0.16);
     rail.rotation.x = Math.atan2(0.24, 0.27);
   }
-  s.cylinder(pbr(0x8f4a34, 0.45, 0.35), -4.05, 2.95, -0.1, 0.26, 1.25);
-  for (const z of [-0.6, 0.1, 0.45])
-    s.cylinder(m.brass, -4.05, 2.95, z, 0.268, 0.035);
-  s.cylinder(m.metal, -4.05, 2.95, 1.1, 0.055, 1.4);
+  const copper = pbr(0xb0623f, 0.32, 0.6);
+  s.cylinder(copper, -4.05, 2.95, floor + 0.72, 0.26, 1.16);
+  for (const [z, flip] of [
+    [1.3, 1],
+    [0.14, -1],
+  ] as const) {
+    const dome = s.mesh(
+      s.geometry("dome", () =>
+        new T.SphereGeometry(0.26, 32, 10, 0, 2 * Math.PI, 0, Math.PI / 2)
+          .rotateX(Math.PI / 2)
+          .scale(1, 1, 0.42),
+      ),
+      copper,
+      -4.05,
+      2.95,
+      floor + z,
+    );
+    if (flip < 0) dome.rotation.x = Math.PI;
+  }
+  for (const z of [0.2, 0.72, 1.24])
+    s.cylinder(m.brass, -4.05, 2.95, floor + z, 0.267, 0.03);
+  for (const a of [0.4, 2, 3.6, 5.2])
+    s.cylinder(
+      m.dark,
+      -4.05 + 0.19 * Math.cos(a),
+      2.95 + 0.19 * Math.sin(a),
+      floor + 0.05,
+      0.018,
+      0.12,
+    );
+  s.cylinder(m.metal, -4.05, 2.95, 1.1, 0.055, 1.5);
+  // Its door and its gauge look at the room.
+  const door = s.box(m.dark, -3.87, 2.77, floor + 0.46, 0.02, 0.2, 0.2, 0.008);
+  door.rotation.z = -Math.PI / 4;
+  const ember = s.box(
+    new T.MeshBasicMaterial({ color: 0xff7a2a }),
+    -3.858,
+    2.758,
+    floor + 0.45,
+    0.012,
+    0.13,
+    0.05,
+  );
+  ember.rotation.z = -Math.PI / 4;
+  const gauge = s.cylinder(m.ivory, -3.862, 2.762, floor + 0.98, 0.05, 0.03);
+  gauge.rotation.set(0, Math.PI / 2, 0);
+  gauge.rotation.order = "ZYX";
+  gauge.rotation.z = -Math.PI / 4;
   // A dartboard with its lamp.
   const darts = pbr(
     0xffffff,
