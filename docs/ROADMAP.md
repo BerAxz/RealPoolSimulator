@@ -32,3 +32,5 @@ La etapa 26 entrega el modo Poderes con sus ocho poderes, P1 desde la revisión 
 La etapa 27 entrega troneras redondas, tiza, regla al alcance del brazo, toques opcionales, jugadores en línea, menú nuevo, azotea con tráfico y dos poderes más con rastros, P1 desde la revisión 1.13 del SRS. Ver [ADR 0028](adr/0028-chalk-traces-city.md).
 
 La etapa 28 entrega el tanque con su mina, el reparto de poderes sin repetir, un menú más sobrio, los avisos del teléfono fuera del centro y los cuatro escenarios rehechos, P1 desde la revisión 1.14 del SRS. Ver [ADR 0029](adr/0029-tank-deck-crowd.md).
+
+La etapa 29 entrega la creación de partidas en una página, la práctica que se repone sola, el marcador centrado en el teléfono, la regla a una mano y las líneas de ayuda en 3D, P1 desde la revisión 1.15 del SRS. Ver [ADR 0030](adr/0030-one-hand-ruler-ghost-lines.md).

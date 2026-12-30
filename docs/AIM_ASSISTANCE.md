@@ -35,3 +35,5 @@ Con física experimental la copia simula el mismo perfil y añade altura a los p
 Desde la etapa 14, en salas solo se acuerda la línea de puntería. La prolongación del taco y la cenital están siempre autorizadas. Ver [ADR 0015](adr/0015-modes-spectators.md).
 
 Desde la etapa 27 la regla (V) se limita al alcance del brazo en lugar de a todo el paño. Sigue sin consultar bolas ni troneras. Ver CAM-08 y [ADR 0028](adr/0028-chalk-traces-city.md).
+
+Desde la etapa 29 las líneas de ayuda y la prolongación de la regla se dibujan a la altura del centro de las bolas, grises y translúcidas, en lugar de sobre el paño. BASIC y EXTENDED muestran además la blanca en el punto de contacto. La regla no lo hace: sigue sin consultar troneras ni sugerir contactos, y solo mira las bolas para no atravesarlas. Ver [ADR 0030](adr/0030-one-hand-ruler-ghost-lines.md).

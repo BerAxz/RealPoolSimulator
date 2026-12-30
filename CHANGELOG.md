@@ -1,5 +1,14 @@
 # Historial de cambios
 
+## Etapa 29 · 2026-12-29
+
+- Al crear una partida todo está en una sola página: modo, jugador, taco, escenario y bolas. Las flechas de cada tarjeta cambian la elección y al tocarla se abre con todo su detalle.
+- En práctica, al meter la última bola la mesa se repone sola. Con R se vuelve al tiro anterior.
+- En el teléfono, el marcador de los jugadores va centrado.
+- El taco como regla (V) se sostiene de pie y con una mano por la culata, como al medir ángulos en una mesa real. Llega hasta donde llega el brazo y, con el clic mantenido, gira sobre la punta. La otra persona te ve hacerlo.
+- La línea de puntería es ahora una línea fantasma en 3D: gris, translúcida y de centro a centro de las bolas, con la blanca dibujada donde tocará.
+- SRS 1.15 y protocolo 15. Hay que recargar las páginas abiertas.
+
 ## Etapa 28 · 2026-12-29
 
 - Poder nuevo, el tanque: baja en paracaídas, dispara tres cañonazos en tu línea y lanza la blanca al final. Deja una mina para el siguiente golpe.

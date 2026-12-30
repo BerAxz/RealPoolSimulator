@@ -249,3 +249,8 @@ La previsión se oculta mientras cambia la pose si el worker no alcanza a respon
 - El equilibrio del tanque se ajustó con tiros simulados, sin jugadores.
 - Una página abierta antes de actualizar usa el protocolo 13 y no puede entrar en salas hasta recargarla.
 - Las pruebas unitarias de mesas pueden superar su límite de 5 s si se ejecutan todas a la vez en un equipo cargado.
+
+- El alcance del brazo, el giro de la muñeca y la altura de la mano de la regla son medidas de diseño, iguales para todos los personajes. En el teléfono no se puede girar sobre la punta: se camina o se gira la muñeca.
+- La otra mano de quien mide cuelga a su lado y no se apoya en la banda.
+- El taco de la regla sube solo para no atravesar bolas ni bandas. En un grupo muy cerrado la punta puede quedar alta y hay que mirar desde arriba.
+- Una página abierta antes de actualizar usa el protocolo 14 y no puede entrar en salas hasta recargarla.

@@ -804,3 +804,25 @@ Notas.
 - menu.spec.ts tenía un límite de 60 s, la mitad del general. En develop ya usaba 50 a 53 s y con los locales nuevos lo pasaba. Se quitó para usar el general de 120 s. Ninguna comprobación cambió. Antes se redujo el coste: el sótano tardaba 4,1 s en prepararse y ahora 0,8, y el público pasó de 268.000 triángulos a cerca de la mitad.
 
 Sin validar: opinión de jugadores, teléfonos reales y sonido del tanque de oído.
+
+## Etapa 29 · 29 y 30 de diciembre de 2026
+
+Mismo equipo que la etapa 28. Chromium sin tarjeta gráfica salvo donde se indica.
+
+| Comprobación | Resultado |
+|---|---|
+| Instalación limpia, lint, formato, tipos y compilación | Correctos |
+| Vitest, 241 pruebas | Todas pasan en una sola pasada |
+| Playwright, 65 pruebas | 63 en una pasada con dos procesos. Las otras dos, después. Ver nota |
+| benchmarks/web.mjs, tres pasadas alternas con develop | 50,4, 53,0 y 53,0 FPS frente a 48,6, 53,5 y 52,4. El banco no enciende la línea |
+| Mano de la regla lista al entrar, con gráfica | 1,4 s frente a 5 s en la primera versión |
+| Revisión visual, con gráfica | Menú en ordenador y teléfono, marcador centrado en los dos sentidos, regla en primera persona y vista por el rival, línea en un corte |
+
+Notas.
+
+- screens.spec.ts encontró un fallo: la bola y el taco animados quedaban en una pestaña oculta en «Contra el bot» y «En este equipo». Corregido. Ahora acompañan a **Empezar**.
+- La partida en línea completa agotó sus 300 s en la pasada conjunta. A solas pasa en 2,2 minutos, como en la etapa 28. No se cambió el límite.
+- Tras los dos últimos arreglos se repitieron menús, pantallas, teléfono, espectador, bot, jugador, práctica y partida, no la batería entera.
+- Los bancos de física, bot y mil tiros no se repitieron en local porque el motor no cambia. Los ejecuta GitHub.
+
+Sin validar: opinión de jugadores, teléfonos reales y coste de la línea en equipos modestos.

@@ -116,3 +116,7 @@ El tráfico mantiene la imagen en movimiento en la azotea, salvo desde la vista 
 | Tanque, mina y sus sonidos | powers/tank.ts y powers/voice.ts | Propios |
 
 Tras cambiar figure/public.ts hay que ejecutar node tools/crowd.mjs para rehacer el público. Los sonidos de los poderes se calculan en voice.worker.ts para no detener la imagen.
+
+## Líneas de ayuda · etapa 29
+
+apps/web/src/ghost.ts dibuja las líneas como tubos de diez caras con un material propio, sin luces ni sombras. La transparencia depende de lo cerca que está cada punto del eje visto desde la cámara, así que el borde es suave también al mirar la línea a lo largo. Escriben sobre memoria reservada una vez, con 180 puntos como máximo, y no tapan nada en profundidad.

@@ -134,3 +134,5 @@ Protocolo 13, 29 de diciembre de 2026. settings añade pokes. player.pose añade
 POST /api/v1/lobby recibe page, un UUID al azar de la página abierta, y responde online y searching por modo. Cada página cuenta durante 50 s y se guardan como máximo 5000. Ver [ADR 0028](adr/0028-chalk-traces-city.md).
 
 Protocolo 14, 29 de diciembre de 2026. power y trace admiten tank, el tanque y su mina. match añade drawn, los poderes que ya salieron de la baraja. Ver [ADR 0029](adr/0029-tank-deck-crowd.md).
+
+Protocolo 15, 29 de diciembre de 2026. rule de player.pose añade held, metros de la punta a la única mano que sostiene el taco, de 0,3 a 1,47, y hand, su altura sobre el paño, de 0 a 0,9. height pasa a admitir de 0 a 0,5. Ver [ADR 0030](adr/0030-one-hand-ruler-ghost-lines.md).

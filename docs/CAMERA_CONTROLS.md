@@ -84,7 +84,7 @@ En tiros largos, cuando aparezca «puente», la mano delantera sujeta el mango d
 | Acción | Teclado y ratón | Teléfono |
 |---|---|---|
 | Tiza | F. La barra Tiza muestra cuánta queda | Tocar la barra Tiza |
-| Regla | V. El ratón mueve el taco hasta donde llega el brazo. Para medir más lejos, camina | Regla y deslizar |
+| Regla | V. El taco va en una mano, por la culata. El ratón lo gira y lo adelanta hasta donde llega el brazo. Con el clic mantenido, o con ← y →, gira sobre la punta. La rueda cambia la altura de la punta. Para medir más lejos, camina | Regla y deslizar |
 | Pegar con el taco, si la partida lo permite | Clic de pie, frente a la otra persona | Pegar |
 
 En salas la otra persona ve la regla donde la pones.

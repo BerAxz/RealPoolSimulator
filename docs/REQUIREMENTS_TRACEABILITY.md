@@ -1,4 +1,4 @@
-# Trazabilidad de SRS 1.14
+# Trazabilidad de SRS 1.15
 
 Cada enlace apunta al requisito y su aceptación en el original. Las etapas indican implementación prevista y revisiones. Estado por defecto **pendiente**. Ver evidencias de etapas 0, 01, 02 y 03 en [el informe](TEST_REPORT.md) y el detalle al final. P0 rige la primera versión jugable, P1 completa la simulación. BOT hereda P0 del modo de §1.2. RNF es transversal. Las pruebas T se definen íntegramente en §11.
 
@@ -452,3 +452,14 @@ Ver [informe](TEST_REPORT.md), [ADR 0008](adr/0008-advanced.md) y [protocolo de 
 | VIS-15, AUD-04 | powers.spec.ts, el tanque se dibuja sin errores y suenan motor, cañón y explosiones las veces debidas | Escucha por personas |
 | UX-01, UX-03, T-33 | menu.spec.ts, screens.spec.ts y phone.spec.ts, menús dentro de la pantalla y avisos y poder arriba a la izquierda sin taparse | Teléfonos reales |
 | VIS-16 | Revisión visual de los cuatro escenarios | Opinión de jugadores |
+
+## Etapa 29
+
+| Requisito | Evidencia | Pendiente |
+|---|---|---|
+| ALI-02, CAM-08, T-35 | tests/unit/player.test.ts, la mano no sale del alcance del brazo con cualquiera de las dos, giro sobre la punta y paso por encima de bolas. tests/unit/figure.test.ts, quien mide está de pie y con una mano | Ergonomía |
+| ALI-03, T-21 | tests/unit/player.test.ts, la recta coincide con el eje en cuatro lados | |
+| GUI-04, GUI-08 | apps/web/src/ghost.ts, revisión visual en las capturas de la etapa | Contraste ajustable |
+| MOD-01 | practice.spec.ts, la mesa se repone al meter la última bola y se puede volver a tirar | |
+| UX-01 | menu.spec.ts y spectator.spec.ts, todo se elige en una página | Evaluación con usuarios |
+| UX-03, T-33 | phone.spec.ts, marcador centrado en cuatro tamaños sin tapar avisos ni botones | Teléfonos reales |
