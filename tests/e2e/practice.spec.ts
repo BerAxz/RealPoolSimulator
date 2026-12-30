@@ -57,6 +57,80 @@ test("MOD-01 la práctica deja poner, mover y quitar bolas desde arriba", async 
   await expect(page.locator("#desk")).toBeVisible();
   expect(errors).toEqual([]);
 });
+test("MOD-01 al meter la última bola la mesa de práctica se repone sola", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 960, height: 640 });
+  // A ball in the jaws of a corner and the white on its spot.
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "rps-layout-v1-1",
+      JSON.stringify([
+        [0, -0.68, 0, [1, 0, 0, 0]],
+        [1, 1.2, -0.565, [1, 0, 0, 0]],
+      ]),
+    ),
+  );
+  await page.goto("/");
+  await page.click("[data-go=train]");
+  await page.selectOption("#slot", { index: 0 }, { force: true });
+  await page.click("#load");
+  const view = page.locator("#view"),
+    body = page.locator("body");
+  await expect(view).toHaveAttribute("data-balls", "2");
+  await page.click("#enter");
+  await page.waitForFunction(() => document.body.classList.contains("locked"));
+  const send = (moves: [number, number][], buttons: number) =>
+    page.evaluate(
+      ({ moves, buttons }) => {
+        const start = performance.now();
+        for (const [i, [movementX, movementY]] of moves.entries()) {
+          const e = new MouseEvent("mousemove", {
+            buttons,
+            movementX,
+            movementY,
+          });
+          Object.defineProperty(e, "timeStamp", { value: start + 8 * i });
+          document.dispatchEvent(e);
+        }
+      },
+      { moves, buttons },
+    );
+  await page.keyboard.press("e");
+  await expect(body).toHaveAttribute("data-mode", "AIMING");
+  // Aiming turns 0.6 milliradians for each pixel, to the ball by the pocket.
+  const turn = Math.round(Math.atan2(0.565, 1.88) / 0.0006 / 10);
+  await send(
+    Array.from({ length: 10 }, () => [turn, 0]),
+    0,
+  );
+  const stroke = async () => {
+    await page.mouse.down();
+    await send(
+      Array.from({ length: 26 }, () => [0, 10]),
+      1,
+    );
+    await send(
+      Array.from({ length: 14 }, () => [0, -40]),
+      1,
+    );
+    await page.mouse.up();
+  };
+  await stroke();
+  await expect(page.locator("#toast")).toContainText("Mesa limpia", {
+    timeout: 60000,
+  });
+  // The same two balls again, and still at the table.
+  await expect(view).toHaveAttribute("data-balls", "2");
+  await expect(view).toHaveAttribute("data-tick", "0");
+  await expect(body).toHaveClass(/locked/);
+  // And ready for another shot.
+  await expect(body).toHaveAttribute("data-mode", "EXPLORING");
+  await page.keyboard.press("e");
+  await expect(body).toHaveAttribute("data-mode", "AIMING");
+  await stroke();
+  await expect(body).toHaveAttribute("data-mode", "BALLS_MOVING");
+});
 for (const [mode, text, seats] of [
   ["Bola 9", "faltas seguidas", 2],
   ["Colores", "0 de 4 parejas", 2],

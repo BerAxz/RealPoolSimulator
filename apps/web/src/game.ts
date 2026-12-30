@@ -184,6 +184,8 @@ export function game(host: Host) {
     held: { id: number; x: number; y: number; ok: boolean } | undefined,
     active: Shot | undefined,
     last: Shot | undefined,
+    // The practice table as it was set, for when its balls run out.
+    full: Ball[] = [],
     lesson = -1,
     // Rules of a mode, one situation after another.
     course: { topic: Topic; list: Lesson[]; step: number } | undefined,
@@ -720,11 +722,8 @@ export function game(host: Host) {
     const box = select("exercise");
     if (tutorial) box.selectedIndex = 1;
     el("task").textContent = exercises[box.selectedIndex] ?? "";
-    load(
-      first ? first.balls : s ? opening(s, seed) : exercise(box.selectedIndex),
-      undefined,
-      true,
-    );
+    full = exercise(box.selectedIndex);
+    load(first ? first.balls : s ? opening(s, seed) : full, undefined, true);
     seed = Math.imul(seed, 1879) >>> 0;
     if (hand && !robot()) lift(0);
     if (s && !course) announce(undefined, s);
@@ -928,6 +927,7 @@ export function game(host: Host) {
       edit(back ? spot(host.balls(), 0) : host.balls());
     }
     arranging = on;
+    if (!on) full = live(host.balls());
     if (on) {
       if (!live(host.balls()).some((b) => !b.id)) edit(spot(host.balls(), 0));
       host.release();
@@ -989,6 +989,7 @@ export function game(host: Host) {
     if (balls[0]?.id !== 0) throw Error();
     history.length = 0;
     edit(balls);
+    full = balls;
   });
   function finish(after: Ball[], left?: Trace) {
     if (!active) return;
@@ -1049,7 +1050,22 @@ export function game(host: Host) {
       history.push(shot);
       if (history.length > 32) history.shift();
       el("view").dataset.speed = shot.cmd.cueSpeedMps.toFixed(2);
-      if (after.some((b) => !b.id && inactive(b))) {
+      const numbered = (balls: Ball[]) => live(balls).filter((b) => b.id);
+      if (
+        lesson < 0 &&
+        numbered(shot.before).length &&
+        !numbered(after).length
+      ) {
+        // Nothing left to pocket: the same table again. R still goes back.
+        const again = numbered(full).length ? full : exercise(0);
+        load(again);
+        host.rain(numbered(again).map((b) => b.id));
+        view.say({
+          kind: "good",
+          title: "¡Mesa limpia!",
+          text: "Las bolas vuelven a su sitio",
+        });
+      } else if (after.some((b) => !b.id && inactive(b))) {
         hand = true;
         lift(0);
         view.say({
