@@ -13,6 +13,7 @@ import { type Venue, venueAt } from "./venues.js";
 import { bridge, table, cue } from "./table.js";
 import { Shapes } from "./shapes.js";
 import { mergeStatic } from "./merge.js";
+import { ghostBall, ghostLine } from "./ghost.js";
 import { glow } from "./glow.js";
 import { type Traffic, traffic } from "./city.js";
 import { cartoon } from "./cartoon.js";
@@ -180,32 +181,15 @@ export function environment(
   furnish(place);
   const displayCue = cue(new Shapes(shadowRoot, m), (group) => dress(group));
   const rest = bridge(new Shapes(shadowRoot, m));
-  const guide = new T.Line(
-    new T.BufferGeometry().setFromPoints([new T.Vector3(), new T.Vector3()]),
-    new T.LineBasicMaterial({ color: 0xffe6ac }),
-  );
-  guide.frustumCulled = false;
-  moving.add(guide);
-  const paths = Array.from({ length: 3 }, (_, i) => {
-    const g = new T.BufferGeometry();
-    g.setAttribute(
-      "position",
-      new T.BufferAttribute(new Float32Array(3 * 180), 3),
-    );
-    const line = new T.Line(
-      g,
-      new T.LineBasicMaterial({
-        color: i === 2 ? 0xffca72 : 0xeaffff,
-        transparent: true,
-        opacity: 0.8,
-        depthWrite: false,
-      }),
-    );
-    line.frustumCulled = false;
-    line.visible = false;
-    moving.add(line);
-    return line;
-  });
+  const guide = ghostLine(moving, 0xc9d1d4, 0.5);
+  const paths = [
+    ghostLine(moving, 0xd3dadd),
+    ghostLine(moving, 0xd3dadd, 0.5),
+    ghostLine(moving, 0xcfc3ac, 0.6),
+  ];
+  const ghost = ghostBall(moving);
+  // The balls on the table, to know whether a line ends against one.
+  let present: readonly Ball[] = [];
   const marker = new T.Mesh(
     new T.RingGeometry(0.036, 0.043, 48),
     new T.MeshBasicMaterial({ transparent: true, opacity: 0.85 }),
@@ -216,21 +200,20 @@ export function environment(
   const ink = drawings(moving);
   let carried: { id: number; x: number; y: number } | undefined;
   function forecast(lines: Path[]) {
-    for (const [i, line] of paths.entries()) {
-      const path = lines[i];
-      line.visible = !!path;
-      if (!path) continue;
-      const attr = line.geometry.getAttribute("position");
-      for (const [j, [x, y, z]] of path.points.entries())
-        attr.setXYZ(
-          j,
-          x,
-          Math.max(0.001, z === undefined ? 0 : z - bed.table.radius + 0.001),
-          -y,
-        );
-      attr.needsUpdate = true;
-      line.geometry.setDrawRange(0, path.points.length);
-    }
+    const { radius } = bed.table;
+    for (const [i, line] of paths.entries())
+      line(
+        lines[i]?.points.map(([x, y, z]) => [x, y, z ?? radius] as const),
+        i > 0,
+      );
+    const [x, y, z = radius] = lines[0]?.points.at(-1) ?? [NaN, NaN];
+    const touching = present.some(
+      ({ id, p, state }) =>
+        id &&
+        state === "REST" &&
+        Math.abs(Math.hypot(p[0] - x, p[1] - y, p[2] - z) - 2 * radius) < 0.001,
+    );
+    ghost(touching ? [x, y, z] : undefined, radius);
     canvas.dataset.guides = String(lines.length);
   }
   let previousView: PlayerView | undefined,
@@ -541,13 +524,8 @@ export function environment(
     if (player) playerCamera(player);
     else if (previousView) cameraPose();
     previousView = player;
-    guide.visible = !!player?.line;
-    if (player?.line) {
-      const attr = guide.geometry.getAttribute("position");
-      for (const [i, [x, y, z]] of player.line.entries())
-        attr.setXYZ(i, x, z, -y);
-      attr.needsUpdate = true;
-    }
+    guide(player?.line);
+    present = frame.to;
     for (const mesh of balls) mesh.visible = false;
     for (const shadow of shadows) shadow.visible = false;
     for (const [i, b] of frame.to.entries()) {
