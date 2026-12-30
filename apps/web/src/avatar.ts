@@ -23,6 +23,8 @@ import {
   ownArm,
   type RestPose,
   restGrip,
+  ruleArm,
+  rulerGrip,
   stance,
   stride,
 } from "./figure/stance.js";
@@ -387,7 +389,13 @@ export function avatar(
       const line = dodge(aimed?.cue, !!aimed?.rest, balls, dt);
       const p = stance(
         aimed
-          ? { ...view, cue: line, stroke: aimed.stroke, rest: aimed.rest }
+          ? {
+              ...view,
+              cue: line,
+              stroke: aimed.stroke,
+              rest: aimed.rest,
+              hold: aimed.hold,
+            }
           : view,
         gait,
         balls,
@@ -457,9 +465,34 @@ export function ownHand(
 ) {
   const root = new T.Group();
   parent.add(root);
-  let key = "",
-    closed = 0,
-    parts: { palm: Rig; sleeve: Rig } | undefined;
+  // The hand of the bridge and the one that holds the ruler.
+  const made = new Map<number, { key: string; palm: Rig; sleeve: Rig }>();
+  let closed = 0;
+  function make(sign: number, outfit: number) {
+    const rich = detailed() && !shop.coarse,
+      key = `${outfit}/${rich}`,
+      old = made.get(sign);
+    if (old?.key === key) return old;
+    // Asked for on entering the table, well before the first shot. Meanwhile
+    // the previous one stays.
+    const side = sign < 0 ? "right" : "left",
+      skin = shop.get(rich ? (`fine-${side}` as const) : side, outfit),
+      cloth = shop.get(rich ? "fine-sleeve" : "sleeve", outfit);
+    if (!skin || !cloth) return old;
+    if (old) for (const { mesh } of [old.palm, old.sleeve]) discard(mesh);
+    const parts = {
+      key,
+      palm: hand(skin, sign < 0),
+      sleeve: rig(cloth, sleeveBones, [
+        [0, 1, 0],
+        [0, 1, 0],
+      ]),
+    };
+    root.add(parts.palm.mesh, parts.sleeve.mesh);
+    finish(root);
+    made.set(sign, parts);
+    return parts;
+  }
   return (
     view: PlayerView | undefined,
     seconds: number,
@@ -469,45 +502,31 @@ export function ownHand(
     root.visible = false;
     if (!view) return false;
     const { cue: axis, stroke, outfit } = view,
-      sign = view.left ? -1 : 1,
+      // The ruler is held by the other hand.
+      sign = (view.left ? -1 : 1) * (view.hold === undefined ? 1 : -1),
       goal = view.grip === "closed" ? 1 : 0,
-      rich = detailed() && !shop.coarse,
-      next = `${sign}/${outfit}/${rich}`;
-    if (key !== next) {
-      // Asked for on entering the table, well before the first shot.
-      const side = sign < 0 ? "right" : "left",
-        skin = shop.get(rich ? (`fine-${side}` as const) : side, outfit),
-        cloth = shop.get(rich ? "fine-sleeve" : "sleeve", outfit);
-      if (skin && cloth) {
-        key = next;
-        if (parts)
-          for (const { mesh } of [parts.palm, parts.sleeve]) discard(mesh);
-        parts = {
-          palm: hand(skin, sign < 0),
-          sleeve: rig(cloth, sleeveBones, [
-            [0, 1, 0],
-            [0, 1, 0],
-          ]),
-        };
-        root.add(parts.palm.mesh, parts.sleeve.mesh);
-        finish(root);
-      }
-    }
-    const held = axis && stroke !== undefined && !view.overhead;
+      parts = make(sign, outfit);
+    make(-sign, outfit);
+    const ruling = view.hold !== undefined,
+      held = axis && (ruling || stroke !== undefined) && !view.overhead;
     closed = held
       ? approach(closed, goal, Math.min(0.1, seconds) / 0.25)
       : goal;
     if (!held) return false;
-    if (key !== next || !parts) return !shop.failed;
+    if (!parts) return !shop.failed;
     root.visible = true;
-    const { grasp, place, wrist } = rest
-      ? restGrip(
-          rest,
-          new T.Vector3(...view.eye).addScaledVector(rest.side, sign * 0.16),
-          sign,
-        )
-      : bridgeHand(axis, stroke, ease(closed), sign, balls);
-    const { shoulder, elbow, side } = ownArm(
+    for (const [side, { palm, sleeve }] of made)
+      palm.mesh.visible = sleeve.mesh.visible = side === sign;
+    const { grasp, place, wrist } = ruling
+      ? rulerGrip(axis, view.hold ?? 0, sign)
+      : rest
+        ? restGrip(
+            rest,
+            new T.Vector3(...view.eye).addScaledVector(rest.side, sign * 0.16),
+            sign,
+          )
+        : bridgeHand(axis, stroke ?? 0, ease(closed), sign, balls);
+    const { shoulder, elbow, side } = (ruling ? ruleArm : ownArm)(
       view.eye,
       wrist,
       axis.direction,

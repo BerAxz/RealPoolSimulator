@@ -30,6 +30,8 @@ export interface FigureView {
   stroke: number;
   // The shaft rests on the mechanical bridge instead of the hand.
   rest: boolean;
+  // The cue as a ruler, in one hand at this distance from the tip.
+  hold?: number | undefined;
   grip: Grip;
   left: boolean;
   outfit: number;
@@ -404,8 +406,42 @@ export function ownArm(
     elbow: elbowOver(shoulder, wrist, size.upperArm, size.forearm, pole, balls),
   };
 }
+// The butt in one hand, from above, with the arm that comes from behind it.
+export function rulerGrip(cue: CuePose, hold: number, sign: number): HandPose {
+  const axis = V(...cue.direction);
+  const place = {
+    origin: plus(V(...cue.center), [axis, -hold]),
+    axes: frame(axis, up.clone().cross(axis)),
+    sign,
+  };
+  return { grasp: wrap, place, wrist: wristOf(wrap, place) };
+}
+// The own arm that goes down to it, at one side of the view.
+export function ruleArm(
+  from: readonly [number, number, number],
+  wrist: T.Vector3,
+  direction: readonly number[],
+  sign: number,
+  balls: readonly Ball[],
+) {
+  const ahead = V(direction[0], direction[1]).normalize(),
+    side = up.clone().cross(ahead).multiplyScalar(sign);
+  const shoulder = plus(V(...from), [side, 0.2], [ahead, -0.06], [up, -0.2]);
+  const span = shoulder.clone().sub(wrist),
+    reach = size.upperArm + size.forearm - 0.004;
+  if (span.length() > reach) shoulder.copy(wrist).add(span.setLength(reach));
+  const pole = plus(side, [up, -0.6], [ahead, -0.8]);
+  return {
+    side,
+    shoulder,
+    elbow: elbowOver(shoulder, wrist, size.upperArm, size.forearm, pole, balls),
+  };
+}
 export function stance(v: FigureView, g: Gait, balls: readonly Ball[] = []) {
-  const { lean } = g,
+  // To measure one stays on their feet: only the arm goes over the table.
+  const ruling = !!v.cue && v.hold !== undefined,
+    lean = ruling ? 0 : g.lean,
+    over = g.lean,
     front = v.left ? -1 : 1;
   const own = V(Math.cos(v.yaw), Math.sin(v.yaw));
   const aim = v.cue
@@ -499,7 +535,14 @@ export function stance(v: FigureView, g: Gait, balls: readonly Ball[] = []) {
   }
   const torso = plus(
     up,
-    [ahead, 0.03 + 0.14 * run + 0.9 * squat + w * (joke?.tilt[0] ?? 0)],
+    [
+      ahead,
+      (ruling ? 0.36 * over : 0) +
+        0.03 +
+        0.14 * run +
+        0.9 * squat +
+        w * (joke?.tilt[0] ?? 0),
+    ],
     [outward, w * (joke?.tilt[1] ?? 0)],
   )
     .normalize()
@@ -531,11 +574,11 @@ export function stance(v: FigureView, g: Gait, balls: readonly Ball[] = []) {
   const axis = v.cue
     ? vertical
         .clone()
-        .lerp(V(...v.cue.direction), lean)
+        .lerp(V(...v.cue.direction), over)
         .normalize()
     : vertical;
   const bridge =
-    v.cue && !v.rest
+    v.cue && !v.rest && !ruling
       ? bridgeHand(v.cue, v.stroke, g.closed, front, balls)
       : undefined;
 
@@ -565,6 +608,10 @@ export function stance(v: FigureView, g: Gait, balls: readonly Ball[] = []) {
     if (!v.cue) return;
     const center = moving ? V(...v.cue.center) : contact,
       line = V(...v.cue.direction);
+    if (ruling) {
+      const { hold = 0 } = v;
+      return { distance: hold, ...rulerGrip(v.cue, hold, -front) };
+    }
     const ideal = v.rest
       ? 1.38
       : clamp(contact.clone().sub(joint(-1)).dot(aim) + 0.2, 0.62, 1.34);
@@ -579,7 +626,7 @@ export function stance(v: FigureView, g: Gait, balls: readonly Ball[] = []) {
     return { distance, ...butt(distance, center, line) };
   };
   // The body follows a hand that would not get there. Limbs keep their length.
-  for (let i = 0; i < 6 && v.cue && lean; i++) {
+  for (let i = 0; i < 6 && v.cue && over; i++) {
     const back = held();
     for (const [wrist, sign] of [
       [bridge?.wrist, 1],
@@ -587,7 +634,7 @@ export function stance(v: FigureView, g: Gait, balls: readonly Ball[] = []) {
     ] as const) {
       if (!wrist) continue;
       const gap = wrist.clone().sub(joint(sign)),
-        excess = clamp(gap.length() - reach, 0, 0.12) * lean;
+        excess = clamp(gap.length() - reach, 0, 0.12) * over;
       if (!excess) continue;
       const pull = gap.setZ(0).normalize();
       pelvis.addScaledVector(pull, excess * 0.7);
@@ -662,11 +709,13 @@ export function stance(v: FigureView, g: Gait, balls: readonly Ball[] = []) {
   // follows it. On the shot itself the cue keeps the exact line.
   const standing = lerp(0.52 + 0.5 * squat, joke?.stick?.from ?? 0.52, w);
   const aimed = held(true);
-  const distance = aimed ? lerp(standing, aimed.distance, lean) : standing;
+  const distance = aimed ? lerp(standing, aimed.distance, over) : standing;
   const rising = plus(upright, [vertical, -standing]);
   if (joke?.stick) rising.lerp(plus(ground, [direct(joke.stick.hand), 1]), w);
-  if (aimed) rising.lerp(aimed.place.origin, lean);
+  if (aimed) rising.lerp(aimed.place.origin, over);
   const backHand = butt(0, rising, axis);
+  if (ruling && aimed)
+    backHand.place.axes = turnTo(backHand.place.axes, aimed.place.axes, over);
   // A hand never leaves its arm.
   const within = (h: Pick<HandPose, "grasp" | "place">, from: T.Vector3) => {
     const gap = wristOf(h.grasp, h.place).sub(from),
@@ -684,7 +733,7 @@ export function stance(v: FigureView, g: Gait, balls: readonly Ball[] = []) {
   within(frontHand, shoulders.front);
   within(backHand, shoulders.back);
   const drawn =
-    v.cue && lean === 1
+    v.cue && over === 1
       ? V(...v.cue.center)
       : plus(backHand.place.origin, [axis, distance]);
   const wrists = {

@@ -1,13 +1,20 @@
 import { test, expect } from "vitest";
-import { arm } from "@rps/shared";
 import { ball, maxOffset, PhysicsWorld, type Strike } from "@rps/physics";
 import {
   defaults,
   holdSeconds,
   Player,
 } from "../../apps/web/src/player/control.js";
-import { walkable, walk, cuePose } from "../../apps/web/src/player/geometry.js";
+import {
+  arm,
+  cuePose,
+  holds,
+  referencePose,
+  walkable,
+  walk,
+} from "../../apps/web/src/player/geometry.js";
 import { calibratedGain, Stroke } from "../../apps/web/src/player/stroke.js";
+import { presence } from "@rps/protocol";
 import { simulation } from "../../apps/web/src/playback.js";
 const white = ball(0, -0.635, 0);
 const balls = [white, ball(1, 0.635, 0)];
@@ -188,8 +195,9 @@ test("T-21 eje arbitrario en cuatro lados, sin impulsos ni selección", () => {
     expect(p.update(0.1, balls).line).toBeUndefined();
     p.policy.manualAxisExtensionEnabled = true;
     tap(p, "KeyL");
+    const from = p.reference.yaw;
     p.mouse(173, 0, 1, balls);
-    expect(p.reference.yaw).toBeCloseTo(yaw - 0.346);
+    expect(p.reference.yaw).toBeCloseTo(from - 173 * 0.002 * 0.6);
     const view = p.update(0.1, balls);
     if (!view.line || !view.cue) throw Error("missing axis");
     const {
@@ -208,23 +216,76 @@ test("T-21 eje arbitrario en cuatro lados, sin impulsos ni selección", () => {
   expect(JSON.stringify(balls)).toBe(before);
 });
 test("CAM-08 la regla llega solo hasta donde alcanza el brazo", () => {
-  for (const push of [-9000, 9000])
-    for (const turn of [-4000, 0, 4000]) {
-      const p = new Player();
-      Object.assign(p.body, { x: -1.9, y: 0.2, yaw: 0 });
-      tap(p, "KeyV");
-      for (let i = 0; i < 60; i++) {
-        p.mouse(turn / 60, push / 60, 5 * i, balls);
-        p.update(0.02, balls);
+  for (const left of [false, true])
+    for (const push of [-9000, 9000])
+      for (const turn of [-4000, 0, 4000]) {
+        const p = new Player();
+        p.settings.left = left;
+        Object.assign(p.body, { x: -1.9, y: 0.2, yaw: 0 });
+        tap(p, "KeyV");
+        for (let i = 0; i < 60; i++) {
+          p.mouse(turn / 60, push / 60, 5 * i, balls);
+          p.update(0.02, balls);
+        }
+        const { x, y, yaw, height, held, hand } = p.reference,
+          span = Math.sqrt(held ** 2 - (height - hand) ** 2),
+          dx = x - span * Math.cos(yaw) - p.body.x,
+          dy = y - span * Math.sin(yaw) - p.body.y,
+          c = Math.cos(p.body.yaw),
+          s = Math.sin(p.body.yaw),
+          side = (c * dy - s * dx) * (left ? 1 : -1);
+        // The hand is where one arm can have it, and it holds the cue itself.
+        expect(Math.hypot(c * dx + s * dy, side - arm.side)).toBeLessThan(
+          arm.reach + 1e-6,
+        );
+        expect(span).toBeLessThan(arm.long + 1e-6);
+        expect(span).toBeGreaterThan(arm.short - 1e-6);
+        // The other person gets the same cue.
+        const { rule } = p.pose(balls);
+        expect(rule).toMatchObject({ x, y, height, held, hand });
+        expect(
+          presence.safeParse({ type: "player.pose", pose: p.pose(balls) })
+            .success,
+        ).toBe(true);
       }
-      const { x, y } = p.reference,
-        far = Math.hypot(x - p.body.x, y - p.body.y);
-      expect(far).toBeGreaterThan(arm.near - 0.02);
-      expect(far).toBeLessThan(arm.far + arm.ahead + arm.aside);
-      // The other person gets the same tip.
-      const { rule } = p.pose(balls);
-      expect(rule).toMatchObject({ x, y });
+  expect(holds(0, 0)).toBe(false);
+});
+test("CAM-08 con el botón la regla gira sobre la punta, que no se mueve", () => {
+  const p = new Player();
+  Object.assign(p.body, { x: -1.9, y: 0.2, yaw: 0 });
+  tap(p, "KeyV");
+  const { x, y, yaw } = p.reference;
+  p.press(0, []);
+  p.mouse(80, 0, 5, []);
+  expect(p.reference.x).toBeCloseTo(x, 9);
+  expect(p.reference.y).toBeCloseTo(y, 9);
+  expect(Math.abs(p.reference.yaw - yaw)).toBeGreaterThan(0.05);
+  expect(p.body.yaw).toBe(0);
+  p.cancel();
+  p.mouse(0, -80, 10, []);
+  expect(p.reference.x).toBeGreaterThan(x + 0.01);
+});
+test("CAM-08 la regla pasa por encima de bolas y bandas sin moverlas", () => {
+  const p = new Player();
+  Object.assign(p.body, { x: -1.9, y: 0, yaw: 0 });
+  const world = Array.from({ length: 9 }, (_, i) =>
+      ball(i, -1.1 + 0.07 * i, 0.03 * Math.sin(i)),
+    ),
+    before = JSON.stringify(world);
+  tap(p, "KeyV", world);
+  for (let i = 0; i < 200; i++) {
+    p.mouse(6 * Math.sin(i / 9), -2, 5 * i, world);
+    p.update(0.016, world);
+    const { center, direction } = referencePose(p.reference);
+    for (let t = 0; t < 1; t += 0.01) {
+      const at = center.map((v, k) => v - t * (direction[k] ?? 0));
+      for (const b of world)
+        expect(
+          Math.hypot(...at.map((v, k) => v - (b.p[k] ?? 0))),
+        ).toBeGreaterThan(0.0286 + 0.004);
     }
+  }
+  expect(JSON.stringify(world)).toBe(before);
 });
 test("T-22 inspección y cambios de cámara preservan comando", () => {
   const p = ready();

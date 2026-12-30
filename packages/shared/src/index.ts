@@ -18,8 +18,12 @@ export interface Planar {
   y: number;
   yaw: number;
 }
+// The cue as a ruler: its tip, how high it is, how far from it the only hand
+// that holds it is, and how high that hand is.
 export interface Reference extends Planar {
   height: number;
+  held: number;
+  hand: number;
 }
 export type CuePose = { center: Vec; direction: Vec };
 export const length = 1.47;
@@ -42,13 +46,6 @@ export function walkable(x: number, y: number, table: Table = pool) {
     (cx) => Math.hypot(cx - x, Math.abs(y) - 2.91) >= bodyRadius + 0.185,
   );
 }
-// The cue as a ruler. How near and how far the front hand goes from the feet,
-// leaning over the table; how much shaft is ahead of it; and how far from the
-// body the shaft may pass for the other hand to hold the butt.
-export const arm = { near: 0.4, far: 1.05, ahead: 0.3, aside: 0.4 };
-// How much the cue may turn away from where the arm points.
-export const twist = (far: number) =>
-  Math.min(1.1, Math.asin(Math.min(1, arm.aside / far)));
 // Who is in front of the tip of a thrust: near enough and in its way.
 export function poked(from: Planar, at: { x: number; y: number }) {
   const x = at.x - from.x,

@@ -759,3 +759,41 @@ test("VIS-09 junto a la banda el mango gira hacia la mano sin desplazar la horqu
     ).toBeLessThan(1e-8);
   }
 });
+test("CAM-08 quien mide está de pie y solo una mano tiene el taco", () => {
+  for (const left of [false, true]) {
+    const p = new Player();
+    p.settings.left = left;
+    Object.assign(p.body, { x: -1.75, y: 0.1, yaw: 0 });
+    p.key("KeyV", true, []);
+    for (let i = 0; i < 30; i++) p.mouse(0, -6 * (i % 3), 5 * i, []);
+    const { cue, hold } = p.update(0.016, []);
+    if (!cue || hold === undefined) throw Error("no ruler");
+    const q = stance(
+      {
+        ...{ ...p.body, pitch: 0, crouch: 0, stroke: 0, cue, hold },
+        ...{ rest: false, grip: "open", left, outfit: 0, stick: 0 },
+      },
+      { lean: 1, closed: 0, phase: 0, pace: 0, heading: 0 },
+    );
+    const grip = new T.Vector3(...cue.center).addScaledVector(
+      new T.Vector3(...cue.direction),
+      -hold,
+    );
+    expect(q.wrists.back.distanceTo(grip)).toBeLessThan(0.14);
+    expect(q.wrists.front.distanceTo(grip)).toBeGreaterThan(0.25);
+    expect(
+      new T.Vector3(...q.cue.center).distanceTo(new T.Vector3(...cue.center)),
+    ).toBeLessThan(1e-6);
+    // On their feet, not over the table.
+    expect(q.shoulders.back.z).toBeGreaterThan(0.45);
+    for (const role of ["front", "back"] as const) {
+      const elbow = q.elbows[role];
+      expect(
+        Math.abs(elbow.distanceTo(q.shoulders[role]) - size.upperArm),
+      ).toBeLessThan(1e-3);
+      expect(
+        Math.abs(elbow.distanceTo(q.wrists[role]) - size.forearm),
+      ).toBeLessThan(1e-3);
+    }
+  }
+});

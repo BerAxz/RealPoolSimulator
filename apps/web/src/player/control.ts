@@ -15,7 +15,8 @@ import {
   cuePose,
   arm,
   projectAxis,
-  twist,
+  holds,
+  restHeight,
   reach,
   reachable,
   referencePose,
@@ -84,6 +85,8 @@ export type PlayerView = {
   bridge?: boolean;
   // Distance of the tip to the contact point while the hand holds the shaft.
   stroke?: number;
+  // Distance of the tip to the only hand, with the cue as a ruler.
+  hold?: number;
   grip: Grip;
   left: boolean;
   outfit: number;
@@ -121,8 +124,15 @@ export class Player {
   dynamic = false;
   aim = initialAim(0);
   // Tip of the cue as a ruler. It goes where the arm takes it.
-  reference: Reference = { x: 0, y: 0, yaw: 0, height: 0.13 };
-  private hand = { far: 0.8, off: 0 };
+  reference: Reference = {
+    ...{ x: 0, y: 0, yaw: 0, height: 0.03 },
+    ...{ held: arm.long, hand: arm.high },
+  };
+  // The hand that holds the butt, ahead of the feet and to its own side; the
+  // turn of the wrist, the cue ahead of the hand and the height of the tip.
+  private hand = { f: 0.48, s: arm.side, off: 0, span: arm.long, tip: 0.03 };
+  // With the button held the tip stays where it is and the hand turns.
+  private pinned = false;
   // Chalk on the tip, as the match has it.
   chalk = 1;
   // Rubs of the chalk since the last time somebody asked.
@@ -224,19 +234,74 @@ export class Player {
     }
     return this.emote("ouch");
   }
-  // The front hand from the feet, and the cue ahead of it.
-  private carry() {
-    const { yaw } = this.body,
-      { hand } = this,
-      most = twist(hand.far);
-    hand.off = clamp(hand.off, -most, most);
-    const way = yaw + hand.off;
-    this.reference = {
-      x: this.body.x + hand.far * Math.cos(yaw) + arm.ahead * Math.cos(way),
-      y: this.body.y + hand.far * Math.sin(yaw) + arm.ahead * Math.sin(way),
+  // 1 for whoever holds the butt with the left hand.
+  private get lefty() {
+    return this.settings.left ? 1 : -1;
+  }
+  // The hand from the feet, and the cue ahead of it.
+  private carry(balls: readonly Ball[]) {
+    const { x, y, yaw } = this.body,
+      { f, s, off, span, tip } = this.hand,
+      c = Math.cos(yaw),
+      n = Math.sin(yaw),
+      side = s * this.lefty,
+      way = yaw + off;
+    const at = {
+      x: x + f * c - side * n + span * Math.cos(way),
+      y: y + f * n + side * c + span * Math.sin(way),
       yaw: way,
-      height: this.reference.height,
     };
+    const least = restHeight(at, span, arm.high, tip, balls),
+      // It climbs over a ball at once and comes down calmly.
+      height = Math.max(least, this.reference.height);
+    this.reference = {
+      ...at,
+      height,
+      hand: arm.high,
+      held: Math.hypot(span, height - arm.high),
+    };
+    return least;
+  }
+  // As much of a movement of the hand as the arm allows.
+  private stretch(f: number, s: number) {
+    const { hand } = this;
+    let lo = 0,
+      hi = 1;
+    if (!holds(hand.f + f, hand.s + s))
+      for (let i = 0; i < 14; i++) {
+        const k = (lo + hi) / 2;
+        if (holds(hand.f + k * f, hand.s + k * s)) lo = k;
+        else hi = k;
+      }
+    else lo = 1;
+    hand.f += lo * f;
+    hand.s += lo * s;
+    return lo;
+  }
+  // Along the cue. The grip slides over the butt when the arm goes no nearer.
+  private push(d: number) {
+    const { hand } = this;
+    if (d > 0) {
+      const slide = Math.min(d, arm.long - hand.span);
+      hand.span += slide;
+      d -= slide;
+    }
+    const done = this.stretch(
+      d * Math.cos(hand.off),
+      d * Math.sin(hand.off) * this.lefty,
+    );
+    if (d < 0) hand.span = Math.max(arm.short, hand.span + d * (1 - done));
+  }
+  // Around the tip, which does not move.
+  private swing(angle: number) {
+    const { hand } = this,
+      off = clamp(hand.off + angle, -arm.wrist, arm.wrist),
+      f = hand.span * (Math.cos(hand.off) - Math.cos(off)),
+      s = hand.span * (Math.sin(hand.off) - Math.sin(off)) * this.lefty;
+    if (!holds(hand.f + f, hand.s + s)) return;
+    hand.f += f;
+    hand.s += s;
+    hand.off = off;
   }
   // The stick works like the keys that walk. All the way out, it runs.
   drive(x: number, y: number) {
@@ -281,6 +346,7 @@ export class Player {
     return true;
   }
   cancel() {
+    this.pinned = false;
     this.stroke.cancel();
     if (this.preparing) this.mode = "AIMING";
   }
@@ -415,9 +481,14 @@ export class Player {
         return;
       }
       if (this.aiming) this.body.yaw = this.aim.azimuthRad;
-      this.hand = { far: 0.85, off: 0 };
-      this.reference.height = 0.13;
-      this.carry();
+      this.pinned = false;
+      this.hand = {
+        ...{ f: 0.48, s: arm.side, span: arm.long, tip: 0.03 },
+        // Towards where one looks, not beside it.
+        off: -this.lefty * Math.asin(arm.side / arm.long),
+      };
+      this.reference.height = 0;
+      this.carry(balls);
       this.mode = "MANUAL_ALIGNMENT";
       this.line = false;
       return;
@@ -458,11 +529,7 @@ export class Player {
     if (this.preparing || this.looking || this.overhead) return;
     const step = Math.sign(delta);
     if (this.manual)
-      this.reference.height = clamp(
-        this.reference.height - 0.012 * step,
-        0.094,
-        0.34,
-      );
+      this.hand.tip = clamp(this.hand.tip - 0.012 * step, 0.01, 0.34);
     if (this.aiming)
       this.tilt = this.aim.elevationRad = clamp(
         this.aim.elevationRad - (step * Math.PI) / 360,
@@ -472,6 +539,10 @@ export class Player {
     this.message = "";
   }
   press(t: number, balls: readonly Ball[]) {
+    if (this.manual) {
+      this.pinned = true;
+      return;
+    }
     // A click settles the point and may start the stroke at once.
     if (!this.keys.has("KeyQ")) this.spinning = false;
     if (
@@ -535,13 +606,15 @@ export class Player {
       );
     } else if (this.manual) {
       // The wrist turns the cue. Where it can no more, the arm goes with it.
-      const { hand } = this,
-        most = twist(hand.far),
-        want = hand.off - x * k;
-      hand.off = clamp(want, -most, most);
-      this.body.yaw += want - hand.off;
-      hand.far = clamp(hand.far - y * k * 0.5, arm.near, arm.far);
-      this.carry();
+      const { hand } = this;
+      if (this.pinned) this.swing(x * k);
+      else {
+        const want = hand.off - x * k * 0.6;
+        hand.off = clamp(want, -arm.wrist, arm.wrist);
+        this.body.yaw += want - hand.off;
+        this.push(-y * k * 0.5);
+      }
+      this.carry(balls);
     } else if (this.adjusting) {
       if (x || y) this.turned = true;
       this.contact(x * k * 0.052, -y * k * 0.052);
@@ -632,6 +705,8 @@ export class Player {
               Math.cos(this.reference.yaw),
             ),
             height: this.reference.height,
+            held: this.reference.held,
+            hand: this.reference.hand,
           }
         : null,
       grip: this.settings.grip,
@@ -679,15 +754,13 @@ export class Player {
       if (this.manual && !this.looking) {
         // The feet walk and the cue goes with them. The arrows move the hand.
         const step = dt * (this.fine ? 0.08 : 0.4);
-        this.hand.far = clamp(
-          this.hand.far + step * axis("ArrowUp", "ArrowDown"),
-          arm.near,
-          arm.far,
-        );
-        this.body.yaw +=
-          (step * axis("ArrowLeft", "ArrowRight")) / this.hand.far;
+        this.push(step * axis("ArrowUp", "ArrowDown"));
+        this.swing(step * axis("ArrowRight", "ArrowLeft"));
         walk(this.body, scale * f, scale * r);
-        this.carry();
+        const least = this.carry(balls);
+        this.reference.height +=
+          (least - this.reference.height) * (1 - Math.exp(-dt * 12));
+        this.carry(balls);
       } else if (this.aiming) {
         if (!this.looking) {
           // The arrows need neither mouse nor touchpad.
@@ -719,14 +792,15 @@ export class Player {
       stick: this.settings.stick,
     };
     if (this.manual) {
-      z = Math.max(z, this.reference.height + 0.09);
-      // The eyes follow the tip, leaning over it a little.
+      z = Math.max(z, arm.high + 0.12);
+      // The eyes follow the tip, leaning over the rail a little.
       const { x: tx, y: ty, height } = this.reference;
-      x += 0.24 * Math.cos(yaw);
-      y += 0.24 * Math.sin(yaw);
+      x += 0.08 * Math.cos(yaw);
+      y += 0.08 * Math.sin(yaw);
       yaw = Math.atan2(ty - y, tx - x);
-      pitch = Math.atan2(height - 0.05 - z, Math.hypot(tx - x, ty - y)) + 0.1;
+      pitch = Math.atan2(height - 0.05 - z, Math.hypot(tx - x, ty - y)) - 0.07;
       view.cue = referencePose(this.reference);
+      view.hold = this.reference.held;
       if (this.line && this.policy.manualAxisExtensionEnabled) {
         const projected = projectAxis(this.reference);
         if (projected) view.line = projected;

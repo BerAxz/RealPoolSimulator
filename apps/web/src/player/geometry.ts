@@ -1,4 +1,4 @@
-import type { Aim, Ball, Vec } from "@rps/physics";
+import { type Aim, type Ball, inactive, type Vec } from "@rps/physics";
 import * as shared from "@rps/shared";
 import type { Planar, Reference, CuePose } from "@rps/shared";
 import { bed } from "../bed.js";
@@ -31,16 +31,73 @@ export function walk(body: Planar, forward: number, right: number) {
     if (walkable(body.x, body.y + dy)) body.y += dy;
   }
 }
+// The cue as a ruler, held by the butt with one hand like on a real table. All
+// in metres from the feet, seen from above: how far the hand goes from its
+// shoulder with a lean of the body, how far aside the shoulder is, how high the
+// hand stays over the cloth, how much cue goes ahead of it at most and at
+// least, and how far the wrist turns.
+export const arm = {
+  reach: 0.6,
+  side: 0.2,
+  high: 0.32,
+  long: 1.3,
+  short: 0.45,
+  wrist: 0.75,
+};
+// Whether the hand can be there. It goes neither far behind nor through the
+// body. `s` is positive on the side of the hand.
+export const holds = (f: number, s: number) =>
+  Math.hypot(f, s - arm.side) <= arm.reach &&
+  f >= -0.12 &&
+  (f >= 0.17 || s >= 0.17);
+// How high the tip has to be for the cue to rest over balls and rails instead
+// of going through them.
+export function restHeight(
+  tip: Planar,
+  span: number,
+  hand: number,
+  wanted: number,
+  balls: readonly Ball[],
+) {
+  const u = Math.cos(tip.yaw),
+    v = Math.sin(tip.yaw),
+    { halfLength, halfWidth, radius, railTop } = bed.table;
+  let least = wanted;
+  // The cue goes straight from the tip to the hand.
+  const clear = (t: number, z: number) => {
+    const k = t / span;
+    if (k < 0.92) least = Math.max(least, (z - hand * k) / (1 - k));
+  };
+  for (let t = 0; t < span; t += 0.02) {
+    const x = Math.abs(tip.x - t * u),
+      y = Math.abs(tip.y - t * v);
+    if (x > bed.borderX || y > bed.borderY) continue;
+    const wood = x > halfLength - 0.01 || y > halfWidth - 0.01;
+    clear(t, (wood ? railTop : 0) + 0.008 + 0.006 * t);
+  }
+  for (const b of balls) {
+    if (inactive(b)) continue;
+    const x = tip.x - b.p[0],
+      y = tip.y - b.p[1],
+      t = x * u + y * v,
+      near = Math.max(0, t),
+      gap = radius + 0.0085 + 0.006 * near,
+      off = Math.hypot(x - near * u, y - near * v);
+    if (off < gap) clear(near, b.p[2] + Math.sqrt(gap * gap - off * off));
+  }
+  return Math.min(0.45, least);
+}
 // The reference is the tip, like in any other pose of the cue.
 export function referencePose(r: Reference): CuePose {
-  const u = Math.cos(r.yaw),
-    v = Math.sin(r.yaw);
+  const w = Math.max(-0.9, Math.min(0.9, (r.height - r.hand) / r.held)),
+    flat = Math.sqrt(1 - w * w);
   return {
     center: [r.x, r.y, r.height],
-    direction: [u, v, 0],
+    direction: [flat * Math.cos(r.yaw), flat * Math.sin(r.yaw), w],
   };
 }
-// Slab clipping of an infinite horizontal line. No balls or targets as input.
+// Slab clipping of an infinite horizontal line at the height of the centre of
+// the balls. No balls or targets as input.
 export function projectAxis(r: Planar): [Vec, Vec] | undefined {
   const dx = Math.cos(r.yaw),
     dy = Math.sin(r.yaw);
@@ -61,7 +118,7 @@ export function projectAxis(r: Planar): [Vec, Vec] | undefined {
   }
   if (lo > hi) return;
   return [
-    [r.x + lo * dx, r.y + lo * dy, 0.0006],
-    [r.x + hi * dx, r.y + hi * dy, 0.0006],
+    [r.x + lo * dx, r.y + lo * dy, bed.table.radius],
+    [r.x + hi * dx, r.y + hi * dy, bed.table.radius],
   ];
 }

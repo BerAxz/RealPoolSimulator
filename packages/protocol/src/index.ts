@@ -2,7 +2,7 @@ import type { Event, Snapshot, Strike } from "@rps/physics";
 import type { Match, Mode, Seat } from "@rps/rules";
 import { z } from "zod";
 
-export const protocolVersion = 14;
+export const protocolVersion = 15;
 const n = z.number(),
   index = z.int().nonnegative();
 export const guest = z.strictObject({
@@ -144,13 +144,16 @@ export const presence = z.strictObject({
         rest: z.boolean(),
       })
       .nullable(),
-    // The cue held over the table as a ruler: its tip and where it points.
+    // The cue held over the table as a ruler: its tip, where it points, and how
+    // far from the tip and how high the hand is.
     rule: z
       .strictObject({
         x: n.min(-5.6).max(5.6),
         y: n.min(-4.6).max(4.6),
         yaw: turn,
-        height: n.min(0.05).max(0.4),
+        height: n.min(0).max(0.5),
+        held: n.min(0.3).max(1.47),
+        hand: n.min(0).max(0.9),
       })
       .nullable(),
     grip: z.enum(["open", "closed"]),

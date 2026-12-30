@@ -34,6 +34,8 @@ function between(a: Pose, b: Pose, t: number): Pose {
             y: mix(a.rule.y, b.rule.y, t),
             yaw: swing(a.rule.yaw, b.rule.yaw, t),
             height: mix(a.rule.height, b.rule.height, t),
+            held: mix(a.rule.held, b.rule.held, t),
+            hand: mix(a.rule.hand, b.rule.hand, t),
           }
         : b.rule,
   };
@@ -92,6 +94,7 @@ export function remote() {
         ...rest,
         stroke: aim?.stroke ?? 0,
         rest: !!aim?.rest,
+        hold: rule?.held,
         // The cue over the table as a ruler is seen too.
         cue: rule
           ? referencePose(rule)

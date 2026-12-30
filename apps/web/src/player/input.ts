@@ -75,8 +75,9 @@ function hints(
     return [
       ["Ratón ↔", "Girar el taco"],
       ["Ratón ↕", "Estirar o recoger el brazo"],
+      ["Mantener clic", "Girar sobre la punta"],
       ["W A S D", "Caminar con el taco"],
-      ["Rueda", "Altura"],
+      ["Rueda", "Altura de la punta"],
       ["L", "Prolongar la línea"],
       ["V", "Salir"],
     ];
@@ -457,6 +458,7 @@ export function bindPlayer(canvas: HTMLCanvasElement, hooks: Hooks) {
     hooks.hush();
     if (calibrating) calibrator.arm(t);
     else if (hooks.placing()) hooks.drop();
+    else if (player.manual) player.press(t, hooks.balls());
     else if (!player.aiming && !player.manual && hooks.pokes()) poke();
     else if (!hooks.canShoot()) player.message = "Espera tu turno";
     else player.press(t, hooks.balls());
