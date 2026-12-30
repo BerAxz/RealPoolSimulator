@@ -39,10 +39,15 @@ test("UX el menú muestra la bola y el taco, golpea y abre la partida elegida", 
     Number(await page.evaluate(() => document.body.dataset.passed)),
   ).toBeLessThan(120);
   await page.locator(".forBot label", { hasText: "Difícil" }).click();
-  await page.click("#tabs [data-page=cues]");
-  await page.click("#sheet [aria-label='Taco anterior']");
-  await expect(page.locator("#sheet .cuePick output")).toHaveText("Damasco");
-  await page.click("#tabs [data-page=places]");
+  // Everything of the match is on the same page, without other tabs.
+  await expect(page.locator("#tabs [data-page]:visible")).toHaveCount(0);
+  await expect(page.locator("#kit .kitCard")).toHaveCount(4);
+  await page.click("#kit [data-kit=cues] .face");
+  await page.click("#cues [aria-label='Taco anterior']");
+  await expect(page.locator("#cues .cuePick output")).toHaveText("Damasco");
+  await expect(page.locator("#kit [data-kit=cues]")).toContainText("Damasco");
+  await page.click("#kit [data-kit=places] .face");
+  await expect(page.locator("#cues")).toBeHidden();
   await page.click("#venues [data-value=sotano]");
   await page.click("#begin");
   await expect(page.locator("#home")).toBeHidden();
@@ -166,14 +171,14 @@ test("VIS-04/11/12 recorrido, visor de taco y selección compartida de personaje
   const movie = page.locator("#tour");
   await expect(movie).not.toHaveAttribute("src", /.+/);
   await page.click("[data-go=bot]");
-  await page.click("#tabs [data-page=places]");
+  await page.click("#kit [data-kit=places] .face");
   await page.click("#venues [data-value=arena]");
   await expect(movie).toHaveAttribute("poster", "/tours/arena.webp");
   await expect(movie).not.toHaveAttribute("src", /.+/);
-  await page.click("#tabs [data-page=player]");
+  await page.click("#kit [data-kit=player] .face");
   await page.click("#players [data-value='2']");
   await expect(page.locator("#outfit")).toHaveValue("2");
-  await page.click("#tabs [data-page=cues]");
+  await page.click("#kit [data-kit=cues] .face");
   const cue = page.locator("#sheet .cue3d");
   const pixels = () => cue.evaluate((c: HTMLCanvasElement) => c.toDataURL());
   await expect(cue).toHaveAttribute("width", "800");
@@ -184,7 +189,7 @@ test("VIS-04/11/12 recorrido, visor de taco y selección compartida de personaje
   await cue.press("Enter");
   await expect.poll(pixels).not.toBe(roll);
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.click("#tabs [data-page=places]");
+  await page.click("#kit [data-kit=places] .face");
   await expect
     .poll(() => movie.evaluate((v: HTMLVideoElement) => v.currentTime))
     .toBeGreaterThan(0);

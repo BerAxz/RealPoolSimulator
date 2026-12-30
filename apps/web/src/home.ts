@@ -69,7 +69,7 @@ export function home({ shot, screen, ...host }: Host) {
       ))
         r.checked = r.value === "0";
   }
-  screen.caption("match", () => {
+  screen.caption("begin", () => {
     const level = checked("rival")?.nextElementSibling?.textContent;
     return [
       modes[pick("mode") as Mode].name,

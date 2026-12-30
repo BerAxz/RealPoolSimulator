@@ -79,6 +79,64 @@ function gallery(
   mark();
   return mark;
 }
+// The four things around a match, each with its picture, its name and a way to
+// the next one. The picture opens all there is under the row.
+function cards(
+  box: HTMLElement,
+  items: readonly {
+    page: string;
+    label: string;
+    list: HTMLSelectElement;
+    art: HTMLElement;
+    paint: () => void;
+  }[],
+) {
+  const paints = items.map(({ page, label, list, art, paint }) => {
+    const card = document.createElement("div"),
+      face = document.createElement("button"),
+      frame = document.createElement("span"),
+      small = document.createElement("small"),
+      name = document.createElement("b");
+    card.className = "kitCard";
+    card.dataset.kit = page;
+    face.type = "button";
+    face.className = "face";
+    face.setAttribute("aria-controls", page);
+    face.ariaExpanded = "false";
+    frame.className = "art";
+    frame.append(art);
+    small.textContent = label;
+    face.append(frame, small, name);
+    const arrow = (way: number, text: string, about: string) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = way < 0 ? "way" : "way next";
+      b.textContent = text;
+      b.ariaLabel = `${label}: ${about}`;
+      b.onclick = () => {
+        const n = list.options.length;
+        list.selectedIndex = (list.selectedIndex + way + n) % n;
+        list.dispatchEvent(chosen());
+      };
+      return b;
+    };
+    const ways = [arrow(-1, "‹", "anterior"), arrow(1, "›", "siguiente")];
+    card.append(face, ...ways);
+    box.append(card);
+    let drawn = "";
+    const update = () => {
+      for (const b of ways) b.disabled = list.disabled;
+      name.textContent = list.selectedOptions[0]?.text ?? "";
+      if (drawn === list.value) return;
+      drawn = list.value;
+      paint();
+    };
+    list.addEventListener("change", update);
+    return update;
+  });
+  // Nothing is painted for a menu that nobody opens.
+  unveil(box, paints);
+}
 const sheet = (width: number, height: number) => {
   const canvas = document.createElement("canvas");
   canvas.width = width;
@@ -170,6 +228,43 @@ export function wardrobe(draw: DrawCue, calm: () => boolean) {
   };
   models.addEventListener("change", sit);
   sit();
+  const list = (id: string) => el<HTMLSelectElement>(id),
+    face = picture(""),
+    room = picture(""),
+    cueArt = sheet(420, 22),
+    ballArt = sheet(336, 212);
+  const portrayed = () => {
+    const kind = models.value === "high" ? "high-" : "";
+    face.src = `/players/${kind}${list("outfit").value}.webp`;
+  };
+  models.addEventListener("change", portrayed);
+  cards(el("kit"), [
+    {
+      ...{ page: "player", label: "Jugador", list: list("outfit") },
+      art: face,
+      paint: portrayed,
+    },
+    {
+      ...{ page: "cues", label: "Taco", list: list("stick"), art: cueArt },
+      paint() {
+        const stick = sticks[list("stick").selectedIndex];
+        if (stick) preview(stick, cueArt);
+      },
+    },
+    {
+      ...{ page: "places", label: "Escenario", list: venue, art: room },
+      paint() {
+        room.src = `/tours/${venue.value}.webp`;
+      },
+    },
+    {
+      ...{ page: "balls", label: "Bolas", list: list("ballSet"), art: ballArt },
+      paint() {
+        const set = ballSets.find((s) => s.id === list("ballSet").value);
+        if (set) portrait(set, ballArt);
+      },
+    },
+  ]);
   const racks = ballSets.map((set) => ({ set, art: sheet(336, 212) })),
     cues = sticks.map((stick) => ({ stick, art: sheet(420, 22) }));
   const marks = [

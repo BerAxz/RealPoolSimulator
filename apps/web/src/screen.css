@@ -162,8 +162,11 @@ body:has(#desk:not([hidden]))
   outline: 2px solid #fff;
 }
 #modes label > span {
-  flex-direction: column;
-  min-height: 74px;
+  justify-content: flex-start;
+  min-height: 46px;
+}
+#modes .ball {
+  flex: none;
 }
 #tabs .option > span {
   min-width: 0;
@@ -453,6 +456,96 @@ body:not(.laboratory) #sheet .labOnly {
 }
 .forBot label:nth-child(3) > span::before {
   background: #f25868;
+}
+/* Player, cue, place and balls: a row of cards on the page of the match */
+#kit {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+  scroll-margin-top: 14px;
+}
+#kit[hidden],
+.kitCard[hidden] {
+  display: none;
+}
+.kitCard {
+  position: relative;
+  min-width: 0;
+}
+#kit .face {
+  display: grid;
+  gap: 1px;
+  justify-items: center;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  padding: 0 0 9px;
+  overflow: hidden;
+  text-align: center;
+}
+#kit .face[aria-expanded="true"] {
+  border-color: var(--ivory);
+  box-shadow: 0 0 0 1px var(--ivory);
+}
+#kit .art {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: clamp(66px, 12vh, 104px);
+  margin-bottom: 6px;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 40%, #39464a, #12191c 88%);
+}
+[data-kit="balls"] .art {
+  background: radial-gradient(ellipse at 50% 36%, #1a6b57, #0b2a24 92%);
+}
+#kit :is(img, canvas) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#kit [data-kit="player"] img {
+  object-position: 50% 18%;
+}
+#kit [data-kit="balls"] canvas {
+  object-fit: contain;
+}
+#kit [data-kit="cues"] canvas {
+  width: 118%;
+  height: auto;
+  transform: rotate(-16deg);
+}
+#kit small {
+  font-size: 11px;
+  color: #9fa9a9;
+}
+#kit b {
+  max-width: 100%;
+  padding: 0 6px;
+  overflow: hidden;
+  font-size: 13.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#kit .way {
+  position: absolute;
+  top: calc(clamp(66px, 12vh, 104px) / 2 - 16px);
+  left: 6px;
+  width: 32px;
+  min-width: 0;
+  height: 32px;
+  padding: 0;
+  font-size: 19px;
+  border-radius: 50%;
+  background: #0a1013c4;
+}
+#kit .next {
+  right: 6px;
+  left: auto;
+}
+/* Everything is on one page: there is nothing to choose on the left. */
+#screen:is([data-place="bot"], [data-place="local"]) [data-page="match"] {
+  display: none;
 }
 /* Sliders and switches */
 #sheet .adjust {
@@ -769,6 +862,16 @@ body:not(.laboratory) #sheet .labOnly {
 @media (max-width: 1180px) and (max-height: 700px), (max-width: 860px) {
   #tabs .option small {
     display: none;
+  }
+}
+/* Not enough width for the name beside its ball. */
+@media (max-width: 1240px) {
+  #modes label > span {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    min-height: 60px;
+    padding-inline: 4px;
   }
 }
 /* Not enough width for two columns of settings. */

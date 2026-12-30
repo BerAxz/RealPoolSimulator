@@ -31,18 +31,23 @@ const landing: Record<Exclude<Place, "pause">, string> = {
   account: "people",
   settings: "display",
 };
+// What each one plays with and where is chosen without leaving the page of the
+// match: a row of cards, and under it the one that is open.
+const drawers = ["player", "cues", "places", "balls"];
 const el = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 
 export function screen(shot: CueShot, host: { closed: (from: Place) => void }) {
   const root = el("screen"),
     sheet = el("sheet"),
-    chat = el("chat");
+    chat = el("chat"),
+    kit = el("kit");
   const pills = [...el("tabs").querySelectorAll<HTMLButtonElement>(".option")];
   const pages = [...sheet.querySelectorAll<HTMLElement>(".page")];
   const street = chat.nextElementSibling;
   let place: Place | undefined,
     page = "",
+    drawer = "",
     // Where the pause goes back to when nothing calls for another page.
     last = "display",
     wanted: string | undefined;
@@ -67,9 +72,37 @@ export function screen(shot: CueShot, host: { closed: (from: Place) => void }) {
     !b.hidden && !b.classList.contains("away");
   const tab = (name: string) => pills.find((b) => b.dataset.page === name);
 
+  // The room only leaves to each one what is theirs.
+  const offered = () =>
+    place === "bot" ||
+    place === "local" ||
+    (place === "online" && page === "quick")
+      ? drawers
+      : place === "pause" && page === "net" && !el("lobby").hidden
+        ? drawers.slice(0, 2)
+        : [];
+  function pull(name: string) {
+    const list = offered();
+    drawer = list.includes(name) ? name : "";
+    kit.hidden = !list.length;
+    for (const card of kit.querySelectorAll<HTMLElement>("[data-kit]")) {
+      const { kit: id = "" } = card.dataset;
+      card.hidden = !list.includes(id);
+      const face = card.querySelector(".face");
+      if (face) face.ariaExpanded = String(id === drawer);
+    }
+    for (const p of pages) p.hidden = p.id !== page && p.id !== drawer;
+  }
+  kit.addEventListener("click", (e) => {
+    const face = (e.target as HTMLElement).closest(".face"),
+      name = face?.closest<HTMLElement>("[data-kit]")?.dataset.kit;
+    if (!name) return;
+    pull(name === drawer ? "" : name);
+    if (drawer) kit.scrollIntoView({ block: "start" });
+  });
   function show(name: string) {
     page = name;
-    for (const p of pages) p.hidden = p.id !== name;
+    pull("");
     const active = tab(name);
     for (const b of pills)
       if (b.dataset.page) b.ariaPressed = String(b === active);
@@ -102,8 +135,13 @@ export function screen(shot: CueShot, host: { closed: (from: Place) => void }) {
       const next = pills.find((b) => b.dataset.page && reachable(b));
       if (next?.dataset.page) show(next.dataset.page);
     }
-    // The cue waits beside the open page.
-    shot.rest(tab(page));
+    pull(drawer);
+    // The cue waits beside the open page. With a single one, beside its button.
+    shot.rest(
+      place === "bot" || place === "local"
+        ? el<HTMLButtonElement>("begin")
+        : tab(page),
+    );
     repaint();
   }
   function open(next: Place, prefer?: string) {

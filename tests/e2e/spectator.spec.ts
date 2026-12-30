@@ -28,11 +28,10 @@ test("NET-09/10 un espectador mira y raya, otro lo ve y los jugadores no", async
   await a.goto("/");
   await a.click("[data-go=online]");
   // The place belongs to the match, whatever each one had chosen.
-  await a.click("#tabs [data-page=places]");
+  await a.click("#kit [data-kit=places] .face");
   await a.click("#venues [data-value=arena]");
-  await a.click("#tabs [data-page=balls]");
+  await a.click("#kit [data-kit=balls] .face");
   await a.click("#ballSets [data-value=television]");
-  await a.click("#tabs [data-page=quick]");
   await a.click("#homeCreate");
   await expect(a.locator("#link")).toHaveValue(/#join=/);
   await a.selectOption("#netMode", "nine");
