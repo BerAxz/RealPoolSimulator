@@ -251,17 +251,15 @@ body:not(.touch) .byTouch,
 .touch #chalk i {
   width: 30px;
 }
-/* What the match says goes in the corner, one thing under the other, so that
-   the table is never covered: the score, then the turn or the power. */
+/* The score is centred. What the match says goes in the corner, under it, so
+   that the table is never covered: the turn or the power. */
 .touch {
   --top: max(8px, env(safe-area-inset-top));
   --news: calc(var(--top) + 62px);
 }
 .touch #score {
   top: var(--top);
-  left: var(--left);
   gap: 8px;
-  transform: none;
 }
 .touch :is(#toast, #spell) {
   top: var(--news);
@@ -597,7 +595,7 @@ body.touch:has(#screen:not([hidden])) #score,
     top: max(12px, env(safe-area-inset-top));
   }
   .touch {
-    --news: calc(var(--top) + 68px);
+    --news: calc(var(--top) + 84px);
   }
   .touch header h1 {
     display: none;
@@ -713,15 +711,18 @@ body.touch:has(#screen:not([hidden])) #score,
     transform: none;
     text-align: left;
   }
+  /* As much room on both sides as the pause button takes on one. What is
+     going on goes under the names. */
+  .touch :is(#score, #score.three) {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 3px 6px;
+    width: calc(100vw - 2 * (var(--right) + 52px));
+  }
   .touch .seat {
-    width: 31vw;
-  }
-  .touch #score {
-    gap: 6px;
-    width: calc(100vw - 84px);
-  }
-  .touch #score.three {
-    width: calc(100vw - 84px);
+    flex: 1;
+    width: auto;
+    min-width: 0;
   }
   .touch #score.three .seat {
     padding: 5px 4px 6px;
@@ -730,9 +731,8 @@ body.touch:has(#screen:not([hidden])) #score,
     font-size: 12px;
   }
   .touch .status {
-    flex: 1;
-    min-width: 0;
-    white-space: normal;
+    order: 1;
+    flex-basis: 100%;
   }
   .touch .seat .chip span {
     display: none;

@@ -336,6 +336,9 @@ for (const [name, device] of [
       await apart(["#score", id, "#stop", "#chalk", "#joystick > i"]);
     }
     await apart(["#toast", "#messages", "#joystick > i"]);
+    // The players, in the middle of the screen.
+    const score = await fits("#score");
+    expect(Math.abs(score.x + score.width / 2 - width / 2)).toBeLessThan(2);
     await page.evaluate(() => {
       for (const id of ["score", "toast", "spell", "chat"])
         (document.getElementById(id) as HTMLElement).hidden = true;
