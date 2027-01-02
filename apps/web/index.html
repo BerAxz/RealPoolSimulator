@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="/src/home.css">
 <link rel="stylesheet" href="/src/screen.css">
 <link rel="stylesheet" href="/src/touch.css">
+<link rel="stylesheet" href="/src/menu.css">
 </head>
 <body class="home">
 <main>
@@ -45,14 +46,14 @@
 <div id="brand"><h1 aria-label="Real Pool"><svg class="wordmark" viewBox="0 0 440 96" aria-hidden="true"><use href="#logo"/></svg></h1><p id="online" role="status" hidden></p></div>
 <div id="choices">
 <button type="button" class="option " data-go="resume" id="resume" hidden><em style="--ball:#15191c">8</em><span><b>Continuar partida</b><small></small></span></button>
-<button type="button" class="option " data-go="online" aria-expanded="false" aria-controls="screen"><em style="--ball:#ffbc04">1</em><span><b>Jugar online</b><small id="seeking"></small></span></button>
-<button type="button" class="option " data-go="bot" aria-expanded="false" aria-controls="screen"><em style="--ball:#2458dc">2</em><span><b>Contra el bot</b><small></small></span></button>
-<button type="button" class="option " data-go="local" aria-expanded="false" aria-controls="screen"><em style="--ball:#d62019">3</em><span><b>En este equipo</b><small></small></span></button>
-<button type="button" class="option " data-go="train"><em style="--ball:#7a45b5">4</em><span><b>Práctica</b><small></small></span></button>
+<button type="button" class="option " data-go="online" aria-expanded="false" aria-controls="screen"><em style="--ball:#ffbc04">1</em><span><b>Jugar online</b><small id="seeking"></small><small class="about">Con cualquiera o en una sala con amigos</small></span></button>
+<button type="button" class="option " data-go="bot" aria-expanded="false" aria-controls="screen"><em style="--ball:#2458dc">2</em><span><b>Contra el bot</b><small></small><small class="about">Fácil, medio o difícil</small></span></button>
+<button type="button" class="option " data-go="local" aria-expanded="false" aria-controls="screen"><em style="--ball:#d62019">3</em><span><b>En este equipo</b><small></small><small class="about">Dos o tres jugadores por turnos</small></span></button>
+<button type="button" class="option " data-go="train"><em style="--ball:#7a45b5">4</em><span><b>Práctica</b><small></small><small class="about">Sin rival</small></span></button>
 <div id="more">
-<button type="button" class="option tile" data-go="style" aria-expanded="false" aria-controls="screen"><em style="--ball:#f7610a">5</em><span><b>Estilo</b><small></small></span></button>
-<button type="button" class="option tile" data-go="tutorial" aria-expanded="false" aria-controls="screen"><em style="--ball:#0b9a5b">6</em><span><b>Tutorial</b><small></small></span></button>
-<button type="button" class="option tile" data-go="settings" aria-expanded="false" aria-controls="screen"><em style="--ball:#8c1f2d">7</em><span><b>Ajustes</b><small></small></span></button>
+<button type="button" class="option tile" data-go="style" aria-expanded="false" aria-controls="screen"><em style="--ball:#f7610a">5</em><span><b>Estilo</b><small></small><small class="about">Jugador, taco, escenario y bolas</small></span></button>
+<button type="button" class="option tile" data-go="tutorial" aria-expanded="false" aria-controls="screen"><em style="--ball:#0b9a5b">6</em><span><b>Tutorial</b><small></small><small class="about">Aprender a tirar y las reglas</small></span></button>
+<button type="button" class="option tile" data-go="settings" aria-expanded="false" aria-controls="screen"><em style="--ball:#8c1f2d">7</em><span><b>Ajustes</b><small></small><small class="about">Imagen, sonido y controles</small></span></button>
 </div>
 </div>
 <button type="button" id="homeLab" class="toolsOnly">Laboratorio</button>

@@ -22,7 +22,7 @@ const lent = (page: Page) =>
 const captured = (page: Page) =>
   page.waitForFunction(() => document.body.classList.contains("locked"));
 
-test("UX-01 todos los menús comparten la misma pantalla, sitio y taco animado", async ({
+test("UX-01 todos los menús comparten la misma pantalla, sitio y letra, sin la bola de la portada", async ({
   page,
 }) => {
   await page.goto("/");
@@ -32,9 +32,9 @@ test("UX-01 todos los menús comparten la misma pantalla, sitio y taco animado",
     await page.click(button);
     await expect(page.locator("#setupTitle")).toHaveText(title);
     await expect(page.locator("#sheet")).toBeVisible();
-    // The ball and the cue of the front page follow the chosen option.
-    await expect(page.locator("#tabs .eight")).toBeVisible();
-    await expect(page.locator("#tabs .stick")).toBeVisible();
+    // The ball stays in the front page.
+    await expect(page.locator("#orb")).toBeHidden();
+    await expect(page.locator("#tabs .eight")).toBeHidden();
     // The entrance ends before measuring.
     await page.waitForFunction(() =>
       ["#tabs", "#sheet", "#screen"].every((id) =>
