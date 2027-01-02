@@ -17,9 +17,9 @@ import type { FigureView } from "./figure/stance.js";
 import { friends } from "./friends.js";
 import { game } from "./game.js";
 import { guides } from "./guides.js";
-import { lobby } from "./lobby.js";
 import { home } from "./home.js";
 import { keyboard } from "./keys.js";
+import { lobby } from "./lobby.js";
 import { music } from "./music.js";
 import { network } from "./network.js";
 import { opponent } from "./opponent.js";
@@ -106,7 +106,10 @@ function mount(context: WebGL2RenderingContext) {
   let initial: Ball[] | undefined,
     replay: Strike | undefined,
     paused = false;
-  const tune = music(find<HTMLInputElement>("#music"));
+  const tune = music(
+    find<HTMLInputElement>("#music"),
+    find<HTMLInputElement>("#ambience"),
+  );
   const audio = sounds(find<HTMLInputElement>("#volume"), (context) =>
     tune.attach(context),
   );
@@ -149,7 +152,7 @@ function mount(context: WebGL2RenderingContext) {
     },
     rub(times) {
       const { x, y } = player.current.body;
-      audio.power("rub", 0, x, y);
+      audio.chalk(x, y);
       if (online) connection.gesture("cue.chalk");
       else session.rub(times * rub);
     },
@@ -259,6 +262,7 @@ function mount(context: WebGL2RenderingContext) {
       audio.prepare();
     },
     award: () => audio.power("award"),
+    react: (kind) => void tune.react(kind),
     furnish,
     cancelBot: () => {
       rival.cancel();
@@ -941,12 +945,13 @@ function mount(context: WebGL2RenderingContext) {
   const levels = [
     find<HTMLInputElement>("#volume"),
     find<HTMLInputElement>("#music"),
+    find<HTMLInputElement>("#ambience"),
   ] as const;
   // In a room the place and the balls belong to the match, not to this screen.
   function decorate() {
     const id = place ?? venue.value;
     renderer.venue(id);
-    tune.theme(venueAt(id).music);
+    tune.venue(venueAt(id).id);
     canvas.dataset.venue = id;
     dirty = true;
   }
@@ -975,6 +980,7 @@ function mount(context: WebGL2RenderingContext) {
           balls: ballSet.value,
           volume: levels[0].value,
           music: levels[1].value,
+          ambience: levels[2].value,
         }),
       );
     } catch {
@@ -1023,6 +1029,7 @@ function mount(context: WebGL2RenderingContext) {
     for (const [slider, value] of [
       [levels[0], saved.volume],
       [levels[1], saved.music],
+      [levels[2], saved.ambience],
     ] as const)
       if (/^\d{1,3}$/.test(value)) slider.value = value;
   } catch {

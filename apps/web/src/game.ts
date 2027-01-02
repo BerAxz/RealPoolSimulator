@@ -5,11 +5,11 @@ import {
   chalkSpent,
   inactive,
   type Event as PhysicsEvent,
-  type PowerKind,
   PhysicsWorld,
+  type PowerKind,
   type Strike,
-  tipFriction,
   type Trace,
+  tipFriction,
 } from "@rps/physics";
 import type { Guide } from "@rps/prediction";
 import type { Action, State } from "@rps/protocol";
@@ -21,8 +21,6 @@ import {
   choose,
   conclude,
   distance,
-  goal as target,
-  powerNames,
   group,
   head,
   headOptions,
@@ -36,6 +34,7 @@ import {
   partner,
   place,
   playable,
+  powerNames,
   type Seat,
   seats,
   semicircle,
@@ -43,13 +42,16 @@ import {
   stalemate,
   start,
   tableFor,
+  goal as target,
   targets,
 } from "@rps/rules";
 import { bed, places } from "./bed.js";
 import { type Lesson, lessons, type Topic, topics } from "./course.js";
 import { ask as confirm } from "./dialog.js";
 import { chip, hud, ids, type Option, type SeatView } from "./hud.js";
+import type { Reaction } from "./music.js";
 import type { Player } from "./player/control.js";
+import { reaction } from "./reaction.js";
 import { by, held as captured, touch } from "./touch.js";
 
 type Stand = { x: number; y: number; yaw: number; pitch: number };
@@ -78,6 +80,8 @@ type Host = {
   // What the powers draw is only loaded when somebody is going to play them.
   arm: () => void;
   award: () => void;
+  // The stands, where there are any.
+  react: (kind: Reaction) => void;
   // Back to the list of what can be learned.
   learn: () => void;
   // Shows or hides the pause, and on which of its pages when it matters.
@@ -392,9 +396,13 @@ export function game(host: Host) {
       ...list.filter((id) => id > 15),
     ];
   };
+  let streak = 0;
   // Tell what the last shot changed, from the point of view of this screen.
   function announce(before: Match | undefined, after: Match) {
     view.quiet();
+    const answer = reaction(before, after, streak);
+    streak = answer.streak;
+    if (answer.heard) host.react(answer.heard);
     const me = mine();
     if (after.winner) return;
     if (after.phase === "lag") {

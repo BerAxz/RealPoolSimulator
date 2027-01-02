@@ -2,15 +2,14 @@
 // the cloth, the cushions and the pockets always have the simulated shape.
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { paint, type Palette, pbr, random } from "./materials.js";
-import { room } from "./room.js";
-import type { Shapes } from "./shapes.js";
-import type { Theme } from "./music.js";
 import { city } from "./city.js";
 import { type Cast, crowd, read, type Seat } from "./crowd.js";
-import { arcade, clouds, crate, prints, stool, textured } from "./props.js";
-import { banana, grass, leafy, palm, pot, soil } from "./plants.js";
 import type { Lamp } from "./glow.js";
+import { type Palette, paint, pbr, random } from "./materials.js";
+import { banana, grass, leafy, palm, pot, soil } from "./plants.js";
+import { arcade, clouds, crate, prints, stool, textured } from "./props.js";
+import { room } from "./room.js";
+import type { Shapes } from "./shapes.js";
 
 export type Legs = "posts" | "pedestals" | "turned" | "blades";
 export type Design = {
@@ -24,7 +23,6 @@ export type Venue = {
   id: string;
   name: string;
   table: string;
-  music: Theme;
   colors: Partial<Record<Exclude<keyof Palette, "shadow">, number>>;
   background: number;
   sun: readonly [number, number];
@@ -1249,7 +1247,6 @@ export const venues: readonly Venue[] = [
     id: "club",
     name: "Club",
     table: "Paño verde y caoba",
-    music: "swing",
     colors: {},
     background: 0x101616,
     sun: [0xfff4df, 10],
@@ -1271,7 +1268,6 @@ export const venues: readonly Venue[] = [
     id: "arena",
     name: "Gran final",
     table: "Profesional azul y negra",
-    music: "groove",
     colors: {
       felt: 0x0a63bd,
       rubber: 0x0a539f,
@@ -1307,7 +1303,6 @@ export const venues: readonly Venue[] = [
     id: "sotano",
     name: "Sótano",
     table: "Vieja, paño camel",
-    music: "lofi",
     colors: {
       felt: 0xa07a43,
       rubber: 0x86622f,
@@ -1341,7 +1336,6 @@ export const venues: readonly Venue[] = [
     id: "azotea",
     name: "Azotea",
     table: "Blanca y dorada, paño gris",
-    music: "night",
     colors: {
       felt: 0x59657a,
       rubber: 0x4a5569,

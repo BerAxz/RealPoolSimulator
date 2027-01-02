@@ -1,6 +1,7 @@
+import { readdirSync, statSync } from "node:fs";
 import { ball, PhysicsWorld } from "@rps/physics";
 import { venueIds } from "@rps/protocol";
-import { layout } from "@rps/rules";
+import { layout, type Match, start } from "@rps/rules";
 import { expect, test } from "vitest";
 import {
   clack,
@@ -13,7 +14,8 @@ import {
   tap,
   thud,
 } from "../../apps/web/src/acoustics.js";
-import { compose, songs, type Theme } from "../../apps/web/src/music.js";
+import { margin, people, places } from "../../apps/web/src/music.js";
+import { reaction } from "../../apps/web/src/reaction.js";
 import { voice } from "../../apps/web/src/sound.js";
 import { venues } from "../../apps/web/src/venues.js";
 
@@ -106,28 +108,47 @@ test("AUD-01 la intensidad sale del impulso del motor", () => {
 test("VIS-11 el servidor y la web conocen los mismos escenarios", () => {
   expect(venues.map((v) => v.id)).toEqual([...venueIds]);
 });
-test("AUD-03 cada escenario tiene su música, repetible y dentro de registro", () => {
-  const themes = Object.keys(songs) as Theme[];
-  expect(new Set(venues.map((v) => v.music)).size).toBe(venues.length);
-  expect(venues.map((v) => v.music).sort()).toEqual([...themes].sort());
-  for (const theme of themes) {
-    const bars = Array.from({ length: 48 }, (_, i) => compose(theme, i));
-    expect(compose(theme, 17)).toEqual(bars[17]);
-    // The harmony returns. Half of the bars rest on the rhythm alone, and no
-    // melody comes back.
-    expect(new Set(bars.map((b) => JSON.stringify(b))).size).toBeGreaterThan(
-      24,
-    );
-    for (const { at, length, gain, midi, voice } of bars.flat()) {
-      expect(at).toBeGreaterThanOrEqual(0);
-      expect(at).toBeLessThan(4);
-      expect(length).toBeGreaterThan(0);
-      expect(gain).toBeGreaterThan(0);
-      expect(gain).toBeLessThanOrEqual(0.5);
-      if (!["kick", "snare", "hat", "ride"].includes(voice)) {
-        expect(midi).toBeGreaterThan(27);
-        expect(midi).toBeLessThan(97);
-      }
+test("AUD-02 AUD-03 cada escenario tiene su canción y su ambiente, con sitio para repetirse", () => {
+  const files = readdirSync("apps/web/public/sounds");
+  expect(Object.keys(places).sort()).toEqual(venues.map((v) => v.id).sort());
+  const long = (name: string, rate: number) =>
+    (statSync(`apps/web/public/sounds/${name}.mp3`).size * 8) / rate;
+  for (const [id, { song, room }] of Object.entries(places)) {
+    // The file holds the whole loop and both margins, and little else.
+    for (const [name, seconds, rate] of [
+      [`${id}_01`, song, 160000],
+      [`amb_${id}`, room, 96000],
+    ] as const) {
+      const extra = long(name, rate) - seconds;
+      expect(extra).toBeGreaterThan(2 * margin - 0.01);
+      expect(extra).toBeLessThan(2 * margin + 0.15);
     }
   }
+  for (const name of Object.values(people).flat())
+    expect(files).toContain(`${name}.mp3`);
+  for (const n of [1, 2, 3]) expect(files).toContain(`tiza_0${n}.mp3`);
+});
+test("AUD-02 el público celebra las rachas y el final y lamenta las faltas", () => {
+  const before = { ...start(), phase: "play" } as Match;
+  const same = { ...before, message: "Sigue" };
+  expect(reaction(undefined, same, 0)).toEqual({ streak: 0 });
+  // One ball is not applauded. The second in a row is.
+  expect(reaction(before, same, 0)).toEqual({ streak: 1 });
+  expect(reaction(before, same, 1)).toEqual({ streak: 2, heard: "applause" });
+  const miss = { ...before, turn: 2, message: "Cambio de turno" } as Match;
+  expect(reaction(before, miss, 3)).toEqual({ streak: 0 });
+  const foul = { ...miss, message: "Falta · Blanca dentro" };
+  expect(reaction(before, foul, 3)).toEqual({ streak: 0, heard: "sigh" });
+  // The reason of a weak break comes before its foul.
+  const weak = {
+    ...foul,
+    phase: "choice",
+    message: "Saque flojo · menos de cuatro bolas a banda · Falta · Nada",
+  } as Match;
+  expect(reaction({ ...before, phase: "break" }, weak, 0).heard).toBe("sigh");
+  const won = { ...before, winner: 1, phase: "ended" } as Match;
+  expect(reaction(before, won, 3)).toEqual({ streak: 0, heard: "ovation" });
+  expect(reaction(won, same, 0)).toEqual({ streak: 0 });
+  const chosen = { ...before, phase: "choice" } as Match;
+  expect(reaction(chosen, foul, 0)).toEqual({ streak: 0 });
 });

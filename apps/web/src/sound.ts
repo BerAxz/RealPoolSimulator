@@ -11,6 +11,7 @@ import {
   thud,
 } from "./acoustics.js";
 import { bed } from "./bed.js";
+import { recording } from "./music.js";
 import type { Frame } from "./playback.js";
 import { speak, type Voice, voices } from "./powers/voice.js";
 
@@ -104,10 +105,23 @@ export function sounds(
     if (!window.AudioContext) return;
     if (!context) {
       context = open();
+      void pick(context);
       ready?.(context);
     }
     if (context.state === "suspended") void context.resume();
   });
+  // Cubes of chalk, recorded. Until they arrive it sounds as calculated.
+  const cubes: AudioBuffer[] = [];
+  let rubbed = 0,
+    turn = 0;
+  async function pick(to: AudioContext) {
+    for (const n of [1, 2, 3])
+      try {
+        cubes.push(await recording(`tiza_0${n}`, to));
+      } catch {
+        /* The others are enough. */
+      }
+  }
   const silent = () => {
     if (context && roll)
       roll.gain.setTargetAtTime(0, context.currentTime, 0.025);
@@ -251,6 +265,20 @@ export function sounds(
       side.pan.value = Math.max(-1, Math.min(1, pan));
       source.connect(fade).connect(side).connect(out);
       source.start(context.currentTime + wait);
+    },
+    // One recording lasts several passes of the cube.
+    chalk(x: number, y: number) {
+      if (!cubes.length) return this.power("rub", 0, x, y);
+      const buffer = cubes[turn % cubes.length];
+      if (!context || !out || !buffer || context.currentTime < rubbed) return;
+      turn++;
+      rubbed = context.currentTime + buffer.duration - 0.1;
+      const source = context.createBufferSource(),
+        fade = context.createGain();
+      source.buffer = buffer;
+      fade.gain.value = 0.5 * (volume.valueAsNumber / 100) * place(x, y).near;
+      source.connect(fade).connect(out);
+      source.start();
     },
     // Where the head is. Without one everything sounds in front.
     listen(view: { eye: Vec; yaw: number; overhead: boolean } | undefined) {
