@@ -13,3 +13,4 @@ test-results/
 lab-output/
 .data/
 *.db
+assets/sounds/*.wav
