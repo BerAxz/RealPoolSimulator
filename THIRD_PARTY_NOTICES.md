@@ -41,3 +41,7 @@ El mismo oráculo Pooltool Billiards 0.4.4 generó fixtures/reference-advanced.j
 ## Etapa 26
 
 "Tiger" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Archivo apps/web/public/models/tiger.glb, sin modificar. El juego le añade luz y fuego al dibujarlo. El aviso se publica junto al modelo.
+
+## Etapa 31
+
+Los audios de apps/web/public/sounds los generó el propietario con ChatGPT. Sus condiciones de redistribución están por confirmar antes de publicar.

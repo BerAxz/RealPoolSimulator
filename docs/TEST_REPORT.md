@@ -849,3 +849,27 @@ Notas.
 - No se repitió la instalación limpia, porque las dependencias no cambian, ni los bancos de física, bot y web.
 
 Sin validar: teléfonos reales y opinión de otros jugadores.
+
+## Etapa 31 · 2 de enero de 2027
+
+Mismo equipo que la etapa 30. Chromium sin tarjeta gráfica.
+
+| Comprobación | Resultado |
+|---|---|
+| Lint, tipos y compilación | Correctos, con los avisos de estilo de la etapa 30 |
+| Formato | Correcto en los archivos del proyecto |
+| Vitest, 242 pruebas | 241 en la última pasada conjunta. La otra, a solas. Ver nota |
+| Playwright, 66 pruebas | 63 en una pasada con cuatro procesos, 16,4 minutos. Las otras tres, al repetirlas con dos. Ver nota |
+| music.spec.ts, menu.spec.ts y screens.spec.ts, versión final | 13 de 13 |
+| Originales, 18 archivos | Entre −18,1 y −17,7 LUFS, sin picos por encima de −1,2 dBFS |
+| Unión de los ocho bucles ya en MP3 | Alineada. En el sótano la cola casi muda difiere solo en ruido, a unos −48 dB |
+| Ambiente bajo la música, gran final | 17 dB con los controles iguales |
+
+Notas.
+
+- tables.test.ts, el saque del bot en las mesas nuevas, supera su límite de 5 s con toda la suite a la vez. A solas tarda 2 s. Es el límite por carga ya anotado en las etapas 28 y 30.
+- Con cuatro procesos la carga llegó a 25 en 12 núcleos y agotaron su espera online.spec.ts (dos invitados), powers.spec.ts (giant) y spectator.spec.ts. No se cambió ningún límite.
+- Tras esa pasada completa cambiaron los niveles del ambiente y del público, y la respuesta a la falta en un saque flojo. Después se repitieron las pruebas indicadas, no las 66. La segunda prueba de music.spec.ts se añadió entonces.
+- No se repitió la instalación limpia, porque las dependencias no cambian, ni los bancos de física, bot y web.
+
+Sin validar: el sonido de oído, teléfonos reales y los derechos de redistribución.

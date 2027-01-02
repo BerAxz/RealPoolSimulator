@@ -129,3 +129,11 @@ apps/web/src/ghost.ts dibuja las líneas como tubos de diez caras con un materia
 | Bola de la portada | orb.ts | Propia |
 
 La bola usa un segundo contexto WebGL y solo se dibuja al cambiar de opción o durante el golpe.
+
+## Sonidos grabados · etapa 31
+
+| Recurso | Origen | Licencia |
+|---|---|---|
+| apps/web/public/sounds | 18 audios generados por el propietario con ChatGPT, convertidos con tools/sounds.mjs | Por confirmar antes de publicar |
+
+Para rehacerlos hacen falta los WAV en assets/sounds y ffmpeg: `node tools/sounds.mjs`. Si cambia la duración de un bucle hay que actualizarla en music.ts.

@@ -257,3 +257,10 @@ La previsión se oculta mientras cambia la pose si el worker no alcanza a respon
 
 - La pausa conserva la letra y los tonos anteriores, distintos de los del menú.
 - La letra del menú es un TTF de 643 KB sin comprimir a WOFF2. Mientras se descarga, el menú se ve en Arial.
+
+## Etapa 31 · grabaciones
+
+- Las condiciones de redistribución de los audios generados con ChatGPT no se han comprobado. Hay que hacerlo antes de publicar.
+- Los originales WAV no están en Git. Solo existen en el equipo del propietario y sin ellos no se pueden rehacer los MP3.
+- El nivel de la música y del público se fijó con medidas, no de oído. El del ambiente sigue la recomendación que trajo el propietario.
+- Una canción ocupa unos 58 MB de memoria mientras suena. No se ha medido en teléfonos.

@@ -1,5 +1,12 @@
 # Historial de cambios
 
+## Etapa 31 · 2027-01-02
+
+- Música nueva, grabada, con un tema por escenario. La anterior, calculada por el programa, desaparece.
+- Cada lugar tiene su ambiente de fondo, con volumen propio en Sonido.
+- En la Gran final el público aplaude las rachas, lamenta las faltas y celebra el final.
+- La tiza suena con grabaciones.
+
 ## Etapa 30 · 2027-01-02
 
 - Menú principal nuevo: las opciones en grande sobre la mesa y una bola 3D que se pone junto a la que señalas, con su número y su color. Al elegirla, el taco la golpea y rueda por las letras. También en el teléfono.

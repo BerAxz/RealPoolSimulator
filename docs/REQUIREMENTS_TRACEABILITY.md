@@ -471,3 +471,11 @@ Ver [informe](TEST_REPORT.md), [ADR 0008](adr/0008-advanced.md) y [protocolo de 
 | UX-01 | menu.spec.ts, la bola para junto a la opción señalada, cruza las letras y abre la partida. screens.spec.ts, todos los menús en el mismo sitio y sin bola dentro | Evaluación con usuarios |
 | UX-03 | phone.spec.ts y revisión visual en 390 × 844 y 844 × 390 | Teléfonos reales |
 | RNF-07 | menu.spec.ts, flechas, Intro, Esc y movimiento reducido | Contraste medido |
+
+## Etapa 31
+
+| Requisito | Evidencia | Pendiente |
+|---|---|---|
+| AUD-02 | music.spec.ts, ambiente de cada escenario y silencio. sound.test.ts, cuándo responde el público | Escucha con personas |
+| AUD-03, T-28 | music.spec.ts, canción de cada escenario, nivel y unión del bucle. sound.test.ts, archivos completos | Escucha con personas y derechos de redistribución |
+| UX-02 | music.spec.ts, el volumen de ambiente se guarda | |

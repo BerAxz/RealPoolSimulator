@@ -264,3 +264,7 @@ Rama feature/29-setup-ruler-ghost desde develop, a partir de 4d2f473. SRS 1.15 y
 ## Etapa 30 · 2 de enero de 2027
 
 Rama feature/menu-mejorado desde develop, a partir de b842574. SRS 1.15 y protocolo 15 sin cambios. Solo cambia la presentación de los menús. Decisiones en [ADR 0031](adr/0031-front-page-ball.md), [pruebas](TEST_REPORT.md) y [límites](KNOWN_ISSUES.md). Física, reglas, bot y servidor sin cambios. Pendiente verlo en teléfonos reales.
+
+## Etapa 31 · 2 de enero de 2027
+
+Rama feature/31-recorded-music desde develop, a partir de a1963aa. SRS 1.15 y protocolo 15 sin cambios. La música calculada se sustituye por grabaciones y se añaden ambiente, público y tiza. Decisiones en [ADR 0032](adr/0032-recorded-music.md), [recursos](RENDERING.md), [pruebas](TEST_REPORT.md) y [límites](KNOWN_ISSUES.md). Física, reglas, bot y servidor sin cambios. Pendiente escucharlo y confirmar los derechos de redistribución antes de publicar.
