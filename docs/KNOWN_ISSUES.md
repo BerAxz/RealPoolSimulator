@@ -254,3 +254,6 @@ La previsión se oculta mientras cambia la pose si el worker no alcanza a respon
 - La otra mano de quien mide cuelga a su lado y no se apoya en la banda.
 - El taco de la regla sube solo para no atravesar bolas ni bandas. En un grupo muy cerrado la punta puede quedar alta y hay que mirar desde arriba.
 - Una página abierta antes de actualizar usa el protocolo 14 y no puede entrar en salas hasta recargarla.
+
+- La pausa conserva la letra y los tonos anteriores, distintos de los del menú.
+- La letra del menú es un TTF de 643 KB sin comprimir a WOFF2. Mientras se descarga, el menú se ve en Arial.

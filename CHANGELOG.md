@@ -1,5 +1,13 @@
 # Historial de cambios
 
+## Etapa 30 · 2027-01-02
+
+- Menú principal nuevo: las opciones en grande sobre la mesa y una bola 3D que se pone junto a la que señalas, con su número y su color. Al elegirla, el taco la golpea y rueda por las letras. También en el teléfono.
+- Las pantallas de dentro siguen ese estilo: la misma letra, tonos de madera y pestañas de solo palabras. Las opciones y su sitio no cambian.
+- El jugador, el taco y las bolas se ven enteros en sus tarjetas, y las flechas van junto al nombre.
+- Modos, lugares y bolas en filas parejas.
+- La partida, los controles táctiles y la pausa no cambian.
+
 ## Etapa 29 · 2026-12-29
 
 - Al crear una partida todo está en una sola página: modo, jugador, taco, escenario y bolas. Las flechas de cada tarjeta cambian la elección y al tocarla se abre con todo su detalle.

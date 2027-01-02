@@ -34,3 +34,5 @@ La etapa 27 entrega troneras redondas, tiza, regla al alcance del brazo, toques 
 La etapa 28 entrega el tanque con su mina, el reparto de poderes sin repetir, un menú más sobrio, los avisos del teléfono fuera del centro y los cuatro escenarios rehechos, P1 desde la revisión 1.14 del SRS. Ver [ADR 0029](adr/0029-tank-deck-crowd.md).
 
 La etapa 29 entrega la creación de partidas en una página, la práctica que se repone sola, el marcador centrado en el teléfono, la regla a una mano y las líneas de ayuda en 3D, P1 desde la revisión 1.15 del SRS. Ver [ADR 0030](adr/0030-one-hand-ruler-ghost-lines.md).
+
+La etapa 30 entrega la portada con la bola 3D y los menús interiores a juego, dentro de UX-01 y sin cambiar el SRS. Ver [ADR 0031](adr/0031-front-page-ball.md).

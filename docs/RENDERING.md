@@ -13,7 +13,7 @@ Todo el contenido visual se genera en apps/web. Una unidad de escena equivale a 
 | Sala | room.ts, suelo de tablones, muros, paneles, taburetes, soportes, tacos, apliques, lámparas y cartel vectorial original. Espacio aproximado de 8.8 × 6.86 m |
 | Materiales e iluminación | materials.ts y scene.ts, vetas generadas por semilla, latón y madera PBR, panorama HDR sintético de difusores y ventanas, luz hemisférica, foco con sombras PCF y relleno local |
 | UI e instrumental | index.html y style.css, logotipo y símbolos SVG propios, tipografías del sistema. diagnostics.ts usa líneas, malla alámbrica y flechas Three.js |
-| Utilidades geométricas | Three.js y RoundedBoxGeometry de sus addons. Licencia MIT distribuida en three-LICENSE.txt. Sin fotografías, fuentes descargadas ni archivos de terceros adicionales |
+| Utilidades geométricas | Three.js y RoundedBoxGeometry de sus addons. Licencia MIT distribuida en three-LICENSE.txt. Sin fotografías ni archivos de terceros adicionales en esa etapa |
 
 La altura de nariz de referencia es 0.635 diámetros. Las cubiertas tienen espesor y una separación visual submilimétrica para evitar parpadeos. El centro pierde apoyo en la repisa del motor. La bola sigue z durante FALLING y se oculta al llegar a POCKETED. La superficie inferior está bajo la profundidad de captura. El revestimiento y las costuras son decorativos. No alteran el colisionador. Los números y franjas usan materiales de bola que comparten su quaternion.
 
@@ -81,7 +81,7 @@ figure/hd contiene la segunda familia de personajes. clay.ts esculpe con campos 
 
 Los retratos high-0 a high-3 en apps/web/public/players, WebP de 336 × 336 con fondo transparente, se obtuvieron dibujando estas mismas figuras de pie. Recursos propios, sin fotografías.
 
-Los menús comparten screen.ts y screen.css. rig.ts dibuja la bola y el taco, que esperan junto a la opción abierta.
+Los menús comparten screen.ts y screen.css. rig.ts dibuja la bola y el taco, que en la pausa esperan junto a la opción abierta. La portada usa orb.ts desde la etapa 30.
 
 ## Poderes · etapa 26
 
@@ -120,3 +120,12 @@ Tras cambiar figure/public.ts hay que ejecutar node tools/crowd.mjs para rehacer
 ## Líneas de ayuda · etapa 29
 
 apps/web/src/ghost.ts dibuja las líneas como tubos de diez caras con un material propio, sin luces ni sombras. La transparencia depende de lo cerca que está cada punto del eje visto desde la cámara, así que el borde es suave también al mirar la línea a lo largo. Escriben sobre memoria reservada una vez, con 180 puntos como máximo, y no tapan nada en profundidad.
+
+## Menús · etapa 30
+
+| Recurso | Origen | Licencia |
+|---|---|---|
+| apps/web/public/fonts/Archivo.ttf | Archivo, The Archivo Project Authors, del repositorio google/fonts, 643 KB | SIL OFL 1.1, en OFL.txt junto al archivo |
+| Bola de la portada | orb.ts | Propia |
+
+La bola usa un segundo contexto WebGL y solo se dibuja al cambiar de opción o durante el golpe.
