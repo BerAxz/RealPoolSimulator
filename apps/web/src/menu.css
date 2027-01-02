@@ -1,0 +1,385 @@
+/* Archivo, by Omnibus-Type, under the SIL Open Font License in the same folder */
+@font-face {
+  font-family: Archivo;
+  src: url("/fonts/Archivo.ttf") format("truetype");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+/* The menus away from the table. The front page is one ball and four words over
+   the table, and the rest of them follow it: its letter, its warm darkness and
+   nothing else. All of it hangs from .home, so the pause and the match keep
+   their own look. */
+.home {
+  --mint: #e6b67f;
+}
+.home :is(button, input, select),
+.home :is(#home, #screen, header, #invited, .ask) {
+  font-family: Archivo, Arial, sans-serif;
+}
+.home :is(.friend.online i, #online::before),
+.home #online::before {
+  background: #71efd0;
+}
+.home :is(#choices b, #rail h2, #sheetTitle, #tabs .main b) {
+  font-family: Archivo, "Arial Narrow", Arial, sans-serif;
+  font-weight: 850;
+  font-stretch: 88%;
+  letter-spacing: -0.03em;
+  word-spacing: 0.08em;
+  line-height: 1.04;
+}
+.home :is(#home, #screen),
+.home :is(#home, #screen) button {
+  word-spacing: 0.08em;
+}
+.home header button {
+  border-color: #ffe9c826;
+  border-radius: 8px;
+  background: #15100cd9;
+}
+/* Front page */
+.home #home {
+  background: linear-gradient(90deg, #0a0503d9, #0a050399 32%, transparent 62%);
+}
+.home #home.inside {
+  background: linear-gradient(90deg, #0a0503d9, #0a050394);
+}
+.home #choices {
+  --orb: clamp(56px, 11.4vh, 118px);
+  --word: min(6.1vw, 11vh);
+  position: relative;
+  width: 100%;
+  padding-left: calc(var(--orb) + 2vw);
+}
+/* A match that waits takes one more line. */
+.home #choices:has(#resume:not([hidden])) {
+  --orb: clamp(50px, 9.4vh, 104px);
+  --word: min(5.4vw, 9vh);
+}
+.home #choices .option {
+  width: auto;
+  height: auto;
+  padding: 0;
+  color: #fffaf0;
+  opacity: 0.74;
+  text-shadow: 0 2px 14px #0009;
+  transition: opacity 0.2s;
+}
+.home #choices .option.aimed {
+  opacity: 1;
+}
+.home #choices .option :is(em, .rig),
+.home #choices .option::after {
+  display: none;
+}
+.home #choices .option > span {
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+}
+.home #choices > .option b {
+  font-size: var(--word);
+  white-space: nowrap;
+}
+.home #choices .option small {
+  font-size: 15px;
+  white-space: nowrap;
+}
+.home #choices .option:focus-visible b {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 6px;
+}
+/* What the one that is pointed at holds, under all of them */
+.home #choices .option {
+  position: static;
+}
+.home #choices .about {
+  position: absolute;
+  top: calc(100% + 1.6vh);
+  left: calc(var(--orb) + 2vw);
+  visibility: hidden;
+  color: #fffaf0;
+}
+.home #choices .aimed .about {
+  visibility: visible;
+}
+.home #choices .letter {
+  white-space: pre;
+}
+.home #more {
+  flex-wrap: wrap;
+  gap: 0 26px;
+  margin-top: 2.4vh;
+}
+.home #more .option {
+  min-height: 44px;
+}
+.home #more .option b {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+#orb {
+  position: absolute;
+  left: 0;
+  width: var(--orb);
+  height: var(--orb);
+  margin-top: calc(var(--orb) / -2);
+  pointer-events: none;
+  transition: top 0.55s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+/* Without WebGL it is still a ball. */
+#orb.plain {
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 33% 26%, #fffc, transparent 24%),
+    radial-gradient(circle at 40% 35%, transparent 45%, #000a), var(--ball);
+}
+.struck #orb {
+  z-index: 3;
+  transition: none;
+  will-change: transform;
+}
+#orbStick {
+  position: absolute;
+  z-index: 3;
+  display: none;
+  width: min(34vw, 420px);
+  height: 13px;
+  margin-top: -6.5px;
+  translate: -100% 0;
+  clip-path: polygon(0 0, 100% 25%, 100% 75%, 0 100%);
+  pointer-events: none;
+  background:
+    linear-gradient(#fff5, transparent 45%, #0007),
+    linear-gradient(
+      270deg,
+      #5fb7e8 5px,
+      #fff4da 5px 16px,
+      #eec283 16px,
+      #d79a55 58%,
+      #15140f 58% 60%,
+      #6d2f1a 60%,
+      #331208
+    );
+}
+.struck #orbStick {
+  display: block;
+}
+/* The names of the pages, in words too. Only the shot itself is seen. */
+.home #rail {
+  --gap: 30px;
+}
+.home #rail h2 {
+  font-size: clamp(26px, 2.9vw, 50px);
+  white-space: nowrap;
+}
+.home #tabs .rig:not(.shot),
+.home #rail #tabs#tabs .option em {
+  display: none;
+}
+.home #tabs .option {
+  color: #fffaf0;
+  opacity: 0.74;
+}
+.home #tabs .option:is([aria-pressed="true"], .main, :hover, :focus-visible) {
+  opacity: 1;
+}
+.home #tabs .option b {
+  font-size: clamp(17px, 1.5vw, 23px);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.home #tabs .option:not(.main)::after {
+  right: auto;
+  width: min(100%, 210px);
+  background: linear-gradient(90deg, #eec283, #d79a55 60%, #6d2f1a);
+}
+.home #tabs .main {
+  color: #15100c;
+  border-radius: 10px;
+  background: linear-gradient(#fffdf6, #e9e1cd);
+}
+.home #tabs .main b {
+  font-size: clamp(21px, 1.9vw, 30px);
+  font-weight: 850;
+}
+.home #sheetTitle {
+  font-size: clamp(24px, 2.1vw, 34px);
+}
+.home #sheet {
+  --art: clamp(66px, 11vh, 124px);
+  justify-self: start;
+  width: min(100%, max(1180px, 62vw));
+  border-color: #ffe9c826;
+  border-radius: 10px;
+  background: linear-gradient(168deg, #24160ff0, #0f0805f2 52%);
+}
+/* The cue of the logo, under the name of each page */
+.home #sheetTitle {
+  padding-bottom: 14px;
+  background:
+    linear-gradient(
+      90deg,
+      #5fb7e8 5px,
+      #fff4da 5px 14px,
+      #eec283 14px,
+      #d79a55 58%,
+      #71efd0 58% 59%,
+      #6d2f1a 59%,
+      #331208
+    )
+    0 100% / 100% 2px no-repeat;
+}
+.home #sheet h3 {
+  font:
+    750 17px / 1.2 Archivo,
+    Arial,
+    sans-serif;
+  font-stretch: 90%;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  color: #fffaf0;
+}
+/* What is chosen has the ivory of the white ball, lit from above. */
+.home .segment input:checked + span,
+.home #sheet .segment button.on,
+.home #sheet :is(button.start, #calibrate) {
+  background: linear-gradient(#fffdf6, #e9e1cd);
+  box-shadow: 0 3px 9px #0007;
+}
+/* Rows of the same width, instead of each one with its own */
+.home #sheet :is(#searchMode, #venue, #ballSet) + .segment {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.home #sheet :is(#venue, #ballSet) + .segment {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.home #sheet :is(#searchMode, #venue, #ballSet) + .segment button {
+  flex-wrap: wrap;
+  gap: 0 6px;
+  padding-inline: 4px;
+}
+.home .cue3d,
+.home #sheet #players button,
+.home #kit .art {
+  background: radial-gradient(ellipse at 50% 30%, #4a3323, #1b110b 92%);
+}
+.home #kit [data-kit="balls"] .art {
+  background: radial-gradient(ellipse at 50% 36%, #1a6b57, #0b2a24 92%);
+}
+.home .cue3d {
+  aspect-ratio: 7;
+}
+/* The picture whole, and the arrows beside the name, not over the picture */
+.home #kit .face {
+  grid-template-columns: minmax(0, 1fr);
+}
+.home #kit .art {
+  grid-template: 100% / 100%;
+  height: var(--art);
+}
+.home #kit [data-kit="player"] img {
+  object-fit: contain;
+  object-position: 50% 100%;
+}
+.home #kit :is(small, b) {
+  max-width: calc(100% - 76px);
+  padding: 0;
+}
+.home #kit .way {
+  top: auto;
+  bottom: 7px;
+  border-color: transparent;
+  background: none;
+}
+@media (min-width: 1001px) {
+  /* Sound and graphics in one column, the table in the other */
+  .home #display > .group:nth-child(2) {
+    grid-row: span 2;
+  }
+  .home #display > .group.wide {
+    grid-column: 1;
+  }
+}
+@media (max-width: 1000px) {
+  .home #sheet :is(#venue, #ballSet) + .segment {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1001px) and (max-width: 1400px) {
+  .home #sheet #ballSet + .segment button {
+    padding-inline: 1px;
+    font-size: 12px;
+  }
+}
+/* A phone on its side: two narrow columns */
+@media (min-width: 721px) and (max-width: 1000px) {
+  .home #sheet #searchMode + .segment button {
+    padding-inline: 1px;
+    font-size: 12px;
+  }
+}
+/* Held upright: the words near the thumb */
+@media (orientation: portrait) and (max-width: 720px) {
+  .home.touch #home {
+    background: linear-gradient(transparent 30%, #0a0503e0 72%);
+  }
+  .home.touch #home.inside {
+    background: #0a0503a6;
+  }
+  .home #choices {
+    --orb: 54px;
+    --word: min(9.6vw, 42px);
+    padding-left: 66px;
+  }
+  .home #choices:has(#resume:not([hidden])) {
+    --orb: 50px;
+    --word: min(8.6vw, 38px);
+  }
+  .home #choices > .option b {
+    line-height: 1.15;
+  }
+  .home #choices .option > span {
+    display: block;
+  }
+  .home #more {
+    gap: 0 20px;
+    margin-top: 10px;
+  }
+  .home #more .option b {
+    font-size: 19px;
+  }
+  .home.touch #tabs .option:not(.main) {
+    border-color: #ffe9c826;
+    background-color: #1a110bd9;
+  }
+  .home.touch #tabs .option[aria-pressed="true"]:not(.main) {
+    border-color: var(--ivory);
+  }
+  .home #rail h2 {
+    font-size: 27px;
+  }
+}
+@media (max-height: 560px), (max-width: 720px) {
+  .home #choices .about {
+    display: none;
+  }
+}
+@media (max-height: 560px) {
+  .home #choices {
+    --orb: 48px;
+    --word: min(6.1vw, 12vh);
+  }
+  .home #more {
+    margin-top: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #orb {
+    transition: none;
+  }
+}

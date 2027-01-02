@@ -826,3 +826,26 @@ Notas.
 - Los bancos de física, bot y mil tiros no se repitieron en local porque el motor no cambia. Los ejecuta GitHub.
 
 Sin validar: opinión de jugadores, teléfonos reales y coste de la línea en equipos modestos.
+
+## Etapa 30 · 2 de enero de 2027
+
+Mismo equipo que la etapa 29. Chromium sin tarjeta gráfica salvo donde se indica.
+
+| Comprobación | Resultado |
+|---|---|
+| Lint, tipos y compilación | Correctos, con avisos de orden de selectores en las hojas de estilo |
+| Formato | Correcto en los archivos del proyecto |
+| Vitest, 241 pruebas | 240 en la pasada conjunta. La otra, a solas. Ver nota |
+| Playwright, 65 pruebas | 64 en una pasada con dos procesos, 20,6 minutos. La otra, cuatro de cuatro a solas. Ver nota |
+| Golpe de la bola, con gráfica | 16,7 ms por cuadro de media y de p95 en 1600 × 900. Con el procesador a un cuarto, un cuadro de 33 ms en 1600 × 900 y ninguno en 390 × 844 |
+| Partida y pausa en 1600 × 900, con y sin menu.css | Mismos tamaños, colores y letra en todos los elementos visibles |
+| Revisión visual | 1600 × 900, 1366 × 720, 960 × 640, 390 × 844 y 844 × 390 |
+
+Notas.
+
+- tables.test.ts, el saque del bot en las mesas nuevas, tardó 5,5 s y su límite es 5. A solas pasa. Es el límite por carga ya anotado en la etapa 28.
+- screens.spec.ts, el aviso de Ctrl + W, agotó los 15 s de espera a que se dibujara la mesa. A solas pasa. No se cambió ningún límite.
+- menu.spec.ts y screens.spec.ts comprobaban la bola 8 junto a las opciones. Ahora comprueban la bola nueva y que no haya ninguna dentro.
+- No se repitió la instalación limpia, porque las dependencias no cambian, ni los bancos de física, bot y web.
+
+Sin validar: teléfonos reales y opinión de otros jugadores.

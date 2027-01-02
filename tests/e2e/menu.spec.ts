@@ -10,24 +10,31 @@ test("UX el menú muestra la bola y el taco, golpea y abre la partida elegida", 
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   const bot = page.locator("[data-go=bot]");
-  await expect(page.locator(".rig")).toHaveCount(0);
+  const ball = page.locator("#orb");
+  await expect(ball).toBeVisible();
   await bot.hover();
-  await expect(bot.locator(".eight")).toBeVisible();
-  await expect(bot.locator(".stick")).toBeVisible();
-  // Record the leftmost point the ball reaches while it crosses the button.
+  await expect(bot).toHaveClass(/aimed/);
+  // It stops beside the option that is pointed at.
+  await expect
+    .poll(async () => {
+      const [a, b] = await Promise.all([ball.boundingBox(), bot.boundingBox()]);
+      return a && b ? Math.abs(a.y + a.height / 2 - b.y - b.height / 2) : 999;
+    })
+    .toBeLessThan(3);
+  // Record how far over the letters the ball goes, and if the cue is seen.
   await page.evaluate(() => {
     const sample = () => {
-      const ball = document.querySelector(".eight")?.getBoundingClientRect();
-      const box = document
-        .querySelector("[data-go=bot]")
+      const ball = document.querySelector("#orb")?.getBoundingClientRect();
+      const word = document
+        .querySelector("[data-go=bot] b")
         ?.getBoundingClientRect();
-      if (ball && box)
-        document.body.dataset.passed = String(
-          Math.min(
-            Number(document.body.dataset.passed ?? 9999),
-            ball.left - box.left,
-          ),
+      const { dataset } = document.body;
+      if (ball?.width && word)
+        dataset.passed = String(
+          Math.max(Number(dataset.passed ?? -9999), ball.right - word.right),
         );
+      if (document.querySelector("#choices.struck .bumped"))
+        dataset.bumped = "true";
       requestAnimationFrame(sample);
     };
     sample();
@@ -37,7 +44,11 @@ test("UX el menú muestra la bola y el taco, golpea y abre la partida elegida", 
   await expect(page.locator("#setupTitle")).toHaveText("Contra el bot");
   expect(
     Number(await page.evaluate(() => document.body.dataset.passed)),
-  ).toBeLessThan(120);
+  ).toBeGreaterThan(0);
+  await expect(page.locator("body")).toHaveAttribute("data-bumped", "true");
+  // Inside there is no ball waiting: only words.
+  await expect(ball).toBeHidden();
+  await expect(page.locator("#tabs .eight")).toBeHidden();
   await page.locator(".forBot label", { hasText: "Difícil" }).click();
   // Everything of the match is on the same page, without other tabs.
   await expect(page.locator("#tabs [data-page]:visible")).toHaveCount(0);

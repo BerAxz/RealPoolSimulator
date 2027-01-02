@@ -463,3 +463,11 @@ Ver [informe](TEST_REPORT.md), [ADR 0008](adr/0008-advanced.md) y [protocolo de 
 | MOD-01 | practice.spec.ts, la mesa se repone al meter la última bola y se puede volver a tirar | |
 | UX-01 | menu.spec.ts y spectator.spec.ts, todo se elige en una página | Evaluación con usuarios |
 | UX-03, T-33 | phone.spec.ts, marcador centrado en cuatro tamaños sin tapar avisos ni botones | Teléfonos reales |
+
+## Etapa 30
+
+| Requisito | Evidencia | Pendiente |
+|---|---|---|
+| UX-01 | menu.spec.ts, la bola para junto a la opción señalada, cruza las letras y abre la partida. screens.spec.ts, todos los menús en el mismo sitio y sin bola dentro | Evaluación con usuarios |
+| UX-03 | phone.spec.ts y revisión visual en 390 × 844 y 844 × 390 | Teléfonos reales |
+| RNF-07 | menu.spec.ts, flechas, Intro, Esc y movimiento reducido | Contraste medido |

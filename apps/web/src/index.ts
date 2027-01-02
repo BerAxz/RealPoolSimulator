@@ -418,6 +418,8 @@ function mount(context: WebGL2RenderingContext) {
   );
   const menu = home({
     shot,
+    knock: (speed) => audio.knock(speed),
+    calm: still,
     screen,
     playing: () => session.playing,
     lab: () => find("#lab").click(),
@@ -784,7 +786,7 @@ function mount(context: WebGL2RenderingContext) {
     if (menu.visible && !view && !document.hidden) {
       // Slow machines keep a still table so the menu itself stays fluid.
       if (turned && now - turned > 40) strained++;
-      if (!still() && !shot.shooting && strained < 6) {
+      if (!still() && !shot.shooting && !menu.shooting && strained < 6) {
         renderer.orbit(Math.min(50, now - turned) * 0.012, 0);
         dirty = true;
       }

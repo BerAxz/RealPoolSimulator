@@ -4,6 +4,7 @@ import type { Lobby } from "@rps/protocol";
 import { type Mode, modes, type Seat } from "@rps/rules";
 import { type Topic, topics } from "./course.js";
 import { ask } from "./dialog.js";
+import { orb } from "./orb.js";
 import { arrows, type CueShot, describe } from "./rig.js";
 import type { Place, Screen } from "./screen.js";
 import { repaint } from "./segments.js";
@@ -28,6 +29,8 @@ type Choice = {
 };
 type Host = {
   shot: CueShot;
+  knock: (speed: number) => void;
+  calm: () => boolean;
   screen: Screen;
   go: (section: Section, options: Choice) => void;
   lab: () => void;
@@ -46,6 +49,7 @@ const el = <T extends HTMLElement = HTMLElement>(id: string) =>
 export function home({ shot, screen, ...host }: Host) {
   const root = el("home");
   const buttons = [...root.querySelectorAll<HTMLButtonElement>("[data-go]")];
+  const ball = orb(el("choices"), host.knock, host.calm);
   const checked = (name: string) =>
     document.querySelector<HTMLInputElement>(`[name=${name}]:checked`);
   const pick = (name: string) => checked(name)?.value ?? "";
@@ -103,6 +107,8 @@ export function home({ shot, screen, ...host }: Host) {
     el("resume").hidden = !host.playing();
     root.hidden = false;
     document.body.classList.add("home");
+    const first = buttons.find((b) => !b.hidden);
+    if (first) ball.point(first);
   }
   function hide() {
     stopSearch?.();
@@ -111,6 +117,7 @@ export function home({ shot, screen, ...host }: Host) {
     root.hidden = true;
     document.body.classList.remove("home");
     shot.clear();
+    ball.clear();
   }
   const free = async () =>
     !host.playing() ||
@@ -128,17 +135,13 @@ export function home({ shot, screen, ...host }: Host) {
     });
   }
   for (const button of buttons) {
-    shot.bind(button);
+    ball.bind(button);
     button.onclick = () =>
-      shot.shoot(
-        button,
-        () => {
-          const section = button.dataset.go as Section;
-          if (section === "resume" || section === "train") leave(section);
-          else configure(section);
-        },
-        shot.quick,
-      );
+      ball.shoot(button, () => {
+        const section = button.dataset.go as Section;
+        if (section === "resume" || section === "train") leave(section);
+        else configure(section);
+      });
   }
   root.onkeydown = (e) => arrows(e, buttons);
   el("begin").onclick = () =>
@@ -243,6 +246,9 @@ export function home({ shot, screen, ...host }: Host) {
       configure(place);
     },
     free,
+    get shooting() {
+      return ball.shooting;
+    },
     get visible() {
       return !root.hidden;
     },

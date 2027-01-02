@@ -260,3 +260,7 @@ Rama feature/28-menu-tank-venues desde develop, a partir de 880ab11. SRS 1.14 y 
 ## Etapa 29 · 29 de diciembre de 2026
 
 Rama feature/29-setup-ruler-ghost desde develop, a partir de 4d2f473. SRS 1.15 y protocolo 15: cliente y servidor se despliegan juntos y las páginas abiertas deben recargarse. Decisiones en [ADR 0030](adr/0030-one-hand-ruler-ghost-lines.md), [pruebas](TEST_REPORT.md) y [límites](KNOWN_ISSUES.md). Física, reglas y bot sin cambios. Pendiente la opinión de jugadores y verlo en teléfonos reales.
+
+## Etapa 30 · 2 de enero de 2027
+
+Rama feature/menu-mejorado desde develop, a partir de b842574. SRS 1.15 y protocolo 15 sin cambios. Solo cambia la presentación de los menús. Decisiones en [ADR 0031](adr/0031-front-page-ball.md), [pruebas](TEST_REPORT.md) y [límites](KNOWN_ISSUES.md). Física, reglas, bot y servidor sin cambios. Pendiente verlo en teléfonos reales.
